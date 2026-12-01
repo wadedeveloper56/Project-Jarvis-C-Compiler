@@ -197,33 +197,23 @@ namespace jwlink2
 
 			if (error) return std::nullopt;
 			TargetMachine machine = context.options.machine.value_or(context.modules.empty() ? TargetMachine::X86 : context.modules.front().machine);
-			auto entry_name = infer_entry_point(context.options, machine);
-			if (context.options.output_kind == OutputKind::Driver)
-			{
-				const std::vector<std::string> candidates = machine == TargetMachine::X86
-					? std::vector<std::string>{"_DriverEntry@8", "DriverEntry", "_DriverProc@8", "DriverProc"}
-					: std::vector<std::string>{"DriverEntry", "DriverProc"};
-				for (const auto& candidate : candidates)
-					if (defs.contains(candidate)) { entry_name = candidate; break; }
-			}
+			const auto candidates = infer_entry_point_candidates(context.options, machine);
+			std::optional<std::string> entry_name;
+			for (const auto& candidate : candidates)
+				if (defs.contains(candidate)) { entry_name = candidate; break; }
 			ResolutionResult result;
 			if (entry_name)
 			{
 				const auto entry = defs.find(*entry_name);
-				if (entry == defs.end())
-				{
-					const auto code = context.options.output_kind == OutputKind::Driver ? DiagCode::JWL5004 : DiagCode::JWL3003;
-					const auto message = context.options.output_kind == OutputKind::Driver
-						? "missing DriverEntry or DriverProc for /DRIVER"
-						: "unresolved entry point symbol " + *entry_name;
-					report(context, code, message, {}, *entry_name);
-					return std::nullopt;
-				}
 				result.entry_symbol = static_cast<SymbolId>(entry->second.second);
 			}
-			else if (context.options.output_kind == OutputKind::Driver)
+			else if (!candidates.empty())
 			{
-				report(context, DiagCode::JWL5004, "missing DriverEntry or DriverProc for /DRIVER");
+				const auto code = context.options.output_kind == OutputKind::Driver ? DiagCode::JWL5004 : DiagCode::JWL3003;
+				const auto message = context.options.output_kind == OutputKind::Driver
+					? "missing DriverEntry or DriverProc for /DRIVER"
+					: "unresolved entry point symbol " + candidates.front();
+				report(context, code, message, {}, candidates.front());
 				return std::nullopt;
 			}
 

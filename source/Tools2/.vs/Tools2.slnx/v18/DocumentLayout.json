@@ -3,12 +3,24 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|solutionrelative:JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|solutionrelative:JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|solutionrelative:JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|solutionrelative:JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|solutionrelative:JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
@@ -17,10 +29,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
       "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:.github\\instructions\\jwlink2.instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     }
   ],
   "DocumentGroupContainers": [
@@ -30,47 +38,75 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 0,
+          "SelectedChildIndex": 3,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "CoffParserTests.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
               "RelativeDocumentMoniker": "JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
               "RelativeToolTip": "JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
-              "ViewState": "AgIAABkBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAANwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-01T14:35:12.962Z",
+              "WhenOpened": "2026-12-01T14:39:41.621Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "FlatEmitter.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp",
-              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp",
-              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\emit\\FlatEmitter.cpp",
-              "ViewState": "AgIAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "DocumentIndex": 2,
+              "Title": "PeEmitter.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
+              "ViewState": "AgIAACcBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-01T14:34:49.853Z",
+              "WhenOpened": "2026-12-01T14:39:02.739Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "SymbolResolver.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\resolve\\SymbolResolver.cpp",
+              "ViewState": "AgIAALwAAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T14:39:02.67Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "EntryPoint.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\resolve\\EntryPoint.cpp",
+              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T14:39:02.602Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "jwlink2.instructions.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md",
-              "RelativeDocumentMoniker": ".github\\instructions\\jwlink2.instructions.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md",
-              "RelativeToolTip": ".github\\instructions\\jwlink2.instructions.md",
+              "Title": "EntryPoint.h",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h",
+              "RelativeToolTip": "JWlink2\\JWlink2Lib\\include\\jwlink2\\resolve\\EntryPoint.h",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-01T11:20:46.48Z",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
+              "WhenOpened": "2026-12-01T14:39:02.532Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
@@ -112,7 +148,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 6,
               "Title": "readme.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md",
               "RelativeDocumentMoniker": "JWlink2\\readme.md",
@@ -126,13 +162,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 5,
               "Title": "missing-features.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md",
               "RelativeDocumentMoniker": "JWlink2\\missing-features.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md",
               "RelativeToolTip": "JWlink2\\missing-features.md",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
               "WhenOpened": "2026-12-01T11:04:04.978Z",
               "EditorCaption": "",

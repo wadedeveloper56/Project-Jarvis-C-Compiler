@@ -196,6 +196,53 @@ namespace jwlink2::tests
 			assert_equal(std::size_t{0}, suppressed.records().size());
 		}
 
+		TEST_METHOD(ResolvesDocumentedEntryPointCandidates)
+		{
+			struct EntryCase
+			{
+				OutputKind output_kind;
+				SubsystemMode subsystem;
+				std::string_view candidate;
+			};
+			const std::array<EntryCase, 7> cases{{
+				{OutputKind::Executable, SubsystemMode::Console, "mainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Console, "wmainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Console, "wmain"},
+				{OutputKind::Executable, SubsystemMode::Gui, "WinMainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Gui, "wWinMainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Gui, "wWinMain"},
+				{OutputKind::Driver, SubsystemMode::Native, "GsDriverEntry"}
+			}};
+
+			for (const auto& entry_case : cases)
+			{
+				LinkerContext context;
+				context.options.machine = TargetMachine::X64;
+				context.options.output_kind = entry_case.output_kind;
+				context.options.subsystem = entry_case.subsystem;
+				InputModule module;
+				module.module_name = "entry.obj";
+				module.machine = TargetMachine::X64;
+				module.sections.emplace_back();
+				Symbol entry;
+				entry.name = entry_case.candidate;
+				entry.binding = SymbolBinding::Global;
+				entry.section = 0;
+				module.symbols.push_back(std::move(entry));
+				context.modules.push_back(std::move(module));
+
+				const auto resolution = resolve_symbols(context);
+				Assert::IsTrue(resolution.has_value());
+				Assert::IsTrue(resolution->entry_symbol.has_value());
+				assert_equal(SymbolId{0}, *resolution->entry_symbol);
+			}
+
+			LinkOptions driver_options;
+			driver_options.output_kind = OutputKind::Driver;
+			const auto driver_candidates = infer_entry_point_candidates(driver_options, TargetMachine::X64);
+			assert_equal(std::string("GsDriverEntry"), driver_candidates.front());
+		}
+
 		TEST_METHOD(ReportsConflictingTargetAndSubsystemOptionsWithJwl1007)
 		{
 			const std::vector<std::vector<std::string_view>> conflicting_arguments{

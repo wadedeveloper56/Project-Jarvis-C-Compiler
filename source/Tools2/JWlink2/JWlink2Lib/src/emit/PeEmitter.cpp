@@ -305,26 +305,12 @@ namespace jwlink2::emit
 
 		std::uint32_t get_entry_rva(const LinkerContext& context, const layout::PeLayout& image)
 		{
-			if (context.options.entry_symbol)
+			const auto machine = context.options.machine.value_or(context.modules.empty() ? TargetMachine::X86 : context.modules.front().machine);
+			const auto candidates = infer_entry_point_candidates(context.options, machine);
+			for (const auto& name : candidates)
 				for (std::size_t m = 0; m < context.modules.size(); ++m)
 					for (const auto& symbol : context.modules[m].symbols)
-						if (symbol.name == *context.options.entry_symbol && symbol.section)
-							return find_section_rva(image, m, *symbol.section) + static_cast<std::uint32_t>(symbol.value);
-			if (context.options.output_kind == OutputKind::Driver)
-			{
-				const std::array<std::string_view, 4> names = {"DriverEntry", "_DriverEntry@8", "DriverProc", "_DriverProc@8"};
-				for (const auto name : names)
-					for (std::size_t m = 0; m < context.modules.size(); ++m)
-						for (const auto& symbol : context.modules[m].symbols)
-							if (symbol.name == name && symbol.section) return find_section_rva(image, m, *symbol.section) + static_cast<std::uint32_t>(symbol.value);
-				return 0;
-			}
-			const auto machine = context.options.machine.value_or(context.modules.empty() ? TargetMachine::X86 : context.modules.front().machine);
-			const auto name = infer_entry_point(context.options, machine);
-			if (!name) return 0;
-			for (std::size_t m = 0; m < context.modules.size(); ++m)
-				for (const auto& symbol : context.modules[m].symbols)
-					if (symbol.name == *name && symbol.section) return find_section_rva(image, m, *symbol.section) + static_cast<std::uint32_t>(symbol.value);
+						if (symbol.name == name && symbol.section) return find_section_rva(image, m, *symbol.section) + static_cast<std::uint32_t>(symbol.value);
 			return 0;
 		}
 
