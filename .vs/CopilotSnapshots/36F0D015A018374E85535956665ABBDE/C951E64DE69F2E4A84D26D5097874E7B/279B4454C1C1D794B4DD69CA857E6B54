@@ -1,0 +1,26 @@
+﻿# JWlink2 Missing Features
+
+Compared against [`jwlink2.instructions.md`](.github/instructions/jwlink2.instructions.md). This report distinguishes confirmed implementation gaps from verification gaps; it does not repeat features that appear implemented.
+
+## Confirmed implementation gaps
+
+1. **Resolved: conflicting target/subsystem switches are diagnosed (`JWL1007`).** `parse_options` now rejects incompatible explicit machine, format, subsystem, DLL, and driver selections, independent of switch order. Unit tests cover the reported `/PE32 /MACHINE:X64` and `/DRIVER /SUBSYSTEM:CONSOLE` conflicts, additional conflicting selections, and compatible combinations. See `JWlink2/JWlink2Lib/src/driver/Options.cpp` and `JWlink2/JWlink2Test/unit/CoffParserTests.cpp`.
+
+2. **Flat-image base addresses and the FLAT16 default origin are not applied.** `/BASE` is parsed into `LinkOptions::image_base`, but `emit_flat_binary` lays out symbols and applies relocations using section offsets without applying that base. The required default origin `0x0100` for FLAT16 is likewise not reflected in the emitted addresses. See `JWlink2/JWlink2Lib/src/driver/Options.cpp` and `JWlink2/JWlink2Lib/src/emit/FlatEmitter.cpp`.
+
+3. **Default entry-point inference covers only part of the documented candidates.** Current inference selects `main`/`_main`, `WinMain`/`_WinMain@16`, `DllMain`/`_DllMainCRTStartup`, and driver entry/proc candidates. It does not include the documented CRT startup and wide-character variants (`mainCRTStartup`, `wmainCRTStartup`, `WinMainCRTStartup`, `wWinMainCRTStartup`, `wWinMain`, `wmain`) or `GsDriverEntry`. Such programs may require an explicit `/ENTRY:` or fail resolution. See `JWlink2/JWlink2Lib/src/resolve/EntryPoint.cpp`, `JWlink2/JWlink2Lib/src/resolve/SymbolResolver.cpp`, and `JWlink2/JWlink2Lib/src/emit/PeEmitter.cpp`.
+
+4. **Import-library generation is explicit-only and incomplete for PE drivers.** The driver writes a library only when `/IMPLIB:<file>` is supplied; it does not automatically produce a companion `.lib` for DLL/NE driver outputs. For PE32/PE32+, the generation branch only handles `OutputKind::Dll`, so `/IMPLIB` with `/DRIVER` cannot produce a COFF import library and ends in `JWL5005`. See `JWlink2/JWlink2Lib/src/driver/Driver.cpp`.
+
+5. **PE base alignment is not validated.** The PE emitter rejects a PE32 image base that exceeds 32 bits, but accepts unaligned `/BASE` values. The instructions require `JWL4004` for an unaligned base address or section alignment. See `JWlink2/JWlink2Lib/src/emit/PeEmitter.cpp`; the PE layout currently uses fixed alignments in `JWlink2/JWlink2Lib/src/layout/PeLayout.cpp`.
+
+6. **PE32/PE32+ header struct size assertions are absent.** DOS, COFF, archive, import-object, and OMF wire structs are packed and size-asserted in `JWlink2/JWlink2Lib/include/jwlink2/io/FormatHeaders.h`, but PE headers are serialized field-by-field in `JWlink2/JWlink2Lib/src/emit/PeEmitter.cpp`; there are no packed PE32/PE32+ header structs or corresponding `static_assert`s as required by the coding rules.
+
+## Verification gaps
+
+These behaviors appear implemented in code, but the current tests do not establish the specific requirement end-to-end:
+
+- **Kernel driver imports:** PE emission collects import metadata generically and builds `.idata`, but there is no driver integration test using `ntoskrnl.exe` or `hal.dll`. Add a test that resolves a short-import library, links a `.sys`, and verifies its import directory with `dumpbin /imports`.
+- **Preserved input `.reloc` data:** The PE emitter preserves input `.reloc` bytes and appends generated base relocations, but current PE tests validate generated relocations rather than a preexisting relocation section.
+- **Diagnostic edge cases:** `JWL3007` is implemented when `/MACHINE:` conflicts with an input object, but no test asserts that exact diagnostic. The option parser now has unit coverage for `/MACHINE`/subsystem conflicts; negative end-to-end CLI tests are still absent.
+- **Documented entry-point variants:** Existing tests exercise basic GUI/console and driver entries, but do not cover the omitted CRT, wide-character, or `GsDriverEntry` names.

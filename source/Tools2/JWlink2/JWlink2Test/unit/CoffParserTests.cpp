@@ -268,6 +268,42 @@ namespace jwlink2::tests
 			assert_equal(DiagCode::JWL4003, overflow.diagnostics.records().back().code);
 		}
 
+		TEST_METHOD(AppliesFlatImageBaseAndFlat16DefaultOrigin)
+		{
+			auto make_context = []()
+			{
+				LinkerContext context;
+				InputModule module;
+				module.module_name = "flat.obj";
+				module.sections.emplace_back();
+				module.sections[0].data.resize(2);
+				module.sections[0].relocations.push_back({0, RelocationEncoding::Absolute, 2, 0, 0, CoffRelocationData{}});
+				Symbol target;
+				target.name = "target";
+				target.binding = SymbolBinding::Global;
+				target.section = 0;
+				target.value = 4;
+				module.symbols.push_back(target);
+				context.modules.push_back(std::move(module));
+				return context;
+			};
+
+			auto based = make_context();
+			based.options.image_base = 0x1000;
+			const auto based_output = emit::emit_flat_binary(based, {}, BinaryFormat::Flat32);
+			Assert::IsTrue(based_output.has_value());
+			assert_equal(std::size_t{2}, based_output->size());
+			assert_equal(std::uint8_t{0x04}, std::to_integer<std::uint8_t>((*based_output)[0]));
+			assert_equal(std::uint8_t{0x10}, std::to_integer<std::uint8_t>((*based_output)[1]));
+
+			auto flat16 = make_context();
+			const auto flat16_output = emit::emit_flat_binary(flat16, {}, BinaryFormat::Flat16);
+			Assert::IsTrue(flat16_output.has_value());
+			assert_equal(std::size_t{2}, flat16_output->size());
+			assert_equal(std::uint8_t{0x04}, std::to_integer<std::uint8_t>((*flat16_output)[0]));
+			assert_equal(std::uint8_t{0x01}, std::to_integer<std::uint8_t>((*flat16_output)[1]));
+		}
+
 		TEST_METHOD(ReportsComOutputSizeWithJwl4005)
 		{
 			LinkerContext context;

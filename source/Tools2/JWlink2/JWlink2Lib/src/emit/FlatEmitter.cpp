@@ -58,6 +58,7 @@ namespace jwlink2::emit
 		BinaryFormat format)
 	{
 		if (format != BinaryFormat::Flat16 && format != BinaryFormat::Flat32 && format != BinaryFormat::Flat64) return std::nullopt;
+		const std::uint64_t image_base = context.options.image_base.value_or(format == BinaryFormat::Flat16 ? 0x0100U : 0U);
 		std::vector<Placement> placements;
 		std::vector<std::vector<std::uint64_t>> section_offsets(context.modules.size());
 		std::uint64_t cursor = 0;
@@ -108,12 +109,13 @@ namespace jwlink2::emit
 				if (symbol.section && *symbol.section < section_offsets[m].size() && section_offsets[m][*symbol.section] != std::numeric_limits<std::uint64_t>::max())
 				{
 					const auto offset = section_offsets[m][*symbol.section];
-					if (offset > std::numeric_limits<std::uint64_t>::max() - symbol.value)
+					if (image_base > std::numeric_limits<std::uint64_t>::max() - offset ||
+						image_base + offset > std::numeric_limits<std::uint64_t>::max() - symbol.value)
 					{
 						report(context, DiagCode::JWL4003, "symbol address overflow", context.modules[m].module_name, symbol.name);
 						return std::nullopt;
 					}
-					symbol_addresses[m][i] = offset + symbol.value;
+					symbol_addresses[m][i] = image_base + offset + symbol.value;
 				}
 				else symbol_addresses[m][i] = symbol.value;
 				if (symbol.binding == SymbolBinding::Import)
@@ -147,12 +149,14 @@ namespace jwlink2::emit
 							{ target = symbol_addresses[other][symbol]; found = true; break; }
 					if (!found) { report(context, DiagCode::JWL3001, "unresolved external symbol " + target_symbol.name, module.module_name, target_symbol.name); return std::nullopt; }
 				}
-				if (place.offset > std::numeric_limits<std::uint64_t>::max() - relocation.offset)
+				if (image_base > std::numeric_limits<std::uint64_t>::max() - place.offset ||
+					image_base + place.offset > std::numeric_limits<std::uint64_t>::max() - relocation.offset)
 				{
 					report(context, DiagCode::JWL4003, "relocation location overflow", module.module_name);
 					return std::nullopt;
 				}
-				const std::uint64_t location = place.offset + relocation.offset;
+				const std::uint64_t location = image_base + place.offset + relocation.offset;
+				const std::uint64_t output_location = place.offset + relocation.offset;
 				std::int64_t signed_target = 0;
 				if (!add_signed(target, relocation.addend, signed_target))
 				{
@@ -182,7 +186,7 @@ namespace jwlink2::emit
 					report(context, DiagCode::JWL4003, "absolute relocation overflow", module.module_name, target_symbol.name); return std::nullopt;
 				}
 				const auto raw = static_cast<std::uint64_t>(value);
-				for (std::uint8_t b = 0; b < relocation.width; ++b) output[static_cast<std::size_t>(location + b)] = static_cast<std::byte>((raw >> (8U * b)) & 0xFFU);
+				for (std::uint8_t b = 0; b < relocation.width; ++b) output[static_cast<std::size_t>(output_location + b)] = static_cast<std::byte>((raw >> (8U * b)) & 0xFFU);
 			}
 		}
 		if (!context.options.output_path.empty() && context.options.output_path.extension() == ".com" && format == BinaryFormat::Flat16 && output.size() > 0xFF00)
