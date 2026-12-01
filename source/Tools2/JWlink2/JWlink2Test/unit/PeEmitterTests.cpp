@@ -4,6 +4,7 @@
 #include <jwlink2/driver/Driver.h>
 #include <jwlink2/io/Checksum.h>
 #include <jwlink2/parse/CoffArchive.h>
+#include <jwlink2/parse/OmfLibrary.h>
 #include <jwlink2/resolve/SymbolResolver.h>
 
 #include <algorithm>
@@ -343,6 +344,96 @@ namespace jwlink2::tests
 				Assert::IsTrue(std::any_of(archive->members.begin(), archive->members.end(), [x64](const parse::CoffArchiveMember& member)
 					{ return member.short_import && member.short_import->machine == (x64 ? 0x8664 : 0x014C); }));
 			}
+		}
+
+		TEST_METHOD(AutomaticallyWritesCompanionImportLibrariesForDllsAndPeDrivers)
+		{
+			TempDirectory temporary;
+			const auto definition = temporary.path / "sample.def";
+			{
+				std::ofstream file(definition);
+				file << "LIBRARY sample\nEXPORTS\n entry\n";
+			}
+
+			for (const bool x64 : { false, true })
+				for (const auto kind : { OutputKind::Dll, OutputKind::Driver })
+				{
+					const auto suffix = kind == OutputKind::Dll ? "dll" : "sys";
+					const auto stem = std::string(kind == OutputKind::Dll ? "plugin" : "driver") + (x64 ? "64" : "32");
+					const auto object = temporary.path / (stem + ".obj");
+					const auto output = temporary.path / (stem + "." + suffix);
+					const auto import_library = temporary.path / (stem + ".lib");
+					write_binary(object, make_coff_object(x64));
+					const std::vector<std::string> arguments{
+						object.string(), kind == OutputKind::Dll ? "/DLL" : "/DRIVER",
+						x64 ? "/MACHINE:X64" : "/MACHINE:X86", "/ENTRY:entry",
+						"/DEF:" + definition.string(), "/OUT:" + output.string() };
+					std::vector<std::string_view> views;
+					for (const auto& argument : arguments) views.push_back(argument);
+					Assert::AreEqual(0, Driver::run(views));
+					Assert::IsTrue(std::filesystem::exists(output));
+					Assert::IsTrue(std::filesystem::exists(import_library));
+
+					DiagnosticEngine diagnostics;
+					const auto archive_bytes = read_binary(import_library);
+					const auto archive = parse::parse_coff_archive(archive_bytes, import_library.string(), diagnostics);
+					Assert::IsTrue(archive.has_value());
+					Assert::IsTrue(std::any_of(archive->members.begin(), archive->members.end(), [x64](const parse::CoffArchiveMember& member)
+						{ return member.short_import && member.short_import->machine == (x64 ? 0x8664 : 0x014C) && member.short_import->import_name == "entry"; }));
+				}
+		}
+
+		TEST_METHOD(DriverWritesPeImportLibraryWhenExplicitlyRequested)
+		{
+			TempDirectory temporary;
+			const auto definition = temporary.path / "driver.def";
+			{
+				std::ofstream file(definition);
+				file << "LIBRARY driver\nEXPORTS\n entry\n";
+			}
+			const auto object = temporary.path / "driver.obj";
+			const auto output = temporary.path / "driver.sys";
+			const auto import_library = temporary.path / "driver-imports.lib";
+			write_binary(object, make_coff_object(true));
+			const std::vector<std::string> arguments{
+				object.string(), "/DRIVER", "/MACHINE:X64", "/ENTRY:entry", "/DEF:" + definition.string(),
+				"/OUT:" + output.string(), "/IMPLIB:" + import_library.string() };
+			std::vector<std::string_view> views;
+			for (const auto& argument : arguments) views.push_back(argument);
+			Assert::AreEqual(0, Driver::run(views));
+			Assert::IsTrue(std::filesystem::exists(import_library));
+
+			DiagnosticEngine diagnostics;
+			const auto archive = parse::parse_coff_archive(read_binary(import_library), import_library.string(), diagnostics);
+			Assert::IsTrue(archive.has_value());
+			Assert::IsTrue(std::any_of(archive->members.begin(), archive->members.end(), [](const parse::CoffArchiveMember& member)
+				{ return member.short_import && member.short_import->import_name == "entry" && member.short_import->machine == 0x8664; }));
+		}
+
+		TEST_METHOD(AutomaticallyWritesOmfImportLibraryForNeDll)
+		{
+			TempDirectory temporary;
+			const auto object = temporary.path / "plugin.obj";
+			const auto definition = temporary.path / "plugin.def";
+			const auto output = temporary.path / "plugin.exe";
+			const auto import_library = temporary.path / "plugin.lib";
+			write_binary(object, make_omf_object(false, false, false));
+			{
+				std::ofstream file(definition);
+				file << "LIBRARY plugin\nEXPORTS\n entry\n";
+			}
+			const std::vector<std::string> arguments{
+				object.string(), "/MACHINE:NE16", "/DLL", "/DEF:" + definition.string(), "/OUT:" + output.string() };
+			std::vector<std::string_view> views;
+			for (const auto& argument : arguments) views.push_back(argument);
+			Assert::AreEqual(0, Driver::run(views));
+			Assert::IsTrue(std::filesystem::exists(import_library));
+
+			DiagnosticEngine diagnostics;
+			const auto library = parse::parse_omf_library(read_binary(import_library), import_library.string(), diagnostics);
+			Assert::IsTrue(library.has_value());
+			Assert::IsTrue(library->members.size() == 1);
+			Assert::IsTrue(library->members[0].import_definitions[0].import_name == "entry");
 		}
 
 		TEST_METHOD(EmitsWdmDriverWithDiscardableInitAndNativeSubsystem)

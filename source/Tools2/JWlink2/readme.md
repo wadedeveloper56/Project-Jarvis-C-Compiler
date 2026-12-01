@@ -90,7 +90,7 @@ A PE driver without a recognized entry point fails with `JWL5004`. NE driver out
 
 ## Import libraries and exports
 
-Import-library generation currently requires an explicit `/IMPLIB:<file>` and a non-empty `EXPORTS` list in a `.DEF` file. For PE output, COFF short-import libraries are generated for DLL output. For NE output, an OMF `IMPDEF` library is generated. A companion library is not automatically created just because `/DLL` or a driver mode is selected, and PE `/DRIVER` does not currently support COFF `/IMPLIB` generation.
+DLL and driver outputs with `.DEF` exports automatically create a companion `.lib` next to the output; `/IMPLIB:<file>` selects an explicit path instead. PE32/PE32+ DLLs and drivers produce COFF short-import libraries, while NE DLLs produce OMF `IMPDEF` libraries. NE drivers automatically produce an OMF library for their standard `DriverProc` and `WEP` exports. PE import-library generation requires a non-empty `EXPORTS` list in a `.DEF` file.
 
 PE imports are emitted from imported-symbol metadata in input objects or short-import libraries. Flat and DOS MZ outputs reject dynamic imports with `JWL3006`. Use COFF import libraries for PE targets and OMF import libraries for NE targets.
 

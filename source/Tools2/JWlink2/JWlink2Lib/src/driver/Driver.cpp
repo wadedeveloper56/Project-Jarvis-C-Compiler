@@ -161,11 +161,21 @@ namespace jwlink2
 			if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 			return 1;
 		}
-		if (context.options.import_library_path)
+		std::optional<std::filesystem::path> import_library_path = context.options.import_library_path;
+		const bool has_ne_driver_exports = format == BinaryFormat::Ne && context.options.output_kind == OutputKind::Driver;
+		if (!import_library_path &&
+			((definition && !definition->exports.empty()) || has_ne_driver_exports) &&
+			(context.options.output_kind == OutputKind::Dll || context.options.output_kind == OutputKind::Driver))
 		{
-			if (!definition || definition->exports.empty())
+			import_library_path = context.options.output_path;
+			import_library_path->replace_extension(".lib");
+		}
+		if (import_library_path)
+		{
+			const bool has_definition_exports = definition && !definition->exports.empty();
+			if (!has_definition_exports && !has_ne_driver_exports)
 			{
-				report(context, DiagCode::JWL5005, "import library generation requires a non-empty .def EXPORTS list", *context.options.import_library_path);
+				report(context, DiagCode::JWL5005, "import library generation requires a non-empty .def EXPORTS list", *import_library_path);
 				if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 				return 1;
 			}
@@ -174,10 +184,17 @@ namespace jwlink2
 			{
 				std::vector<emit::OmfImport> imports;
 				const auto module_name = context.options.output_path.stem().string();
-				for (const auto& exported : definition->exports) imports.push_back({exported.name, module_name});
+				if (has_definition_exports)
+					for (const auto& exported : definition->exports) imports.push_back({exported.name, module_name});
+				else
+				{
+					imports.push_back({"DriverProc", module_name});
+					imports.push_back({"WEP", module_name});
+				}
 				library = emit::generate_omf_import_library(imports);
 			}
-			else if ((format == BinaryFormat::Pe32 || format == BinaryFormat::Pe32Plus) && context.options.output_kind == OutputKind::Dll)
+			else if ((format == BinaryFormat::Pe32 || format == BinaryFormat::Pe32Plus) &&
+				(context.options.output_kind == OutputKind::Dll || context.options.output_kind == OutputKind::Driver))
 			{
 				std::vector<emit::CoffImport> imports;
 				const auto machine = format == BinaryFormat::Pe32 ? 0x014C : 0x8664;
@@ -195,15 +212,15 @@ namespace jwlink2
 			}
 			if (!library)
 			{
-				report(context, DiagCode::JWL5005, "failed to generate import library for the selected output format", *context.options.import_library_path);
+				report(context, DiagCode::JWL5005, "failed to generate import library for the selected output format", *import_library_path);
 				if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 				return 1;
 			}
-			std::ofstream library_file(*context.options.import_library_path, std::ios::binary | std::ios::trunc);
+			std::ofstream library_file(*import_library_path, std::ios::binary | std::ios::trunc);
 			library_file.write(reinterpret_cast<const char*>(library->data()), static_cast<std::streamsize>(library->size()));
 			if (!library_file)
 			{
-				report(context, DiagCode::JWL1005, "cannot write import library", *context.options.import_library_path);
+				report(context, DiagCode::JWL1005, "cannot write import library", *import_library_path);
 				if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 				return 1;
 			}

@@ -155,7 +155,7 @@ namespace jwlink2::tests
 		return std::move(archive).release();
 	}
 
-	std::vector<std::byte> make_omf_object(bool invalid_checksum, bool use_lidata)
+	std::vector<std::byte> make_omf_object(bool invalid_checksum, bool use_lidata, bool include_external)
 	{
 		io::ByteWriter file;
 		io::ByteWriter payload;
@@ -190,10 +190,13 @@ namespace jwlink2::tests
 		public_symbols.write_u8(0);
 		append_omf_record(file, 0x90, public_symbols.bytes());
 
-		io::ByteWriter external_symbols;
-		write_omf_name(external_symbols, "external");
-		external_symbols.write_u8(0);
-		append_omf_record(file, 0x8C, external_symbols.bytes());
+		if (include_external)
+		{
+			io::ByteWriter external_symbols;
+			write_omf_name(external_symbols, "external");
+			external_symbols.write_u8(0);
+			append_omf_record(file, 0x8C, external_symbols.bytes());
+		}
 
 		io::ByteWriter data;
 		data.write_u8(1);

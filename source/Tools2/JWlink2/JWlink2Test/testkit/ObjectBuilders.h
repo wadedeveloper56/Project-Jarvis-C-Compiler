@@ -14,6 +14,7 @@ namespace jwlink2::tests
 	[[nodiscard]] std::vector<std::byte> make_coff_archive_long_name();
 	[[nodiscard]] std::vector<std::byte> make_omf_object(
 		bool invalid_checksum = false,
-		bool use_lidata = false);
+		bool use_lidata = false,
+		bool include_external = true);
 	[[nodiscard]] std::vector<std::byte> make_omf_library(bool invalid_dictionary_offset = false);
 }
