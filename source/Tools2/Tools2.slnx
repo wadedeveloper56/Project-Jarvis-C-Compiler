@@ -22,6 +22,7 @@
   <Folder Name="/Emulator/" />
   <Folder Name="/Linker/">
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
+    <File Path=".github/instructions/jwlink2.instructions.md" />
     <File Path="JWlink2/agent mode prompts.md" />
     <File Path="JWlink2/copilot-instructions.md" />
     <File Path="JWlink2/missing-features.md" />
