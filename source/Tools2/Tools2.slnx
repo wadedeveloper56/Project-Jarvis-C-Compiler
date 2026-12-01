@@ -24,10 +24,12 @@
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
     <File Path="JWlink2/agent mode prompts.md" />
     <File Path="JWlink2/copilot-instructions.md" />
+    <File Path="JWlink2/missing-features.md" />
     <File Path="JWlink2/plan mode prompt.md" />
-    <Project Path="JWlink2/JWlink2/JWlink2.vcxproj" DisplayName="jwlink2" Id="486c7dc3-ac83-414d-9409-09d893202671" />
-    <Project Path="JWlink2/JWlink2Lib/JWlink2Lib.vcxproj" DisplayName="jwlink2lib" Id="e4c92437-0e61-4b5c-9c59-5199d1f73cf0" />
-    <Project Path="JWlink2/JWlink2Test/JWlink2Test.vcxproj" DisplayName="jwlink2test" Id="f59433d4-b996-4f03-847b-1955ad171a52" />
+    <File Path="JWlink2/readme.md" />
+    <Project Path="JWlink2/JWlink2/JWlink2.vcxproj" Id="486c7dc3-ac83-414d-9409-09d893202671" />
+    <Project Path="JWlink2/JWlink2Lib/JWlink2Lib.vcxproj" Id="e4c92437-0e61-4b5c-9c59-5199d1f73cf0" />
+    <Project Path="JWlink2/JWlink2Test/JWlink2Test.vcxproj" Id="f59433d4-b996-4f03-847b-1955ad171a52" />
   </Folder>
   <Folder Name="/Resource Compiler/">
     <Project Path="JWrc2/JWrc2/JWrc2.vcxproj" Id="e450daaa-b64c-425a-91b6-c02fa5c79676" />
