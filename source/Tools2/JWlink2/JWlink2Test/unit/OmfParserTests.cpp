@@ -1,6 +1,7 @@
 #include <CppUnitTest.h>
 #include <jwlink2/parse/OmfLibrary.h>
 #include <jwlink2/parse/OmfObject.h>
+#include <jwlink2/parse/DefFile.h>
 
 #include "../testkit/ObjectBuilders.h"
 
@@ -104,6 +105,22 @@ namespace jwlink2::tests
 			DiagnosticEngine diagnostics;
 			Assert::IsFalse(parse_omf_library(bytes, "bad.lib", diagnostics).has_value());
 			assert_equal(DiagCode::JWL2005, diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(ParsesDefExportsAndReportsInvalidSyntax)
+		{
+			constexpr std::string_view valid = "LIBRARY demo\nEXPORTS\n api=internal @7 NONAME\n";
+			DiagnosticEngine diagnostics;
+			const auto definition = parse_def_file(std::as_bytes(std::span(valid.data(), valid.size())), "demo.def", diagnostics);
+			Assert::IsTrue(definition.has_value());
+			Assert::AreEqual(std::size_t{1}, definition->exports.size());
+			Assert::IsTrue(definition->exports[0].ordinal.has_value());
+			Assert::AreEqual(std::uint16_t{7}, definition->exports[0].ordinal.value_or(0));
+			Assert::IsTrue(definition->exports[0].noname);
+
+			constexpr std::string_view invalid = "UNKNOWN value\n";
+			Assert::IsFalse(parse_def_file(std::as_bytes(std::span(invalid.data(), invalid.size())), "bad.def", diagnostics).has_value());
+			assert_equal(DiagCode::JWL1006, diagnostics.records().back().code);
 		}
 	};
 }

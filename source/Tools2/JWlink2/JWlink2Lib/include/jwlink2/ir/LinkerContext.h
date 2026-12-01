@@ -47,10 +47,12 @@ namespace jwlink2
 		std::vector<std::filesystem::path> input_paths;
 		std::vector<std::filesystem::path> library_paths;
 		std::optional<std::filesystem::path> definition_file;
+		std::optional<std::filesystem::path> import_library_path;
 		std::optional<std::string> entry_symbol;
 		std::optional<std::uint64_t> image_base;
 		bool warnings_as_errors = false;
 		bool driver_wdm = false;
+		bool pad_bss = false;
 		std::vector<DiagCode> suppressed_warnings;
 	};
 

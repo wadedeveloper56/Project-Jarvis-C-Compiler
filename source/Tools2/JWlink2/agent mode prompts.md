@@ -16,7 +16,7 @@ Implement Phase 3:
 2. Create jwlink2/main.cpp containing only main() calling jwlink2lib's Driver::run().
 3. Implement the FLAT16, FLAT32, and FLAT64 raw binary emitter in jwlink2lib/ (emitting JWL3006 on DLL imports and JWL4003/JWL4005 on overflow).
 4. Implement the test harness in jwlink2test/ with both positive tests and negative tests asserting exact JWL1xxx–JWL4xxx diagnostic codes and /WX behavior.
-Build all three projects (jwlink2lib, jwlink2, jwlink2test) with zero warnings and run jwlink2test.exe to verify all tests pass.```
+Build all three projects (jwlink2lib, jwlink2, jwlink2test) with zero warnings and run jwlink2test.exe to verify all tests pass.
 ```
 Agent Prompt 3: 16-Bit DOS MZ, Windows NE, and OMF Import Library (jwlink2lib, jwlink2test)
 ```
