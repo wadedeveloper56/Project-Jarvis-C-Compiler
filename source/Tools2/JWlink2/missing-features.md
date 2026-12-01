@@ -4,7 +4,7 @@ Compared against [`jwlink2.instructions.md`](.github/instructions/jwlink2.instru
 
 ## Confirmed implementation gaps
 
-1. **Conflicting target/subsystem switches are not diagnosed (`JWL1007`).** `parse_options` updates the current options as switches are encountered, so conflicting combinations such as `/PE32 /MACHINE:X64` or `/DRIVER /SUBSYSTEM:CONSOLE` are not rejected consistently. Unsupported values do produce `JWL1007`, but conflict detection is absent. See `JWlink2/JWlink2Lib/src/driver/Options.cpp`.
+1. **Resolved: conflicting target/subsystem switches are diagnosed (`JWL1007`).** `parse_options` now rejects incompatible explicit machine, format, subsystem, DLL, and driver selections, independent of switch order. Unit tests cover the reported `/PE32 /MACHINE:X64` and `/DRIVER /SUBSYSTEM:CONSOLE` conflicts, additional conflicting selections, and compatible combinations. See `JWlink2/JWlink2Lib/src/driver/Options.cpp` and `JWlink2/JWlink2Test/unit/CoffParserTests.cpp`.
 
 2. **Flat-image base addresses and the FLAT16 default origin are not applied.** `/BASE` is parsed into `LinkOptions::image_base`, but `emit_flat_binary` lays out symbols and applies relocations using section offsets without applying that base. The required default origin `0x0100` for FLAT16 is likewise not reflected in the emitted addresses. See `JWlink2/JWlink2Lib/src/driver/Options.cpp` and `JWlink2/JWlink2Lib/src/emit/FlatEmitter.cpp`.
 
@@ -22,5 +22,5 @@ These behaviors appear implemented in code, but the current tests do not establi
 
 - **Kernel driver imports:** PE emission collects import metadata generically and builds `.idata`, but there is no driver integration test using `ntoskrnl.exe` or `hal.dll`. Add a test that resolves a short-import library, links a `.sys`, and verifies its import directory with `dumpbin /imports`.
 - **Preserved input `.reloc` data:** The PE emitter preserves input `.reloc` bytes and appends generated base relocations, but current PE tests validate generated relocations rather than a preexisting relocation section.
-- **Diagnostic edge cases:** `JWL3007` is implemented when `/MACHINE:` conflicts with an input object, but no test asserts that exact diagnostic. Likewise, add negative CLI tests for the missing `/MACHINE`/subsystem conflict behavior described above.
+- **Diagnostic edge cases:** `JWL3007` is implemented when `/MACHINE:` conflicts with an input object, but no test asserts that exact diagnostic. The option parser now has unit coverage for `/MACHINE`/subsystem conflicts; negative end-to-end CLI tests are still absent.
 - **Documented entry-point variants:** Existing tests exercise basic GUI/console and driver entries, but do not cover the omitted CRT, wide-character, or `GsDriverEntry` names.

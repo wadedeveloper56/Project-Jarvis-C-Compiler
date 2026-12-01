@@ -196,6 +196,49 @@ namespace jwlink2::tests
 			assert_equal(std::size_t{0}, suppressed.records().size());
 		}
 
+		TEST_METHOD(ReportsConflictingTargetAndSubsystemOptionsWithJwl1007)
+		{
+			const std::vector<std::vector<std::string_view>> conflicting_arguments{
+				{"input.obj", "/PE32", "/MACHINE:X64"},
+				{"input.obj", "/MACHINE:X64", "/PE32"},
+				{"input.obj", "/DRIVER", "/SUBSYSTEM:CONSOLE"},
+				{"input.obj", "/SUBSYSTEM:CONSOLE", "/DRIVER"},
+				{"input.obj", "/SUBSYSTEM:WINDOWS", "/SUBSYSTEM:CONSOLE"},
+				{"input.obj", "/MACHINE:DOS", "/MACHINE:NE16"},
+				{"input.obj", "/DLL", "/DRIVER"},
+				{"input.obj", "/PE32", "/FLAT32"},
+				{"input.obj", "/MACHINE:X64", "/FLAT32"}
+			};
+
+			for (const auto& arguments : conflicting_arguments)
+			{
+				LinkOptions options;
+				DiagnosticEngine diagnostics;
+				Assert::IsFalse(parse_options(arguments, options, diagnostics));
+				Assert::IsFalse(diagnostics.records().empty());
+				assert_equal(DiagCode::JWL1007, diagnostics.records().back().code);
+			}
+		}
+
+		TEST_METHOD(AllowsCompatibleTargetAndSubsystemOptions)
+		{
+			const std::vector<std::vector<std::string_view>> compatible_arguments{
+				{"input.obj", "/MACHINE:X86", "/PE32", "/SUBSYSTEM:CONSOLE", "/SUBSYSTEM:CONSOLE"},
+				{"input.obj", "/MACHINE:X86", "/FLAT32"},
+				{"input.obj", "/FLAT32", "/MACHINE:X86"},
+				{"input.obj", "/MACHINE:I86", "/FLAT16"},
+				{"input.obj", "/SUBSYSTEM:NATIVE", "/DRIVER:WDM", "/MACHINE:X64"}
+			};
+
+			for (const auto& arguments : compatible_arguments)
+			{
+				LinkOptions options;
+				DiagnosticEngine diagnostics;
+				Assert::IsTrue(parse_options(arguments, options, diagnostics));
+				assert_equal(std::size_t{0}, diagnostics.error_count());
+			}
+		}
+
 		TEST_METHOD(ReportsFlatEmitterImportAndOverflowDiagnostics)
 		{
 			LinkerContext imported;
