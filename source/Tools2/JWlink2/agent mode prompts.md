@@ -25,7 +25,7 @@ Implement Phase 4 in jwlink2lib/:
 2. Implement the 16-bit DOS MZ .exe emitter (/MACHINE:DOS).
 3. Implement the 16-bit Windows NE emitter (/MACHINE:NE16) supporting GUI .exe (WINDOWAPI 0x0300), Console .exe (WINDOWCOMPAT 0x0200), /DLL, and 16-bit Device Drivers (/DRIVER .drv) with 0x8000 library/driver flags, SINGLEDATA, fixed PRELOAD segments, and DriverProc/WEP exports (emitting JWL5001/JWL5002/JWL5004 on violations), plus the OMF IMPDEF .lib import library generator.
 4. Add positive and negative unit/integration tests in jwlink2test/ verifying MZ relocations, NE GUI/Console/DRV flags, JWL4001 64KB segment overflow diagnostics, and linking an NE .exe against a generated OMF .lib.
-Build the solution and run jwlink2test.exe until all tests pass.
+Build the solution and run jwlink2test tests until all tests pass.
 ```
 Agent Prompt 4: 32-Bit PE32, 64-Bit PE32+, and COFF Import Library (jwlink2lib, jwlink2test)
 ```

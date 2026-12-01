@@ -200,6 +200,21 @@ namespace jwlink2::parse
 					definition.module_name = member.module_name;
 					const auto comment = bytes.subspan(static_cast<std::size_t>(record_start), static_cast<std::size_t>(full_size));
 					definition.comment_record.assign(comment.begin(), comment.end());
+					io::ByteReader import_reader(record.payload.subspan(2));
+					std::uint8_t import_flags = 0;
+					std::uint8_t import_length = 0;
+					if (import_reader.read_u8(import_flags) && import_reader.read_u8(import_length))
+					{
+						std::span<const std::byte> import_name;
+						if (import_reader.read_bytes(import_length, import_name) && import_reader.read_u8(import_length))
+						{
+							std::span<const std::byte> imported_module;
+						if (import_reader.read_bytes(import_length, imported_module))
+							definition.imported_module.assign(reinterpret_cast<const char*>(imported_module.data()), imported_module.size());
+						definition.import_name.assign(reinterpret_cast<const char*>(import_name.data()), import_name.size());
+						(void)import_flags;
+					}
+					}
 					member.import_definitions.push_back(std::move(definition));
 				}
 				if (record.type == rec_modend16 || record.type == rec_modend32)

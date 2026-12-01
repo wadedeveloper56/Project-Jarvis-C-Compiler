@@ -3,12 +3,18 @@
 #include <jwlink2/parse/CoffObject.h>
 #include <jwlink2/driver/Options.h>
 #include <jwlink2/emit/FlatEmitter.h>
+#include <jwlink2/emit/MzEmitter.h>
+#include <jwlink2/emit/NeEmitter.h>
+#include <jwlink2/emit/ImportLibraries.h>
+#include <jwlink2/parse/OmfLibrary.h>
+#include <jwlink2/layout/SegmentedLayout.h>
 #include <jwlink2/resolve/EntryPoint.h>
 #include <jwlink2/resolve/SymbolResolver.h>
 
 #include "../testkit/ObjectBuilders.h"
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
 #include <vector>
 
@@ -229,6 +235,284 @@ namespace jwlink2::tests
 			context.modules.push_back(std::move(module));
 			Assert::IsFalse(emit::emit_flat_binary(context, {}, BinaryFormat::Flat16).has_value());
 			assert_equal(DiagCode::JWL4005, context.diagnostics.records().back().code);
+		}
+
+		TEST_METHOD(BuildsParagraphAlignedDgroupAndReportsSegmentOverflows)
+		{
+			LinkerContext context;
+			InputModule module;
+			module.module_name = "layout.obj";
+			Section first;
+			first.name = "DATA1";
+			first.group = "DGROUP";
+			first.data.resize(3);
+			first.virtual_size = 3;
+			Section second;
+			second.name = "DATA2";
+			second.group = "DGROUP";
+			second.data.resize(2);
+			second.virtual_size = 2;
+			second.characteristics = SectionMovable | SectionSingleData;
+			module.sections = { first, second };
+			context.modules.push_back(module);
+			const auto layout = layout::build_segmented_layout(context, {});
+			Assert::IsTrue(layout.has_value());
+			assert_equal(std::size_t{1}, layout->segments.size());
+			assert_equal(std::uint32_t{16}, layout->segments[0].sections[1].offset);
+			Assert::IsFalse(layout->segments[0].fixed);
+			Assert::IsTrue(layout->segments[0].single_data);
+
+			LinkerContext overflow;
+			InputModule too_large;
+			too_large.module_name = "large.obj";
+			Section code;
+			code.name = "CODE";
+			code.virtual_size = 0x10001;
+			too_large.sections.push_back(code);
+			overflow.modules.push_back(too_large);
+			Assert::IsFalse(layout::build_segmented_layout(overflow, {}).has_value());
+			assert_equal(DiagCode::JWL4001, overflow.diagnostics.records().back().code);
+
+			LinkerContext dgroup_overflow;
+			InputModule data;
+			data.module_name = "data.obj";
+			Section dgroup;
+			dgroup.name = "DATA";
+			dgroup.group = "DGROUP";
+			dgroup.virtual_size = 0x10001;
+			data.sections.push_back(dgroup);
+			dgroup_overflow.modules.push_back(data);
+			Assert::IsFalse(layout::build_segmented_layout(dgroup_overflow, {}).has_value());
+			assert_equal(DiagCode::JWL4002, dgroup_overflow.diagnostics.records().back().code);
+		}
+
+		TEST_METHOD(EmitsMzHeaderEntryAndSegmentRelocation)
+		{
+			LinkerContext context;
+			context.options.entry_symbol = "entry";
+			InputModule module;
+			module.module_name = "mz.obj";
+			Section section;
+			section.name = "CODE";
+			section.data.resize(4);
+			section.virtual_size = 4;
+			section.relocations.push_back({0, RelocationEncoding::Segment, 2, 1, 0, OmfFixupData{}});
+			module.sections.push_back(section);
+			Section target_section;
+			target_section.name = "DATA";
+			target_section.data.resize(1);
+			target_section.virtual_size = 1;
+			module.sections.push_back(target_section);
+			Symbol entry;
+			entry.name = "entry";
+			entry.binding = SymbolBinding::Global;
+			entry.section = 0;
+			entry.value = 2;
+			Symbol target;
+			target.name = "target";
+			target.binding = SymbolBinding::Global;
+			target.section = 1;
+			target.value = 0;
+			module.symbols = { entry, target };
+			context.modules.push_back(module);
+
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			const auto output = emit::emit_mz_binary(context, resolution);
+			Assert::IsTrue(output.has_value());
+			assert_equal(std::uint8_t{'M'}, std::to_integer<std::uint8_t>((*output)[0]));
+			assert_equal(std::uint8_t{'Z'}, std::to_integer<std::uint8_t>((*output)[1]));
+			assert_equal(std::uint8_t{1}, std::to_integer<std::uint8_t>((*output)[6]));
+			assert_equal(std::uint8_t{0}, std::to_integer<std::uint8_t>((*output)[64]));
+			assert_equal(std::uint8_t{0}, std::to_integer<std::uint8_t>((*output)[65]));
+			assert_equal(std::uint8_t{0}, std::to_integer<std::uint8_t>((*output)[66]));
+			assert_equal(std::uint8_t{0}, std::to_integer<std::uint8_t>((*output)[67]));
+			assert_equal(std::uint8_t{1}, std::to_integer<std::uint8_t>((*output)[80]));
+		}
+
+		TEST_METHOD(EmitsNeGuiConsoleAndDllFlags)
+		{
+			LinkerContext gui;
+			gui.options.subsystem = SubsystemMode::Gui;
+			gui.options.entry_symbol = "start";
+			InputModule gui_module;
+			gui_module.module_name = "gui.obj";
+			gui_module.sections.emplace_back();
+			gui_module.sections[0].name = "CODE";
+			gui_module.sections[0].data.resize(1);
+			Symbol start;
+			start.name = "start";
+			start.binding = SymbolBinding::Global;
+			start.section = 0;
+			gui_module.symbols.push_back(start);
+			gui.modules.push_back(gui_module);
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			auto image = emit::emit_ne_binary(gui, resolution);
+			Assert::IsTrue(image.has_value());
+			const std::size_t header = static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[60])) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[61])) << 8) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[62])) << 16) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[63])) << 24);
+			assert_equal(std::uint8_t{'N'}, std::to_integer<std::uint8_t>((*image)[header]));
+			assert_equal(std::uint8_t{'E'}, std::to_integer<std::uint8_t>((*image)[header + 1]));
+			assert_equal(std::uint8_t{0x00}, std::to_integer<std::uint8_t>((*image)[header + 12]));
+			assert_equal(std::uint8_t{0x03}, std::to_integer<std::uint8_t>((*image)[header + 13]));
+
+			gui.options.subsystem = SubsystemMode::Console;
+			image = emit::emit_ne_binary(gui, resolution);
+			Assert::IsTrue(image.has_value());
+			assert_equal(std::uint8_t{0x00}, std::to_integer<std::uint8_t>((*image)[header + 12]));
+			assert_equal(std::uint8_t{0x02}, std::to_integer<std::uint8_t>((*image)[header + 13]));
+
+			gui.options.output_kind = OutputKind::Dll;
+			image = emit::emit_ne_binary(gui, resolution);
+			Assert::IsTrue(image.has_value());
+			assert_equal(std::uint8_t{0x00}, std::to_integer<std::uint8_t>((*image)[header + 12]));
+			assert_equal(std::uint8_t{0x82}, std::to_integer<std::uint8_t>((*image)[header + 13]));
+		}
+
+		TEST_METHOD(RequiresDriverProcAndWepForNeDriver)
+		{
+			LinkerContext driver;
+			driver.options.output_kind = OutputKind::Driver;
+			InputModule module;
+			module.module_name = "driver.obj";
+			module.sections.emplace_back();
+			module.sections[0].data.resize(1);
+			for (const auto* name : { "DriverProc" })
+			{
+				Symbol symbol;
+				symbol.name = name;
+				symbol.binding = SymbolBinding::Global;
+				symbol.section = 0;
+				module.symbols.push_back(symbol);
+			}
+			driver.modules.push_back(module);
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			Assert::IsFalse(emit::emit_ne_binary(driver, resolution).has_value());
+			assert_equal(DiagCode::JWL5004, driver.diagnostics.records().back().code);
+		}
+
+		TEST_METHOD(EmitsNeDriverLibraryAndPreloadFlags)
+		{
+			LinkerContext driver;
+			driver.options.output_kind = OutputKind::Driver;
+			InputModule module;
+			module.module_name = "driver.obj";
+			module.sections.emplace_back();
+			module.sections[0].name = "CODE";
+			module.sections[0].data.resize(1);
+			for (const auto* name : { "DriverProc", "WEP" })
+			{
+				Symbol symbol;
+				symbol.name = name;
+				symbol.binding = SymbolBinding::Global;
+				symbol.section = 0;
+				module.symbols.push_back(symbol);
+			}
+			driver.modules.push_back(module);
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			const auto image = emit::emit_ne_binary(driver, resolution);
+			Assert::IsTrue(image.has_value());
+			const auto ne = static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[60])) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[61])) << 8) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[62])) << 16) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[63])) << 24);
+			assert_equal(std::uint8_t{0x08}, std::to_integer<std::uint8_t>((*image)[ne + 12]));
+			assert_equal(std::uint8_t{0x82}, std::to_integer<std::uint8_t>((*image)[ne + 13]));
+			const auto segment_table = static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[ne + 34])) |
+				(static_cast<std::size_t>(std::to_integer<std::uint8_t>((*image)[ne + 35])) << 8);
+			const auto segment_flags = static_cast<std::uint16_t>(std::to_integer<std::uint8_t>((*image)[ne + segment_table + 4])) |
+				static_cast<std::uint16_t>(std::to_integer<std::uint8_t>((*image)[ne + segment_table + 5]) << 8);
+			Assert::IsTrue((segment_flags & 0x0040U) != 0);
+			Assert::IsTrue((segment_flags & 0x0010U) == 0);
+		}
+
+		TEST_METHOD(ReportsNeSegmentCountAndEntryOrdinalOverflow)
+		{
+			LinkerContext too_many;
+			for (std::size_t i = 0; i < 255; ++i)
+			{
+				InputModule module;
+				module.module_name = "segment" + std::to_string(i);
+				module.sections.emplace_back();
+				module.sections[0].name = "CODE";
+				too_many.modules.push_back(std::move(module));
+			}
+			Assert::IsFalse(emit::emit_ne_binary(too_many, {}).has_value());
+			assert_equal(DiagCode::JWL5001, too_many.diagnostics.records().back().code);
+
+			LinkerContext ordinal_context;
+			ordinal_context.options.output_kind = OutputKind::Dll;
+			InputModule module;
+			module.module_name = "exports.obj";
+			module.sections.emplace_back();
+			module.sections[0].data.resize(1);
+			Symbol exported;
+			exported.name = "Exported";
+			exported.binding = SymbolBinding::Global;
+			exported.section = 0;
+			module.symbols.push_back(exported);
+			ordinal_context.modules.push_back(module);
+			parse::DefFile definition;
+			parse::DefExport def_export;
+			def_export.name = "Exported";
+			def_export.ordinal = 65535;
+			definition.exports.push_back(def_export);
+			Assert::IsFalse(emit::emit_ne_binary(ordinal_context, {}, definition).has_value());
+			assert_equal(DiagCode::JWL5002, ordinal_context.diagnostics.records().back().code);
+		}
+
+		TEST_METHOD(GeneratesOmfImportLibraryAndResolvesItsImports)
+		{
+			const std::array<emit::OmfImport, 1> requested{ emit::OmfImport{ "ImportedApi", "NEAPP" } };
+			const auto bytes = emit::generate_omf_import_library(requested);
+			Assert::IsTrue(bytes.has_value());
+			DiagnosticEngine diagnostics;
+			const auto library = parse::parse_omf_library(*bytes, "generated.lib", diagnostics);
+			Assert::IsTrue(library.has_value());
+			assert_equal(std::size_t{1}, library->members.size());
+			assert_equal(std::string("ImportedApi"), library->members[0].import_definitions[0].import_name);
+			assert_equal(std::string("NEAPP"), library->members[0].import_definitions[0].imported_module);
+
+			LinkerContext context;
+			context.options.machine = TargetMachine::I86;
+			InputModule application;
+			application.module_name = "app.obj";
+			application.machine = TargetMachine::I86;
+			application.sections.emplace_back();
+			Symbol entry;
+			entry.name = "start";
+			entry.binding = SymbolBinding::Global;
+			entry.section = 0;
+			application.symbols.push_back(entry);
+			Symbol external;
+			external.name = "ImportedApi";
+			external.binding = SymbolBinding::Undefined;
+			application.symbols.push_back(external);
+			context.modules.push_back(application);
+			parse::CoffArchive archive;
+			for (const auto& member : library->members)
+			{
+				parse::CoffArchiveMember archive_member;
+				archive_member.name = member.module_name;
+				archive_member.kind = parse::CoffArchiveMemberKind::Object;
+				for (const auto& definition : member.import_definitions) archive_member.omf_imports.push_back(definition.import_name);
+				archive.members.push_back(std::move(archive_member));
+			}
+			context.options.entry_symbol = "start";
+			const std::vector<parse::CoffArchive> archives{ archive };
+			const auto resolution = resolve_symbols(context, archives);
+			Assert::IsTrue(resolution.has_value());
+			Assert::IsTrue(std::any_of(context.modules.back().symbols.begin(), context.modules.back().symbols.end(), [](const Symbol& symbol)
+				{ return symbol.name == "ImportedApi" && symbol.binding == SymbolBinding::Import; }));
+			const auto linked = emit::emit_ne_binary(context, *resolution);
+			Assert::IsTrue(linked.has_value());
+			assert_equal(std::uint8_t{'N'}, std::to_integer<std::uint8_t>((*linked)[64]));
+			assert_equal(std::uint8_t{'E'}, std::to_integer<std::uint8_t>((*linked)[65]));
 		}
 	};
 }

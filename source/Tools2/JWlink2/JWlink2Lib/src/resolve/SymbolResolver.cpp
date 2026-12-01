@@ -85,6 +85,37 @@ namespace jwlink2
 						context.modules.push_back(std::move(import_module));
 						extracted[a][i] = true;
 						changed = true;
+						defs = definitions(context);
+						unresolved.clear();
+						for (const auto& module : context.modules)
+							for (const auto& symbol : module.symbols)
+								if (symbol.binding == SymbolBinding::Undefined && !defs.contains(symbol.name)) unresolved.insert(symbol.name);
+						continue;
+					}
+					if (!member.omf_imports.empty())
+					{
+						const auto needed = std::find_if(member.omf_imports.begin(), member.omf_imports.end(), [&](const std::string& name) { return unresolved.contains(name); });
+						if (needed == member.omf_imports.end()) continue;
+						InputModule import_module;
+						import_module.module_name = member.name;
+						import_module.machine = TargetMachine::I86;
+						import_module.from_archive = true;
+						import_module.archive_member_name = member.name;
+						for (const auto& import_name : member.omf_imports)
+						{
+							Symbol imported;
+							imported.name = import_name;
+							imported.binding = SymbolBinding::Import;
+							import_module.symbols.push_back(std::move(imported));
+						}
+						context.modules.push_back(std::move(import_module));
+						extracted[a][i] = true;
+						changed = true;
+						defs = definitions(context);
+						unresolved.clear();
+						for (const auto& module : context.modules)
+							for (const auto& symbol : module.symbols)
+								if (symbol.binding == SymbolBinding::Undefined && !defs.contains(symbol.name)) unresolved.insert(symbol.name);
 						continue;
 					}
 					if (member.kind != parse::CoffArchiveMemberKind::Object) continue;

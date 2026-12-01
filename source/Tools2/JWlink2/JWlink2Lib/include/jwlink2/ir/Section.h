@@ -10,6 +10,13 @@ namespace jwlink2
 {
 	using SectionId = std::uint32_t;
 
+	enum SectionCharacteristics : std::uint32_t
+	{
+		SectionMovable = 0x0001,
+		SectionDiscardable = 0x0002,
+		SectionSingleData = 0x0004,
+	};
+
 	struct Section
 	{
 		std::string name;

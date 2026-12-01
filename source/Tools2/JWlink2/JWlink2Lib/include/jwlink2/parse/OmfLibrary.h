@@ -14,6 +14,8 @@ namespace jwlink2::parse
 	struct OmfImportDefinitionComment
 	{
 		std::string module_name;
+		std::string import_name;
+		std::string imported_module;
 		std::vector<std::byte> comment_record;
 	};
 

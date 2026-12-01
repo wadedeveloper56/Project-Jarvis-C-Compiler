@@ -57,6 +57,7 @@ namespace jwlink2::parse
 		CoffArchiveMemberKind kind = CoffArchiveMemberKind::Object;
 		std::vector<std::byte> bytes;
 		std::optional<CoffShortImport> short_import;
+		std::vector<std::string> omf_imports;
 	};
 
 	struct CoffArchiveSymbol

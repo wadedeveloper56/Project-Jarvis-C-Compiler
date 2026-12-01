@@ -106,7 +106,9 @@ namespace jwlink2
 				else if (equal_ascii(key, "IMPLIB")) options.import_library_path = std::filesystem::path(value);
 				else if (equal_ascii(key, "MACHINE"))
 				{
-					if (equal_ascii(value, "I386") || equal_ascii(value, "X86")) options.machine = TargetMachine::X86;
+					if (equal_ascii(value, "DOS")) { options.machine = TargetMachine::I86; options.format = BinaryFormat::DosMz; }
+					else if (equal_ascii(value, "NE16")) { options.machine = TargetMachine::I86; options.format = BinaryFormat::Ne; }
+					else if (equal_ascii(value, "I386") || equal_ascii(value, "X86")) options.machine = TargetMachine::X86;
 					else if (equal_ascii(value, "X64") || equal_ascii(value, "AMD64")) options.machine = TargetMachine::X64;
 					else if (equal_ascii(value, "I86")) options.machine = TargetMachine::I86;
 					else { report(diagnostics, DiagCode::JWL1007, "unsupported /MACHINE target"); return false; }
