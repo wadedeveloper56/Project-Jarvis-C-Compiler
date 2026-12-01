@@ -192,6 +192,7 @@
     <ClCompile Include="testkit\ObjectBuilders.cpp" />
     <ClCompile Include="unit\CoffParserTests.cpp" />
     <ClCompile Include="unit\OmfParserTests.cpp" />
+    <ClCompile Include="unit\PeEmitterTests.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />

@@ -81,6 +81,9 @@ namespace jwlink2
 						Symbol imported;
 						imported.name = member.short_import->import_name;
 						imported.binding = SymbolBinding::Import;
+						imported.import_dll_name = member.short_import->dll_name;
+						imported.import_hint_or_ordinal = member.short_import->ordinal_or_hint;
+						imported.import_by_ordinal = member.short_import->name_type == parse::CoffImportNameType::Ordinal;
 						import_module.symbols.push_back(std::move(imported));
 						context.modules.push_back(std::move(import_module));
 						extracted[a][i] = true;
@@ -194,17 +197,34 @@ namespace jwlink2
 
 			if (error) return std::nullopt;
 			TargetMachine machine = context.options.machine.value_or(context.modules.empty() ? TargetMachine::X86 : context.modules.front().machine);
-			const auto entry_name = infer_entry_point(context.options, machine);
+			auto entry_name = infer_entry_point(context.options, machine);
+			if (context.options.output_kind == OutputKind::Driver)
+			{
+				const std::vector<std::string> candidates = machine == TargetMachine::X86
+					? std::vector<std::string>{"_DriverEntry@8", "DriverEntry", "_DriverProc@8", "DriverProc"}
+					: std::vector<std::string>{"DriverEntry", "DriverProc"};
+				for (const auto& candidate : candidates)
+					if (defs.contains(candidate)) { entry_name = candidate; break; }
+			}
 			ResolutionResult result;
 			if (entry_name)
 			{
 				const auto entry = defs.find(*entry_name);
 				if (entry == defs.end())
 				{
-					report(context, DiagCode::JWL3003, "unresolved entry point symbol " + *entry_name, {}, *entry_name);
+					const auto code = context.options.output_kind == OutputKind::Driver ? DiagCode::JWL5004 : DiagCode::JWL3003;
+					const auto message = context.options.output_kind == OutputKind::Driver
+						? "missing DriverEntry or DriverProc for /DRIVER"
+						: "unresolved entry point symbol " + *entry_name;
+					report(context, code, message, {}, *entry_name);
 					return std::nullopt;
 				}
 				result.entry_symbol = static_cast<SymbolId>(entry->second.second);
+			}
+			else if (context.options.output_kind == OutputKind::Driver)
+			{
+				report(context, DiagCode::JWL5004, "missing DriverEntry or DriverProc for /DRIVER");
+				return std::nullopt;
 			}
 
 			result.live_sections.resize(context.modules.size());

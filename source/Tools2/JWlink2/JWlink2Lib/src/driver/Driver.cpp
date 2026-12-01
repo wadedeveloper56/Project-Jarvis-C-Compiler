@@ -5,6 +5,8 @@
 #include <jwlink2/emit/FlatEmitter.h>
 #include <jwlink2/emit/MzEmitter.h>
 #include <jwlink2/emit/NeEmitter.h>
+#include <jwlink2/emit/PeEmitter.h>
+#include <jwlink2/emit/CoffImportLibrary.h>
 #include <jwlink2/emit/ImportLibraries.h>
 #include <jwlink2/parse/CoffArchive.h>
 #include <jwlink2/parse/CoffObject.h>
@@ -14,6 +16,7 @@
 #include <jwlink2/resolve/SymbolResolver.h>
 
 #include <filesystem>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -124,13 +127,15 @@ namespace jwlink2
 			return 1;
 		}
 		const BinaryFormat format = context.options.format.value_or(
-			context.options.machine == TargetMachine::X64 ? BinaryFormat::Flat64 :
-			(context.options.machine == TargetMachine::I86 ? BinaryFormat::Flat16 : BinaryFormat::Flat32));
+			context.options.machine == TargetMachine::X64 ? BinaryFormat::Pe32Plus :
+			(context.options.machine == TargetMachine::X86 ? BinaryFormat::Pe32 : BinaryFormat::Flat16));
 		auto output = format == BinaryFormat::DosMz
 			? emit::emit_mz_binary(context, *resolution)
 			: (format == BinaryFormat::Ne
 				? emit::emit_ne_binary(context, *resolution, definition)
-				: emit::emit_flat_binary(context, *resolution, format));
+				: ((format == BinaryFormat::Pe32 || format == BinaryFormat::Pe32Plus)
+					? emit::emit_pe_binary(context, *resolution, definition)
+					: emit::emit_flat_binary(context, *resolution, format)));
 		if (!output)
 		{
 			if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
@@ -158,20 +163,39 @@ namespace jwlink2
 		}
 		if (context.options.import_library_path)
 		{
-			if (format != BinaryFormat::Ne || !definition || definition->exports.empty())
+			if (!definition || definition->exports.empty())
 			{
-				report(context, DiagCode::JWL5005, "OMF import library generation requires NE output and a non-empty .def EXPORTS list", *context.options.import_library_path);
+				report(context, DiagCode::JWL5005, "import library generation requires a non-empty .def EXPORTS list", *context.options.import_library_path);
 				if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 				return 1;
 			}
-			std::vector<emit::OmfImport> imports;
-			const auto module_name = context.options.output_path.stem().string();
-			for (const auto& exported : definition->exports)
-				imports.push_back({exported.name, module_name});
-			auto library = emit::generate_omf_import_library(imports);
+			std::optional<std::vector<std::byte>> library;
+			if (format == BinaryFormat::Ne)
+			{
+				std::vector<emit::OmfImport> imports;
+				const auto module_name = context.options.output_path.stem().string();
+				for (const auto& exported : definition->exports) imports.push_back({exported.name, module_name});
+				library = emit::generate_omf_import_library(imports);
+			}
+			else if ((format == BinaryFormat::Pe32 || format == BinaryFormat::Pe32Plus) && context.options.output_kind == OutputKind::Dll)
+			{
+				std::vector<emit::CoffImport> imports;
+				const auto machine = format == BinaryFormat::Pe32 ? 0x014C : 0x8664;
+				const auto module_name = context.options.output_path.filename().string();
+				std::uint32_t next_ordinal = 1;
+				for (const auto& exported : definition->exports)
+				{
+					const auto ordinal = exported.ordinal.value_or(static_cast<std::uint16_t>(next_ordinal));
+					imports.push_back({exported.name, module_name, static_cast<std::uint16_t>(machine), 0,
+						ordinal, parse::CoffImportType::Code,
+						exported.noname ? parse::CoffImportNameType::Ordinal : parse::CoffImportNameType::Name, std::nullopt});
+					next_ordinal = std::max(next_ordinal, static_cast<std::uint32_t>(ordinal) + 1);
+				}
+				library = emit::generate_coff_import_library(imports);
+			}
 			if (!library)
 			{
-				report(context, DiagCode::JWL5005, "failed to generate OMF import library", *context.options.import_library_path);
+				report(context, DiagCode::JWL5005, "failed to generate import library for the selected output format", *context.options.import_library_path);
 				if (sink) for (const auto& diagnostic : context.diagnostics.records()) sink(format_diagnostic(diagnostic));
 				return 1;
 			}

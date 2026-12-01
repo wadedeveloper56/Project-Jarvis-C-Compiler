@@ -1,0 +1,220 @@
+﻿#include <CppUnitTest.h>
+#include <jwlink2/emit/CoffImportLibrary.h>
+#include <jwlink2/emit/PeEmitter.h>
+#include <jwlink2/io/Checksum.h>
+#include <jwlink2/parse/CoffArchive.h>
+#include <jwlink2/resolve/SymbolResolver.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+namespace jwlink2::tests
+{
+	namespace
+	{
+		std::uint16_t read_u16(const std::vector<std::byte>& bytes, std::size_t offset)
+		{
+			return static_cast<std::uint16_t>(std::to_integer<std::uint8_t>(bytes[offset])) |
+				static_cast<std::uint16_t>(std::to_integer<std::uint8_t>(bytes[offset + 1]) << 8);
+		}
+
+		std::uint32_t read_u32(const std::vector<std::byte>& bytes, std::size_t offset)
+		{
+			return static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(bytes[offset])) |
+				(static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(bytes[offset + 1])) << 8) |
+				(static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(bytes[offset + 2])) << 16) |
+				(static_cast<std::uint32_t>(std::to_integer<std::uint8_t>(bytes[offset + 3])) << 24);
+		}
+
+		LinkerContext make_context(TargetMachine machine, OutputKind kind, std::string entry_name, std::string section_name = ".text")
+		{
+			LinkerContext context;
+			context.options.machine = machine;
+			context.options.output_kind = kind;
+			context.options.format = machine == TargetMachine::X64 ? BinaryFormat::Pe32Plus : BinaryFormat::Pe32;
+			context.options.entry_symbol = entry_name;
+			context.options.output_path = kind == OutputKind::Dll ? "sample.dll" : "sample.exe";
+
+			InputModule module;
+			module.module_name = "sample.obj";
+			module.machine = machine;
+			Section section;
+			section.name = std::move(section_name);
+			section.data.resize(machine == TargetMachine::X64 ? 8 : 4, std::byte{0x90});
+			module.sections.push_back(std::move(section));
+			Symbol entry;
+			entry.name = std::move(entry_name);
+			entry.binding = SymbolBinding::Global;
+			entry.section = 0;
+			module.symbols.push_back(std::move(entry));
+			context.modules.push_back(std::move(module));
+			return context;
+		}
+
+		std::optional<std::vector<std::byte>> emit_image(
+			LinkerContext& context,
+			const std::optional<parse::DefFile>& definition = std::nullopt)
+		{
+			const auto resolution = resolve_symbols(context, {}, definition);
+			if (!resolution) return std::nullopt;
+			return emit::emit_pe_binary(context, *resolution, definition);
+		}
+
+		std::size_t optional_header_offset(const std::vector<std::byte>& image)
+		{
+			return static_cast<std::size_t>(read_u32(image, 0x3C)) + 24;
+		}
+
+		std::size_t data_directory_offset(const std::vector<std::byte>& image)
+		{
+			const auto optional = optional_header_offset(image);
+			return optional + (read_u16(image, optional) == 0x20B ? 112 : 96);
+		}
+
+		std::size_t section_headers_offset(const std::vector<std::byte>& image)
+		{
+			const auto nt = static_cast<std::size_t>(read_u32(image, 0x3C));
+			return nt + 24 + read_u16(image, nt + 20);
+		}
+
+		std::optional<std::size_t> find_section(const std::vector<std::byte>& image, std::string_view name)
+		{
+			const auto nt = static_cast<std::size_t>(read_u32(image, 0x3C));
+			const auto count = read_u16(image, nt + 6);
+			const auto headers = section_headers_offset(image);
+			for (std::size_t i = 0; i < count; ++i)
+				if (std::string_view(reinterpret_cast<const char*>(image.data() + headers + i * 40), name.size()) == name)
+					return headers + i * 40;
+			return std::nullopt;
+		}
+
+		std::uint32_t read_u32_at_field(const std::vector<std::byte>& image, std::size_t directory_index)
+		{
+			return read_u32(image, data_directory_offset(image) + directory_index * 8);
+		}
+
+		bool contains_ascii(const std::vector<std::byte>& bytes, std::string_view text)
+		{
+			return std::search(bytes.begin(), bytes.end(), text.begin(), text.end(), [](std::byte value, char character)
+				{ return std::to_integer<unsigned char>(value) == static_cast<unsigned char>(character); }) != bytes.end();
+		}
+	}
+
+	TEST_CLASS(PeEmitterTests)
+	{
+	public:
+		TEST_METHOD(EmitsPe32AndPe32PlusGuiAndConsoleImagesWithChecksums)
+		{
+			for (const auto machine : { TargetMachine::X86, TargetMachine::X64 })
+				for (const auto subsystem : { SubsystemMode::Gui, SubsystemMode::Console })
+				{
+					auto context = make_context(machine, OutputKind::Executable, "entry");
+					context.options.subsystem = subsystem;
+					const auto image = emit_image(context);
+					Assert::IsTrue(image.has_value());
+					Assert::AreEqual(std::uint16_t{0x5A4D}, read_u16(*image, 0));
+					const auto optional = optional_header_offset(*image);
+					Assert::AreEqual(machine == TargetMachine::X64 ? std::uint16_t{0x20B} : std::uint16_t{0x10B}, read_u16(*image, optional));
+					Assert::AreEqual(subsystem == SubsystemMode::Gui ? std::uint16_t{2} : std::uint16_t{3}, read_u16(*image, optional + 68));
+					Assert::AreEqual(std::uint32_t{0x1000}, read_u32(*image, optional + 32));
+					Assert::AreEqual(std::uint32_t{0x200}, read_u32(*image, optional + 36));
+					const auto checksum = io::compute_pe_checksum(*image, 0xD8);
+					Assert::IsTrue(checksum.has_value());
+					Assert::AreEqual(*checksum, read_u32(*image, 0xD8));
+
+					const auto section = find_section(*image, ".text");
+					Assert::IsTrue(section.has_value());
+					Assert::AreEqual(std::uint32_t{0}, read_u32(*image, *section + 20) % 0x200);
+					Assert::AreEqual(std::uint32_t{0}, read_u32(*image, *section + 12) % 0x1000);
+				}
+		}
+
+		TEST_METHOD(EmitsDllImportsExportsAndBaseRelocations)
+		{
+			auto context = make_context(TargetMachine::X64, OutputKind::Dll, "entry");
+			context.modules[0].sections[0].data.resize(8, std::byte{0});
+			Relocation relocation;
+			relocation.offset = 0;
+			relocation.encoding = RelocationEncoding::Absolute;
+			relocation.width = 8;
+			relocation.target = 0;
+			context.modules[0].sections[0].relocations.push_back(relocation);
+
+			Symbol imported;
+			imported.name = "ImportedApi";
+			imported.binding = SymbolBinding::Import;
+			imported.import_dll_name = "KERNEL32.dll";
+			context.modules[0].symbols.push_back(imported);
+
+			parse::DefFile definition;
+			parse::DefExport exported;
+			exported.name = "entry";
+			exported.ordinal = 1;
+			definition.exports.push_back(exported);
+			const auto image = emit_image(context, definition);
+			Assert::IsTrue(image.has_value());
+
+			const auto nt = static_cast<std::size_t>(read_u32(*image, 0x3C));
+			Assert::AreEqual(std::uint16_t{0x8664}, read_u16(*image, nt + 4));
+			Assert::AreEqual(std::uint16_t{0x2000}, static_cast<std::uint16_t>(read_u16(*image, nt + 22) & 0x2000));
+			Assert::IsTrue(read_u32_at_field(*image, 0) != 0);
+			Assert::IsTrue(read_u32_at_field(*image, 1) != 0);
+			Assert::IsTrue(read_u32_at_field(*image, 5) != 0);
+			Assert::IsTrue(find_section(*image, ".idata").has_value());
+			Assert::IsTrue(find_section(*image, ".edata").has_value());
+			Assert::IsTrue(find_section(*image, ".reloc").has_value());
+			Assert::IsTrue(contains_ascii(*image, "KERNEL32.dll"));
+			Assert::IsTrue(contains_ascii(*image, "entry"));
+
+			const auto checksum = io::compute_pe_checksum(*image, 0xD8);
+			Assert::IsTrue(checksum.has_value());
+			Assert::AreEqual(*checksum, read_u32(*image, 0xD8));
+
+			const std::array<emit::CoffImport, 1> imports{ emit::CoffImport{ "ImportedApi", "KERNEL32.dll", 0x8664 } };
+			const auto library_bytes = emit::generate_coff_import_library(imports);
+			Assert::IsTrue(library_bytes.has_value());
+			DiagnosticEngine diagnostics;
+			const auto library = parse::parse_coff_archive(*library_bytes, "sample.lib", diagnostics);
+			Assert::IsTrue(library.has_value());
+			Assert::IsTrue(std::any_of(library->members.begin(), library->members.end(), [](const parse::CoffArchiveMember& member)
+				{ return member.kind == parse::CoffArchiveMemberKind::ShortImport && member.short_import->import_name == "ImportedApi"; }));
+		}
+
+		TEST_METHOD(EmitsWdmDriverWithDiscardableInitAndNativeSubsystem)
+		{
+			auto context = make_context(TargetMachine::X64, OutputKind::Driver, "DriverEntry", ".INIT");
+			context.options.entry_symbol.reset();
+			context.options.driver_wdm = true;
+			const auto image = emit_image(context);
+			Assert::IsTrue(image.has_value());
+			const auto optional = optional_header_offset(*image);
+			Assert::AreEqual(std::uint16_t{1}, read_u16(*image, optional + 68));
+			Assert::AreEqual(std::uint16_t{0x2000}, static_cast<std::uint16_t>(read_u16(*image, optional + 70) & 0x2000));
+			const auto init = find_section(*image, ".INIT");
+			Assert::IsTrue(init.has_value());
+			Assert::AreEqual(std::uint32_t{0x02000000}, read_u32(*image, *init + 36) & 0x02000000);
+			const auto checksum = io::compute_pe_checksum(*image, 0xD8);
+			Assert::IsTrue(checksum.has_value());
+			Assert::AreEqual(*checksum, read_u32(*image, 0xD8));
+		}
+
+		TEST_METHOD(ReportsMissingDriverEntryWithJwl5004)
+		{
+			auto context = make_context(TargetMachine::X64, OutputKind::Driver, "NotDriverEntry");
+			context.options.entry_symbol.reset();
+			Assert::IsFalse(resolve_symbols(context).has_value());
+			Assert::AreEqual(static_cast<std::uint32_t>(DiagCode::JWL5004),
+				static_cast<std::uint32_t>(context.diagnostics.records().back().code));
+		}
+	};
+}

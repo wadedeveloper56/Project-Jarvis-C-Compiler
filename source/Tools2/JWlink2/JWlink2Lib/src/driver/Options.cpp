@@ -97,6 +97,11 @@ namespace jwlink2
 				options.format = equal_ascii(key, "FLAT16") ? BinaryFormat::Flat16 : (equal_ascii(key, "FLAT32") ? BinaryFormat::Flat32 : BinaryFormat::Flat64);
 				options.output_kind = OutputKind::FlatBinary;
 			}
+			else if (equal_ascii(key, "PE32") || equal_ascii(key, "PE32+"))
+			{
+				options.format = equal_ascii(key, "PE32") ? BinaryFormat::Pe32 : BinaryFormat::Pe32Plus;
+				options.machine = equal_ascii(key, "PE32") ? TargetMachine::X86 : TargetMachine::X64;
+			}
 			else if (equal_ascii(key, "OUT") || equal_ascii(key, "MACHINE") || equal_ascii(key, "BASE") || equal_ascii(key, "ENTRY") || equal_ascii(key, "IMPLIB") || equal_ascii(key, "DEF"))
 			{
 				if (!require_value()) return false;
@@ -108,8 +113,8 @@ namespace jwlink2
 				{
 					if (equal_ascii(value, "DOS")) { options.machine = TargetMachine::I86; options.format = BinaryFormat::DosMz; }
 					else if (equal_ascii(value, "NE16")) { options.machine = TargetMachine::I86; options.format = BinaryFormat::Ne; }
-					else if (equal_ascii(value, "I386") || equal_ascii(value, "X86")) options.machine = TargetMachine::X86;
-					else if (equal_ascii(value, "X64") || equal_ascii(value, "AMD64")) options.machine = TargetMachine::X64;
+					else if (equal_ascii(value, "I386") || equal_ascii(value, "X86")) { options.machine = TargetMachine::X86; options.format = BinaryFormat::Pe32; }
+					else if (equal_ascii(value, "X64") || equal_ascii(value, "AMD64")) { options.machine = TargetMachine::X64; options.format = BinaryFormat::Pe32Plus; }
 					else if (equal_ascii(value, "I86")) options.machine = TargetMachine::I86;
 					else { report(diagnostics, DiagCode::JWL1007, "unsupported /MACHINE target"); return false; }
 				}

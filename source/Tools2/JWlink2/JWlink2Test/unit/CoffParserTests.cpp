@@ -10,6 +10,7 @@
 #include <jwlink2/layout/SegmentedLayout.h>
 #include <jwlink2/resolve/EntryPoint.h>
 #include <jwlink2/resolve/SymbolResolver.h>
+#include <jwlink2/emit/CoffImportLibrary.h>
 
 #include "../testkit/ObjectBuilders.h"
 
@@ -513,6 +514,31 @@ namespace jwlink2::tests
 			Assert::IsTrue(linked.has_value());
 			assert_equal(std::uint8_t{'N'}, std::to_integer<std::uint8_t>((*linked)[64]));
 			assert_equal(std::uint8_t{'E'}, std::to_integer<std::uint8_t>((*linked)[65]));
+		}
+
+		TEST_METHOD(GeneratesCoffImportLibrariesForX86AndX64)
+		{
+			for (const auto machine : { std::uint16_t{0x014C}, std::uint16_t{0x8664} })
+			{
+				const std::array<emit::CoffImport, 1> requested{
+					emit::CoffImport{ "ImportedApi", "sample.dll", machine }
+				};
+				const auto bytes = emit::generate_coff_import_library(requested);
+				Assert::IsTrue(bytes.has_value());
+
+				DiagnosticEngine diagnostics;
+				const auto library = parse::parse_coff_archive(*bytes, "generated.lib", diagnostics);
+				Assert::IsTrue(library.has_value());
+				assert_equal(std::size_t{4}, library->symbols.size());
+				assert_equal(std::size_t{1}, std::count_if(library->members.begin(), library->members.end(),
+					[](const parse::CoffArchiveMember& member) { return member.kind == parse::CoffArchiveMemberKind::ShortImport; }));
+				const auto imported = std::find_if(library->members.begin(), library->members.end(),
+					[](const parse::CoffArchiveMember& member) { return member.kind == parse::CoffArchiveMemberKind::ShortImport; });
+				Assert::IsTrue(imported != library->members.end());
+				assert_equal(std::string("ImportedApi"), imported->short_import->import_name);
+				assert_equal(machine, imported->short_import->machine);
+				assert_equal(std::size_t{0}, diagnostics.error_count());
+			}
 		}
 	};
 }

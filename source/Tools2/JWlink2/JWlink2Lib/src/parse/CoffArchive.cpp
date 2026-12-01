@@ -55,6 +55,11 @@ namespace jwlink2::parse
 			return reader.read_u32_be(value);
 		}
 
+		bool read_le32(io::ByteReader& reader, std::uint32_t& value)
+		{
+			return reader.read_u32_le(value);
+		}
+
 		bool read_c_string(std::span<const std::byte> data, std::uint64_t& offset, std::string& value)
 		{
 			if (offset >= data.size()) return false;
@@ -130,14 +135,14 @@ namespace jwlink2::parse
 		{
 			io::ByteReader reader(data);
 			std::uint32_t member_count = 0;
-			if (!read_be32(reader, member_count)) return false;
+			if (!read_le32(reader, member_count)) return false;
 			const std::uint64_t member_offset_bytes = static_cast<std::uint64_t>(member_count) * 4;
 			if (member_offset_bytes > reader.remaining()) return false;
 			indexed_offsets.resize(member_count);
-			for (auto& offset : indexed_offsets) if (!read_be32(reader, offset)) return false;
+			for (auto& offset : indexed_offsets) if (!read_le32(reader, offset)) return false;
 
 			std::uint32_t symbol_count = 0;
-			if (!read_be32(reader, symbol_count)) return false;
+			if (!read_le32(reader, symbol_count)) return false;
 			const std::uint64_t index_bytes = static_cast<std::uint64_t>(symbol_count) * 2;
 			if (index_bytes > reader.remaining()) return false;
 			std::vector<std::uint16_t> indexes(symbol_count);
