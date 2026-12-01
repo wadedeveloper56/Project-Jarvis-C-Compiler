@@ -3,20 +3,20 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\plan mode prompt.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\plan mode prompt.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|solutionrelative:JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{089100B1-113F-4E66-888A-E83F3999EAFD}|Solution Items{089100B1-113F-4E66-888A-E83F3999EAFD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{089100B1-113F-4E66-888A-E83F3999EAFD}|Solution Items{089100B1-113F-4E66-888A-E83F3999EAFD}|solutionrelative:.github\\instructions\\jwlink2.instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|solutionrelative:JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\agent mode prompts.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\agent mode prompts.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|solutionrelative:JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\copilot-instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\copilot-instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}|JWlink2\\JWlink2Lib\\JWlink2Lib.vcxproj|solutionrelative:JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,64 +26,8 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "SelectedChildIndex": 11,
           "Children": [
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "jwlink2.instructions.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md",
-              "RelativeDocumentMoniker": ".github\\instructions\\jwlink2.instructions.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\.github\\instructions\\jwlink2.instructions.md",
-              "RelativeToolTip": ".github\\instructions\\jwlink2.instructions.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-11-30T18:23:08.766Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "copilot-instructions.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\copilot-instructions.md",
-              "RelativeDocumentMoniker": "JWlink2\\copilot-instructions.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\copilot-instructions.md",
-              "RelativeToolTip": "JWlink2\\copilot-instructions.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-11-30T18:23:10.568Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "plan mode prompt.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\plan mode prompt.md",
-              "RelativeDocumentMoniker": "JWlink2\\plan mode prompt.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\plan mode prompt.md",
-              "RelativeToolTip": "JWlink2\\plan mode prompt.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-11-30T18:23:19.502Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "agent mode prompts.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\agent mode prompts.md",
-              "RelativeDocumentMoniker": "JWlink2\\agent mode prompts.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\agent mode prompts.md",
-              "RelativeToolTip": "JWlink2\\agent mode prompts.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-11-30T18:23:21.005Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
             {
               "$type": "Bookmark",
               "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"
@@ -119,6 +63,62 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "CoffArchive.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\parse\\CoffArchive.cpp",
+              "ViewState": "AgIAAB4BAAAAAAAAAIBJwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T08:16:32.746Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ObjectBuilders.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Test\\testkit\\ObjectBuilders.cpp",
+              "ViewState": "AgIAAG4AAAAAAAAAAIBJwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T08:16:32.656Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "OmfParserTests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Test\\unit\\OmfParserTests.cpp",
+              "ViewState": "AgIAABYAAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T08:10:41.494Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "CoffParserTests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2Test\\unit\\CoffParserTests.cpp",
+              "ViewState": "AgIAABYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-01T08:10:41.349Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
             }
           ]
         }

@@ -1,0 +1,17 @@
+﻿#include <jwlink2/diag/DiagnosticEngine.h>
+#include <utility>
+
+namespace jwlink2
+{
+	void DiagnosticEngine::report(Diagnostic diagnostic)
+	{
+		if (diagnostic.severity == Severity::Warning)
+		{
+			if (suppressed_.contains(diagnostic.code)) return;
+			if (warnings_as_errors_) diagnostic.severity = Severity::Error;
+		}
+		if (diagnostic.severity == Severity::Warning) ++warnings_;
+		else ++errors_;
+		records_.push_back(std::move(diagnostic));
+	}
+}

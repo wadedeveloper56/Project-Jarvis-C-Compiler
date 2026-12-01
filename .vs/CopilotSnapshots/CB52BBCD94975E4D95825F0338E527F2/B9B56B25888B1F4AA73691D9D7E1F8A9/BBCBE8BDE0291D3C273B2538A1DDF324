@@ -1,0 +1,145 @@
+﻿#include "pch.h"
+#include "jwlink2/parse/omf/OmfLibParser.h"
+
+#include "jwlink2/io/ByteStream.h"
+#include "jwlink2/parse/omf/OmfRecords.h"
+
+using jwlink2::diag::DiagCode;
+using jwlink2::diag::DiagnosticEngine;
+using jwlink2::io::ByteReader;
+
+namespace jwlink2::parse::omf
+{
+	namespace
+	{
+		std::string ReadTheadrModuleName(ByteReader& reader)
+		{
+			uint8_t len = reader.ReadU8();
+			auto bytes = reader.ReadBytes(len);
+			return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+		}
+	}
+
+	std::vector<OmfLibMember> ParseOmfLibrary(
+		std::span<const std::byte> data,
+		const std::string& libraryName,
+		DiagnosticEngine& diagnostics)
+	{
+		std::vector<OmfLibMember> members;
+
+		if (data.size() < 3)
+		{
+			diagnostics.Error(DiagCode::JWL2001, "unrecognized archive magic header: OMF library too small", std::nullopt, libraryName);
+			return members;
+		}
+
+		ByteReader reader(data);
+		auto headType = static_cast<OmfRecordType>(reader.ReadU8());
+		uint16_t headLength = reader.ReadU16Le();
+
+		if (headType != OmfRecordType::LIBHEAD)
+		{
+			diagnostics.Error(DiagCode::JWL2001, "unrecognized archive magic header: expected OMF LIBHEAD record", std::nullopt, libraryName);
+			return members;
+		}
+
+		if (!reader.CanRead(headLength))
+		{
+			diagnostics.Error(DiagCode::JWL2002, "truncated OMF LIBHEAD record", std::nullopt, libraryName);
+			return members;
+		}
+
+		auto headPayload = reader.ReadBytes(headLength);
+		ByteReader headReader(headPayload);
+		if (!headReader.CanRead(7))
+		{
+			diagnostics.Error(DiagCode::JWL2002, "truncated OMF LIBHEAD payload", std::nullopt, libraryName);
+			return members;
+		}
+		uint32_t dictionaryOffset = headReader.ReadU32Le();
+		headReader.ReadU16Le(); // dictionary size, in 512-byte blocks (unused here)
+		headReader.ReadU8();    // flags (case-sensitivity, etc.)
+
+		// Page size: the LIBHEAD record (type + length field + payload) always
+		// occupies exactly one page.
+		size_t pageSize = static_cast<size_t>(headLength) + 3;
+		if (pageSize == 0 || (pageSize & (pageSize - 1)) != 0)
+		{
+			diagnostics.Error(DiagCode::JWL2005, "corrupt archive member header: invalid OMF library page size", std::nullopt, libraryName);
+			return members;
+		}
+
+		if (dictionaryOffset == 0 || dictionaryOffset > data.size())
+		{
+			diagnostics.Error(DiagCode::JWL2002, "OMF library dictionary offset out of range", std::nullopt, libraryName);
+			return members;
+		}
+
+		size_t pos = pageSize;
+		while (pos < dictionaryOffset)
+		{
+			size_t moduleStart = pos;
+			ByteReader moduleReader(data);
+			moduleReader.Seek(pos);
+
+			if (!moduleReader.CanRead(3))
+			{
+				diagnostics.Error(DiagCode::JWL2002, "truncated OMF library module page", std::nullopt, libraryName);
+				break;
+			}
+
+			auto firstType = static_cast<OmfRecordType>(moduleReader.ReadU8());
+			if (firstType != OmfRecordType::THEADR)
+			{
+				// Padding page or unexpected record - stop scanning for modules.
+				break;
+			}
+			uint16_t theadrLength = moduleReader.ReadU16Le();
+			if (!moduleReader.CanRead(theadrLength))
+			{
+				diagnostics.Error(DiagCode::JWL2002, "truncated OMF THEADR record in library", std::nullopt, libraryName);
+				break;
+			}
+			auto theadrPayload = moduleReader.ReadBytes(theadrLength);
+			ByteReader nameReader(theadrPayload);
+			std::string moduleName = ReadTheadrModuleName(nameReader);
+
+			// Scan forward to the matching MODEND record to find this module's extent.
+			bool foundEnd = false;
+			while (moduleReader.CanRead(3))
+			{
+				auto type = static_cast<OmfRecordType>(moduleReader.ReadU8());
+				uint16_t length = moduleReader.ReadU16Le();
+				if (!moduleReader.CanRead(length))
+				{
+					diagnostics.Error(DiagCode::JWL2002, "truncated OMF record in library module", std::nullopt, libraryName);
+					break;
+				}
+				moduleReader.Skip(length);
+				if (type == OmfRecordType::MODEND16 || type == OmfRecordType::MODEND32)
+				{
+					foundEnd = true;
+					break;
+				}
+			}
+
+			if (!foundEnd)
+			{
+				diagnostics.Error(DiagCode::JWL2002, "OMF library module missing MODEND record", std::nullopt, libraryName);
+				break;
+			}
+
+			size_t moduleEnd = moduleReader.Position();
+			OmfLibMember member;
+			member.moduleName = moduleName.empty() ? libraryName : moduleName;
+			member.data = data.subspan(moduleStart, moduleEnd - moduleStart);
+			members.push_back(member);
+
+			// Advance to the next page boundary after this module.
+			size_t pagesConsumed = (moduleEnd - moduleStart + pageSize - 1) / pageSize;
+			pos = moduleStart + pagesConsumed * pageSize;
+		}
+
+		return members;
+	}
+}

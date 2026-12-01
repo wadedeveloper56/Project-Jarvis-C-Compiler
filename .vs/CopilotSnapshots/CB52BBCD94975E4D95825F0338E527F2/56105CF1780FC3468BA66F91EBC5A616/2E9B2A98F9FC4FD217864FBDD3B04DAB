@@ -1,0 +1,25 @@
+﻿#include <jwlink2/driver/Driver.h>
+#include <jwlink2/diag/DiagnosticEngine.h>
+#include <jwlink2/io/ByteStream.h>
+#include <jwlink2/io/Checksum.h>
+#include <array>
+
+int main()
+{
+	jwlink2::DiagnosticEngine diagnostics;
+	diagnostics.warnings_as_errors(true);
+	diagnostics.suppress(jwlink2::DiagCode::JWL2003);
+	diagnostics.report({jwlink2::Severity::Warning, jwlink2::DiagCode::JWL2003, "ignored", {}, {}, {}});
+	diagnostics.report({jwlink2::Severity::Warning, jwlink2::DiagCode::JWL2006, "promoted", {}, {}, {}});
+	if (diagnostics.error_count() != 1 || diagnostics.warning_count() != 0 || diagnostics.records().size() != 1) return 1;
+	if (jwlink2::format_diagnostic(diagnostics.records()[0]) != "jwlink2 : error JWL2006: promoted") return 1;
+
+	jwlink2::io::ByteWriter writer;
+	if (!writer.integer(0x1234, 2) || !writer.integer(0x12345678, 4, true)) return 1;
+	jwlink2::io::ByteReader reader(writer.bytes());
+	if (reader.integer(2) != 0x1234 || reader.integer(4, true) != 0x12345678 || reader.integer(1)) return 1;
+	const std::array<std::byte, 6> image{std::byte{1}, std::byte{2}, {}, {}, {}, {}};
+	if (jwlink2::io::pe_checksum(image, 2) != 0x207) return 1;
+	if (jwlink2::io::pe_checksum(image, 3)) return 1;
+	return 0;
+}

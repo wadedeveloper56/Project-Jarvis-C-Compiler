@@ -1,11 +1,11 @@
 Prompt:
 
 ```
-Ignore all existing or legacy code in the workspace and design jwlink2 completely from scratch according to .github/instruction/jwlink2.instructions.md. Save the complete architectural plan to .copilot/plans/jwlink2-architecture.md.
+For jwlink2 projects, Ignore all existing or legacy code in the workspace and design jwlink2 completely from scratch according to .github/instructions/jwlink2.instructions.md. Save the complete architectural plan to .copilot/plans/jwlink2-architecture.md.
 Enforce this exact 3-project structure:
-• jwlink2/jwlink2/ — Contains only main.cpp with main(), forwarding CLI args to jwlink2lib.
-• jwlink2/jwlink2lib/ — Static library containing all linker headers and implementation (include/... and src/...).
-• jwlink2/jwlink2test/ — Standalone test runner executable containing unit and integration tests exercising jwlink2lib.
+• C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/JWlink2/jwlink2/ — Contains only main.cpp with main(), forwarding CLI args to jwlink2lib.
+• C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/JWlink2/jwlink2lib/ — Static library containing all linker headers and implementation (include/... and src/...).
+• C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/JWlink2/jwlink2test/ — Standalone microsoft native unit test containing unit and integration tests exercising jwlink2lib.
 
 Break the plan into 5 concrete implementation phases:
 1. Numbered Diagnostic Subsystem, Core IR & Binary Utilities (jwlink2lib):

@@ -1,0 +1,6 @@
+﻿#include <jwlink2/driver/Driver.h>
+
+int main(int argc, char* argv[])
+{
+	return jwlink2::Driver{}.run(argc, argv);
+}

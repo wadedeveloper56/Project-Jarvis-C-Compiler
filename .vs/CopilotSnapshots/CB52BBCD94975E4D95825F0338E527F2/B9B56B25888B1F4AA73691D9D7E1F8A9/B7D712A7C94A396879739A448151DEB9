@@ -1,0 +1,125 @@
+﻿#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "jwlink2/diag/DiagnosticEngine.h"
+
+namespace jwlink2::ir
+{
+	enum class TargetMachine : uint16_t
+	{
+		I86,
+		X86,
+		X64,
+		Arm,
+		Arm64,
+	};
+
+	enum class OutputKind
+	{
+		Executable,
+		Dll,
+		Driver,
+		FlatBinary,
+	};
+
+	enum class SubsystemMode
+	{
+		Gui,
+		Console,
+		Native,
+		Dos,
+	};
+
+	enum class BinaryFormat
+	{
+		Flat16,
+		Flat32,
+		Flat64,
+		DosMz,
+		Ne,
+		Pe32,
+		Pe32Plus,
+	};
+
+	enum class RelocationKind : uint8_t
+	{
+		Abs16,
+		Rel8,
+		Rel16,
+		Rel32,
+		Rel64,
+		Seg16,
+		FarPtr32,
+	};
+
+	struct Relocation
+	{
+		uint32_t offset = 0; // offset within the owning Section
+		RelocationKind kind = RelocationKind::Abs16;
+		uint32_t symbolIndex = 0; // index into the owning InputModule's symbol table
+		int64_t addend = 0;
+	};
+
+	struct Section
+	{
+		std::string name;
+		std::vector<std::byte> data;
+		std::vector<Relocation> relocations;
+		uint32_t alignment = 1;
+		uint32_t virtualAddress = 0; // assigned by the layout phase
+		uint32_t fileOffset = 0;     // assigned by the layout phase
+		uint16_t segmentSelector = 0; // 16-bit targets only
+		bool discardable = false;
+		bool code = false;
+		bool writable = false;
+	};
+
+	enum class SymbolBinding
+	{
+		Local,
+		Global,
+		Weak,
+		External,
+		Undefined,
+	};
+
+	struct Symbol
+	{
+		std::string name;
+		SymbolBinding binding = SymbolBinding::Undefined;
+		uint32_t sectionIndex = UINT32_MAX; // UINT32_MAX => undefined/external
+		uint64_t value = 0;                 // offset within section
+		bool isEntryCandidate = false;
+	};
+
+	struct InputModule
+	{
+		std::filesystem::path sourcePath;
+		std::string moduleName; // for diagnostics
+		std::vector<Section> sections;
+		std::vector<Symbol> symbols;
+		TargetMachine machine = TargetMachine::X64;
+		bool fromArchive = false;
+		std::string archiveMemberName;
+	};
+
+	struct LinkerContext
+	{
+		TargetMachine machine = TargetMachine::X64;
+		OutputKind outputKind = OutputKind::Executable;
+		SubsystemMode subsystem = SubsystemMode::Console;
+		BinaryFormat format = BinaryFormat::Pe32Plus;
+		std::vector<InputModule> modules;
+		std::vector<std::filesystem::path> libraries;
+		std::optional<std::string> entrySymbolOverride;
+		std::optional<uint64_t> imageBaseOverride;
+		bool driverWdm = false;
+		jwlink2::diag::DiagnosticEngine diagnostics;
+	};
+}

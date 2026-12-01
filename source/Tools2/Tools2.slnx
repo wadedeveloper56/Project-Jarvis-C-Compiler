@@ -19,14 +19,15 @@
     <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" Id="6f7c3090-2599-45ef-8ba4-f4362700faf6" />
   </Folder>
+  <Folder Name="/Emulator/" />
   <Folder Name="/Linker/">
+    <File Path="../../.copilot/plans/jwlink2-architecture.md" />
     <File Path="JWlink2/agent mode prompts.md" />
     <File Path="JWlink2/copilot-instructions.md" />
     <File Path="JWlink2/plan mode prompt.md" />
-    <File Path="JWlink2/PLAN.md" />
-    <Project Path="JWlink2/JWlink2/JWlink2.vcxproj" Id="f53ccf41-70f3-44bf-b6a7-0fa724a73cb8" />
-    <Project Path="JWlink2/JWlink2Lib/JWlink2Lib.vcxproj" Id="b96cd28a-3538-47a7-b01c-4ae2b70b36f1" />
-    <Project Path="JWlink2/JWlink2Test/JWlink2Test.vcxproj" />
+    <Project Path="JWlink2/JWlink2/JWlink2.vcxproj" DisplayName="jwlink2" Id="486c7dc3-ac83-414d-9409-09d893202671" />
+    <Project Path="JWlink2/JWlink2Lib/JWlink2Lib.vcxproj" DisplayName="jwlink2lib" Id="e4c92437-0e61-4b5c-9c59-5199d1f73cf0" />
+    <Project Path="JWlink2/JWlink2Test/JWlink2Test.vcxproj" DisplayName="jwlink2test" Id="f59433d4-b996-4f03-847b-1955ad171a52" />
   </Folder>
   <Folder Name="/Resource Compiler/">
     <Project Path="JWrc2/JWrc2/JWrc2.vcxproj" Id="e450daaa-b64c-425a-91b6-c02fa5c79676" />

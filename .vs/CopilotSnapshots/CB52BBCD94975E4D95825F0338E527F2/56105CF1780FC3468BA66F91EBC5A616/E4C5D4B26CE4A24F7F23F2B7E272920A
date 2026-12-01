@@ -1,0 +1,6 @@
+﻿#include <jwlink2/driver/Driver.h>
+
+int main()
+{
+	return jwlink2::Driver{}.run(0, nullptr) == 1 ? 0 : 1;
+}

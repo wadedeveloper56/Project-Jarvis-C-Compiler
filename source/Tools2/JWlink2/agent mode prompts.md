@@ -7,6 +7,7 @@ implement Phase 1 (Numbered Diagnostic Subsystem JWL1000–JWL5999, Core IR & Bi
 Phase 2 (COFF and OMF .obj/.lib Parsers) inside jwlink2lib/. 
 Ensure all parser errors and warnings emit structured JWL2xxx codes through DiagnosticEngine without writing directly to std::cerr. 
 Compile jwlink2lib with /std:c++20 /W4 /WX and fix any warnings or errors.
+
 ```
 Agent Prompt 2: Symbol Resolver, Thin main(), and Flat Binary Emitter (jwlink2lib, jwlink2, jwlink2test)
 ```

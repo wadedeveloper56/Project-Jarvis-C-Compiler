@@ -1,0 +1,155 @@
+﻿#include "pch.h"
+#include "jwlink2/parse/coff/CoffLibParser.h"
+
+#include <array>
+#include <charconv>
+#include <cstring>
+
+using jwlink2::diag::DiagCode;
+using jwlink2::diag::DiagnosticEngine;
+
+namespace jwlink2::parse::coff
+{
+	namespace
+	{
+		constexpr std::array<char, 8> kArchiveMagic{'!', '<', 'a', 'r', 'c', 'h', '>', '\n'};
+
+		std::string Trim(const char* field, size_t len)
+		{
+			size_t end = len;
+			while (end > 0 && (field[end - 1] == ' ' || field[end - 1] == '\0'))
+			{
+				--end;
+			}
+			return std::string(field, end);
+		}
+
+		bool ParseSize(const ArchiveMemberHeader& header, size_t& outSize)
+		{
+			std::string sizeText = Trim(header.size, sizeof(header.size));
+			auto result = std::from_chars(sizeText.data(), sizeText.data() + sizeText.size(), outSize);
+			return result.ec == std::errc{} && !sizeText.empty();
+		}
+	}
+
+	std::vector<ArchiveMember> ParseCoffArchive(
+		std::span<const std::byte> data,
+		const std::string& libraryName,
+		DiagnosticEngine& diagnostics)
+	{
+		std::vector<ArchiveMember> members;
+
+		if (data.size() < kArchiveMagic.size() ||
+			std::memcmp(data.data(), kArchiveMagic.data(), kArchiveMagic.size()) != 0)
+		{
+			diagnostics.Error(DiagCode::JWL2001, "unrecognized archive magic header", std::nullopt, libraryName);
+			return members;
+		}
+
+		size_t pos = kArchiveMagic.size();
+		std::string longNameTable;
+		size_t memberIndex = 0;
+
+		while (pos + sizeof(ArchiveMemberHeader) <= data.size())
+		{
+			ArchiveMemberHeader header{};
+			std::memcpy(&header, data.data() + pos, sizeof(header));
+
+			if (header.endOfHeader[0] != '`' || header.endOfHeader[1] != '\n')
+			{
+				diagnostics.Error(DiagCode::JWL2005, "corrupt archive member header", std::nullopt, libraryName);
+				return members;
+			}
+
+			size_t memberSize = 0;
+			if (!ParseSize(header, memberSize))
+			{
+				diagnostics.Error(DiagCode::JWL2005, "corrupt archive member header: invalid size field", std::nullopt, libraryName);
+				return members;
+			}
+
+			pos += sizeof(ArchiveMemberHeader);
+			if (pos + memberSize > data.size())
+			{
+				diagnostics.Error(DiagCode::JWL2002, "truncated archive member data", std::nullopt, libraryName);
+				return members;
+			}
+
+			std::span<const std::byte> memberData = data.subspan(pos, memberSize);
+			std::string rawName = Trim(header.name, sizeof(header.name));
+
+			if (rawName == "/" || rawName == "/0")
+			{
+				// First/second linker member (symbol index); not needed for
+				// on-demand extraction, but recorded for completeness.
+				ArchiveMember member;
+				member.name = rawName;
+				member.kind = ArchiveMemberKind::LinkerMember;
+				member.data = memberData;
+				members.push_back(member);
+			}
+			else if (rawName == "//")
+			{
+				longNameTable.assign(reinterpret_cast<const char*>(memberData.data()), memberData.size());
+				ArchiveMember member;
+				member.name = rawName;
+				member.kind = ArchiveMemberKind::LongNamesMember;
+				member.data = memberData;
+				members.push_back(member);
+			}
+			else
+			{
+				std::string resolvedName = rawName;
+				if (!resolvedName.empty() && resolvedName.front() == '/' && resolvedName.size() > 1 &&
+					std::isdigit(static_cast<unsigned char>(resolvedName[1])))
+				{
+					size_t offset = 0;
+					auto result = std::from_chars(resolvedName.data() + 1, resolvedName.data() + resolvedName.size(), offset);
+					if (result.ec == std::errc{} && offset < longNameTable.size())
+					{
+						size_t end = longNameTable.find('\n', offset);
+						if (end == std::string::npos)
+						{
+							end = longNameTable.size();
+						}
+						resolvedName = longNameTable.substr(offset, end - offset);
+						while (!resolvedName.empty() && (resolvedName.back() == '/' || resolvedName.back() == '\r'))
+						{
+							resolvedName.pop_back();
+						}
+					}
+				}
+				else if (!resolvedName.empty() && resolvedName.back() == '/')
+				{
+					resolvedName.pop_back();
+				}
+
+				ArchiveMember member;
+				member.name = resolvedName;
+				member.data = memberData;
+
+				if (memberData.size() >= sizeof(ImportObjectHeader))
+				{
+					ImportObjectHeader importHeader{};
+					std::memcpy(&importHeader, memberData.data(), sizeof(importHeader));
+					if (importHeader.sig1 == 0 && importHeader.sig2 == IMPORT_OBJECT_HDR_SIG2)
+					{
+						member.kind = ArchiveMemberKind::ShortImport;
+						members.push_back(member);
+						pos += memberSize + (memberSize & 1); // 2-byte aligned
+						++memberIndex;
+						continue;
+					}
+				}
+
+				member.kind = ArchiveMemberKind::StandardObject;
+				members.push_back(member);
+			}
+
+			pos += memberSize + (memberSize & 1); // members are 2-byte aligned
+			++memberIndex;
+		}
+
+		return members;
+	}
+}

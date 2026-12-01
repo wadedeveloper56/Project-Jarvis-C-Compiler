@@ -1,0 +1,31 @@
+﻿#pragma once
+
+#include <optional>
+#include <string>
+
+#include "jwlink2/diag/DiagCode.h"
+
+namespace jwlink2::diag
+{
+	enum class Severity : uint8_t
+	{
+		Warning,
+		Error,
+		Fatal,
+	};
+
+	// A single structured diagnostic record captured by the DiagnosticEngine.
+	struct Diagnostic
+	{
+		Severity severity = Severity::Error;
+		DiagCode code = DiagCode::JWL1001;
+		std::string message;
+		std::optional<std::string> sourceFile;
+		std::optional<std::string> moduleName;
+		std::optional<std::string> symbolName;
+
+		// Formats this diagnostic as:
+		//   jwlink2 : <fatal error|error|warning> JWL<nnnn>: <message> [in <module/file>]
+		[[nodiscard]] std::string Format() const;
+	};
+}

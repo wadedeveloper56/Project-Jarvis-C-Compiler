@@ -1,0 +1,79 @@
+﻿#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+
+#include "jwlink2/diag/DiagnosticEngine.h"
+#include "jwlink2/ir/Ir.h"
+
+namespace jwlink2::parse::coff
+{
+#pragma pack(push, 1)
+	struct ImageFileHeader
+	{
+		uint16_t machine;
+		uint16_t numberOfSections;
+		uint32_t timeDateStamp;
+		uint32_t pointerToSymbolTable;
+		uint32_t numberOfSymbols;
+		uint16_t sizeOfOptionalHeader;
+		uint16_t characteristics;
+	};
+	static_assert(sizeof(ImageFileHeader) == 20);
+
+	struct ImageSectionHeader
+	{
+		char name[8];
+		uint32_t virtualSize;
+		uint32_t virtualAddress;
+		uint32_t sizeOfRawData;
+		uint32_t pointerToRawData;
+		uint32_t pointerToRelocations;
+		uint32_t pointerToLineNumbers;
+		uint16_t numberOfRelocations;
+		uint16_t numberOfLineNumbers;
+		uint32_t characteristics;
+	};
+	static_assert(sizeof(ImageSectionHeader) == 40);
+
+	struct ImageRelocation
+	{
+		uint32_t virtualAddress;
+		uint32_t symbolTableIndex;
+		uint16_t type;
+	};
+	static_assert(sizeof(ImageRelocation) == 10);
+
+	struct ImageSymbol
+	{
+		union
+		{
+			char shortName[8];
+			struct
+			{
+				uint32_t zeroes;
+				uint32_t offset;
+			} longName;
+		} name;
+		uint32_t value;
+		int16_t sectionNumber;
+		uint16_t type;
+		uint8_t storageClass;
+		uint8_t numberOfAuxSymbols;
+	};
+	static_assert(sizeof(ImageSymbol) == 18);
+#pragma pack(pop)
+
+	constexpr uint16_t IMAGE_FILE_MACHINE_I386 = 0x014C;
+	constexpr uint16_t IMAGE_FILE_MACHINE_AMD64 = 0x8664;
+
+	// Parses a COFF .obj (x86 or x64) image into the shared linker IR,
+	// reporting malformed input via JWL2xxx diagnostics. Returns std::nullopt
+	// if the input could not be parsed at all (e.g. unrecognized header).
+	[[nodiscard]] std::optional<jwlink2::ir::InputModule> ParseCoffObject(
+		std::span<const std::byte> data,
+		const std::string& moduleName,
+		jwlink2::diag::DiagnosticEngine& diagnostics);
+}
