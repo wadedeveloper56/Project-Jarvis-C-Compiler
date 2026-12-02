@@ -405,6 +405,7 @@ namespace jwasm2lib
 
 		bool matches_kind(OperandKind expected, const Operand& actual)
 		{
+			if (expected == OperandKind::Cl) return actual.kind == OperandKind::Reg && actual.reg.name == "CL";
 			if (expected == OperandKind::Rm) return actual.kind == OperandKind::Mem || actual.kind == OperandKind::Reg || actual.kind == OperandKind::Xmm || actual.kind == OperandKind::Ymm || actual.kind == OperandKind::Mm;
 			if (expected == OperandKind::Mem) return actual.kind == OperandKind::Mem;
 			if (expected == OperandKind::St) return actual.kind == OperandKind::St || actual.kind == OperandKind::St0;

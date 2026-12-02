@@ -4,8 +4,8 @@ This inventory summarizes identified gaps against Phases 1–6 in [`agent mode p
 
 ## Current evidence snapshot
 
-- The ISA seed currently has **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest specifies **80 curated forms** and checks **12 condition-code alias/form equivalences**; strict coverage passes. This manifest is explicitly non-exhaustive.
-- The latest recorded JWasm2 validation is **34 C++ tests passed** and **4 coverage-checker Python tests passed**. Strict coverage reports **80/80 curated forms** and **12 alias checks**; these are representative checks, not exhaustive phase acceptance suites.
+- The ISA seed currently has **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest specifies **87 curated forms** and checks **12 condition-code alias/form equivalences**; strict coverage passes. This manifest is explicitly non-exhaustive.
+- The latest recorded JWasm2 validation is **35 C++ tests passed** and **5 coverage-checker Python tests passed**. Strict coverage reports **87/87 curated forms** and **12 alias checks**; these are representative checks, not exhaustive phase acceptance suites.
 - The workspace build convention is C++20 with `/W4` and `/permissive-`; keep JWasm2 isolated and preserve the configured output/intermediate directories.
 
 ## Phase 1 — Project, diagnostics, options, and executable pipeline
@@ -63,11 +63,11 @@ This inventory summarizes identified gaps against Phases 1–6 in [`agent mode p
 
 ### Missing or incomplete
 
-- The encoder is only as complete as its table and its generic ModR/M/opcode-extension/fixed-field/VEX emitters. It does not represent every x86 operand class, implicit operand, special operand direction, prefix interaction, or encoding constraint.
+- The encoder is only as complete as its table and its generic ModR/M/opcode-extension/fixed-field/VEX emitters. It does not represent every x86 operand class, implicit operand, special operand direction, prefix interaction, or encoding constraint. Variable-count rotate/shift forms now model the count operand as fixed `CL` rather than a generic 8-bit register; matching rejects other byte registers.
 - Systematic legality checks remain incomplete across target bitness, CPU-generation selection, privilege metadata, register classes, memory widths, and instruction-specific restrictions. `PRIV` and VMX are configurable feature gates, not runtime CPL or VMX-state validation.
 - Boundary tests cover selected immediates and short relative branches, not every displacement, immediate, address, prefix, or relocation edge. General overflow/truncation behavior needs a complete policy and test suite.
 - VEX coverage and tests do not exhaust opcode maps, W/L/pp combinations, extended source/destination/index/base fields, memory combinations, and `vvvv` semantics. Selected exact-byte tests do not prove all VEX definitions.
-- Prefix selection, ModR/M role assignment, aliases, error diagnostics, and appended-byte behavior need table-driven negative and positive tests across all definitions.
+- Prefix selection, ModR/M role assignment, aliases, error diagnostics, and appended-byte behavior need table-driven negative and positive tests across all definitions. The independent manifest now checks representative `CL`-count forms; this metadata/check is not exhaustive constraint validation.
 
 ## Phase 5 — Complete requested ISA definitions
 
@@ -106,7 +106,7 @@ This inventory summarizes identified gaps against Phases 1–6 in [`agent mode p
 
 1. **Completed: wire a minimal end-to-end driver path.** The driver reads and concatenates inputs in argument order, applies include/define/bitness settings, preprocesses, parses, assembles, reports diagnostics, and writes flat bytes to the required `-o`. Integration tests verify output and failure cases. `-map` is rejected as unsupported; map/object output remains for later phases.
 2. **Partially completed: harden front-end contracts.** Malformed conditional delimiters are diagnosed at their source locations, and nested `IF`/`ELSE` behavior has regression coverage. The broader grammar/expression contract, additional assembler-relevant directives, nested macro/include interactions, and unsupported-directive semantics remain open; do not silently treat parsed-but-unimplemented directives as assembled semantics.
-3. **Strengthen the encoder model and verification harness.** Make operand roles and special encoding constraints explicit where generic ModR/M logic is insufficient. Add table-driven validation for positive forms, wrong widths/registers/modes/features, aliases, and byte boundaries; maintain the independent manifest and authoritative-reference checks.
+3. **Partially completed: strengthen the encoder model and verification harness.** Shift/rotate variable-count rows now express the required `CL` register identity, and tests verify exact bytes plus rejection of other byte registers. The independent coverage manifest/checker validates this constraint for representative rows. Explicit roles and other special constraints, broad positive/negative legality matrices, alias/byte-boundary expansion, and authoritative-reference or differential checks remain outstanding.
 4. **Build Phase 6 semantic foundations.** Add a reusable expression/symbol model, then structure/record layout, declaration binding, and section-aware layout data structures before expanding the assembler around flat offsets.
 5. **Complete relaxation and fixups.** Cover all supported branch families and size limits with convergent multi-pass tests; then represent internal/external fixups and relocation metadata rather than baking unresolved addresses into bytes.
 6. **Expand the ISA in dependency-ordered batches.** After encoder constraints and validation are stable, fill base-generation/x64 gaps, x87, MMX/3DNow!/SSE, AVX, and VMX. For each batch add independent form requirements, exact bytes, legality tests, and reference/differential checks; report unsupported forms explicitly.

@@ -94,7 +94,7 @@ namespace JWasm2Test
 			}
 
 			Assert::IsTrue(seen_features == known_features);
-			Assert::IsTrue((seen_kinds & 0x3ffeu) == 0x3ffeu);
+			Assert::IsTrue((seen_kinds & 0x7ffeu) == 0x7ffeu);
 			Assert::IsTrue(seen_sizes == 0x01feu);
 			Assert::IsTrue(seen_maps == 0x001fu);
 			Assert::IsTrue(seen_prefixes == 0x000fu);

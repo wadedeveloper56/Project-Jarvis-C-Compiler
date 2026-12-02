@@ -54,6 +54,24 @@ class CoverageCheckTests(unittest.TestCase):
 		self.assertEqual(1, summary["issues"])
 		self.assertTrue(any("encoding mismatch" in issue for issue in issues))
 
+	def test_fixed_register_operand_is_part_of_coverage_signature(self) -> None:
+		self.manifest["families"]["test"] = [
+			{"mnemonic": "shl", "operands": ["rm:8", "cl:8"], "feature": "8086"}
+		]
+		self.manifest["alias_groups"] = []
+		cl_row = tablegen.parse_row(
+			"shl|rm:8,cl:8|8086|1B|D2|00|/4|none|0|-|-|-|-|-".split("|"),
+			pathlib.Path("test.def"), 5)
+		reg_row = tablegen.parse_row(
+			"shl|rm:8,reg:8|8086|1B|D2|00|/4|none|0|-|-|-|-|-".split("|"),
+			pathlib.Path("test.def"), 6)
+		issues, summary = coverage_check.validate(self.manifest, [cl_row])
+		self.assertEqual([], issues)
+		self.assertEqual(1, summary["covered_forms"])
+		issues, summary = coverage_check.validate(self.manifest, [reg_row])
+		self.assertEqual(1, summary["missing_forms"])
+		self.assertTrue(any("missing [test] shl|rm:8,cl:8|8086" in issue for issue in issues))
+
 
 if __name__ == "__main__":
 	unittest.main()

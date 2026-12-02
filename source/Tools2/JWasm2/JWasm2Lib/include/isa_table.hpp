@@ -15,7 +15,7 @@ namespace jwasm2lib
 		constexpr bool operator==(const MnemonicId&) const noexcept = default;
 	};
 
-	enum class OperandKind : std::uint8_t { None, Reg, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr, St, St0 };
+	enum class OperandKind : std::uint8_t { None, Reg, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr, St, St0, Cl };
 	enum class OperandSize : std::uint8_t { None, Bits8, Bits16, Bits32, Bits48, Bits64, Bits80, Bits128, Bits256 };
 
 	struct OperandPattern

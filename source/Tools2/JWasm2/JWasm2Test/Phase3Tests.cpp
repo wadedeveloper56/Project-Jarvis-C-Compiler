@@ -31,6 +31,32 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
 		}
 
+		TEST_METHOD(EncoderRequiresClForVariableShiftCounts)
+		{
+			DiagnosticEngine diagnostics;
+			Encoder encoder({ 32 }, diagnostics);
+			const std::array<std::pair<std::string_view, std::uint8_t>, 7> shifts{{
+				{ "rol", std::uint8_t{ 0 } }, { "ror", std::uint8_t{ 1 } }, { "rcl", std::uint8_t{ 2 } }, { "rcr", std::uint8_t{ 3 } },
+				{ "shl", std::uint8_t{ 4 } }, { "shr", std::uint8_t{ 5 } }, { "sar", std::uint8_t{ 7 } }
+			}};
+			for (const auto& [mnemonic, extension] : shifts)
+			{
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), "al, cl" };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::AreEqual(std::size_t(2), bytes.size());
+				Assert::AreEqual(std::uint8_t(0xd2), bytes[0]);
+				Assert::AreEqual(static_cast<std::uint8_t>(0xc0 | (extension << 3)), bytes[1]);
+
+				diagnostics.clear();
+				instruction.operands = "al, bl";
+				bytes.clear();
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(diagnostics.has_errors());
+				Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::NoInstructionForm);
+			}
+		}
+
 		TEST_METHOD(EncoderCoversVexScalarAndPackedDoubleForms)
 		{
 			DiagnosticEngine diagnostics;

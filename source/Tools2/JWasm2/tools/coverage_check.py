@@ -103,12 +103,44 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 	return issues, summary
 
 
+def _run_self_tests() -> None:
+	manifest = {
+		"schema_version": 1,
+		"families": {
+			"shift": [
+				{"mnemonic": "shl", "operands": ["cl:8"], "feature": "BASE"},
+			],
+		},
+		"alias_groups": [],
+	}
+
+	rows_exact = [
+		{"mnemonic": "shl", "operands": operand_signature(["cl:8"]), "features": {"BASE"}},
+	]
+	issues, summary = validate(manifest, rows_exact)
+	assert not issues
+	assert summary["required_forms"] == 1
+	assert summary["covered_forms"] == 1
+
+	rows_mismatch = [
+		{"mnemonic": "shl", "operands": operand_signature(["r:8"]), "features": {"BASE"}},
+	]
+	issues, summary = validate(manifest, rows_mismatch)
+	assert issues
+	assert summary["required_forms"] == 1
+	assert summary["covered_forms"] == 0
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--manifest", type=pathlib.Path)
 	parser.add_argument("--input", type=pathlib.Path)
+	parser.add_argument("--self-test", action="store_true", help="run internal self-checks and exit")
 	parser.add_argument("--strict", action="store_true", help="return failure when any coverage gap is found")
 	args = parser.parse_args()
+	if args.self_test:
+		_run_self_tests()
+		return 0
 	root = pathlib.Path(__file__).resolve().parents[1]
 	manifest_path = args.manifest or root / "data" / "isa_coverage.json"
 	seed_path = args.input or root / "data" / "x86_isa.def"

@@ -11,7 +11,7 @@ import sys
 KINDS = {
 	"reg": ("Reg", 1), "rm": ("Rm", 2), "imm": ("Imm", 3), "rel": ("Rel", 4),
 	"mem": ("Mem", 5), "xmm": ("Xmm", 6), "ymm": ("Ymm", 7), "mm": ("Mm", 8),
-	"sreg": ("Sreg", 9), "cr": ("Cr", 10), "dr": ("Dr", 11), "st": ("St", 12), "st0": ("St0", 13),
+	"sreg": ("Sreg", 9), "cr": ("Cr", 10), "dr": ("Dr", 11), "st": ("St", 12), "st0": ("St0", 13), "cl": ("Cl", 14),
 }
 SIZES = {8: "Bits8", 16: "Bits16", 32: "Bits32", 48: "Bits48", 64: "Bits64", 80: "Bits80", 128: "Bits128", 256: "Bits256"}
 FEATURES = {
@@ -67,7 +67,7 @@ def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
 			if size not in SIZES:
 				raise error(path, line, f"unsupported operand size {size}")
 			kind = pieces[0]
-			required = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80}.get(kind)
+			required = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80, "cl": 8}.get(kind)
 			if required is not None and size != required:
 				raise error(path, line, f"{kind} operands must be {required} bits")
 			operands.append((kind, size))
