@@ -3,36 +3,16 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|solutionrelative:JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\lexer.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\lexer.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\preprocessor.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\preprocessor.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\parser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\diagnostics.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\diagnostics.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\parser.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\parser.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\preprocessor.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\preprocessor.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\lexer.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\lexer.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\encoder.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -82,113 +62,43 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "diagnostics.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\diagnostics.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\diagnostics.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\diagnostics.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\diagnostics.hpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T10:38:15.98Z",
+              "DocumentIndex": 1,
+              "Title": "Phase3Tests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ViewState": "AgIAAGYAAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-02T11:08:34.796Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "Phase3Tests.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "ViewState": "AgIAADsAAAAAAAAAAAAAAFYAAAAAAAAAAAAAAA==",
+              "Title": "encoder.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ViewState": "AgIAACoBAAAAAAAAAAAAAJoCAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T10:38:05.217Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "parser.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\parser.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\parser.cpp",
-              "ViewState": "AgIAANUAAAAAAAAAAAAAABcBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T10:37:19.309Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "parser.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\parser.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\parser.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\parser.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\parser.hpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAEMAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T10:37:01.161Z",
+              "WhenOpened": "2026-12-02T10:51:49.76Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
               "DocumentIndex": 2,
-              "Title": "preprocessor.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\preprocessor.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\preprocessor.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\preprocessor.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\preprocessor.cpp",
-              "ViewState": "AgIAAK8BAAAAAAAAAAAAAMgBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T10:33:50.826Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "preprocessor.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\preprocessor.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\preprocessor.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\preprocessor.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\preprocessor.hpp",
-              "ViewState": "AgIAAAkAAAAAAAAAAAAAACQAAAAAAAAAAAAAAA==",
+              "Title": "encoder.hpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\encoder.hpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\encoder.hpp",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAADUAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T10:33:17.081Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "lexer.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\lexer.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\lexer.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\lexer.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\lexer.cpp",
-              "ViewState": "AgIAADEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T10:30:58.583Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 7,
-              "Title": "lexer.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\lexer.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\lexer.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\lexer.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\lexer.hpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAAIAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T10:22:32.31Z",
+              "WhenOpened": "2026-12-02T10:49:35.205Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }

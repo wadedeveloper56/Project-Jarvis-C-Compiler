@@ -177,6 +177,7 @@
   <ItemGroup>
     <ClInclude Include="include\diagnostics.hpp" />
     <ClInclude Include="include\driver.hpp" />
+    <ClInclude Include="include\encoder.hpp" />
     <ClInclude Include="include\options.hpp" />
     <ClInclude Include="include\isa_table.hpp" />
     <ClInclude Include="include\lexer.hpp" />
@@ -187,6 +188,7 @@
   <ItemGroup>
     <ClCompile Include="src\diagnostics.cpp" />
     <ClCompile Include="src\driver.cpp" />
+    <ClCompile Include="src\encoder.cpp" />
     <ClCompile Include="src\options.cpp" />
     <ClCompile Include="src\lexer.cpp" />
     <ClCompile Include="src\parser.cpp" />
