@@ -21,6 +21,9 @@
     <ClInclude Include="include\driver.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\isa_table.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="include\options.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -32,6 +35,9 @@
     <ClCompile Include="src\driver.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <None Include="src\generated_isa.inc">
+      <Filter>Header Files</Filter>
+    </None>
     <ClCompile Include="src\options.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

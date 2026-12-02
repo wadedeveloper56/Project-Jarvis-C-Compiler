@@ -86,8 +86,7 @@ namespace jwasm2lib
 			}
 			else if (argument == "-16" || argument == "-32" || argument == "-64")
 			{
-				const auto bitness = static_cast<std::uint8_t>(argument[1] - '0') * 10 +
-					static_cast<std::uint8_t>(argument[2] - '0');
+				const auto bitness = static_cast<std::uint8_t>((argument[1] - '0') * 10 + (argument[2] - '0'));
 				if (selected_bitness && *selected_bitness != bitness)
 				{
 					report_option_error(diagnostics, DiagCode::ConflictingBitness,
