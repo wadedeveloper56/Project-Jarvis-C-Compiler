@@ -1,0 +1,41 @@
+﻿#pragma once
+
+#include <cstdint>
+#include <span>
+
+namespace jwlink2::parse::omf
+{
+	// Intel OMF record type codes (relevant subset).
+	enum class OmfRecordType : uint8_t
+	{
+		THEADR = 0x80,
+		LNAMES = 0x96,
+		SEGDEF16 = 0x98,
+		SEGDEF32 = 0x99,
+		GRPDEF = 0x9A,
+		PUBDEF16 = 0x90,
+		PUBDEF32 = 0x91,
+		EXTDEF = 0x8C,
+		LEDATA16 = 0xA0,
+		LEDATA32 = 0xA1,
+		LIDATA16 = 0xA2,
+		LIDATA32 = 0xA3,
+		FIXUPP16 = 0x9C,
+		FIXUPP32 = 0x9D,
+		MODEND16 = 0x8A,
+		MODEND32 = 0x8B,
+		COMENT = 0x88,
+		LIBHEAD = 0xF0,
+		LIBEND = 0xF1,
+	};
+
+	// A raw, unparsed OMF record as read from an .obj/.lib stream: a one-byte
+	// record type, a little-endian 16-bit length (covering `data` plus the
+	// trailing checksum byte), the record payload, and the checksum byte.
+	struct OmfRawRecord
+	{
+		OmfRecordType type = OmfRecordType::THEADR;
+		std::span<const std::byte> data;
+		uint8_t checksum = 0;
+	};
+}

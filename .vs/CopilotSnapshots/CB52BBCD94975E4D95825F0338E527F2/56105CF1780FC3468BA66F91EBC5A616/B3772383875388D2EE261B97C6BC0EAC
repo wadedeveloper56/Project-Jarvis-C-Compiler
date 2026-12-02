@@ -1,0 +1,23 @@
+﻿#include <jwlink2/diag/Diagnostic.h>
+#include <iomanip>
+#include <sstream>
+
+namespace jwlink2
+{
+	std::string format_diagnostic(const Diagnostic& diagnostic)
+	{
+		std::ostringstream result;
+		result << "jwlink2 : ";
+		switch (diagnostic.severity)
+		{
+		case Severity::Warning: result << "warning"; break;
+		case Severity::Error: result << "error"; break;
+		case Severity::Fatal: result << "fatal error"; break;
+		}
+		result << " JWL" << std::setfill('0') << std::setw(4)
+			   << static_cast<unsigned>(diagnostic.code) << ": " << diagnostic.message;
+		if (diagnostic.module_name) result << " [in " << *diagnostic.module_name << ']';
+		else if (diagnostic.source_file) result << " [in " << *diagnostic.source_file << ']';
+		return result.str();
+	}
+}

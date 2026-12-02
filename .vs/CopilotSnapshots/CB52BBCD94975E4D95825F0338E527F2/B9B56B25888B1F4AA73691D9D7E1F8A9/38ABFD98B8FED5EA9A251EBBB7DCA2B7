@@ -1,0 +1,16 @@
+﻿#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+namespace jwlink2::io
+{
+	// Computes the standard Windows PE 32-bit checksum (16-bit carry-folded sum
+	// of the image data plus the file length), as required for
+	// OptionalHeader.CheckSum on kernel drivers and recommended for all PE
+	// images. `checksumFieldOffset` identifies the byte offset of the 4-byte
+	// CheckSum field within `data` so it can be excluded (treated as zero)
+	// while summing, per the documented Microsoft algorithm.
+	[[nodiscard]] uint32_t ComputePeCheckSum(std::span<const std::byte> data, size_t checksumFieldOffset);
+}

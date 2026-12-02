@@ -1,0 +1,154 @@
+﻿#include <CppUnitTest.h>
+#include <jwlink2/driver/Options.h>
+#include <jwlink2/emit/FlatEmitter.h>
+#include <jwlink2/parse/DefFile.h>
+#include <jwlink2/resolve/EntryPoint.h>
+#include <jwlink2/resolve/SymbolResolver.h>
+
+#include <array>
+#include <cstddef>
+#include <string_view>
+#include <vector>
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+namespace jwlink2::tests
+{
+	TEST_CLASS(Phase3Tests)
+	{
+	public:
+		TEST_METHOD(ParsesDefinitionExportsAndOrdinal)
+		{
+			constexpr std::string_view text = "LIBRARY demo\nEXPORTS\n api=internal @7 NONAME\n";
+			DiagnosticEngine diagnostics;
+			const auto definition = parse::parse_def_file(std::as_bytes(std::span(text.data(), text.size())), "demo.def", diagnostics);
+			Assert::IsTrue(definition.has_value());
+			Assert::AreEqual(std::size_t{1}, definition->exports.size());
+			Assert::AreEqual(std::uint16_t{7}, *definition->exports[0].ordinal);
+			Assert::IsTrue(definition->exports[0].noname);
+		}
+
+		TEST_METHOD(ReportsInvalidDefinitionSyntax)
+		{
+			constexpr std::string_view text = "UNKNOWN value\n";
+			DiagnosticEngine diagnostics;
+			Assert::IsFalse(parse::parse_def_file(std::as_bytes(std::span(text.data(), text.size())), "bad.def", diagnostics).has_value());
+			Assert::AreEqual(DiagCode::JWL1006, diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(ReportsUnresolvedSymbol)
+		{
+			LinkerContext context;
+			context.options.entry_symbol = "entry";
+			InputModule module;
+			module.module_name = "input.obj";
+			module.machine = TargetMachine::X86;
+			Symbol entry;
+			entry.name = "entry";
+			entry.binding = SymbolBinding::Global;
+			entry.section = 0;
+			module.symbols.push_back(entry);
+			Symbol missing;
+			missing.name = "missing";
+			missing.binding = SymbolBinding::Undefined;
+			module.symbols.push_back(missing);
+			module.sections.emplace_back();
+			module.sections[0].name = ".text";
+			context.modules.push_back(std::move(module));
+			Assert::IsFalse(resolve_symbols(context).has_value());
+			Assert::AreEqual(DiagCode::JWL3001, context.diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(ReportsDuplicateSymbol)
+		{
+			LinkerContext context;
+			context.options.entry_symbol = "entry";
+			for (int i = 0; i < 2; ++i)
+			{
+				InputModule module;
+				module.module_name = i == 0 ? "one.obj" : "two.obj";
+				Symbol symbol;
+				symbol.name = "entry";
+				symbol.binding = SymbolBinding::Global;
+				symbol.section = 0;
+				module.symbols.push_back(symbol);
+				module.sections.emplace_back();
+				context.modules.push_back(std::move(module));
+			}
+			Assert::IsFalse(resolve_symbols(context).has_value());
+			Assert::AreEqual(DiagCode::JWL3002, context.diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(InfersRequestedEntryPoints)
+		{
+			LinkOptions options;
+			options.subsystem = SubsystemMode::Gui;
+			Assert::AreEqual(std::string("WinMain"), *infer_entry_point(options, TargetMachine::X64));
+			options.subsystem = SubsystemMode::Console;
+			Assert::AreEqual(std::string("main"), *infer_entry_point(options, TargetMachine::X64));
+			options.output_kind = OutputKind::Dll;
+			Assert::AreEqual(std::string("DllMain"), *infer_entry_point(options, TargetMachine::X64));
+			options.output_kind = OutputKind::Driver;
+			Assert::AreEqual(std::string("DriverEntry"), *infer_entry_point(options, TargetMachine::X64));
+		}
+
+		TEST_METHOD(ParsesRequestedDriverOptions)
+		{
+			const std::array<std::string_view, 10> args{ "input.obj", "/WX", "/NOWARN:JWL2006", "/SUBSYSTEM:WINDOWS", "/MACHINE:X64", "/BASE:400000", "/PADBSS", "/ENTRY:WinMain", "/OUT:out.bin", "/FLAT64" };
+			LinkOptions options;
+			DiagnosticEngine diagnostics;
+			Assert::IsTrue(parse_options(args, options, diagnostics));
+			Assert::IsTrue(options.warnings_as_errors);
+			Assert::IsTrue(options.pad_bss);
+			Assert::AreEqual(BinaryFormat::Flat64, *options.format);
+			Assert::AreEqual(SubsystemMode::Gui, options.subsystem);
+			Assert::IsTrue(diagnostics.warnings_as_errors());
+		}
+
+		TEST_METHOD(ReportsUnknownOption)
+		{
+			const std::array<std::string_view, 2> args{ "input.obj", "/NO-SUCH-OPTION" };
+			LinkOptions options;
+			DiagnosticEngine diagnostics;
+			Assert::IsFalse(parse_options(args, options, diagnostics));
+			Assert::AreEqual(DiagCode::JWL1001, diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(EmitsFlatBinaryAndRejectsImport)
+		{
+			LinkerContext context;
+			InputModule module;
+			module.module_name = "raw.obj";
+			module.machine = TargetMachine::X86;
+			module.sections.emplace_back();
+			module.sections[0].data = { std::byte{0x90}, std::byte{0xC3} };
+			module.sections[0].virtual_size = 2;
+			context.modules.push_back(module);
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			auto output = emit::emit_flat_binary(context, resolution, BinaryFormat::Flat32);
+			Assert::IsTrue(output.has_value());
+			Assert::AreEqual(std::size_t{2}, output->size());
+			context.modules[0].symbols.push_back({ "imported", SymbolBinding::Import, std::nullopt, 0, 0 });
+			Assert::IsFalse(emit::emit_flat_binary(context, resolution, BinaryFormat::Flat32).has_value());
+			Assert::AreEqual(DiagCode::JWL3006, context.diagnostics.records()[0].code);
+		}
+
+		TEST_METHOD(ReportsRelocationOverflow)
+		{
+			LinkerContext context;
+			InputModule module;
+			module.module_name = "overflow.obj";
+			module.sections.resize(1);
+			module.sections[0].data.resize(1);
+			module.sections[0].virtual_size = 1;
+			module.sections[0].relocations.push_back({ 0, RelocationEncoding::PcRelative, 1, 0, 1000, CoffRelocationData{} });
+			module.symbols.push_back({ "target", SymbolBinding::Absolute, std::nullopt, 0, 0 });
+			context.modules.push_back(std::move(module));
+			ResolutionResult resolution;
+			resolution.live_sections = { { true } };
+			Assert::IsFalse(emit::emit_flat_binary(context, resolution, BinaryFormat::Flat16).has_value());
+			Assert::AreEqual(DiagCode::JWL4003, context.diagnostics.records()[0].code);
+		}
+	};
+}

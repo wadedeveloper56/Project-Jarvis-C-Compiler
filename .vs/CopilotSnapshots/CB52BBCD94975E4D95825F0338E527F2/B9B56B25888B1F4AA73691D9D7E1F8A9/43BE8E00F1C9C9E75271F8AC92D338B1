@@ -1,0 +1,118 @@
+﻿#include "pch.h"
+#include "jwlink2/diag/DiagnosticEngine.h"
+
+namespace jwlink2::diag
+{
+	void DiagnosticEngine::SetWarningsAsErrors(bool enabled) noexcept
+	{
+		warningsAsErrors_ = enabled;
+	}
+
+	void DiagnosticEngine::Suppress(DiagCode code)
+	{
+		suppressed_.insert(static_cast<uint16_t>(code));
+	}
+
+	void DiagnosticEngine::Report(Severity severity,
+								   DiagCode code,
+								   std::string message,
+								   std::optional<std::string> sourceFile,
+								   std::optional<std::string> moduleName,
+								   std::optional<std::string> symbolName)
+	{
+		if (severity == Severity::Warning && suppressed_.contains(static_cast<uint16_t>(code)))
+		{
+			return;
+		}
+
+		if (severity == Severity::Warning && warningsAsErrors_)
+		{
+			severity = Severity::Error;
+		}
+
+		Diagnostic record{
+			severity,
+			code,
+			std::move(message),
+			std::move(sourceFile),
+			std::move(moduleName),
+			std::move(symbolName),
+		};
+
+		switch (severity)
+		{
+		case Severity::Warning:
+			++warningCount_;
+			break;
+		case Severity::Error:
+			++errorCount_;
+			break;
+		case Severity::Fatal:
+			++errorCount_;
+			hasFatal_ = true;
+			break;
+		}
+
+		records_.push_back(std::move(record));
+	}
+
+	void DiagnosticEngine::Warning(DiagCode code,
+									std::string message,
+									std::optional<std::string> sourceFile,
+									std::optional<std::string> moduleName,
+									std::optional<std::string> symbolName)
+	{
+		Report(Severity::Warning, code, std::move(message), std::move(sourceFile), std::move(moduleName), std::move(symbolName));
+	}
+
+	void DiagnosticEngine::Error(DiagCode code,
+								  std::string message,
+								  std::optional<std::string> sourceFile,
+								  std::optional<std::string> moduleName,
+								  std::optional<std::string> symbolName)
+	{
+		Report(Severity::Error, code, std::move(message), std::move(sourceFile), std::move(moduleName), std::move(symbolName));
+	}
+
+	void DiagnosticEngine::Fatal(DiagCode code,
+								  std::string message,
+								  std::optional<std::string> sourceFile,
+								  std::optional<std::string> moduleName,
+								  std::optional<std::string> symbolName)
+	{
+		Report(Severity::Fatal, code, std::move(message), std::move(sourceFile), std::move(moduleName), std::move(symbolName));
+	}
+
+	size_t DiagnosticEngine::ErrorCount() const noexcept
+	{
+		return errorCount_;
+	}
+
+	size_t DiagnosticEngine::WarningCount() const noexcept
+	{
+		return warningCount_;
+	}
+
+	bool DiagnosticEngine::HasFatal() const noexcept
+	{
+		return hasFatal_;
+	}
+
+	bool DiagnosticEngine::HasErrors() const noexcept
+	{
+		return errorCount_ > 0;
+	}
+
+	std::span<const Diagnostic> DiagnosticEngine::Records() const noexcept
+	{
+		return records_;
+	}
+
+	void DiagnosticEngine::Clear()
+	{
+		records_.clear();
+		errorCount_ = 0;
+		warningCount_ = 0;
+		hasFatal_ = false;
+	}
+}

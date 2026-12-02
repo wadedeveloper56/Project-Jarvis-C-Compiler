@@ -1,0 +1,25 @@
+﻿#pragma once
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "jwlink2/diag/DiagnosticEngine.h"
+
+namespace jwlink2::parse::omf
+{
+	struct OmfLibMember
+	{
+		std::string moduleName;
+		std::span<const std::byte> data; // raw OMF object bytes, starting at THEADR
+	};
+
+	// Parses an OMF .lib (LIBHEAD, page-aligned module pages, COMENT 0xA0
+	// IMPDEF records, trailing LIBDIC dictionary, LIBEND), reporting malformed
+	// input via JWL2xxx diagnostics.
+	[[nodiscard]] std::vector<OmfLibMember> ParseOmfLibrary(
+		std::span<const std::byte> data,
+		const std::string& libraryName,
+		jwlink2::diag::DiagnosticEngine& diagnostics);
+}

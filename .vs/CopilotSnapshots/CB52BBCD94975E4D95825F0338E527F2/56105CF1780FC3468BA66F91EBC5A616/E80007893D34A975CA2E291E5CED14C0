@@ -1,0 +1,10 @@
+﻿#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <span>
+
+namespace jwlink2::io
+{
+	[[nodiscard]] std::optional<std::uint32_t> pe_checksum(std::span<const std::byte> bytes, std::size_t checksum_offset) noexcept;
+}

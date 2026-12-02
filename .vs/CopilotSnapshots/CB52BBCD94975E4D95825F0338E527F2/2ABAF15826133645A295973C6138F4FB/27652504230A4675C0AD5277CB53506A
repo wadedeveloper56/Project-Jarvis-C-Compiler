@@ -1,0 +1,132 @@
+﻿#include <jwlink2/emit/MzEmitter.h>
+
+#include <jwlink2/io/FormatHeaders.h>
+#include <jwlink2/layout/SegmentedLayout.h>
+
+#include <algorithm>
+#include <limits>
+#include <string>
+#include <utility>
+
+namespace jwlink2::emit
+{
+	namespace
+	{
+		constexpr std::size_t mz_header_size = 64;
+		constexpr std::size_t relocation_entry_size = 4;
+		constexpr std::uint64_t paragraph_size = 16;
+
+		void report(LinkerContext& context, DiagCode code, std::string message, std::optional<std::string> symbol = {})
+		{
+			context.diagnostics.report({Severity::Error, code, std::move(message), std::nullopt, std::nullopt, std::move(symbol)});
+		}
+
+		void write_u16(std::vector<std::byte>& bytes, std::size_t offset, std::uint16_t value)
+		{
+			bytes[offset] = static_cast<std::byte>(value & 0xFFU);
+			bytes[offset + 1] = static_cast<std::byte>(value >> 8);
+		}
+
+		void write_u32(std::vector<std::byte>& bytes, std::size_t offset, std::uint32_t value)
+		{
+			write_u16(bytes, offset, static_cast<std::uint16_t>(value));
+			write_u16(bytes, offset + 2, static_cast<std::uint16_t>(value >> 16));
+		}
+	}
+
+	std::optional<std::vector<std::byte>> emit_mz_binary(LinkerContext& context, const ResolutionResult& resolution)
+	{
+		auto layout = layout::build_segmented_layout(context, resolution);
+		if (!layout) return std::nullopt;
+		if (layout->segments.size() != 1)
+		{
+			report(context, DiagCode::JWL3006, "DOS MZ output does not support dynamic imports");
+			for (const auto& module : context.modules)
+				for (const auto& symbol : module.symbols)
+					if (symbol.binding == SymbolBinding::Import)
+					{
+						auto& diagnostic = const_cast<Diagnostic&>(context.diagnostics.records().back());
+						diagnostic.module_name = module.module_name;
+						diagnostic.symbol_name = symbol.name;
+						return std::nullopt;
+					}
+		}
+		std::vector<std::byte> image;
+		std::vector<std::pair<std::uint16_t, std::uint16_t>> relocations;
+		for (const auto& segment : layout->segments)
+		{
+			const std::uint64_t segment_base = image.size();
+			if (segment_base > std::numeric_limits<std::uint16_t>::max() * paragraph_size)
+			{
+				report(context, DiagCode::JWL4001, "DOS MZ segment base exceeds 16-bit address space");
+				return std::nullopt;
+			}
+			image.insert(image.end(), segment.data.begin(), segment.data.end());
+			for (const auto& placement : segment.sections)
+			{
+				const auto& source = context.modules[placement.module].sections[placement.section];
+				for (const auto& relocation : source.relocations)
+				{
+					if (relocation.target >= context.modules[placement.module].symbols.size() || relocation.width != 2 ||
+						relocation.offset > source.data.size() || relocation.width > source.data.size() - relocation.offset)
+					{
+						report(context, DiagCode::JWL4003, "unsupported or out-of-range DOS MZ relocation");
+						return std::nullopt;
+					}
+					const auto& symbol = context.modules[placement.module].symbols[relocation.target];
+					if (symbol.binding == SymbolBinding::Import)
+					{
+						report(context, DiagCode::JWL3006, "DOS MZ output does not support dynamic imports", symbol.name);
+						return std::nullopt;
+					}
+					if (relocation.encoding != RelocationEncoding::Segment && relocation.encoding != RelocationEncoding::FarPointer)
+					{
+						report(context, DiagCode::JWL4003, "DOS MZ relocation requires a segment or far-pointer fixup", symbol.name);
+						return std::nullopt;
+					}
+					const std::uint64_t offset = segment_base + placement.offset + relocation.offset;
+					if (offset > std::numeric_limits<std::uint16_t>::max() || offset + relocation.width > image.size())
+					{
+						report(context, DiagCode::JWL4003, "DOS MZ relocation offset exceeds 16-bit range", symbol.name);
+						return std::nullopt;
+					}
+					const auto paragraph = static_cast<std::uint16_t>(offset / paragraph_size);
+					const auto within = static_cast<std::uint16_t>(offset % paragraph_size);
+					relocations.emplace_back(within, paragraph);
+				}
+			}
+		}
+		if (image.empty()) image.resize(1, std::byte{0});
+		const std::size_t relocation_offset = mz_header_size;
+		const std::size_t header_size = (relocation_offset + relocations.size() * relocation_entry_size + 15U) & ~std::size_t{15U};
+		if (header_size / paragraph_size > std::numeric_limits<std::uint16_t>::max() || image.size() > std::numeric_limits<std::uint32_t>::max() - header_size)
+		{
+			report(context, DiagCode::JWL4003, "DOS MZ image exceeds format limits");
+			return std::nullopt;
+		}
+		const std::size_t file_size = header_size + image.size();
+		std::vector<std::byte> output(file_size, std::byte{0});
+		write_u16(output, 0, 0x5A4D);
+		write_u16(output, 6, static_cast<std::uint16_t>(relocations.size()));
+		write_u16(output, 8, static_cast<std::uint16_t>(header_size / paragraph_size));
+		write_u16(output, 10, 0xFFFF);
+		write_u16(output, 12, 0xFFFF);
+		write_u16(output, 14, 0);
+		write_u16(output, 16, 0xFFFE);
+		write_u16(output, 18, 0);
+		write_u16(output, 20, 0);
+		write_u16(output, 22, 0);
+		write_u16(output, 24, static_cast<std::uint16_t>(relocation_offset));
+		const std::size_t page_count = (file_size + 511U) / 512U;
+		write_u16(output, 2, static_cast<std::uint16_t>(file_size % 512U));
+		write_u16(output, 4, static_cast<std::uint16_t>(page_count));
+		write_u32(output, 60, 0);
+		for (std::size_t i = 0; i < relocations.size(); ++i)
+		{
+			write_u16(output, relocation_offset + i * relocation_entry_size, relocations[i].first);
+			write_u16(output, relocation_offset + i * relocation_entry_size + 2, relocations[i].second);
+		}
+		std::copy(image.begin(), image.end(), output.begin() + static_cast<std::ptrdiff_t>(header_size));
+		return output;
+	}
+}
