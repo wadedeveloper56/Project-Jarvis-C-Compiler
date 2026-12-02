@@ -1,4 +1,4 @@
-# JWasm2 Phase 5 Missing Features
+# JWasm2 Phase 5 and Phase 6 Missing Features
 
 This is a current-state gap inventory against the Phase 5 scope in `agent mode prompts.md`. It is not a complete ISA checklist or a claim that the existing catalog is invalid. The seed currently has 722 instruction forms across 319 mnemonics; coverage is selective. Catalog presence means a row exists, not that every operand variant, CPU mode, alias, or encoding has been exhaustively verified.
 
@@ -54,3 +54,26 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 ## Scope note
 
 Phase 5 is specifically the ISA-catalog and encoding-coverage phase. Broader assembler requirements such as complete MASM directive support, multi-pass branch relaxation, OMF/COFF emission, map files, and end-to-end output comparison belong to other phases, though they can affect full-project completeness.
+
+## Phase 6: Multi-pass assembly and branch relaxation
+
+Phase 6 is partially implemented as a flat `Assembler` API over `ParseResult`. It currently supports flat labels, integer/string initializers for basic data directives, `ALIGN`/`EVEN` padding, direct symbol `JMP`/supported `Jcc` relaxation, and final flat byte output. Tests cover forward JMP promotion to rel16/rel32, forward JZ promotion to rel32, a short backward JMP, alignment padding, and an undefined branch label. This is not a complete Phase 6 assembler pipeline.
+
+### Missing or incomplete
+
+- The command-line driver does not read and parse input files into `Assembler`, invoke assembly, or write the resulting bytes to an output file. The API is testable directly but is not an end-to-end assembler path.
+- Layout is flat and single-image only. Segment/section selection, per-section offsets, groups, section alignment, and independent section buffers are not implemented.
+- Structure and union member layout, record bit-field layout, `DUP`, typed/uninitialized data, and general constant-expression evaluation are not implemented by the flat assembler. Data initialization is limited to integer and quoted-string values for its recognized basic directives.
+- Symbol handling is limited to labels resolved within the flat input. External/public symbol semantics, relocatable references, fixup records, relocation entries, and unresolved external symbols are not represented in `AssemblyResult`.
+- Branch relaxation is limited to direct symbol `JMP` and supported conditional `Jcc` forms. Indirect branches, `CALL`, `LOOP`/`LOOPE`/`LOOPNE`, `JCXZ`/`JECXZ`/`JRCXZ`, explicit numeric displacements, and other relaxable transfers are not handled by the relaxer.
+- Near-branch catalog coverage is incomplete by mode and condition alias. In particular, rel16/rel32 form coverage should be audited and completed for every supported Jcc alias; the current tests do not establish exhaustive coverage or all displacement boundaries.
+- The relaxation loop does not provide complete phase/layout diagnostics or comprehensive convergence tests for multiple interacting branches and alignment changes. Add cases for exact rel8 limits, out-of-range near branches, forward/backward mixed branches, and alignment-induced size changes.
+- The requested pass-1 symbol/constant and struct/record evaluation, section assignment, pass-2 fixup/relocation generation, and object-writer integration remain outstanding.
+
+### Recommended follow-up
+
+1. Define section, symbol-binding, expression, and relocation/fixup data structures before expanding the flat assembler into object assembly.
+2. Wire source reading, preprocessing, parsing, assembly, and output writing through `Driver::run`.
+3. Implement section-aware layout and struct/union/record plus constant-expression evaluation.
+4. Expand and validate branch relaxation for all supported relative transfers, displacement limits, and interactions with alignment.
+5. Add internal/external fixup and relocation generation, then integrate the relevant OMF/COFF output phases.

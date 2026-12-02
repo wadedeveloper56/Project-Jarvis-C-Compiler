@@ -433,6 +433,7 @@ namespace jwasm2lib
 		if (node.kind != AstKind::Instruction) return true;
 		const auto space = node.directive.find_first_of(" \t");
 		const auto mnemonic = space == std::string::npos ? node.directive : node.directive.substr(0, space);
+		const auto normalized_mnemonic = upper(mnemonic);
 		const auto forms = find_instructions(mnemonic);
 		if (forms.empty())
 		{
@@ -451,6 +452,10 @@ namespace jwasm2lib
 		bool form_found = false;
 		for (const auto& form : forms)
 		{
+			if (options_.relative_size != 0 && form.operand_count == 1 &&
+				form.operands[0].kind == OperandKind::Rel &&
+				operand_size_bits(form.operands[0].size) != options_.relative_size)
+				continue;
 			if (options_.bitness == 64 && has_flag(form, EncodingFlag::OpcodeRegister) &&
 				(mnemonic == "inc" || mnemonic == "dec"))
 				continue;
@@ -698,7 +703,12 @@ namespace jwasm2lib
 					const auto found = options_.symbols.find(upper(operands[i].text));
 					if (found == options_.symbols.end())
 					{
-						diagnostics_.report(DiagCode::UnresolvedConstant, Severity::Error, "unresolved branch target", node.location);
+						const auto target_name = upper(operands[i].text);
+						const bool is_control_transfer = normalized_mnemonic == "JMP" ||
+							(normalized_mnemonic.size() > 1 && normalized_mnemonic[0] == 'J' && normalized_mnemonic != "JCXZ" &&
+								normalized_mnemonic != "JECXZ" && normalized_mnemonic != "JRCXZ") || normalized_mnemonic == "CALL";
+						diagnostics_.report(is_control_transfer ? DiagCode::UndefinedSymbol : DiagCode::UnresolvedConstant,
+							Severity::Error, "unresolved relative target " + target_name, node.location);
 						return false;
 					}
 					target = static_cast<std::int64_t>(found->second);

@@ -3,6 +3,7 @@
 
 #include "lexer.hpp"
 #include "encoder.hpp"
+#include "assembler.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
 
@@ -28,6 +29,68 @@ namespace JWasm2Test
 			Assert::AreEqual(std::string("0FFh"), tokens[19].text);
 			Assert::AreEqual(std::uint32_t(2), tokens[19].location.line);
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
+		}
+
+		TEST_METHOD(AssemblerRelaxesBranchesAlignsAndReportsMissingLabels)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			std::string source = "jmp target\n";
+			for (int i = 0; i < 200; ++i) source += "db 0\n";
+			source += "target:\n";
+			auto parsed = parser.parse(source, "relax.asm");
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(205), result.bytes.size());
+			Assert::IsTrue((std::vector<std::uint8_t>(result.bytes.begin(), result.bytes.begin() + 5) ==
+				std::vector<std::uint8_t>{ 0xe9, 0xc8, 0x00, 0x00, 0x00 }));
+			Assert::AreEqual(std::uint64_t(205), result.symbols.at("TARGET"));
+
+			diagnostics.clear();
+			source = "jz target\n";
+			for (int i = 0; i < 200; ++i) source += "db 0\n";
+			source += "target:\n";
+			parsed = parser.parse(source, "jcc-relax.asm");
+			const auto conditional = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((std::vector<std::uint8_t>(conditional.bytes.begin(), conditional.bytes.begin() + 6) ==
+				std::vector<std::uint8_t>{ 0x0f, 0x84, 0xc8, 0x00, 0x00, 0x00 }));
+			Assert::AreEqual(std::uint64_t(206), conditional.symbols.at("TARGET"));
+
+			diagnostics.clear();
+			Parser parser16({ 16 }, diagnostics);
+			source = "jmp target\n";
+			for (int i = 0; i < 140; ++i) source += "db 0\n";
+			source += "target:\n";
+			parsed = parser16.parse(source, "relax16.asm");
+			Assembler assembler16({ 16 }, diagnostics);
+			const auto near16 = assembler16.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((std::vector<std::uint8_t>(near16.bytes.begin(), near16.bytes.begin() + 3) ==
+				std::vector<std::uint8_t>{ 0xe9, 0x8c, 0x00 }));
+			Assert::AreEqual(std::uint64_t(143), near16.symbols.at("TARGET"));
+
+			diagnostics.clear();
+			parsed = parser.parse("top:\njmp top\n", "backward.asm");
+			const auto backward = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((backward.bytes == std::vector<std::uint8_t>{ 0xeb, 0xfe }));
+
+			diagnostics.clear();
+			parsed = parser.parse("db 1\nALIGN 4\nafter:\ndb 2\n", "align.asm");
+			const auto aligned = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((aligned.bytes == std::vector<std::uint8_t>{ 0x01, 0x90, 0x90, 0x90, 0x02 }));
+			Assert::AreEqual(std::uint64_t(4), aligned.symbols.at("AFTER"));
+
+			diagnostics.clear();
+			parsed = parser.parse("jmp missing\n", "undefined.asm");
+			const auto unresolved = assembler.assemble(parsed);
+			Assert::IsTrue(unresolved.bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::AreEqual(static_cast<int>(DiagCode::UndefinedSymbol),
+				static_cast<int>(diagnostics.diagnostics().back().code));
 		}
 
 		TEST_METHOD(EncoderCoversX87StackAndMemoryForms)
