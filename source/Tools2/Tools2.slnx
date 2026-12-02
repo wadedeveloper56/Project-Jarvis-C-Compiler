@@ -4,6 +4,8 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Assembler/">
+    <File Path="../../.copilot/plans/jwasm2-architecture.md" />
+    <File Path=".github/instructions/jwasm2.instructions.md" />
     <File Path="JWasm2/agent mode prompts.md" />
     <File Path="JWasm2/copilot-instructions.md" />
     <File Path="JWasm2/plan mode prompt.md" />

@@ -42,3 +42,5 @@
 /source/Tools/JWcc2/tests/x64
 /source/Tools2/.vs/Tools2.slnx
 /source/Tools2/bin
+/source/Tools2/JWasm2/build/obj/JWasm2Lib/Debug
+/source/Tools2/JWasm2/build/obj/JWasm2Test/Debug

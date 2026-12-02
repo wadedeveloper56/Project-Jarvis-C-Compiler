@@ -7,9 +7,9 @@ Read `.github/instructions/jwasm2.instructions.md` carefully. Note that this Vis
 Before creating any files, produce a detailed technical architecture plan for `jwasm2`, `jwasm2lib`, and `jwasm2test` inside `jwasm2/`:
 
 Enforce this exact 3-project structure:
-1. jwasm2/jwasm2/ — Contains only main.cpp with main(), forwarding CLI args to jwasm2lib.
-2. jwasm2/jwasm2lib/ — Static library containing all linker headers and implementation (include/... and src/...).
-3. jwasm2/jwasm2test/ — Standalone native unit test runner executable containing unit and integration tests exercising jwasm2lib.
+1. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2/ — Contains only main.cpp with main(), forwarding CLI args to jwasm2lib.
+2. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2lib/ — Static library containing all linker headers and implementation (include/... and src/...).
+3. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2test/ — Standalone native unit test runner executable containing unit and integration tests exercising jwasm2lib.
 
 Break the plan into 8 concrete implementation phases:
 1. Project Scaffolding, Diagnostics & Isolated Build Pipeline
@@ -21,5 +21,5 @@ Break the plan into 8 concrete implementation phases:
 7. Object Emitters (OMF, COFF) & Optional .map Generator
 8. Differential Verification Against ml.exe & ml64.exe
 
-List the exact file tree under jwasm2/, jwasm2lib/, and jwasm2test/ and define the core C++20 structs and DiagCode catalog. Do not write .cpp files yet
+List the exact file tree under jwasm2/, jwasm2lib/, and jwasm2test/ and define the core C++20 structs and DiagCode catalog.
 ```

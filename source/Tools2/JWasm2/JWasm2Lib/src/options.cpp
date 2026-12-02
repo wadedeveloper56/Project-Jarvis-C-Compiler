@@ -1,0 +1,194 @@
+#include "options.hpp"
+
+#include <charconv>
+#include <cstddef>
+#include <string>
+#include <system_error>
+#include <utility>
+
+namespace jwasm2lib
+{
+	namespace
+	{
+		void report_option_error(DiagnosticEngine& diagnostics, DiagCode code,
+			std::string message, std::size_t argument_index)
+		{
+			SourceLocation location;
+			location.file = "<command line>";
+			location.column = static_cast<std::uint32_t>(argument_index + 1);
+			diagnostics.report(code, Severity::Error, std::move(message), std::move(location));
+		}
+
+		bool parse_warning_code(std::string_view text, DiagCode& code)
+		{
+			if (!text.empty() && (text.front() == 'A' || text.front() == 'a'))
+			{
+				text.remove_prefix(1);
+			}
+			unsigned value = 0;
+			const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+			if (result.ec != std::errc{} || result.ptr != text.data() + text.size() ||
+				value < 4000 || value > 4999)
+			{
+				return false;
+			}
+			code = static_cast<DiagCode>(value);
+			return true;
+		}
+
+		bool parse_define(std::string_view definition, std::string& name, std::string& value)
+		{
+			const auto equals = definition.find('=');
+			const auto name_view = definition.substr(0, equals);
+			if (name_view.empty())
+			{
+				return false;
+			}
+			name.assign(name_view);
+			value = equals == std::string_view::npos ? "1" : std::string(definition.substr(equals + 1));
+			return true;
+		}
+	}
+
+	bool parse_options(std::span<const std::string_view> arguments, Options& options,
+		DiagnosticEngine& diagnostics)
+	{
+		options = Options{};
+		bool valid = true;
+		std::optional<std::uint8_t> selected_bitness;
+
+		const auto require_value = [&](std::size_t& index, std::string_view option, std::string_view& value)
+		{
+			if (index + 1 >= arguments.size())
+			{
+				report_option_error(diagnostics, DiagCode::MissingOptionValue,
+					"missing value for " + std::string(option), index);
+				valid = false;
+				return false;
+			}
+			value = arguments[++index];
+			if (value.empty())
+			{
+				report_option_error(diagnostics, DiagCode::MissingOptionValue,
+					"missing value for " + std::string(option), index);
+				valid = false;
+				return false;
+			}
+			return true;
+		};
+
+		for (std::size_t i = 0; i < arguments.size(); ++i)
+		{
+			const auto argument = arguments[i];
+			if (argument == "--help")
+			{
+				options.help_requested = true;
+			}
+			else if (argument == "-16" || argument == "-32" || argument == "-64")
+			{
+				const auto bitness = static_cast<std::uint8_t>(argument[1] - '0') * 10 +
+					static_cast<std::uint8_t>(argument[2] - '0');
+				if (selected_bitness && *selected_bitness != bitness)
+				{
+					report_option_error(diagnostics, DiagCode::ConflictingBitness,
+						"conflicting target bitness options", i);
+					valid = false;
+				}
+				selected_bitness = bitness;
+				options.bitness = bitness;
+			}
+			else if (argument == "-o" || argument == "-map" || argument == "-I" || argument == "-D")
+			{
+				std::string_view value;
+				if (!require_value(i, argument, value))
+				{
+					continue;
+				}
+				if (argument == "-o")
+				{
+					options.output_file = std::string(value);
+				}
+				else if (argument == "-map")
+				{
+					options.map_file = std::string(value);
+				}
+				else if (argument == "-I")
+				{
+					options.include_directories.emplace_back(value);
+				}
+				else
+				{
+					std::string name;
+					std::string define_value;
+					if (!parse_define(value, name, define_value))
+					{
+						report_option_error(diagnostics, DiagCode::InvalidOptionValue,
+							"invalid -D definition", i);
+						valid = false;
+					}
+					else
+					{
+						options.defines.insert_or_assign(std::move(name), std::move(define_value));
+					}
+				}
+			}
+			else if (argument.size() == 3 && argument.substr(0, 2) == "-W" &&
+				argument[2] >= '0' && argument[2] <= '4')
+			{
+				options.warning_level = static_cast<std::uint8_t>(argument[2] - '0');
+			}
+			else if (argument == "-WX")
+			{
+				options.warnings_as_errors = true;
+			}
+			else if (argument.starts_with("-wd"))
+			{
+				DiagCode code{};
+				if (!parse_warning_code(argument.substr(3), code))
+				{
+					report_option_error(diagnostics, DiagCode::InvalidOptionValue,
+						"invalid warning code for -wd", i);
+					valid = false;
+				}
+				else
+				{
+					options.disabled_warnings.push_back(code);
+				}
+			}
+			else if (!argument.empty() && argument.front() == '-')
+			{
+				report_option_error(diagnostics, DiagCode::InvalidOption,
+					"invalid option: " + std::string(argument), i);
+				valid = false;
+			}
+			else
+			{
+				options.input_files.emplace_back(argument);
+			}
+		}
+
+		if (!options.help_requested && options.input_files.empty())
+		{
+			report_option_error(diagnostics, DiagCode::MissingInput,
+				"no input files specified", arguments.size());
+			valid = false;
+		}
+		return valid && !diagnostics.has_errors();
+	}
+
+	void apply_diagnostic_options(const Options& options, DiagnosticEngine& diagnostics)
+	{
+		diagnostics.set_warning_level(options.warning_level);
+		diagnostics.set_warnings_as_errors(options.warnings_as_errors);
+		for (const auto code : options.disabled_warnings)
+		{
+			diagnostics.disable_warning(code);
+		}
+	}
+
+	std::string usage_text()
+	{
+		return "Usage: jwasm2 [-16|-32|-64] [-o <file>] [-map <file>] [-I <dir>] "
+			"[-D <sym>[=val]] [-W0..-W4] [-WX] [-wd<num>] [--help] <input>...\n";
+	}
+}
