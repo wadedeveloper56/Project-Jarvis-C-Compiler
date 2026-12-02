@@ -308,6 +308,42 @@ namespace jwlink2::tests
 			Assert::IsTrue(contains_ascii(symbol_output, "ImportedApi"));
 		}
 
+		TEST_METHOD(RejectsUnalignedPeBaseAndSectionAlignmentWithJwl4004)
+		{
+			for (const auto machine : { TargetMachine::X86, TargetMachine::X64 })
+			{
+				auto unaligned_base = make_context(machine, OutputKind::Executable, "entry");
+				unaligned_base.options.image_base = machine == TargetMachine::X86 ? 0x401000ULL : 0x140001000ULL;
+				Assert::IsFalse(emit_image(unaligned_base).has_value());
+				Assert::AreEqual(static_cast<std::uint32_t>(DiagCode::JWL4004),
+					static_cast<std::uint32_t>(unaligned_base.diagnostics.records().back().code));
+			}
+
+			auto invalid_alignment = make_context(TargetMachine::X64, OutputKind::Executable, "entry");
+			invalid_alignment.modules[0].sections[0].alignment = 3;
+			Assert::IsFalse(emit_image(invalid_alignment).has_value());
+			Assert::AreEqual(static_cast<std::uint32_t>(DiagCode::JWL4004),
+				static_cast<std::uint32_t>(invalid_alignment.diagnostics.records().back().code));
+
+			auto zero_alignment = make_context(TargetMachine::X64, OutputKind::Executable, "entry");
+			zero_alignment.modules[0].sections[0].alignment = 0;
+			Assert::IsFalse(emit_image(zero_alignment).has_value());
+			Assert::AreEqual(static_cast<std::uint32_t>(DiagCode::JWL4004),
+				static_cast<std::uint32_t>(zero_alignment.diagnostics.records().back().code));
+		}
+
+		TEST_METHOD(AcceptsAlignedPeBaseAndPowerOfTwoSectionAlignment)
+		{
+			for (const auto machine : { TargetMachine::X86, TargetMachine::X64 })
+			{
+				auto context = make_context(machine, OutputKind::Executable, "entry");
+				context.options.image_base = machine == TargetMachine::X86 ? 0x410000ULL : 0x140010000ULL;
+				context.modules[0].sections[0].alignment = 16;
+				Assert::IsTrue(emit_image(context).has_value());
+				Assert::AreEqual(std::size_t{0}, context.diagnostics.error_count());
+			}
+		}
+
 		TEST_METHOD(DriverWritesPe32AndPe32PlusDllAndImportLibrary)
 		{
 			TempDirectory temporary;

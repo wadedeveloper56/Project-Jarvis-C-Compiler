@@ -328,11 +328,23 @@ namespace jwlink2::emit
 			const bool is_64_bit = machine == TargetMachine::X64;
 			const auto image_base = context.options.image_base.value_or(
 				context.options.output_kind == OutputKind::Driver ? 0x10000ULL : (is_64_bit ? 0x140000000ULL : 0x400000ULL));
+			if ((image_base & 0xFFFFU) != 0)
+			{
+				report(context, DiagCode::JWL4004, "PE image base must be 64-KiB aligned");
+				return std::nullopt;
+			}
 			if (!is_64_bit && image_base > std::numeric_limits<std::uint32_t>::max())
 			{
 				report(context, DiagCode::JWL4004, "PE32 image base exceeds 32-bit address range");
 				return std::nullopt;
 			}
+			for (const auto& module : context.modules)
+				for (const auto& section : module.sections)
+					if (section.alignment == 0 || (section.alignment & (section.alignment - 1U)) != 0)
+					{
+						report(context, DiagCode::JWL4004, "invalid PE input section alignment");
+						return std::nullopt;
+					}
 
 			const auto imports = collect_imports(context);
 			const auto exports = definition ? collect_exports(*definition) : std::vector<ExportRecord>{};
