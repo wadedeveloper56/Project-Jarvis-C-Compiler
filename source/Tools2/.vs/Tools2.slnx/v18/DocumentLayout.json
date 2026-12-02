@@ -1,36 +1,7 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [
-    {
-      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\assembler.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|solutionrelative:JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\assembler.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\assembler.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def||{8B382828-6202-11D1-8870-0000F87579D2}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWasm2\\data\\x86_isa.def||{8B382828-6202-11D1-8870-0000F87579D2}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\include\\encoder.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    }
-  ],
+  "Documents": [],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -38,7 +9,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -75,104 +46,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "missing-features.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
-              "RelativeDocumentMoniker": "JWasm2\\missing-features.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
-              "RelativeToolTip": "JWasm2\\missing-features.md",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-02T16:28:56.84Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "Phase3Tests.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
-              "ViewState": "AgIAADAAAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T16:23:12.576Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "assembler.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\assembler.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\assembler.cpp",
-              "ViewState": "AgIAAE8AAAAAAAAAAAAhwGEBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T16:20:27.28Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "assembler.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\assembler.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\assembler.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\assembler.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\assembler.hpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAACIAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T16:20:27.29Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "x86_isa.def",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def",
-              "RelativeDocumentMoniker": "JWasm2\\data\\x86_isa.def",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def",
-              "RelativeToolTip": "JWasm2\\data\\x86_isa.def",
-              "ViewState": "AgIAAPQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001913|",
-              "WhenOpened": "2026-12-02T16:20:27.298Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "encoder.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
-              "ViewState": "AgIAAKcBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T16:20:27.303Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "encoder.hpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp",
-              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\include\\encoder.hpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\include\\encoder.hpp",
-              "RelativeToolTip": "JWasm2\\JWasm2Lib\\include\\encoder.hpp",
-              "ViewState": "AgIAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-02T16:20:27.314Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }
