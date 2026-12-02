@@ -250,6 +250,40 @@ namespace jwlink2::tests
 				}
 		}
 
+		TEST_METHOD(EmitsPeImagesWithDocumentedInferredEntryPoints)
+		{
+			struct EntryCase
+			{
+				OutputKind output_kind;
+				SubsystemMode subsystem;
+				std::string_view candidate;
+			};
+			const std::array<EntryCase, 7> cases{{
+				{OutputKind::Executable, SubsystemMode::Console, "mainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Console, "wmainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Console, "wmain"},
+				{OutputKind::Executable, SubsystemMode::Gui, "WinMainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Gui, "wWinMainCRTStartup"},
+				{OutputKind::Executable, SubsystemMode::Gui, "wWinMain"},
+				{OutputKind::Driver, SubsystemMode::Native, "GsDriverEntry"}
+			}};
+
+			for (const auto& entry_case : cases)
+			{
+				auto context = make_context(TargetMachine::X64, entry_case.output_kind, std::string(entry_case.candidate));
+				context.options.entry_symbol.reset();
+				context.options.subsystem = entry_case.subsystem;
+				context.modules[0].symbols[0].value = 2;
+
+				const auto image = emit_image(context);
+				Assert::IsTrue(image.has_value());
+				const auto section = find_section(*image, ".text");
+				Assert::IsTrue(section.has_value());
+				Assert::AreEqual(read_u32(*image, *section + 12) + std::uint32_t{2},
+					read_u32(*image, optional_header_offset(*image) + 16));
+			}
+		}
+
 		TEST_METHOD(EmitsDllImportsExportsAndBaseRelocations)
 		{
 			auto context = make_context(TargetMachine::X64, OutputKind::Dll, "entry");
