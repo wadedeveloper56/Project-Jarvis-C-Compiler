@@ -7,14 +7,6 @@
       "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{F59433D4-B996-4F03-847B-1955AD171A52}|JWlink2\\JWlink2Test\\JWlink2Test.vcxproj|solutionrelative:JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
       "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     }
@@ -26,7 +18,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 12,
+          "SelectedChildIndex": 10,
           "Children": [
             {
               "$type": "Bookmark",
@@ -67,34 +59,6 @@
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "PeEmitterTests.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp",
-              "RelativeDocumentMoniker": "JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp",
-              "RelativeToolTip": "JWlink2\\JWlink2Test\\unit\\PeEmitterTests.cpp",
-              "ViewState": "AgIAAEEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T02:07:04.504Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "PeEmitter.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
-              "RelativeDocumentMoniker": "JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
-              "RelativeToolTip": "JWlink2\\JWlink2Lib\\src\\emit\\PeEmitter.cpp",
-              "ViewState": "AgIAAEABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-02T02:06:46.822Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
               "Title": "readme.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md",
               "RelativeDocumentMoniker": "JWlink2\\readme.md",
@@ -114,7 +78,7 @@
               "RelativeDocumentMoniker": "JWlink2\\missing-features.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md",
               "RelativeToolTip": "JWlink2\\missing-features.md",
-              "ViewState": "AgIAAAgAAAAAAAAAAAAnwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABIAAAAAAAAAAAAnwBkAAAACAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
               "WhenOpened": "2026-12-01T11:04:04.978Z",
               "EditorCaption": "",

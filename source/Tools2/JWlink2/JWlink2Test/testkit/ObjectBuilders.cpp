@@ -75,7 +75,7 @@ namespace jwlink2::tests
 		else write_padded(writer, ".text", 8);
 		writer.write_u32_le(0);
 		writer.write_u32_le(0);
-		writer.write_u32_le(4);
+		writer.write_u32_le(x64 ? 8 : 4);
 		writer.write_u32_le(raw_offset);
 		writer.write_u32_le(relocation_offset);
 		writer.write_u32_le(0);
@@ -119,6 +119,56 @@ namespace jwlink2::tests
 		return std::move(writer).release();
 	}
 
+	std::vector<std::byte> make_coff_object_with_import(std::string_view import_name, bool x64)
+	{
+		io::ByteWriter writer;
+		constexpr std::uint32_t raw_offset = 60;
+		const std::uint32_t relocation_offset = raw_offset + (x64 ? 8U : 4U);
+		const std::uint32_t symbol_offset = relocation_offset + 10;
+		writer.write_u16_le(x64 ? 0x8664 : 0x014C);
+		writer.write_u16_le(1);
+		writer.write_u32_le(0);
+		writer.write_u32_le(symbol_offset);
+		writer.write_u32_le(2);
+		writer.write_u16_le(0);
+		writer.write_u16_le(0);
+
+		write_padded(writer, ".text", 8);
+		writer.write_u32_le(0);
+		writer.write_u32_le(0);
+		writer.write_u32_le(x64 ? 8 : 4);
+		writer.write_u32_le(raw_offset);
+		writer.write_u32_le(relocation_offset);
+		writer.write_u32_le(0);
+		writer.write_u16_le(1);
+		writer.write_u16_le(0);
+		writer.write_u32_le(0x60000020);
+		writer.write_u32_le(0);
+		if (x64) writer.write_u32_le(0);
+		writer.write_u32_le(0);
+		writer.write_u32_le(1);
+		writer.write_u16_le(x64 ? 0x0001 : 0x0006);
+
+		write_padded(writer, "entry", 8);
+		writer.write_u32_le(0);
+		writer.write_u16_le(1);
+		writer.write_u16_le(0);
+		writer.write_u8(2);
+		writer.write_u8(0);
+		writer.write_u32_le(0);
+		writer.write_u32_le(4);
+		writer.write_u32_le(0);
+		writer.write_u16_le(0);
+		writer.write_u16_le(0);
+		writer.write_u8(2);
+		writer.write_u8(0);
+
+		writer.write_u32_le(static_cast<std::uint32_t>(4 + import_name.size() + 1));
+		write_text(writer, import_name);
+		writer.write_u8(0);
+		return std::move(writer).release();
+	}
+
 	std::vector<std::byte> make_coff_archive_short_import()
 	{
 		io::ByteWriter member;
@@ -136,6 +186,31 @@ namespace jwlink2::tests
 		io::ByteWriter archive;
 		write_text(archive, "!<arch>\n");
 		append_archive_member(archive, "import.obj/", member.bytes());
+		return std::move(archive).release();
+	}
+
+	std::vector<std::byte> make_coff_archive_short_import(
+		std::string_view import_name,
+		std::string_view dll_name,
+		bool x64)
+	{
+		io::ByteWriter member;
+		member.write_u16_le(0);
+		member.write_u16_le(0xFFFF);
+		member.write_u16_le(0);
+		member.write_u16_le(x64 ? 0x8664 : 0x014C);
+		member.write_u32_le(0x12345678);
+		member.write_u32_le(static_cast<std::uint32_t>(import_name.size() + dll_name.size() + 2));
+		member.write_u16_le(0);
+		member.write_u16_le(1U << 2);
+		write_text(member, import_name);
+		member.write_u8(0);
+		write_text(member, dll_name);
+		member.write_u8(0);
+
+		io::ByteWriter archive;
+		write_text(archive, "!<arch>\n");
+		append_archive_member(archive, "kernel.obj/", member.bytes());
 		return std::move(archive).release();
 	}
 

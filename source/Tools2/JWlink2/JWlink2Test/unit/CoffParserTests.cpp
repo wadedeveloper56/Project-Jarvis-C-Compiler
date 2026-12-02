@@ -163,6 +163,34 @@ namespace jwlink2::tests
 			assert_equal(DiagCode::JWL3002, duplicate.diagnostics.records()[0].code);
 		}
 
+		TEST_METHOD(ReportsMachineMismatchWithJwl3007)
+		{
+			LinkerContext context;
+			context.options.machine = TargetMachine::X64;
+			context.options.entry_symbol = "entry";
+			InputModule module;
+			module.module_name = "x86-input.obj";
+			module.machine = TargetMachine::X86;
+			module.sections.emplace_back();
+			Symbol entry;
+			entry.name = "entry";
+			entry.binding = SymbolBinding::Global;
+			entry.section = 0;
+			module.symbols.push_back(std::move(entry));
+			context.modules.push_back(std::move(module));
+
+			resolve_symbols(context);
+
+			assert_equal(std::size_t{1}, context.diagnostics.records().size());
+			const auto& diagnostic = context.diagnostics.records()[0];
+			assert_equal(Severity::Error, diagnostic.severity);
+			assert_equal(DiagCode::JWL3007, diagnostic.code);
+			assert_equal(std::string("input object machine does not match target"), diagnostic.message);
+			Assert::IsTrue(diagnostic.module_name.has_value());
+			assert_equal(std::string("x86-input.obj"), *diagnostic.module_name);
+			assert_equal(std::string("jwlink2 : error JWL3007: input object machine does not match target [in x86-input.obj]"), format_diagnostic(diagnostic));
+		}
+
 		TEST_METHOD(InfersEntryAndParsesCliWarnings)
 		{
 			LinkOptions options;

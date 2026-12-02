@@ -91,6 +91,7 @@ namespace jwlink2::layout
 			{
 				if (module < resolution.live_sections.size() && section_index < resolution.live_sections[module].size() && !resolution.live_sections[module][section_index]) continue;
 				const auto& source = context.modules[module].sections[section_index];
+				if (equals_ascii(source.name, ".reloc")) continue;
 				PeSection section;
 				section.name = source.name;
 				section.data = source.data;

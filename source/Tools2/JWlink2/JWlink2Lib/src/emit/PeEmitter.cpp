@@ -507,14 +507,13 @@ namespace jwlink2::emit
 				}
 			}
 			for (auto& section : image->sections)
-				if (section.source && is_name(section.name, ".reloc") && relocation_directory.rva == 0)
-					relocation_directory = {section.relative_virtual_address, static_cast<std::uint32_t>(section.data.size())};
-			for (auto& section : image->sections)
 				if (!section.source && is_name(section.name, ".reloc"))
 				{
 					std::vector<std::byte> preserved;
-					for (const auto& input : image->sections)
-						if (input.source && is_name(input.name, ".reloc")) preserved.insert(preserved.end(), input.data.begin(), input.data.end());
+					preserved.reserve(preserved_reloc_size + reloc_count * 12 + 8);
+					for (const auto& module : context.modules)
+						for (const auto& input : module.sections)
+							if (is_name(input.name, ".reloc")) preserved.insert(preserved.end(), input.data.begin(), input.data.end());
 					const auto generated = make_relocation_image(base_relocations);
 					preserved.insert(preserved.end(), generated.begin(), generated.end());
 					if (preserved.size() > section.raw_data_size) { report(context, DiagCode::JWL5003, "PE base relocation table exceeds its reserved layout"); return std::nullopt; }

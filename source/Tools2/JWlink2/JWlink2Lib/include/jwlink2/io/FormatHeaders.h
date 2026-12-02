@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace jwlink2::io
@@ -120,5 +121,115 @@ namespace jwlink2::io
 		std::uint16_t length;
 	};
 	static_assert(sizeof(OmfRecordHeader) == 3);
+
+	struct PeDosStub
+	{
+		DosMzHeader header;
+		std::uint8_t stub[64];
+	};
+	static_assert(sizeof(PeDosStub) == 0x80);
+
+	struct PeSignature
+	{
+		std::uint32_t value;
+	};
+	static_assert(sizeof(PeSignature) == 4);
+
+	struct PeDataDirectory
+	{
+		std::uint32_t virtual_address;
+		std::uint32_t size;
+	};
+	static_assert(sizeof(PeDataDirectory) == 8);
+
+	struct Pe32OptionalHeader
+	{
+		std::uint16_t magic;
+		std::uint8_t major_linker_version;
+		std::uint8_t minor_linker_version;
+		std::uint32_t size_of_code;
+		std::uint32_t size_of_initialized_data;
+		std::uint32_t size_of_uninitialized_data;
+		std::uint32_t address_of_entry_point;
+		std::uint32_t base_of_code;
+		std::uint32_t base_of_data;
+		std::uint32_t image_base;
+		std::uint32_t section_alignment;
+		std::uint32_t file_alignment;
+		std::uint16_t major_operating_system_version;
+		std::uint16_t minor_operating_system_version;
+		std::uint16_t major_image_version;
+		std::uint16_t minor_image_version;
+		std::uint16_t major_subsystem_version;
+		std::uint16_t minor_subsystem_version;
+		std::uint32_t win32_version_value;
+		std::uint32_t size_of_image;
+		std::uint32_t size_of_headers;
+		std::uint32_t checksum;
+		std::uint16_t subsystem;
+		std::uint16_t dll_characteristics;
+		std::uint32_t size_of_stack_reserve;
+		std::uint32_t size_of_stack_commit;
+		std::uint32_t size_of_heap_reserve;
+		std::uint32_t size_of_heap_commit;
+		std::uint32_t loader_flags;
+		std::uint32_t number_of_rva_and_sizes;
+		PeDataDirectory data_directories[16];
+	};
+	static_assert(sizeof(Pe32OptionalHeader) == 224);
+	static_assert(offsetof(Pe32OptionalHeader, image_base) == 28);
+	static_assert(offsetof(Pe32OptionalHeader, data_directories) == 96);
+
+	struct Pe32PlusOptionalHeader
+	{
+		std::uint16_t magic;
+		std::uint8_t major_linker_version;
+		std::uint8_t minor_linker_version;
+		std::uint32_t size_of_code;
+		std::uint32_t size_of_initialized_data;
+		std::uint32_t size_of_uninitialized_data;
+		std::uint32_t address_of_entry_point;
+		std::uint32_t base_of_code;
+		std::uint64_t image_base;
+		std::uint32_t section_alignment;
+		std::uint32_t file_alignment;
+		std::uint16_t major_operating_system_version;
+		std::uint16_t minor_operating_system_version;
+		std::uint16_t major_image_version;
+		std::uint16_t minor_image_version;
+		std::uint16_t major_subsystem_version;
+		std::uint16_t minor_subsystem_version;
+		std::uint32_t win32_version_value;
+		std::uint32_t size_of_image;
+		std::uint32_t size_of_headers;
+		std::uint32_t checksum;
+		std::uint16_t subsystem;
+		std::uint16_t dll_characteristics;
+		std::uint64_t size_of_stack_reserve;
+		std::uint64_t size_of_stack_commit;
+		std::uint64_t size_of_heap_reserve;
+		std::uint64_t size_of_heap_commit;
+		std::uint32_t loader_flags;
+		std::uint32_t number_of_rva_and_sizes;
+		PeDataDirectory data_directories[16];
+	};
+	static_assert(sizeof(Pe32PlusOptionalHeader) == 240);
+	static_assert(offsetof(Pe32PlusOptionalHeader, image_base) == 24);
+	static_assert(offsetof(Pe32PlusOptionalHeader, data_directories) == 112);
+
+	struct PeSectionHeader
+	{
+		std::uint8_t name[8];
+		std::uint32_t virtual_size;
+		std::uint32_t virtual_address;
+		std::uint32_t size_of_raw_data;
+		std::uint32_t pointer_to_raw_data;
+		std::uint32_t pointer_to_relocations;
+		std::uint32_t pointer_to_line_numbers;
+		std::uint16_t number_of_relocations;
+		std::uint16_t number_of_line_numbers;
+		std::uint32_t characteristics;
+	};
+	static_assert(sizeof(PeSectionHeader) == 40);
 #pragma pack(pop)
 }

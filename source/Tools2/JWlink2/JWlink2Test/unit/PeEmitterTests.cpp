@@ -3,6 +3,7 @@
 #include <jwlink2/emit/PeEmitter.h>
 #include <jwlink2/driver/Driver.h>
 #include <jwlink2/io/Checksum.h>
+#include <jwlink2/io/FormatHeaders.h>
 #include <jwlink2/parse/CoffArchive.h>
 #include <jwlink2/parse/OmfLibrary.h>
 #include <jwlink2/resolve/SymbolResolver.h>
@@ -34,6 +35,13 @@ namespace jwlink2::tests
 {
 	namespace
 	{
+		std::vector<std::string>* driver_diagnostics = nullptr;
+
+		void capture_driver_diagnostic(std::string_view message)
+		{
+			if (driver_diagnostics) driver_diagnostics->emplace_back(message);
+		}
+
 		std::uint16_t read_u16(const std::vector<std::byte>& bytes, std::size_t offset)
 		{
 			return static_cast<std::uint16_t>(std::to_integer<std::uint8_t>(bytes[offset])) |
@@ -211,6 +219,9 @@ namespace jwlink2::tests
 	public:
 		TEST_METHOD(EmitsPe32AndPe32PlusGuiAndConsoleImagesWithChecksums)
 		{
+			static_assert(sizeof(io::Pe32OptionalHeader) == 224);
+			static_assert(sizeof(io::Pe32PlusOptionalHeader) == 240);
+			static_assert(sizeof(io::PeSectionHeader) == 40);
 			for (const auto machine : { TargetMachine::X86, TargetMachine::X64 })
 				for (const auto subsystem : { SubsystemMode::Gui, SubsystemMode::Console })
 				{
@@ -219,7 +230,10 @@ namespace jwlink2::tests
 					const auto image = emit_image(context);
 					Assert::IsTrue(image.has_value());
 					Assert::AreEqual(std::uint16_t{0x5A4D}, read_u16(*image, 0));
+					Assert::AreEqual(std::size_t{sizeof(io::PeDosStub)},
+						static_cast<std::size_t>(read_u32(*image, 0x3C)));
 					const auto optional = optional_header_offset(*image);
+					Assert::AreEqual(std::size_t{sizeof(io::PeDosStub) + sizeof(io::PeSignature) + sizeof(io::CoffFileHeader)}, optional);
 					Assert::AreEqual(machine == TargetMachine::X64 ? std::uint16_t{0x20B} : std::uint16_t{0x10B}, read_u16(*image, optional));
 					Assert::AreEqual(subsystem == SubsystemMode::Gui ? std::uint16_t{2} : std::uint16_t{3}, read_u16(*image, optional + 68));
 					Assert::AreEqual(std::uint32_t{0x1000}, read_u32(*image, optional + 32));
@@ -230,6 +244,7 @@ namespace jwlink2::tests
 
 					const auto section = find_section(*image, ".text");
 					Assert::IsTrue(section.has_value());
+					Assert::AreEqual(optional + static_cast<std::size_t>(machine == TargetMachine::X64 ? sizeof(io::Pe32PlusOptionalHeader) : sizeof(io::Pe32OptionalHeader)), *section);
 					Assert::AreEqual(std::uint32_t{0}, read_u32(*image, *section + 20) % 0x200);
 					Assert::AreEqual(std::uint32_t{0}, read_u32(*image, *section + 12) % 0x1000);
 				}
@@ -306,6 +321,83 @@ namespace jwlink2::tests
 			Assert::IsTrue(contains_ascii(image_output, "ImportedApi"));
 			Assert::IsTrue(contains_ascii(member_output, "i0.obj"));
 			Assert::IsTrue(contains_ascii(symbol_output, "ImportedApi"));
+		}
+
+		TEST_METHOD(PreservesInputRelocationBlock)
+		{
+			auto context = make_context(TargetMachine::X64, OutputKind::Executable, "entry");
+			context.options.output_path = "sample.exe";
+
+			Section reloc_section;
+			reloc_section.name = ".reloc";
+			reloc_section.data = {
+				std::byte{0x00}, std::byte{0x20}, std::byte{0x00}, std::byte{0x00},
+				std::byte{0x0C}, std::byte{0x00}, std::byte{0x00}, std::byte{0x00},
+				std::byte{0x00}, std::byte{0xA0}, std::byte{0x00}, std::byte{0x00}};
+			reloc_section.virtual_size = reloc_section.data.size();
+			const auto relocation_section_data = reloc_section.data;
+			context.modules[0].sections.push_back(std::move(reloc_section));
+
+			ResolutionResult resolution;
+			resolution.live_sections = {{true, true}};
+			const auto image = emit::emit_pe_binary(context, resolution);
+			Assert::IsTrue(image.has_value());
+			const auto directory = data_directory_offset(*image) + 5 * 8;
+			const auto reloc_rva = read_u32(*image, directory);
+			const auto reloc_size = read_u32(*image, directory + 4);
+			Assert::AreEqual(std::uint32_t{12}, reloc_size);
+
+			const auto section_headers = section_headers_offset(*image);
+			const auto nt = static_cast<std::size_t>(read_u32(*image, 0x3C));
+			const auto section_count = read_u16(*image, nt + 6);
+			std::optional<std::size_t> section;
+			for (std::size_t i = 0; i < section_count; ++i)
+			{
+				const auto candidate = section_headers + i * sizeof(io::PeSectionHeader);
+				if (read_u32(*image, candidate + 12) == reloc_rva &&
+					std::string_view(reinterpret_cast<const char*>(image->data() + candidate), 6) == ".reloc")
+				{
+					section = candidate;
+					break;
+				}
+			}
+			Assert::IsTrue(section.has_value());
+			const auto raw_offset = read_u32(*image, *section + 20);
+			const auto section_rva = read_u32(*image, *section + 12);
+			Assert::AreEqual(section_rva, reloc_rva);
+			for (std::size_t i = 0; i < 12; ++i)
+				Assert::AreEqual(std::to_integer<std::uint8_t>(relocation_section_data[i]),
+					std::to_integer<std::uint8_t>((*image)[raw_offset + i]));
+			Assert::AreEqual(std::uint32_t{0x2000}, read_u32(*image, raw_offset));
+			Assert::AreEqual(std::uint32_t{12}, read_u32(*image, raw_offset + 4));
+		}
+
+		TEST_METHOD(LinksKernelDriverImportFromShortImportLibrary)
+		{
+			const auto dumpbin = find_dumpbin();
+			Assert::IsFalse(dumpbin.empty());
+			TempDirectory temporary;
+			const auto object = temporary.path / "kernel-driver.obj";
+			const auto archive = temporary.path / "ntoskrnl.lib";
+			const auto output = temporary.path / "kernel-driver.sys";
+			const auto imports_log = temporary.path / "driver-imports.txt";
+			write_binary(object, make_coff_object_with_import("KeBugCheckEx", true));
+			write_binary(archive, make_coff_archive_short_import("KeBugCheckEx", "ntoskrnl.exe", true));
+
+			const std::vector<std::string> arguments{
+				object.string(), archive.string(), "/MACHINE:X64", "/DRIVER", "/ENTRY:entry", "/OUT:" + output.string() };
+			std::vector<std::string_view> views;
+			for (const auto& argument : arguments) views.push_back(argument);
+			std::vector<std::string> diagnostics;
+			driver_diagnostics = &diagnostics;
+			const auto result = Driver::run(views, capture_driver_diagnostic);
+			driver_diagnostics = nullptr;
+			Assert::AreEqual(0, result, diagnostics.empty() ? L"Driver failed without diagnostic" : std::wstring(diagnostics.front().begin(), diagnostics.front().end()).c_str());
+			Assert::IsTrue(std::filesystem::exists(output));
+			Assert::IsTrue(run_dumpbin(dumpbin, "/imports", output, imports_log));
+			const auto imports = read_binary(imports_log);
+			Assert::IsTrue(contains_ascii(imports, "ntoskrnl.exe"));
+			Assert::IsTrue(contains_ascii(imports, "KeBugCheckEx"));
 		}
 
 		TEST_METHOD(RejectsUnalignedPeBaseAndSectionAlignmentWithJwl4004)

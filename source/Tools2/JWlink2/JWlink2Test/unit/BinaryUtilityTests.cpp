@@ -114,6 +114,11 @@ namespace jwlink2::tests
 			static_assert(sizeof(io::CoffArchiveMemberHeader) == 60);
 			static_assert(sizeof(io::CoffImportObjectHeader) == 20);
 			static_assert(sizeof(io::OmfRecordHeader) == 3);
+			static_assert(sizeof(io::PeDosStub) == 0x80);
+			static_assert(sizeof(io::PeSignature) == 4);
+			static_assert(sizeof(io::Pe32OptionalHeader) == 224);
+			static_assert(sizeof(io::Pe32PlusOptionalHeader) == 240);
+			static_assert(sizeof(io::PeSectionHeader) == 40);
 
 			LinkerContext context;
 			context.options.machine = TargetMachine::X64;
