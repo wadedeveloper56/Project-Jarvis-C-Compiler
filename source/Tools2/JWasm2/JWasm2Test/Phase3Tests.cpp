@@ -31,6 +31,130 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
 		}
 
+		TEST_METHOD(EncoderCoversVexScalarAndPackedDoubleForms)
+		{
+			DiagnosticEngine diagnostics;
+			Encoder encoder({ 64 }, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "vaddss", "xmm0, xmm1, xmm2" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf2, 0x58, 0xc2 }));
+
+			instruction.directive = "vaddsd";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf3, 0x58, 0xc2 }));
+
+			instruction.directive = "vsubpd";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf1, 0x5c, 0xc2 }));
+
+			instruction.operands = "ymm0, ymm1, ymm2";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf5, 0x5c, 0xc2 }));
+
+			instruction.operands = "xmm8, xmm1, xmm2";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0x71, 0x5c, 0xc2 }));
+
+			instruction.operands = "xmm0, xmm1, OWORD PTR [rax]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf1, 0x5c, 0x00 }));
+
+			instruction.operands = "xmm0, xmm1, OWORD PTR [r8]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc4, 0xc1, 0x71, 0x5c, 0x00 }));
+
+			Encoder encoder32({ 32 }, diagnostics);
+			instruction.directive = "vaddss";
+			instruction.operands = "xmm0, xmm1, DWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xc5, 0xf2, 0x58, 0x00 }));
+
+			instruction.operands = "xmm0, xmm1, QWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
+		}
+
+		TEST_METHOD(EncoderCoversAddedX87MmxAndSseForms)
+		{
+			DiagnosticEngine diagnostics;
+			Encoder encoder({ 32 }, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "fild", "WORD PTR [eax]" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xdf, 0x00 }));
+
+			instruction.operands = "DWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xdb, 0x00 }));
+
+			instruction.directive = "paddw";
+			instruction.operands = "mm0, mm1";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0xfd, 0xc1 }));
+
+			instruction.directive = "psubb";
+			instruction.operands = "mm0, QWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0xf8, 0x00 }));
+
+			instruction.directive = "paddw";
+			instruction.operands = "xmm0, xmm1";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x66, 0x0f, 0xfd, 0xc1 }));
+
+			instruction.directive = "subss";
+			instruction.operands = "xmm0, DWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf3, 0x0f, 0x5c, 0x00 }));
+
+			instruction.directive = "subsd";
+			instruction.operands = "xmm0, QWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf2, 0x0f, 0x5c, 0x00 }));
+
+			instruction.directive = "subss";
+			instruction.operands = "xmm0, QWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
+		}
+
+		TEST_METHOD(EncoderRejectsAddedFormsWhenFeaturesAreDisabled)
+		{
+			EncoderOptions options{ 32 };
+			options.enabled_features &= ~feature_mask(CpuFeature::Mmx);
+			DiagnosticEngine diagnostics;
+			Encoder encoder(options, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "paddw", "mm0, mm1" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
+
+			options.enabled_features = EncoderOptions{ 32 }.enabled_features & ~feature_mask(CpuFeature::Sse2);
+			DiagnosticEngine sse_diagnostics;
+			Encoder sse_encoder(options, sse_diagnostics);
+			instruction.directive = "paddw";
+			instruction.operands = "xmm0, xmm1";
+			bytes.clear();
+			Assert::IsFalse(sse_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(sse_diagnostics.has_errors());
+		}
+
 		TEST_METHOD(EncoderCoversExtendedWordRegistersAndBranchBoundaries)
 		{
 			DiagnosticEngine diagnostics;

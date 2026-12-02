@@ -40,6 +40,9 @@
       {"mnemonic":"fld","operands":["mem:64"],"feature":"8086"},
       {"mnemonic":"fld","operands":["mem:80"],"feature":"386"},
       {"mnemonic":"fld","operands":["st:80"],"feature":"8086"},
+      {"mnemonic":"fild","operands":["mem:16"],"feature":"8086"},
+      {"mnemonic":"fild","operands":["mem:32"],"feature":"8086"},
+      {"mnemonic":"fild","operands":["mem:64"],"feature":"8086"},
       {"mnemonic":"fstp","operands":["mem:80"],"feature":"8086"},
       {"mnemonic":"fadd","operands":["st0:80","st:80"],"feature":"8086"},
       {"mnemonic":"fdivr","operands":["st0:80","st:80"],"feature":"8086"},
@@ -48,11 +51,15 @@
     ],
     "mmx-3dnow": [
       {"mnemonic":"paddb","operands":["mm:64","rm:64"],"feature":"MMX"},
+      {"mnemonic":"paddw","operands":["mm:64","rm:64"],"feature":"MMX"},
+      {"mnemonic":"psubb","operands":["mm:64","rm:64"],"feature":"MMX"},
       {"mnemonic":"pfadd","operands":["mm:64","rm:64"],"feature":"K3D"},
       {"mnemonic":"pavgusb","operands":["mm:64","rm:64"],"feature":"K3D"}
     ],
     "sse-family": [
       {"mnemonic":"addps","operands":["xmm:128","rm:128"],"feature":"SSE"},
+      {"mnemonic":"subss","operands":["xmm:128","rm:32"],"feature":"SSE"},
+      {"mnemonic":"subsd","operands":["xmm:128","rm:64"],"feature":"SSE2"},
       {"mnemonic":"addpd","operands":["xmm:128","rm:128"],"feature":"SSE2"},
       {"mnemonic":"haddps","operands":["xmm:128","rm:128"],"feature":"SSE3"},
       {"mnemonic":"pshufb","operands":["xmm:128","rm:128"],"feature":"SSSE3"},
@@ -63,6 +70,10 @@
     "avx-baseline": [
       {"mnemonic":"vaddps","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"},
       {"mnemonic":"vaddps","operands":["ymm:256","ymm:256","rm:256"],"feature":"AVX"},
+      {"mnemonic":"vaddss","operands":["xmm:128","xmm:128","rm:32"],"feature":"AVX"},
+      {"mnemonic":"vaddsd","operands":["xmm:128","xmm:128","rm:64"],"feature":"AVX"},
+      {"mnemonic":"vsubpd","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"},
+      {"mnemonic":"vsubpd","operands":["ymm:256","ymm:256","rm:256"],"feature":"AVX"},
       {"mnemonic":"vpermd","operands":["ymm:256","ymm:256","rm:256"],"feature":"AVX"},
       {"mnemonic":"vpxor","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"}
     ],

@@ -153,6 +153,9 @@ fld|mem:80|386|1B|DB|00|/5|none|0|-|-|-|-|-
 fld|mem:32|8086|1B|D9|00|/0|none|0|-|-|-|-|-
 fld|mem:64|8086|1B|DD|00|/0|none|0|-|-|-|-|-
 fld|st:80|8086|1B|D9|00|/0|none|0|-|-|-|-|-
+fild|mem:16|8086|1B|DF|00|/0|none|0|-|-|-|-|-
+fild|mem:32|8086|1B|DB|00|/0|none|0|-|-|-|-|-
+fild|mem:64|8086|1B|DF|00|/5|none|0|-|-|-|-|-
 fst|mem:32|8086|1B|D9|00|/2|none|0|-|-|-|-|-
 fst|mem:64|8086|1B|DD|00|/2|none|0|-|-|-|-|-
 fst|st:80|8086|1B|DD|00|/2|none|0|-|-|-|-|-
@@ -443,6 +446,8 @@ rdtsc|-|586|0F|31|00|none|none|0|-|-|-|-|-
 vmxon|mem:64|VMX+PRIV|0F|C7|00|/6|F3|0|-|-|-|-|-
 vaddps|xmm:128,xmm:128,rm:128|AVX|0F|58|00|/r|none|0|0|none|0F|0|1
 vaddps|ymm:256,ymm:256,rm:256|AVX|0F|58|00|/r|none|0|1|none|0F|0|1
+vaddss|xmm:128,xmm:128,rm:32|AVX|0F|58|00|/r|none|0|0|F3|0F|0|1
+vaddsd|xmm:128,xmm:128,rm:64|AVX|0F|58|00|/r|none|0|0|F2|0F|0|1
 
 # 8086 string, arithmetic, shifts, and flag operations
 adc|rm:8,reg:8|8086|1B|10|00|/r|none|0|-|-|-|-|-
@@ -600,6 +605,8 @@ pswapd|mm:64,rm:64|K3D|0F0F|BB|00|/r|none|0|-|-|-|-|-
 addss|xmm:128,rm:32|SSE|0F|58|00|/r|F3|0|-|-|-|-|-
 addsd|xmm:128,rm:64|SSE2|0F|58|00|/r|F2|0|-|-|-|-|-
 addpd|xmm:128,rm:128|SSE2|0F|58|00|/r|66|0|-|-|-|-|-
+subss|xmm:128,rm:32|SSE|0F|5C|00|/r|F3|0|-|-|-|-|-
+subsd|xmm:128,rm:64|SSE2|0F|5C|00|/r|F2|0|-|-|-|-|-
 subps|xmm:128,rm:128|SSE|0F|5C|00|/r|none|0|-|-|-|-|-
 mulps|xmm:128,rm:128|SSE|0F|59|00|/r|none|0|-|-|-|-|-
 divps|xmm:128,rm:128|SSE|0F|5E|00|/r|none|0|-|-|-|-|-
@@ -616,7 +623,10 @@ movdqu|rm:128,xmm:128|SSE2|0F|7F|00|/r|F3|0|-|-|-|-|-
 movd|xmm:128,rm:32|SSE2|0F|6E|00|/r|66|0|-|-|-|-|-
 movd|rm:32,xmm:128|SSE2|0F|7E|00|/r|66|0|-|-|-|-|-
 paddd|mm:64,rm:64|MMX|0F|FE|00|/r|none|0|-|-|-|-|-
+paddw|mm:64,rm:64|MMX|0F|FD|00|/r|none|0|-|-|-|-|-
+paddw|xmm:128,rm:128|SSE2|0F|FD|00|/r|66|0|-|-|-|-|-
 paddd|xmm:128,rm:128|SSE2|0F|FE|00|/r|66|0|-|-|-|-|-
+psubb|mm:64,rm:64|MMX|0F|F8|00|/r|none|0|-|-|-|-|-
 psubd|mm:64,rm:64|MMX|0F|FA|00|/r|none|0|-|-|-|-|-
 psubd|xmm:128,rm:128|SSE2|0F|FA|00|/r|66|0|-|-|-|-|-
 pmuludq|xmm:128,rm:128|SSE2|0F|F4|00|/r|66|0|-|-|-|-|-
@@ -661,6 +671,8 @@ vxorps|xmm:128,xmm:128,rm:128|AVX|0F|57|00|/r|none|0|0|none|0F|0|1
 vxorps|ymm:256,ymm:256,rm:256|AVX|0F|57|00|/r|none|0|1|none|0F|0|1
 vaddpd|xmm:128,xmm:128,rm:128|AVX|0F|58|00|/r|none|0|0|66|0F|0|1
 vaddpd|ymm:256,ymm:256,rm:256|AVX|0F|58|00|/r|none|0|1|66|0F|0|1
+vsubpd|xmm:128,xmm:128,rm:128|AVX|0F|5C|00|/r|none|0|0|66|0F|0|1
+vsubpd|ymm:256,ymm:256,rm:256|AVX|0F|5C|00|/r|none|0|1|66|0F|0|1
 vpxor|xmm:128,xmm:128,rm:128|AVX|0F|EF|00|/r|none|0|0|66|0F|0|1
 vpxor|ymm:256,ymm:256,rm:256|AVX|0F|EF|00|/r|none|0|1|66|0F|0|1
 vpcmpeqd|xmm:128,xmm:128,rm:128|AVX|0F|76|00|/r|none|0|0|66|0F|0|1

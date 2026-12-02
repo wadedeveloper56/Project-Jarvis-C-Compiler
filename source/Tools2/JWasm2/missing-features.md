@@ -17,6 +17,7 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 - Current x87 coverage is a small subset: FLD/FST/FSTP, selected arithmetic, FXCH, and a few unary/constants, plus FISTTP. The x87 instruction set remains substantially incomplete.
 - Missing groups include integer load/store and arithmetic, compare/test and status-word operations, stack-control operations (for example FINCSTP/FDECSTP/FFREE), environment/control-word and save/restore forms, transcendental instructions, and many constants and pop variants.
 - Existing arithmetic rows and byte tests cover selected ST(0)/ST(i) and memory encodings only. Other implicit-stack, reverse-direction, pop, fixed-ModR/M, and operand-order forms need explicit modeling and exact-byte tests.
+- This batch adds FILD m16/m32/m64, verifies FILD m16/m32 bytes, and fixes generic operand-size-prefix inference so fixed-width x87 memory operands do not receive an incorrect 66 prefix. FILD m64 and the broader integer load/store/arithmetic, compare, control-word, environment, transcendental, and pop families remain to be completed and audited.
 
 ### x86-64 / ML64
 
@@ -27,10 +28,12 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 ### SIMD, MMX, 3DNow!, SSE through SSE4.2, and AVX
 
 - Current MMX/3DNow! and SSE-family coverage is selective. Numerous packed integer and floating-point instructions, scalar variants, conversion/move forms, shuffle/compare operations, and opcode/operand variants are absent.
-- AVX has 24 VEX rows across a small selection of mnemonics. The requested VEX.128/VEX.256 floating-point and integer coverage is not complete; in particular, most AVX instruction families and width/operand variants are absent.
-- VEX support exists, but encoder edge cases and form constraints are not comprehensively verified across maps, prefixes, W/L combinations, extended registers, memory operands, and non-destructive `vvvv` operand placement.
+- AVX coverage is still limited to a small selection of VEX mnemonics. This batch adds VADDSS, VADDSD, and VSUBPD VEX.128/VEX.256 forms; the requested floating-point and integer catalog and many width/operand variants remain absent.
+- VEX tests now exercise F3/F2/66 `pp` values, L=0/1, extended XMM destination encoding, extended memory-base encoding, 128-bit memory operands, and 32-bit AVX encoding. Maps beyond 0F, W variations, broader non-destructive `vvvv` placement, and complete form constraints still need comprehensive verification.
+- Scalar VEX register-source matching now accepts XMM operands while scalar memory sources retain their declared width constraint; exact tests cover VADDSS/VADDSD register sources and reject an incorrect memory width.
 - 3DNow! has selected `0F 0F` forms and an imm8 suffix mechanism; the full K3D mnemonic and operand catalog is not present or exhaustively tested.
 - Verify exact feature-generation labels and mandatory prefixes for every SIMD form; the presence of SSE/SSE2/SSE3/SSSE3/SSE4.x feature tags does not imply full family coverage.
+- This batch adds MMX PADDW and PSUBB, SSE2 XMM PADDW, and scalar SSE SUBSS/SUBSD, with byte-level tests, disabled-feature rejection, and invalid-width rejection. MMX/SSE packed word/byte variants and the broader SSE conversion, move, shuffle, compare, and arithmetic inventory remain incomplete.
 
 ### Intel VMX
 
@@ -48,8 +51,8 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 
 1. Establish and expand the independently maintained ISA coverage inventory. A first measurable baseline now exists in `data/isa_coverage.json`, checked by `tools/coverage_check.py`. It currently specifies 54 required forms across seven family groups and checks 12 alias-form equivalences; all 54 requirements pass against the current seed. This is a representative baseline only, not a complete generation-by-generation ISA inventory. Continue expanding it to enumerate all required forms, operand variants, and aliases before considering this step fully complete.
 2. Partially close base x86 and x64 form gaps: this batch adds four Jcc rel16 aliases, fixes extended word-GPR parsing and non-x64 rejection, tests disabled-generation behavior and rel8 boundaries, and expands the curated inventory. Validation passes (58/58 required forms, 12 alias checks, 28 JWasm2 tests); broad form closure, comprehensive CPU/mode legality, and all encoding boundaries remain outstanding.
-3. Expand x87 and MMX/3DNow!/SSE-family coverage, verifying each encoding against authoritative references or differential assembly.
-4. Expand AVX form coverage and test VEX edge cases and extended-register/memory combinations.
+3. Partially expand x87 and MMX/3DNow!/SSE-family coverage. This batch adds three FILD forms, MMX PADDW/PSUBB, SSE2 PADDW, and SSE/SSE2 SUBSS/SUBSD. The inventory now reports 65/65 required forms covered (12 alias checks); this remains a curated, non-exhaustive baseline, and broad family expansion and authoritative/differential verification are outstanding.
+4. Partially expand AVX coverage: VADDSS/VADDSD and VSUBPD VEX.128/VEX.256 forms were added, and tests cover scalar prefixes, vector length, extended registers/bases, memory, and 32-bit mode. Validation passes (69/69 required forms, 12 alias checks, 31 JWasm2 tests). This is not exhaustive AVX coverage; remaining forms, maps, W variants, and VEX constraints require further audit and differential verification.
 5. Complete VMX forms and operand/privilege validation.
 6. Run comprehensive byte-level and differential verification; report any unsupported cases explicitly rather than treating mnemonic presence as completion.
 

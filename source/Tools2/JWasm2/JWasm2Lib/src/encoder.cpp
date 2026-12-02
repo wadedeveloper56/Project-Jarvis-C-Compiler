@@ -496,7 +496,11 @@ namespace jwasm2lib
 					const auto maximum = (std::int64_t{ 1 } << (expected - 1)) - 1;
 					if (displacement < minimum || displacement > maximum) { matches = false; break; }
 				}
-				if (expected && actual_size && operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel &&
+				const bool vex_scalar_register_source = form.vex.length != VexLength::None &&
+					form.operands[i].kind == OperandKind::Rm && operands[i].kind == OperandKind::Xmm &&
+					form.operands[0].kind == OperandKind::Xmm && expected < 128;
+				if (expected && actual_size && !vex_scalar_register_source &&
+					operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel &&
 					expected != actual_size) { matches = false; break; }
 			}
 			if (!matches) continue;
@@ -528,7 +532,8 @@ namespace jwasm2lib
 		if (repeat) output.push_back(repeat);
 		if (segment) output.push_back(*segment);
 
-		const auto first_size = operands.empty() ? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
+		const auto first_size = operands.empty() || selected->operands[0].kind == OperandKind::Mem
+			? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
 		const auto active_operand = options_.bitness == 16 ? std::uint16_t(16) : std::uint16_t(32);
 		bool operand_override = first_size && (first_size == 16 || first_size == 32) && first_size != active_operand;
 		if (selected->mandatory_prefix == MandatoryPrefix::P66) operand_override = true;
