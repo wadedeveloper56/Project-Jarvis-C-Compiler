@@ -398,6 +398,32 @@ namespace JWasm2Test
 			Assert::IsFalse(diagnostics.has_errors());
 			Assert::IsTrue(result.text.find(".DATA") != std::string::npos);
 			Assert::IsTrue(result.text.find(".CODE") == std::string::npos);
+
+			const auto nested = preprocessor.process("IF 1\nIF 0\nA\nELSE\nB\nENDIF\nELSE\nC\nENDIF\n");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(nested.text.find("B") != std::string::npos);
+			Assert::IsTrue(nested.text.find("A") == std::string::npos);
+			Assert::IsTrue(nested.text.find("C") == std::string::npos);
+		}
+
+		TEST_METHOD(PreprocessorReportsMalformedConditionalLocations)
+		{
+			const auto verify = [](std::string_view source, std::uint32_t expected_line, std::string_view message)
+			{
+				DiagnosticEngine diagnostics;
+				Preprocessor preprocessor({}, diagnostics);
+				preprocessor.process(source, "conditional.asm");
+				Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+				const auto& diagnostic = diagnostics.diagnostics().front();
+				Assert::IsTrue(diagnostic.code == DiagCode::InvalidConditional);
+				Assert::AreEqual(expected_line, diagnostic.location.line);
+				Assert::AreEqual(std::string(message), diagnostic.message);
+			};
+
+			verify("ELSE\n", 1, "ELSE without matching conditional");
+			verify("ENDIF\n", 1, "ENDIF without matching conditional");
+			verify("IF 1\nELSE\nELSE\nENDIF\n", 3, "duplicate ELSE in conditional block");
+			verify("IF 0\n.DATA\n", 1, "conditional block is missing ENDIF");
 		}
 
 		TEST_METHOD(EncoderEmitsSixteenBitAddressing)

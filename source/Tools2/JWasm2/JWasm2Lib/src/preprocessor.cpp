@@ -20,6 +20,14 @@ namespace jwasm2lib
 			std::vector<std::string> local_names;
 		};
 
+		struct ConditionalFrame
+		{
+			bool parent_active{};
+			bool condition{};
+			bool else_seen{};
+			SourceLocation location;
+		};
+
 		std::string trim(std::string_view text)
 		{
 			const auto first = text.find_first_not_of(" \t\r\n");
@@ -302,7 +310,8 @@ namespace jwasm2lib
 			{
 				if (depth > options_.maximum_expansion_depth)
 					return;
-				std::vector<bool> active_stack{ true };
+				std::vector<ConditionalFrame> conditional_stack;
+				bool active = true;
 				for (std::size_t index = 0; index < input.size(); ++index)
 				{
 					const auto& line = input[index];
@@ -316,46 +325,68 @@ namespace jwasm2lib
 						argument = rest_after_first(argument);
 					}
 					const auto command = declaration_name.empty() ? word : declaration_command;
-					const bool active = active_stack.back();
 					if (command == "IF" || command == "IFE" || command == "IFDEF" || command == "IFNDEF" ||
 						command == "IFB" || command == "IFNB" || command == "IFIDNI")
 					{
-						active_stack.push_back(active && condition(command, argument, line.location));
+						const bool branch_condition = active && condition(command, argument, line.location);
+						conditional_stack.push_back({ active, branch_condition, false, line.location });
+						active = branch_condition;
 						continue;
 					}
 					if (command == "ELSE")
 					{
-						if (active_stack.size() > 1)
+						if (conditional_stack.empty())
 						{
-						const bool parent = active_stack[active_stack.size() - 2];
-						active_stack.back() = parent && !active_stack.back();
+							diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+								"ELSE without matching conditional", line.location);
+						}
+						else
+						{
+							auto& frame = conditional_stack.back();
+							if (frame.else_seen)
+							{
+								diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+									"duplicate ELSE in conditional block", line.location);
+							}
+							else
+							{
+								frame.else_seen = true;
+								active = frame.parent_active && !frame.condition;
+							}
+						}
+						continue;
 					}
-					continue;
-				}
-				if (command == "ENDIF")
-				{
-					if (active_stack.size() > 1) active_stack.pop_back();
-					continue;
-				}
-				if (!active)
-					continue;
+					if (command == "ENDIF")
+					{
+						if (conditional_stack.empty())
+							diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+								"ENDIF without matching conditional", line.location);
+						else
+						{
+							active = conditional_stack.back().parent_active;
+							conditional_stack.pop_back();
+						}
+						continue;
+					}
+					if (!active)
+						continue;
 
-				if (command == "MACRO")
-				{
-					const auto header_name = declaration_name.empty() ? first_word(argument) : declaration_name;
-					Macro macro;
-					const auto parameters_text = declaration_name.empty() ? rest_after_first(argument) : argument;
-					if (!parameters_text.empty()) macro.parameters = split_arguments(parameters_text);
-					std::size_t end = index + 1;
-					for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end)
-						macro.body.push_back(input[end]);
-					if (end == input.size())
-						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
-							"macro is missing ENDM", line.location);
-					else index = end;
-					macros_[canonical(header_name)] = std::move(macro);
-					continue;
-				}
+					if (command == "MACRO")
+					{
+						const auto header_name = declaration_name.empty() ? first_word(argument) : declaration_name;
+						Macro macro;
+						const auto parameters_text = declaration_name.empty() ? rest_after_first(argument) : argument;
+						if (!parameters_text.empty()) macro.parameters = split_arguments(parameters_text);
+						std::size_t end = index + 1;
+						for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end)
+							macro.body.push_back(input[end]);
+						if (end == input.size())
+							diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+								"macro is missing ENDM", line.location);
+						else index = end;
+						macros_[canonical(header_name)] = std::move(macro);
+						continue;
+					}
 				if ((word == "REPEAT" || word == "FOR" || word == "FORC") && !word.empty())
 				{
 					std::size_t end = index + 1;
@@ -451,6 +482,9 @@ namespace jwasm2lib
 				result.text = std::move(substituted);
 				output.push_back(std::move(result));
 			}
+				for (const auto& frame : conditional_stack)
+					diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+						"conditional block is missing ENDIF", frame.location);
 		}
 	};
 	}
