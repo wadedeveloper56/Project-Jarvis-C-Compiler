@@ -112,9 +112,9 @@ namespace jwasm2lib
 				if (!name.starts_with(prefix) || name.size() == prefix.size()) continue;
 				auto number_end = name.data() + name.size();
 				std::uint16_t size = 0;
-				if (prefix == "R" && (name.back() == 'B' || name.back() == 'D'))
+				if (prefix == "R" && (name.back() == 'B' || name.back() == 'W' || name.back() == 'D'))
 				{
-					size = name.back() == 'B' ? 8 : 32;
+					size = name.back() == 'B' ? 8 : name.back() == 'W' ? 16 : 32;
 					--number_end;
 				}
 				unsigned value = 0;
@@ -456,6 +456,12 @@ namespace jwasm2lib
 			for (std::size_t i = 0; i < operands.size(); ++i)
 			{
 				if (!matches_kind(form.operands[i].kind, operands[i])) { matches = false; break; }
+				if (options_.bitness != 64 && !operands[i].memory &&
+					operands[i].reg.kind != OperandKind::None && operands[i].reg.code >= 8)
+				{
+					matches = false;
+					break;
+				}
 				const auto expected = operand_size_bits(form.operands[i].size);
 				const auto actual_size = operands[i].kind == OperandKind::Mem ? operands[i].memory_size : operands[i].size;
 				if (form.operands[i].kind == OperandKind::Imm && expected)

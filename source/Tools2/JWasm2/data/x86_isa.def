@@ -314,6 +314,10 @@ jnge|rel:32|386|0F|8C|00|none|none|0|-|-|-|-|-
 jnl|rel:32|386|0F|8D|00|none|none|0|-|-|-|-|-
 jng|rel:32|386|0F|8E|00|none|none|0|-|-|-|-|-
 jnle|rel:32|386|0F|8F|00|none|none|0|-|-|-|-|-
+jnge|rel:16|286|0F|8C|00|none|none|0|-|-|-|-|-
+jnl|rel:16|286|0F|8D|00|none|none|0|-|-|-|-|-
+jng|rel:16|286|0F|8E|00|none|none|0|-|-|-|-|-
+jnle|rel:16|286|0F|8F|00|none|none|0|-|-|-|-|-
 movsxd|reg:64,rm:32|X64|1B|63|00|/r|none|1|-|-|-|-|-
 cdqe|-|X64|1B|98|00|none|none|1|-|-|-|-|-
 cqo|-|X64|1B|99|00|none|none|1|-|-|-|-|-

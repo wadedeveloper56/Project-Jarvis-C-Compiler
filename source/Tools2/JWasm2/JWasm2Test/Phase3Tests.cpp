@@ -31,6 +31,70 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
 		}
 
+		TEST_METHOD(EncoderCoversExtendedWordRegistersAndBranchBoundaries)
+		{
+			DiagnosticEngine diagnostics;
+			EncoderOptions options{ 64 };
+			Encoder encoder(options, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "mov", "r8w, r9w" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x66, 0x45, 0x8b, 0xc1 }));
+
+			instruction.directive = "jng";
+			instruction.operands = "0x20";
+			EncoderOptions branch_options{ 32 };
+			branch_options.relative_size = 16;
+			Encoder branch_encoder(branch_options, diagnostics);
+			bytes.clear();
+			Assert::IsTrue(branch_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x8e, 0x1c, 0x00 }));
+
+			instruction.directive = "jmp";
+			EncoderOptions short_options{ 32 };
+			short_options.relative_size = 8;
+			Encoder short_encoder(short_options, diagnostics);
+			bytes.clear();
+			instruction.operands = "129";
+			Assert::IsTrue(short_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xeb, 0x7f }));
+
+			bytes.clear();
+			instruction.operands = "-126";
+			Assert::IsTrue(short_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xeb, 0x80 }));
+
+			bytes.clear();
+			instruction.operands = "130";
+			Assert::IsFalse(short_encoder.encode_instruction(instruction, bytes));
+			bytes.clear();
+			instruction.operands = "-127";
+			Assert::IsFalse(short_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
+		}
+
+		TEST_METHOD(EncoderRejectsDisabledGenerationAndExtendedRegistersOutsideX64)
+		{
+			EncoderOptions restricted{ 32 };
+			restricted.enabled_features &= ~feature_mask(CpuFeature::F686);
+			DiagnosticEngine restricted_diagnostics;
+			Encoder restricted_encoder(restricted, restricted_diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "cmovz", "eax, ebx" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsFalse(restricted_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(restricted_diagnostics.has_errors());
+			Assert::AreEqual(static_cast<int>(DiagCode::CpuFeatureDisabled),
+				static_cast<int>(restricted_diagnostics.diagnostics().back().code));
+
+			DiagnosticEngine mode_diagnostics;
+			Encoder encoder32({ 32 }, mode_diagnostics);
+			instruction.directive = "mov";
+			instruction.operands = "r8w, r9w";
+			bytes.clear();
+			Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue(mode_diagnostics.has_errors());
+		}
+
 		TEST_METHOD(AssemblerRelaxesBranchesAlignsAndReportsMissingLabels)
 		{
 			DiagnosticEngine diagnostics;

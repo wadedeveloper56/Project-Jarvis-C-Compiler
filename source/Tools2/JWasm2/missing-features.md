@@ -1,6 +1,6 @@
 # JWasm2 Phase 5 and Phase 6 Missing Features
 
-This is a current-state gap inventory against the Phase 5 scope in `agent mode prompts.md`. It is not a complete ISA checklist or a claim that the existing catalog is invalid. The seed currently has 722 instruction forms across 319 mnemonics; coverage is selective. Catalog presence means a row exists, not that every operand variant, CPU mode, alias, or encoding has been exhaustively verified.
+This is a current-state gap inventory against the Phase 5 scope in `agent mode prompts.md`. It is not a complete ISA checklist or a claim that the existing catalog is invalid. The seed currently has 749 instruction forms across 319 mnemonics; coverage is selective. Catalog presence means a row exists, not that every operand variant, CPU mode, alias, or encoding has been exhaustively verified.
 
 ## Highest-priority gaps
 
@@ -10,6 +10,7 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 - Common absent instruction families include the full string and string-I/O variants and size/address forms, broader conditional and loop control-flow cases, far calls/jumps/returns, additional stack and flag operations, x87, and generation-specific system instructions.
 - Several existing mnemonics have incomplete operand-size, direction, immediate, memory, or mode variants. A mnemonic lookup hit must not be interpreted as complete instruction support.
 - CPU-feature metadata includes generation flags, but full instruction-by-instruction availability and privilege/CPU-directive gating have not been comprehensively audited against 8086, 80186, 80286, 80386, 80486, Pentium, and Pentium Pro behavior.
+- This batch adds the previously absent 286 near rel16 aliases JNG/JNGE/JNL/JNLE. Generation gating is tested with a disabled 686 CMOV form. This does not complete the base-generation catalog or its full legality audit.
 
 ### x87
 
@@ -21,6 +22,7 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 
 - The x64 subset is partial rather than full ML64. Present rows cover selected 64-bit GPR variants, MOVSXD/CDQE/CQO, selected CMOVcc, CMPXCHG16B, SWAPGS, SYSCALL/SYSRET and related forms, but do not constitute a complete x64 catalog.
 - Audit/add missing 64-bit variants, legal operand restrictions, x64-only system instructions, and mode-specific legacy behavior. Validate aliases and feature/privilege constraints as well as opcode bytes.
+- The encoder now parses R8W-R15W and rejects extended GPR operands outside 64-bit mode; exact MOV R8W,R9W bytes are covered. This closes a register-name/legality gap, not all x64 width and mode constraints.
 
 ### SIMD, MMX, 3DNow!, SSE through SSE4.2, and AVX
 
@@ -44,12 +46,19 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 
 ## Suggested completion order
 
-1. Inventory required encodings by CPU generation and extension, including operand forms and aliases; turn the inventory into measurable coverage checks.
-2. Close base x86 and x64 form gaps, including CPU/mode legality and boundary encoding tests.
+1. Establish and expand the independently maintained ISA coverage inventory. A first measurable baseline now exists in `data/isa_coverage.json`, checked by `tools/coverage_check.py`. It currently specifies 54 required forms across seven family groups and checks 12 alias-form equivalences; all 54 requirements pass against the current seed. This is a representative baseline only, not a complete generation-by-generation ISA inventory. Continue expanding it to enumerate all required forms, operand variants, and aliases before considering this step fully complete.
+2. Partially close base x86 and x64 form gaps: this batch adds four Jcc rel16 aliases, fixes extended word-GPR parsing and non-x64 rejection, tests disabled-generation behavior and rel8 boundaries, and expands the curated inventory. Validation passes (58/58 required forms, 12 alias checks, 28 JWasm2 tests); broad form closure, comprehensive CPU/mode legality, and all encoding boundaries remain outstanding.
 3. Expand x87 and MMX/3DNow!/SSE-family coverage, verifying each encoding against authoritative references or differential assembly.
 4. Expand AVX form coverage and test VEX edge cases and extended-register/memory combinations.
 5. Complete VMX forms and operand/privilege validation.
 6. Run comprehensive byte-level and differential verification; report any unsupported cases explicitly rather than treating mnemonic presence as completion.
+
+### Coverage inventory usage
+
+- Run `python tools/coverage_check.py` from the JWasm2 project directory to report required/covered forms and alias equivalence issues.
+- Run `python tools/coverage_check.py --strict` to fail when the current seed misses any manifest requirement.
+- Run `python tools/test_coverage_check.py` to test detection of missing forms and mismatched aliases.
+- The checker reports manifest compliance only. A zero-gap result does not mean full ISA coverage until the manifest itself is exhaustive.
 
 ## Scope note
 
@@ -66,7 +75,7 @@ Phase 6 is partially implemented as a flat `Assembler` API over `ParseResult`. I
 - Structure and union member layout, record bit-field layout, `DUP`, typed/uninitialized data, and general constant-expression evaluation are not implemented by the flat assembler. Data initialization is limited to integer and quoted-string values for its recognized basic directives.
 - Symbol handling is limited to labels resolved within the flat input. External/public symbol semantics, relocatable references, fixup records, relocation entries, and unresolved external symbols are not represented in `AssemblyResult`.
 - Branch relaxation is limited to direct symbol `JMP` and supported conditional `Jcc` forms. Indirect branches, `CALL`, `LOOP`/`LOOPE`/`LOOPNE`, `JCXZ`/`JECXZ`/`JRCXZ`, explicit numeric displacements, and other relaxable transfers are not handled by the relaxer.
-- Near-branch catalog coverage is incomplete by mode and condition alias. In particular, rel16/rel32 form coverage should be audited and completed for every supported Jcc alias; the current tests do not establish exhaustive coverage or all displacement boundaries.
+- Near-branch catalog coverage is incomplete by mode and condition alias. The four missing JNG/JNGE/JNL/JNLE rel16 catalog rows have been added. Direct short-JMP displacement boundary tests now cover the inclusive -128/+127 relative range and rejection immediately outside it; rel16/rel32 coverage and branch-relaxation interactions remain to be audited for every supported transfer.
 - The relaxation loop does not provide complete phase/layout diagnostics or comprehensive convergence tests for multiple interacting branches and alignment changes. Add cases for exact rel8 limits, out-of-range near branches, forward/backward mixed branches, and alignment-induced size changes.
 - The requested pass-1 symbol/constant and struct/record evaluation, section assignment, pass-2 fixup/relocation generation, and object-writer integration remain outstanding.
 
