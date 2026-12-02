@@ -38,7 +38,8 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 ### Intel VMX
 
 - The table includes the requested core names (VMXON/OFF, VMCALL, VMLAUNCH, VMRESUME, VMPTRLD/ST, VMCLEAR, VMREAD/WRITE, INVEPT, INVVPID), but this is not a complete VMX/virtualization instruction catalog.
-- VMX byte tests are representative only. Expand form coverage, validate all required operand/memory constraints and privilege requirements, and check exact bytes for each supported form.
+- This batch adds separate 32-bit and 64-bit metadata forms for VMXON, VMPTRLD, VMPTRST, VMCLEAR, VMREAD, VMWRITE, INVEPT, and INVVPID. The 64-bit forms require X64; VMREAD/VMWRITE and invalidation forms use REX.W where required. Exact tests cover VMREAD/VMWRITE byte encodings in both widths, 32-bit VMXON/VMREAD, and rejection of qword VMXON in 32-bit mode.
+- VMX feature-disable rejection is tested, but `PRIV` remains an enabled-feature gate only: this encoder does not inspect execution CPL, VMX operation state, or privileged runtime legality. VMX forms and operand/memory constraints remain incompletely audited; additional supported forms require exact-byte tests and authoritative verification.
 
 ## Encoder and verification gaps affecting Phase 5
 
@@ -53,7 +54,7 @@ This is a current-state gap inventory against the Phase 5 scope in `agent mode p
 2. Partially close base x86 and x64 form gaps: this batch adds four Jcc rel16 aliases, fixes extended word-GPR parsing and non-x64 rejection, tests disabled-generation behavior and rel8 boundaries, and expands the curated inventory. Validation passes (58/58 required forms, 12 alias checks, 28 JWasm2 tests); broad form closure, comprehensive CPU/mode legality, and all encoding boundaries remain outstanding.
 3. Partially expand x87 and MMX/3DNow!/SSE-family coverage. This batch adds three FILD forms, MMX PADDW/PSUBB, SSE2 PADDW, and SSE/SSE2 SUBSS/SUBSD. The inventory now reports 65/65 required forms covered (12 alias checks); this remains a curated, non-exhaustive baseline, and broad family expansion and authoritative/differential verification are outstanding.
 4. Partially expand AVX coverage: VADDSS/VADDSD and VSUBPD VEX.128/VEX.256 forms were added, and tests cover scalar prefixes, vector length, extended registers/bases, memory, and 32-bit mode. Validation passes (69/69 required forms, 12 alias checks, 31 JWasm2 tests). This is not exhaustive AVX coverage; remaining forms, maps, W variants, and VEX constraints require further audit and differential verification.
-5. Complete VMX forms and operand/privilege validation.
+5. Partially expand VMX forms: this batch adds explicit 32-/64-bit variants for VMX pointer operations, VMREAD/VMWRITE, INVEPT, and INVVPID, and tests byte encodings, mode-width rejection, and disabled VMX. The coverage manifest includes these variants, and strict coverage passes (80/80 forms, 12 alias checks); all 32 JWasm2 tests and 4 coverage-checker tests pass. Full VMX catalog coverage and runtime privilege/VMX-state validation remain outstanding.
 6. Run comprehensive byte-level and differential verification; report any unsupported cases explicitly rather than treating mnemonic presence as completion.
 
 ### Coverage inventory usage

@@ -777,6 +777,58 @@ namespace JWasm2Test
 			bytes.clear();
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf3, 0x0f, 0xc7, 0x30 }));
+
+			instruction.directive = "vmread";
+			instruction.operands = "eax, ecx";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x78, 0xc1 }));
+
+			instruction.operands = "rax, rcx";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x48, 0x0f, 0x78, 0xc1 }));
+
+			instruction.directive = "vmwrite";
+			instruction.operands = "ecx, eax";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x79, 0xc1 }));
+
+			instruction.operands = "rcx, rax";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x48, 0x0f, 0x79, 0xc1 }));
+
+			Encoder encoder32({ 32 }, diagnostics);
+			instruction.directive = "vmread";
+			instruction.operands = "eax, ecx";
+			bytes.clear();
+			Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x78, 0xc1 }));
+
+			instruction.directive = "vmxon";
+			instruction.operands = "DWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf3, 0x0f, 0xc7, 0x30 }));
+
+			instruction.operands = "QWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
+		}
+
+		TEST_METHOD(EncoderRejectsDisabledVmxFeature)
+		{
+			EncoderOptions options{ 64 };
+			options.enabled_features &= ~feature_mask(CpuFeature::Vmx);
+			DiagnosticEngine diagnostics;
+			Encoder encoder(options, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "vmcall", {} };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(diagnostics.has_errors());
 		}
 	};
 }

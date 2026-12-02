@@ -443,7 +443,8 @@ wbinvd|-|486+PRIV|0F|09|00|none|none|0|-|-|-|-|-
 pshufb|xmm:128,rm:128|SSSE3|0F38|00|00|/r|66|0|-|-|-|-|-
 ret|-|8086|1B|C3|00|none|none|0|-|-|-|-|-
 rdtsc|-|586|0F|31|00|none|none|0|-|-|-|-|-
-vmxon|mem:64|VMX+PRIV|0F|C7|00|/6|F3|0|-|-|-|-|-
+vmxon|mem:32|VMX+PRIV|0F|C7|00|/6|F3|0|-|-|-|-|-
+vmxon|mem:64|X64+VMX+PRIV|0F|C7|00|/6|F3|0|-|-|-|-|-
 vaddps|xmm:128,xmm:128,rm:128|AVX|0F|58|00|/r|none|0|0|none|0F|0|1
 vaddps|ymm:256,ymm:256,rm:256|AVX|0F|58|00|/r|none|0|1|none|0F|0|1
 vaddss|xmm:128,xmm:128,rm:32|AVX|0F|58|00|/r|none|0|0|F3|0F|0|1
@@ -683,13 +684,20 @@ vmxoff|-|VMX+PRIV|0F|01|00|none|none|0|-|-|-|-|-|E0
 vmcall|-|VMX+PRIV|0F|01|00|none|none|0|-|-|-|-|-|C1
 vmlaunch|-|VMX+PRIV|0F|01|00|none|none|0|-|-|-|-|-|C2
 vmresume|-|VMX+PRIV|0F|01|00|none|none|0|-|-|-|-|-|C3
-vmptrld|mem:64|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
-vmptrst|mem:64|VMX+PRIV|0F|C7|00|/7|none|0|-|-|-|-|-
-vmclear|mem:64|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
-vmread|reg:64,rm:64|VMX+PRIV|0F|78|00|/r|none|0|-|-|-|-|-
-vmwrite|rm:64,reg:64|VMX+PRIV|0F|79|00|/r|none|0|-|-|-|-|-
-invept|reg:64,mem:128|VMX+PRIV|0F38|80|00|/r|66|0|-|-|-|-|-
-invvpid|reg:64,mem:128|VMX+PRIV|0F38|81|00|/r|66|0|-|-|-|-|-
+vmptrld|mem:32|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
+vmptrld|mem:64|X64+VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
+vmptrst|mem:32|VMX+PRIV|0F|C7|00|/7|none|0|-|-|-|-|-
+vmptrst|mem:64|X64+VMX+PRIV|0F|C7|00|/7|none|0|-|-|-|-|-
+vmclear|mem:32|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
+vmclear|mem:64|X64+VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
+vmread|reg:32,rm:32|VMX+PRIV|0F|78|00|/r|none|0|-|-|-|-|-
+vmread|reg:64,rm:64|X64+VMX+PRIV|0F|78|00|/r|none|1|-|-|-|-|-
+vmwrite|rm:32,reg:32|VMX+PRIV|0F|79|00|/r|none|0|-|-|-|-|-
+vmwrite|rm:64,reg:64|X64+VMX+PRIV|0F|79|00|/r|none|1|-|-|-|-|-
+invept|reg:32,mem:128|VMX+PRIV|0F38|80|00|/r|66|0|-|-|-|-|-
+invept|reg:64,mem:128|X64+VMX+PRIV|0F38|80|00|/r|66|1|-|-|-|-|-
+invvpid|reg:32,mem:128|VMX+PRIV|0F38|81|00|/r|66|0|-|-|-|-|-
+invvpid|reg:64,mem:128|X64+VMX+PRIV|0F38|81|00|/r|66|1|-|-|-|-|-
 
 # Additional Pentium and Pentium Pro operations
 cmpxchg|rm:8,reg:8|486|0F|B0|00|/r|none|0|-|-|-|-|-

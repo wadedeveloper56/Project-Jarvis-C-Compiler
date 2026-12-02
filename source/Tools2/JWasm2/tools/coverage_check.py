@@ -61,8 +61,9 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 		for entry in entries:
 			required_count += 1
 			operands = operand_signature(entry["operands"])
+			required_features = set(entry["feature"].split("+"))
 			candidates = [row for row in by_mnemonic.get(entry["mnemonic"], [])
-				if row["operands"] == operands and entry["feature"] in row["features"]]
+				if row["operands"] == operands and required_features.issubset(row["features"])]
 			if candidates:
 				covered_count += 1
 			else:

@@ -78,12 +78,23 @@
       {"mnemonic":"vpxor","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"}
     ],
     "vmx-baseline": [
-      {"mnemonic":"vmxon","operands":["mem:64"],"feature":"VMX"},
-      {"mnemonic":"vmcall","operands":[],"feature":"VMX"},
-      {"mnemonic":"vmread","operands":["reg:64","rm:64"],"feature":"VMX"},
-      {"mnemonic":"vmwrite","operands":["rm:64","reg:64"],"feature":"VMX"},
-      {"mnemonic":"invept","operands":["reg:64","mem:128"],"feature":"VMX"},
-      {"mnemonic":"invvpid","operands":["reg:64","mem:128"],"feature":"VMX"}
+      {"mnemonic":"vmxon","operands":["mem:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmxon","operands":["mem:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"vmcall","operands":[],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmptrld","operands":["mem:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmptrld","operands":["mem:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"vmptrst","operands":["mem:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmptrst","operands":["mem:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"vmclear","operands":["mem:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmclear","operands":["mem:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"vmread","operands":["reg:32","rm:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmread","operands":["reg:64","rm:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"vmwrite","operands":["rm:32","reg:32"],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmwrite","operands":["rm:64","reg:64"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"invept","operands":["reg:32","mem:128"],"feature":"VMX+PRIV"},
+      {"mnemonic":"invept","operands":["reg:64","mem:128"],"feature":"X64+VMX+PRIV"},
+      {"mnemonic":"invvpid","operands":["reg:32","mem:128"],"feature":"VMX+PRIV"},
+      {"mnemonic":"invvpid","operands":["reg:64","mem:128"],"feature":"X64+VMX+PRIV"}
     ]
   },
   "alias_groups": [
