@@ -1,92 +1,117 @@
-# JWasm2 Phase 5 and Phase 6 Missing Features
+# JWasm2 Missing Features: Phases 1–6
 
-This is a current-state gap inventory against the Phase 5 scope in `agent mode prompts.md`. It is not a complete ISA checklist or a claim that the existing catalog is invalid. The seed currently has 749 instruction forms across 319 mnemonics; coverage is selective. Catalog presence means a row exists, not that every operand variant, CPU mode, alias, or encoding has been exhaustively verified.
+This inventory summarizes identified gaps against Phases 1–6 in [`agent mode prompts.md`](agent%20mode%20prompts.md). It is based on the implementation and tests reviewed in this workspace; it is not a claim that every omission has been discovered. A feature being present in a table or recognized by the parser does not imply full syntax, semantic, mode, encoding, or compatibility support.
 
-## Highest-priority gaps
+## Current evidence snapshot
 
-### Base x86: 8086 through Pentium Pro
+- The ISA seed currently has **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest specifies **80 curated forms** and checks **12 condition-code alias/form equivalences**; strict coverage passes. This manifest is explicitly non-exhaustive.
+- The latest recorded JWasm2 validation is **34 C++ tests passed** and **4 coverage-checker Python tests passed**. Strict coverage reports **80/80 curated forms** and **12 alias checks**; these are representative checks, not exhaustive phase acceptance suites.
+- The workspace build convention is C++20 with `/W4` and `/permissive-`; keep JWasm2 isolated and preserve the configured output/intermediate directories.
 
-- The catalog is not a complete instruction inventory for any of the requested processor generations. Many forms and variants remain absent; the existing rows cover common ALU, data movement, control flow, and selected system operations only.
-- Common absent instruction families include the full string and string-I/O variants and size/address forms, broader conditional and loop control-flow cases, far calls/jumps/returns, additional stack and flag operations, x87, and generation-specific system instructions.
-- Several existing mnemonics have incomplete operand-size, direction, immediate, memory, or mode variants. A mnemonic lookup hit must not be interpreted as complete instruction support.
-- CPU-feature metadata includes generation flags, but full instruction-by-instruction availability and privilege/CPU-directive gating have not been comprehensively audited against 8086, 80186, 80286, 80386, 80486, Pentium, and Pentium Pro behavior.
-- This batch adds the previously absent 286 near rel16 aliases JNG/JNGE/JNL/JNLE. Generation gating is tested with a disabled 686 CMOV form. This does not complete the base-generation catalog or its full legality audit.
+## Phase 1 — Project, diagnostics, options, and executable pipeline
 
-### x87
+### Present
 
-- Current x87 coverage is a small subset: FLD/FST/FSTP, selected arithmetic, FXCH, and a few unary/constants, plus FISTTP. The x87 instruction set remains substantially incomplete.
-- Missing groups include integer load/store and arithmetic, compare/test and status-word operations, stack-control operations (for example FINCSTP/FDECSTP/FFREE), environment/control-word and save/restore forms, transcendental instructions, and many constants and pop variants.
-- Existing arithmetic rows and byte tests cover selected ST(0)/ST(i) and memory encodings only. Other implicit-stack, reverse-direction, pop, fixed-ModR/M, and operand-order forms need explicit modeling and exact-byte tests.
-- This batch adds FILD m16/m32/m64, verifies FILD m16/m32 bytes, and fixes generic operand-size-prefix inference so fixed-width x87 memory operands do not receive an incorrect 66 prefix. FILD m64 and the broader integer load/store/arithmetic, compare, control-word, environment, transcendental, and pop families remain to be completed and audited.
-
-### x86-64 / ML64
-
-- The x64 subset is partial rather than full ML64. Present rows cover selected 64-bit GPR variants, MOVSXD/CDQE/CQO, selected CMOVcc, CMPXCHG16B, SWAPGS, SYSCALL/SYSRET and related forms, but do not constitute a complete x64 catalog.
-- Audit/add missing 64-bit variants, legal operand restrictions, x64-only system instructions, and mode-specific legacy behavior. Validate aliases and feature/privilege constraints as well as opcode bytes.
-- The encoder now parses R8W-R15W and rejects extended GPR operands outside 64-bit mode; exact MOV R8W,R9W bytes are covered. This closes a register-name/legality gap, not all x64 width and mode constraints.
-
-### SIMD, MMX, 3DNow!, SSE through SSE4.2, and AVX
-
-- Current MMX/3DNow! and SSE-family coverage is selective. Numerous packed integer and floating-point instructions, scalar variants, conversion/move forms, shuffle/compare operations, and opcode/operand variants are absent.
-- AVX coverage is still limited to a small selection of VEX mnemonics. This batch adds VADDSS, VADDSD, and VSUBPD VEX.128/VEX.256 forms; the requested floating-point and integer catalog and many width/operand variants remain absent.
-- VEX tests now exercise F3/F2/66 `pp` values, L=0/1, extended XMM destination encoding, extended memory-base encoding, 128-bit memory operands, and 32-bit AVX encoding. Maps beyond 0F, W variations, broader non-destructive `vvvv` placement, and complete form constraints still need comprehensive verification.
-- Scalar VEX register-source matching now accepts XMM operands while scalar memory sources retain their declared width constraint; exact tests cover VADDSS/VADDSD register sources and reject an incorrect memory width.
-- 3DNow! has selected `0F 0F` forms and an imm8 suffix mechanism; the full K3D mnemonic and operand catalog is not present or exhaustively tested.
-- Verify exact feature-generation labels and mandatory prefixes for every SIMD form; the presence of SSE/SSE2/SSE3/SSSE3/SSE4.x feature tags does not imply full family coverage.
-- This batch adds MMX PADDW and PSUBB, SSE2 XMM PADDW, and scalar SSE SUBSS/SUBSD, with byte-level tests, disabled-feature rejection, and invalid-width rejection. MMX/SSE packed word/byte variants and the broader SSE conversion, move, shuffle, compare, and arithmetic inventory remain incomplete.
-
-### Intel VMX
-
-- The table includes the requested core names (VMXON/OFF, VMCALL, VMLAUNCH, VMRESUME, VMPTRLD/ST, VMCLEAR, VMREAD/WRITE, INVEPT, INVVPID), but this is not a complete VMX/virtualization instruction catalog.
-- This batch adds separate 32-bit and 64-bit metadata forms for VMXON, VMPTRLD, VMPTRST, VMCLEAR, VMREAD, VMWRITE, INVEPT, and INVVPID. The 64-bit forms require X64; VMREAD/VMWRITE and invalidation forms use REX.W where required. Exact tests cover VMREAD/VMWRITE byte encodings in both widths, 32-bit VMXON/VMREAD, and rejection of qword VMXON in 32-bit mode.
-- VMX feature-disable rejection is tested, but `PRIV` remains an enabled-feature gate only: this encoder does not inspect execution CPL, VMX operation state, or privileged runtime legality. VMX forms and operand/memory constraints remain incompletely audited; additional supported forms require exact-byte tests and authoritative verification.
-
-## Encoder and verification gaps affecting Phase 5
-
-- `OperandKind` and encoder matching cover common GPR, memory, SIMD, control/debug, and x87 stack operands, but do not model every x86 operand class or every encoding-specific constraint. New instruction families may require metadata beyond the current generic RegRm, opcode-extension, opcode-register, fixed-ModR/M, and VEX paths.
-- The current `RegRm` emitter makes assumptions about which operand belongs in the ModR/M reg and r/m fields. Special operand order, implicit operands, fixed fields, opcode-embedded registers, and multi-byte opcode forms need family-specific tests and, where required, explicit metadata/emitter support.
-- Exact-byte tests cover representative instruction groups, not each catalog row. Add table-driven or generated coverage to verify form selection, bytes, aliases, CPU availability, and invalid operand rejection across all rows.
-- Differential verification against `ml.exe`/`ml64.exe` and `dumpbin /all` remains incomplete for Phase 5: existing tests do not establish exhaustive equivalence for instruction encodings or aliases.
-
-## Suggested completion order
-
-1. Establish and expand the independently maintained ISA coverage inventory. A first measurable baseline now exists in `data/isa_coverage.json`, checked by `tools/coverage_check.py`. It currently specifies 54 required forms across seven family groups and checks 12 alias-form equivalences; all 54 requirements pass against the current seed. This is a representative baseline only, not a complete generation-by-generation ISA inventory. Continue expanding it to enumerate all required forms, operand variants, and aliases before considering this step fully complete.
-2. Partially close base x86 and x64 form gaps: this batch adds four Jcc rel16 aliases, fixes extended word-GPR parsing and non-x64 rejection, tests disabled-generation behavior and rel8 boundaries, and expands the curated inventory. Validation passes (58/58 required forms, 12 alias checks, 28 JWasm2 tests); broad form closure, comprehensive CPU/mode legality, and all encoding boundaries remain outstanding.
-3. Partially expand x87 and MMX/3DNow!/SSE-family coverage. This batch adds three FILD forms, MMX PADDW/PSUBB, SSE2 PADDW, and SSE/SSE2 SUBSS/SUBSD. The inventory now reports 65/65 required forms covered (12 alias checks); this remains a curated, non-exhaustive baseline, and broad family expansion and authoritative/differential verification are outstanding.
-4. Partially expand AVX coverage: VADDSS/VADDSD and VSUBPD VEX.128/VEX.256 forms were added, and tests cover scalar prefixes, vector length, extended registers/bases, memory, and 32-bit mode. Validation passes (69/69 required forms, 12 alias checks, 31 JWasm2 tests). This is not exhaustive AVX coverage; remaining forms, maps, W variants, and VEX constraints require further audit and differential verification.
-5. Partially expand VMX forms: this batch adds explicit 32-/64-bit variants for VMX pointer operations, VMREAD/VMWRITE, INVEPT, and INVVPID, and tests byte encodings, mode-width rejection, and disabled VMX. The coverage manifest includes these variants, and strict coverage passes (80/80 forms, 12 alias checks); all 32 JWasm2 tests and 4 coverage-checker tests pass. Full VMX catalog coverage and runtime privilege/VMX-state validation remain outstanding.
-6. Run comprehensive byte-level and differential verification; report any unsupported cases explicitly rather than treating mnemonic presence as completion.
-
-### Coverage inventory usage
-
-- Run `python tools/coverage_check.py` from the JWasm2 project directory to report required/covered forms and alias equivalence issues.
-- Run `python tools/coverage_check.py --strict` to fail when the current seed misses any manifest requirement.
-- Run `python tools/test_coverage_check.py` to test detection of missing forms and mismatched aliases.
-- The checker reports manifest compliance only. A zero-gap result does not mean full ISA coverage until the manifest itself is exhaustive.
-
-## Scope note
-
-Phase 5 is specifically the ISA-catalog and encoding-coverage phase. Broader assembler requirements such as complete MASM directive support, multi-pass branch relaxation, OMF/COFF emission, map files, and end-to-end output comparison belong to other phases, though they can affect full-project completeness.
-
-## Phase 6: Multi-pass assembly and branch relaxation
-
-Phase 6 is partially implemented as a flat `Assembler` API over `ParseResult`. It currently supports flat labels, integer/string initializers for basic data directives, `ALIGN`/`EVEN` padding, direct symbol `JMP`/supported `Jcc` relaxation, and final flat byte output. Tests cover forward JMP promotion to rel16/rel32, forward JZ promotion to rel32, a short backward JMP, alignment padding, and an undefined branch label. This is not a complete Phase 6 assembler pipeline.
+- Separate JWasm2 executable, library, and Microsoft C++ Unit Test projects exist.
+- Structured diagnostics support numbered codes, locations, macro-expansion frames, warning levels, `-WX`, and warning suppression.
+- The options parser recognizes target bitness, output/map paths, include directories, defines, warning controls, and help; CLI option behavior is unit tested.
 
 ### Missing or incomplete
 
-- The command-line driver does not read and parse input files into `Assembler`, invoke assembly, or write the resulting bytes to an output file. The API is testable directly but is not an end-to-end assembler path.
-- Layout is flat and single-image only. Segment/section selection, per-section offsets, groups, section alignment, and independent section buffers are not implemented.
-- Structure and union member layout, record bit-field layout, `DUP`, typed/uninitialized data, and general constant-expression evaluation are not implemented by the flat assembler. Data initialization is limited to integer and quoted-string values for its recognized basic directives.
-- Symbol handling is limited to labels resolved within the flat input. External/public symbol semantics, relocatable references, fixup records, relocation entries, and unresolved external symbols are not represented in `AssemblyResult`.
-- Branch relaxation is limited to direct symbol `JMP` and supported conditional `Jcc` forms. Indirect branches, `CALL`, `LOOP`/`LOOPE`/`LOOPNE`, `JCXZ`/`JECXZ`/`JRCXZ`, explicit numeric displacements, and other relaxable transfers are not handled by the relaxer.
-- Near-branch catalog coverage is incomplete by mode and condition alias. The four missing JNG/JNGE/JNL/JNLE rel16 catalog rows have been added. Direct short-JMP displacement boundary tests now cover the inclusive -128/+127 relative range and rejection immediately outside it; rel16/rel32 coverage and branch-relaxation interactions remain to be audited for every supported transfer.
-- The relaxation loop does not provide complete phase/layout diagnostics or comprehensive convergence tests for multiple interacting branches and alignment changes. Add cases for exact rel8 limits, out-of-range near branches, forward/backward mixed branches, and alignment-induced size changes.
-- The requested pass-1 symbol/constant and struct/record evaluation, section assignment, pass-2 fixup/relocation generation, and object-writer integration remain outstanding.
+- `Driver::run` now reads multiple input files in argument order, preprocesses them through one shared preprocessor state, parses and assembles the combined source, and writes flat bytes to `-o`. The command-line path forwards `-I`, `-D`, and target bitness; integration tests cover ordered inputs, include lookup, shared definitions, and the output bytes.
+- `-o <file>` is required. `-map` is explicitly rejected as unsupported for flat output; map-file and object-format generation remain out of scope. Input, preprocessing, assembly, and output failures are reported through diagnostics.
+- The end-to-end path is validated by the JWasm2 test suite, but full phase-level acceptance across all three projects and target modes should still be run. Audit diagnostic coverage and source locations as the pipeline grows.
 
-### Recommended follow-up
+## Phase 2 — ISA table generator and lookup
 
-1. Define section, symbol-binding, expression, and relocation/fixup data structures before expanding the flat assembler into object assembly.
-2. Wire source reading, preprocessing, parsing, assembly, and output writing through `Driver::run`.
-3. Implement section-aware layout and struct/union/record plus constant-expression evaluation.
-4. Expand and validate branch relaxation for all supported relative transfers, displacement limits, and interactions with alignment.
-5. Add internal/external fixup and relocation generation, then integrate the relevant OMF/COFF output phases.
+### Present
+
+- `tools/tablegen.py` parses `data/x86_isa.def` and generates a sorted constexpr table; the C++ library performs mnemonic/form lookup.
+- The C++ tests check table ordering, lookup, and metadata integrity. `tools/coverage_check.py` checks the independently curated form manifest and aliases; its Python tests include missing-row, alias-mismatch, and composite-feature checks.
+
+### Missing or incomplete
+
+- The current generator and manifest validate schema and selected inventory requirements, not correctness of every opcode, CPU feature, prefix, operand restriction, or generated encoding.
+- The 80-form manifest is a useful baseline, not a complete generation-by-generation ISA inventory. It must grow independently alongside authoritative references and tested rows.
+- Differential or reference-backed verification of every supported table row is not in place. Duplicate encodings, aliases, overlapping forms, and ambiguous operand matches need systematic review.
+- The checker validates required feature tokens as a subset after the recent composite-feature fix, but its results still describe manifest compliance only; they cannot prove the manifest is complete.
+
+## Phase 3 — Lexer, preprocessor, MASM parser, and AST
+
+### Present
+
+- The lexer recognizes identifiers, numeric and string tokens, common punctuation, comments, and source positions. It reports unterminated strings and unexpected characters.
+- The preprocessor contains implementations for includes, constants/text substitutions, macros with parameters and `LOCAL` labels, `REPEAT`/`FOR`/`FORC`, and several conditional directives.
+- The parser classifies a subset of MASM directives into AST nodes, including segments, procedures, prototypes, invokes, structures/unions/records/typedefs, data, alignment, declarations, high-level conditionals/loops, and instructions. Tests cover selected macros, nested structures, invokes, and directives.
+
+### Missing or incomplete
+
+- The parser is line-oriented classification rather than a complete MASM v8 grammar. Recognizing a directive into an AST node does not guarantee its syntax, nesting rules, attributes, or semantics are validated.
+- High-level `.IF`/`.ELSEIF`/`.ELSE`, `.WHILE`, and `.REPEAT` constructs are represented structurally but are not generally lowered into executable control flow by the flat assembler.
+- Structures/unions/records/typedefs and procedure/prototype/local/invoke nodes are not laid out or fully semantically resolved by the assembler. Many segment, group, assume, option, visibility, external, and CPU directives are parsed or represented but not acted on.
+- The preprocessor's conditional expression evaluation is limited; it does not provide general MASM expression semantics. Macro substitution, argument defaults/variadics, nested iteration behavior, text substitution boundaries, diagnostics for malformed conditionals, and include-cycle handling need systematic tests and completion.
+- Lexer support is token-level and does not by itself guarantee complete MASM numeric, escaped-string, continuation, comment, or operator semantics. Radix tokenization and end-to-end source-location/macro-stack propagation should be tested across includes and nested expansions.
+- Parser/preprocessor acceptance is representative, not comprehensive across all directives and invalid-input cases listed in Phase 3.
+
+## Phase 4 — Core 16/32/64-bit and VEX encoder
+
+### Present
+
+- A table-driven encoder emits selected legacy, x87, MMX/3DNow!, SSE-family, AVX, VMX, and x86-64 forms.
+- Representative tests cover 16-bit addressing, 32/64-bit ModR/M and SIB, segment/address overrides, RIP-relative addressing, REX/high-byte interactions, VEX prefixes, feature-disable behavior, and selected exact opcode bytes.
+- Extended word GPR names `R8W`–`R15W` are parsed, and the encoder rejects extended GPR operands outside 64-bit mode. VEX scalar source matching distinguishes XMM register sources from scalar-width memory sources.
+
+### Missing or incomplete
+
+- The encoder is only as complete as its table and its generic ModR/M/opcode-extension/fixed-field/VEX emitters. It does not represent every x86 operand class, implicit operand, special operand direction, prefix interaction, or encoding constraint.
+- Systematic legality checks remain incomplete across target bitness, CPU-generation selection, privilege metadata, register classes, memory widths, and instruction-specific restrictions. `PRIV` and VMX are configurable feature gates, not runtime CPL or VMX-state validation.
+- Boundary tests cover selected immediates and short relative branches, not every displacement, immediate, address, prefix, or relocation edge. General overflow/truncation behavior needs a complete policy and test suite.
+- VEX coverage and tests do not exhaust opcode maps, W/L/pp combinations, extended source/destination/index/base fields, memory combinations, and `vvvv` semantics. Selected exact-byte tests do not prove all VEX definitions.
+- Prefix selection, ModR/M role assignment, aliases, error diagnostics, and appended-byte behavior need table-driven negative and positive tests across all definitions.
+
+## Phase 5 — Complete requested ISA definitions
+
+### Present
+
+- The seed contains 773 rows across 327 mnemonics, covering selected base x86, x86-64, x87, MMX/3DNow!, SSE through SSE4.x, AVX, and VMX forms.
+- Recent scoped additions include rel16 condition-code aliases, x87 `FILD` memory forms, selected MMX/SSE arithmetic, several AVX forms, and explicit 32-/64-bit VMX variants. Coverage and representative encoding tests were added for these batches.
+
+### Missing or incomplete
+
+- The requested complete 8086 through Pentium Pro catalog is not present. String/string-I/O variants, far transfers, many stack/flag/system operations, and generation-specific forms remain absent or incomplete; current feature labels have not been comprehensively audited against each processor generation.
+- x86-64 support is partial: many width/direction/memory variants, instruction-specific restrictions, and mode-dependent legacy forms remain to be enumerated and checked against ML64 behavior.
+- x87 remains far from complete, including many integer load/store/arithmetic, compare/status, stack-control, environment/control-word, save/restore, transcendental, constant, and pop forms.
+- MMX/3DNow! and SSE-family inventories remain selective, with broad packed/scalar arithmetic, moves/conversions, shuffles, compares, and operand variants still missing. AVX likewise has only selected VEX.128/VEX.256 floating-point and integer forms.
+- VMX names and selected width variants exist, but form coverage, operand/memory constraints, privilege requirements, and encodings have not been exhaustively audited.
+- The table count and curated manifest are not completion metrics. Add independent requirements by architecture generation, family, width, alias, and mode, and verify rows against authoritative references or differential assembly.
+
+## Phase 6 — Multi-pass layout and branch relaxation
+
+### Present
+
+- `Assembler` accepts a `ParseResult` and emits one flat byte vector plus label offsets.
+- It lays out labels, selected integer/string data initializers, `ALIGN`/`EVEN`, and instruction bytes. It iteratively promotes direct symbol `JMP` and supported conditional branches from short to near encodings.
+- Tests cover forward JMP promotion, forward JZ promotion, a short backward jump, alignment padding, and an undefined branch label.
+
+### Missing or incomplete
+
+- Assembly is a flat, single-image API, not a section/segment-aware assembler. There are no independent section buffers, section-relative symbol values, groups, segment classes, or section alignment/layout rules.
+- Pass 1 does not compute structure/union/record layouts or provide general constant-expression evaluation. `DUP`, typed/uninitialized data, relocatable data initializers, and full MASM data semantics are unsupported; data emission is limited to selected integer and quoted-string initializers.
+- Symbol handling is local to labels in the flat input. Public/external binding, unresolved external references, fixup records, relocation entries, and relocation-range checking are absent from `AssemblyResult`.
+- Relaxation is limited to supported direct-symbol `JMP`/`Jcc`. `CALL`, indirect transfers, `LOOP` families, `JCXZ`/`JECXZ`/`JRCXZ`, explicit numeric branch displacements, and other relaxable forms are not part of the loop.
+- Boundary and convergence testing is incomplete for exact rel8/near limits, mixed forward/backward branches, multiple interacting promotions, alignment changes, duplicate labels, near-branch overflow, and phase/layout diagnostics.
+- The driver now calls `Assembler` and writes the result as a flat binary file when `-o` is provided. This does not add section/segment-aware output, map-file generation, object formats, or relocation support.
+
+## Suggested fix order
+
+1. **Completed: wire a minimal end-to-end driver path.** The driver reads and concatenates inputs in argument order, applies include/define/bitness settings, preprocesses, parses, assembles, reports diagnostics, and writes flat bytes to the required `-o`. Integration tests verify output and failure cases. `-map` is rejected as unsupported; map/object output remains for later phases.
+2. **Harden front-end contracts.** Define supported grammar and expression semantics, complete the Phase 3 directives needed by the assembler, improve malformed-input diagnostics and location propagation, and test nested macros/includes/conditionals. Do not silently treat parsed-but-unimplemented directives as assembled semantics.
+3. **Strengthen the encoder model and verification harness.** Make operand roles and special encoding constraints explicit where generic ModR/M logic is insufficient. Add table-driven validation for positive forms, wrong widths/registers/modes/features, aliases, and byte boundaries; maintain the independent manifest and authoritative-reference checks.
+4. **Build Phase 6 semantic foundations.** Add a reusable expression/symbol model, then structure/record layout, declaration binding, and section-aware layout data structures before expanding the assembler around flat offsets.
+5. **Complete relaxation and fixups.** Cover all supported branch families and size limits with convergent multi-pass tests; then represent internal/external fixups and relocation metadata rather than baking unresolved addresses into bytes.
+6. **Expand the ISA in dependency-ordered batches.** After encoder constraints and validation are stable, fill base-generation/x64 gaps, x87, MMX/3DNow!/SSE, AVX, and VMX. For each batch add independent form requirements, exact bytes, legality tests, and reference/differential checks; report unsupported forms explicitly.
+7. **Run phase-level acceptance and regression suites.** Verify isolated JWasm2 builds, all unit tests, generator/coverage tools, and end-to-end fixtures in all three target modes. Preserve configured output/intermediate directories and avoid edits to sibling projects.
+
+## Scope boundaries
+
+This document stops at Phase 6. OMF/COFF writers, map-file generation, and full `ml.exe`/`ml64.exe`/`dumpbin` differential object comparison are Phase 7–8 work in `agent mode prompts.md`; Phase 6 should define the fixup/relocation interfaces those later phases will consume, but should not claim to implement the writers.

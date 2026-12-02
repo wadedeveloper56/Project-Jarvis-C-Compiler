@@ -146,6 +146,23 @@ namespace jwasm2lib
 				std::vector<SourceLine> lines = make_lines(source, file_name);
 				std::vector<SourceLine> expanded;
 				expand_lines(lines, expanded, 0, file_name);
+				return make_result(expanded);
+			}
+
+			PreprocessedSource run(std::span<const PreprocessorInput> inputs)
+			{
+				std::vector<SourceLine> expanded;
+				for (const auto& input : inputs)
+				{
+					const auto lines = make_lines(input.source, input.file_name);
+					expand_lines(lines, expanded, 0, input.file_name);
+				}
+				return make_result(expanded);
+			}
+
+		private:
+			PreprocessedSource make_result(const std::vector<SourceLine>& expanded) const
+			{
 				PreprocessedSource result;
 				for (const auto& line : expanded)
 				{
@@ -156,7 +173,6 @@ namespace jwasm2lib
 				return result;
 			}
 
-		private:
 			const PreprocessorOptions& options_;
 			DiagnosticEngine& diagnostics_;
 			std::unordered_map<std::string, std::string> constants_;
@@ -447,5 +463,10 @@ namespace jwasm2lib
 	PreprocessedSource Preprocessor::process(std::string_view source, std::string file_name)
 	{
 		return Processor(options_, diagnostics_).run(source, std::move(file_name));
+	}
+
+	PreprocessedSource Preprocessor::process(std::span<const PreprocessorInput> inputs)
+	{
+		return Processor(options_, diagnostics_).run(inputs);
 	}
 }

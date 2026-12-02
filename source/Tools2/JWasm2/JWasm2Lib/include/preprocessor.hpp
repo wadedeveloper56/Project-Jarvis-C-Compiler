@@ -3,6 +3,7 @@
 #include "diagnostics.hpp"
 
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -17,6 +18,12 @@ namespace jwasm2lib
 		std::uint32_t maximum_expansion_depth{ 64 };
 	};
 
+	struct PreprocessorInput
+	{
+		std::string_view source;
+		std::string file_name;
+	};
+
 	struct PreprocessedSource
 	{
 		std::string text;
@@ -28,6 +35,7 @@ namespace jwasm2lib
 	public:
 		Preprocessor(PreprocessorOptions options, DiagnosticEngine& diagnostics);
 		PreprocessedSource process(std::string_view source, std::string file_name = {});
+		PreprocessedSource process(std::span<const PreprocessorInput> inputs);
 
 	private:
 		PreprocessorOptions options_;

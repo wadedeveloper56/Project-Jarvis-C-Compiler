@@ -2,6 +2,7 @@
 #include "CppUnitTest.h"
 
 #include "diagnostics.hpp"
+#include "driver.hpp"
 #include "options.hpp"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -11,6 +12,72 @@ namespace JWasm2Test
     TEST_CLASS(CommandLineTests)
     {
     public:
+        TEST_METHOD(DriverAssemblesOrderedInputsToFlatOutput)
+        {
+            const auto directory = std::filesystem::temp_directory_path() /
+                ("jwasm2-driver-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            std::filesystem::create_directories(directory);
+            const auto first = directory / "first.asm";
+            const auto second = directory / "second.asm";
+            const auto include_directory = directory / "include";
+            std::filesystem::create_directories(include_directory);
+            const auto include_file = include_directory / "values.inc";
+            const auto output = directory / "program.bin";
+            {
+                std::ofstream file(first);
+                file << "VALUE EQU 1\ndb VALUE\n";
+            }
+            {
+                std::ofstream file(second);
+                file << "INCLUDE \"values.inc\"\ndb FEATURE\n";
+            }
+            {
+                std::ofstream file(include_file);
+                file << "db VALUE\n";
+            }
+
+            std::array<std::string, 9> arguments{
+                "jwasm2", "-o", output.string(), "-I", include_directory.string(),
+                "-D", "FEATURE=3", first.string(), second.string() };
+            std::array<char*, 9> argv{};
+            for (std::size_t i = 0; i < arguments.size(); ++i)
+                argv[i] = arguments[i].data();
+
+            const auto result = jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data());
+            Assert::AreEqual(0, result);
+            std::ifstream bytes_file(output, std::ios::binary);
+            const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(bytes_file), {});
+            Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x01, 0x01, 0x03 }));
+            bytes_file.close();
+            std::filesystem::remove_all(directory);
+        }
+
+        TEST_METHOD(DriverRejectsMissingOutputMapAndUnreadableInput)
+        {
+            const auto directory = std::filesystem::temp_directory_path() /
+                ("jwasm2-driver-errors-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            std::filesystem::create_directories(directory);
+            const auto input = directory / "input.asm";
+            const auto output = directory / "output.bin";
+            {
+                std::ofstream file(input);
+                file << "nop\n";
+            }
+
+            auto run = [](std::vector<std::string> arguments)
+            {
+                std::vector<char*> argv;
+                argv.reserve(arguments.size());
+                for (auto& argument : arguments) argv.push_back(argument.data());
+                return jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data());
+            };
+            Assert::AreNotEqual(0, run({ "jwasm2", input.string() }));
+            Assert::AreNotEqual(0, run({ "jwasm2", "-o", output.string(), "-map", (directory / "output.map").string(), input.string() }));
+            Assert::AreNotEqual(0, run({ "jwasm2", "-o", output.string(), (directory / "missing.asm").string() }));
+            Assert::IsFalse(std::filesystem::exists(output));
+            std::filesystem::remove_all(directory);
+        }
+
         TEST_METHOD(ParseSupportedOptions)
         {
             const std::array<std::string_view, 15> arguments{
