@@ -3,11 +3,6 @@
 
 #include "lexer.hpp"
 
-#include <algorithm>
-#include <cctype>
-#include <string_view>
-#include <utility>
-
 namespace jwasm2lib
 {
 	namespace

@@ -1,9 +1,6 @@
 #include "pch.h"
 #include "lexer.hpp"
 
-#include <cctype>
-#include <utility>
-
 namespace jwasm2lib
 {
 	namespace

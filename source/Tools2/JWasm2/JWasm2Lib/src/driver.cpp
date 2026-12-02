@@ -4,10 +4,6 @@
 #include "diagnostics.hpp"
 #include "options.hpp"
 
-#include <iostream>
-#include <string_view>
-#include <vector>
-
 namespace jwasm2lib
 {
 	int Driver::run(int argc, char* argv[])

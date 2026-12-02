@@ -1,12 +1,6 @@
 #include "pch.h"
 #include "options.hpp"
 
-#include <charconv>
-#include <cstddef>
-#include <string>
-#include <system_error>
-#include <utility>
-
 namespace jwasm2lib
 {
 	namespace

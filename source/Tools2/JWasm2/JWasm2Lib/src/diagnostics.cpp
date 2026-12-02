@@ -1,11 +1,6 @@
 #include "pch.h"
 #include "diagnostics.hpp"
 
-#include <algorithm>
-#include <iomanip>
-#include <sstream>
-#include <utility>
-
 namespace jwasm2lib
 {
 	void DiagnosticEngine::set_warning_level(std::uint8_t level) noexcept

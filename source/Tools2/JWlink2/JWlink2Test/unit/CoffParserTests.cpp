@@ -15,11 +15,6 @@
 
 #include "../testkit/ObjectBuilders.h"
 
-#include <array>
-#include <algorithm>
-#include <cstddef>
-#include <vector>
-
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace jwlink2::parse;
 

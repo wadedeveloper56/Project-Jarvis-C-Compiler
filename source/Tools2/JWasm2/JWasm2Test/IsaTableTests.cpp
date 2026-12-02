@@ -3,8 +3,6 @@
 
 #include "isa_table.hpp"
 
-#include <cstdint>
-
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace JWasm2Test

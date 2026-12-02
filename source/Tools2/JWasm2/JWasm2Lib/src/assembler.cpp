@@ -3,15 +3,6 @@
 
 #include "encoder.hpp"
 
-#include <algorithm>
-#include <charconv>
-#include <cctype>
-#include <limits>
-#include <optional>
-#include <string_view>
-#include <utility>
-#include <vector>
-
 namespace jwasm2lib
 {
 	namespace

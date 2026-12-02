@@ -4,11 +4,6 @@
 #include "diagnostics.hpp"
 #include "options.hpp"
 
-#include <array>
-#include <cstdint>
-#include <string>
-#include <string_view>
-
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace JWasm2Test

@@ -1,7 +1,16 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\copilot-instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|solutionrelative:JWcc2\\copilot-instructions.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\plan mode prompt.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|solutionrelative:JWcc2\\plan mode prompt.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,7 +18,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 9,
           "Children": [
             {
               "$type": "Bookmark",
@@ -46,6 +55,34 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "copilot-instructions.md",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\copilot-instructions.md",
+              "RelativeDocumentMoniker": "JWcc2\\copilot-instructions.md",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\copilot-instructions.md",
+              "RelativeToolTip": "JWcc2\\copilot-instructions.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-12-02T20:39:46.259Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "plan mode prompt.md",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\plan mode prompt.md",
+              "RelativeDocumentMoniker": "JWcc2\\plan mode prompt.md",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\plan mode prompt.md",
+              "RelativeToolTip": "JWcc2\\plan mode prompt.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-12-02T20:39:26.003Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
             }
           ]
         }

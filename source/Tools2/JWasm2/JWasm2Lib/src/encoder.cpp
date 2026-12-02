@@ -2,15 +2,6 @@
 #include "encoder.hpp"
 #include "lexer.hpp"
 
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <charconv>
-#include <limits>
-#include <optional>
-#include <string>
-#include <utility>
-
 namespace jwasm2lib
 {
 	namespace
