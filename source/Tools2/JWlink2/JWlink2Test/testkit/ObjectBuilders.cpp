@@ -1,3 +1,4 @@
+#include "pch.h"
 #include "ObjectBuilders.h"
 
 #include <jwlink2/io/ByteStream.h>

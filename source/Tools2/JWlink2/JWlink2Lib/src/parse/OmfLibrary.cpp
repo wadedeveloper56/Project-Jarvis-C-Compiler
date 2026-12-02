@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/parse/OmfLibrary.h>
 
 #include <jwlink2/io/ByteStream.h>

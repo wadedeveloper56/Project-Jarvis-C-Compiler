@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/layout/PeLayout.h>
 
 #include <algorithm>

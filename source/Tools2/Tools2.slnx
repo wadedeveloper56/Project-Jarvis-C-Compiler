@@ -22,7 +22,9 @@
     <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" Id="6f7c3090-2599-45ef-8ba4-f4362700faf6" />
   </Folder>
+  <Folder Name="/Dump/" />
   <Folder Name="/Emulator/" />
+  <Folder Name="/Jarvis IDE/" />
   <Folder Name="/Linker/">
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
     <File Path=".github/instructions/jwlink2.instructions.md" />
@@ -41,6 +43,7 @@
     <Project Path="JWrc2/JWrc2Test/JWrc2Test.vcxproj" Id="57727791-5e1d-4b18-817a-3dbe7b3b45f0" />
   </Folder>
   <Folder Name="/Solution Items/">
+    <File Path="../../.github/copilot-instructions.md" />
     <File Path=".github/instructions/jwasm2.instructions.md" />
     <File Path=".github/instructions/jwcc2.instructions.md" />
     <File Path=".github/instructions/jwlink2.instructions.md" />

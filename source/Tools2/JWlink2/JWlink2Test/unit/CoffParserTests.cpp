@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <CppUnitTest.h>
 #include <jwlink2/parse/CoffArchive.h>
 #include <jwlink2/parse/CoffObject.h>

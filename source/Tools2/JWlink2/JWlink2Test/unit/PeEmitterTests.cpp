@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <CppUnitTest.h>
 #include <jwlink2/emit/CoffImportLibrary.h>
 #include <jwlink2/emit/PeEmitter.h>

@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/emit/ImportLibraries.h>
 
 #include <jwlink2/io/ByteStream.h>
