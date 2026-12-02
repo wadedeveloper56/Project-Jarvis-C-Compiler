@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
       "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{B231E545-1D23-4298-7D47-736514E745FD}|Linker{B231E545-1D23-4298-7D47-736514E745FD}|solutionrelative:JWlink2\\readme.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,7 +18,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": 10,
           "Children": [
             {
               "$type": "Bookmark",
@@ -58,13 +58,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "readme.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md",
               "RelativeDocumentMoniker": "JWlink2\\readme.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\readme.md",
               "RelativeToolTip": "JWlink2\\readme.md",
-              "ViewState": "AgIAAAIAAAAAAAAAAAAnwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
               "WhenOpened": "2026-12-01T11:13:32.135Z",
               "EditorCaption": "",
@@ -72,13 +72,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "missing-features.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md",
               "RelativeDocumentMoniker": "JWlink2\\missing-features.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\missing-features.md",
               "RelativeToolTip": "JWlink2\\missing-features.md",
-              "ViewState": "AgIAABAAAAAAAAAAAAAnwBkAAAABAgAAAAAAAA==",
+              "ViewState": "AgIAABoAAAAAAAAAAAAAABkAAAABAgAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
               "WhenOpened": "2026-12-01T11:04:04.978Z",
               "EditorCaption": "",

@@ -84,7 +84,14 @@ JWlink2.exe win16.obj /MACHINE:NE16 /SUBSYSTEM:WINDOWS /OUT:win16.exe
 
 ## Entry-point behavior
 
-`/ENTRY:` takes precedence. Without it, current default symbol selection is limited to the names implemented by the linker: `main`/`_main`, `WinMain`/`_WinMain@16`, `DllMain`/`_DllMainCRTStartup`, and driver entry/proc candidates (`DriverEntry`, `_DriverEntry@8`, `DriverProc`, `_DriverProc@8`). Symbol spelling and x86 decoration matter. The documented CRT startup, wide-character startup, and `GsDriverEntry` alternatives are not currently inferred; use `/ENTRY:` for those inputs.
+`/ENTRY:` selects the exact requested symbol. Otherwise, PE entry-point inference searches these ordered candidates (the first defined symbol wins):
+
+- Console executable: x86 `mainCRTStartup`, `wmainCRTStartup`, `_main`, `main`, `_wmain`, `wmain`; x64 `mainCRTStartup`, `wmainCRTStartup`, `main`, `wmain`.
+- GUI executable: x86 `WinMainCRTStartup`, `wWinMainCRTStartup`, `_WinMain@16`, `WinMain`, `wWinMain`; x64 `WinMainCRTStartup`, `wWinMainCRTStartup`, `WinMain`, `wWinMain`.
+- DLL: x86 `_DllMainCRTStartup`, `DllMain`; x64 `DllMain`.
+- Driver or native subsystem: x86 `GsDriverEntry`, `_DriverEntry@8`, `DriverEntry`, `_DriverProc@8`, `DriverProc`; x64 `GsDriverEntry`, `DriverEntry`, `DriverProc`.
+
+Symbol spelling, case, and x86 decoration matter. An explicit `/ENTRY:` replaces this inference. Resolver tests cover the seven x64 console, GUI, and `GsDriverEntry` candidates listed in the PE integration coverage; the full x86 and DLL candidate matrix is not yet verified end to end.
 
 A PE driver without a recognized entry point fails with `JWL5004`. NE driver output requires both `DriverProc` and `WEP`.
 
@@ -102,12 +109,13 @@ PE imports are emitted from imported-symbol metadata in input objects or short-i
 
 ## Caveats
 
-- **Choose compatible switches.** Conflict detection is incomplete: repeated or contradictory target/subsystem switches may overwrite earlier option state or be handled inconsistently. Do not combine `/PE32` with `/MACHINE:X64`, or `/DRIVER` with a Windows/console subsystem selection.
-- **`/BASE` only affects PE output.** Flat output currently relocates against section offsets and does not apply the requested base; MZ and NE emitters also do not consume it. The FLAT16 `0x0100` origin is not applied automatically; provide explicit relocations/addresses as required by the input format.
-- **PE base alignment is not checked.** PE32 bases are checked for 32-bit range, but unaligned `/BASE` values are not currently rejected.
+- **Choose compatible switches.** Explicit incompatible machine, format, subsystem, DLL, and driver selections are rejected with `JWL1007`. For example, `/PE32` cannot be combined with `/MACHINE:X64`, and `/DRIVER` cannot be combined with a GUI or console subsystem. Repeating the same selection is allowed.
+- **`/BASE` behavior varies by output.** PE and flat outputs apply the requested base when computing addresses. Flat output defaults to origin `0x0100` for FLAT16 and `0` for FLAT32/FLAT64. DOS MZ and NE emitters do not consume `/BASE`.
+- **PE alignment and range are validated.** PE image bases must be 64-KiB aligned; PE32 bases must also fit in 32 bits. Input section alignments must be nonzero powers of two. Invalid values report `JWL4004`.
 - **`/IMPLIB` needs exports.** Without a valid non-empty `.DEF` `EXPORTS` list, import-library generation fails (typically `JWL5005`).
 - **Relocation support is format- and type-specific.** Unsupported or out-of-range relocations fail with numbered diagnostics rather than being emitted as runtime fixups for every target format.
-- **Drivers and kernel imports.** PE `.idata` is generated from generic COFF import metadata, but kernel imports such as `ntoskrnl.exe` and `hal.dll` have not yet received dedicated end-to-end coverage.
+- **Drivers and kernel imports.** PE `.idata` is generated from generic COFF import metadata. An x64 integration test verifies a `KeBugCheckEx` import from `ntoskrnl.exe`; the `hal.dll` case and 32-bit kernel-import behavior do not yet have dedicated end-to-end coverage.
+- **Combining relocation sources.** Tests cover preserved input `.reloc` data and generated base relocations separately; a test combining both in one emitted relocation directory is still missing.
 - **Diagnostics and exit status.** Diagnostics are formatted as `jwlink2 : <severity> JWL####: <message>` and written by the console wrapper to standard error. A failed parse, resolution, or emission returns a nonzero exit code. Relevant diagnostic codes are defined in `JWlink2/JWlink2Lib/include/jwlink2/diag/DiagCode.h`.
 
 For confirmed omissions and additional verification gaps, see [`missing-features.md`](missing-features.md).
