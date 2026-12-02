@@ -15,8 +15,8 @@ namespace jwasm2lib
 		constexpr bool operator==(const MnemonicId&) const noexcept = default;
 	};
 
-	enum class OperandKind : std::uint8_t { None, Reg, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr };
-	enum class OperandSize : std::uint8_t { None, Bits8, Bits16, Bits32, Bits64, Bits80, Bits128, Bits256 };
+	enum class OperandKind : std::uint8_t { None, Reg, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr, St, St0 };
+	enum class OperandSize : std::uint8_t { None, Bits8, Bits16, Bits32, Bits48, Bits64, Bits80, Bits128, Bits256 };
 
 	struct OperandPattern
 	{
@@ -57,7 +57,7 @@ namespace jwasm2lib
 		constexpr bool operator==(const VexAttributes&) const noexcept = default;
 	};
 
-	enum class EncodingFlag : std::uint8_t { RexW = 1u << 0, HasVex = 1u << 1 };
+enum class EncodingFlag : std::uint8_t { RexW = 1u << 0, HasVex = 1u << 1, OpcodeRegister = 1u << 2, FixedModRm = 1u << 3 };
 
 	struct MnemonicRecord
 	{
@@ -95,6 +95,7 @@ namespace jwasm2lib
 		case OperandSize::Bits8: return 8;
 		case OperandSize::Bits16: return 16;
 		case OperandSize::Bits32: return 32;
+		case OperandSize::Bits48: return 48;
 		case OperandSize::Bits64: return 64;
 		case OperandSize::Bits80: return 80;
 		case OperandSize::Bits128: return 128;

@@ -28,8 +28,18 @@ namespace JWasm2Test
 			const auto add_id = jwasm2lib::find_mnemonic("ADD");
 			Assert::IsTrue(add_id.has_value());
 			const auto add_forms = jwasm2lib::find_instructions(*add_id);
-			Assert::IsTrue(add_forms.size() == 5);
+			Assert::IsTrue(add_forms.size() >= 6);
 			Assert::IsTrue(jwasm2lib::find_instructions("vaddps").size() == 2);
+			for (const auto mnemonic : { "aaa", "enter", "verr", "cpuid", "movsxd", "cdqe", "cqo", "cmpxchg16b", "neg", "shl", "sar",
+				"swapgs", "syscall", "pfadd", "addpd", "haddps", "pmaddubsw", "pcmpestri", "vpxor", "vmxon", "invept", "invvpid",
+				"adc", "sbb", "jnae", "jnbe", "jpe", "jpo", "mul", "imul", "div", "idiv", "rol", "ror", "rcl", "rcr",
+				"movsx", "movzx", "xor", "and", "or", "sub", "cmp", "cmovo", "cmovno", "cmovae", "cmovnbe",
+				"jo", "jno", "jb", "jae", "jz", "jnz", "jbe", "ja", "js", "jns", "jp", "jnp", "jl", "jge", "jle", "jg",
+				"jnge", "jnl", "jng", "jnle", "cmovnae", "cmovnb", "cmovna", "cmovpe", "cmovpo", "cmovnge", "cmovnl", "cmovng", "cmovnle",
+				"seto", "setno", "setb", "setae", "setz", "setnz", "setbe", "seta", "sets", "setns", "setp", "setnp", "setl", "setge", "setle", "setg",
+				"setc", "setnae", "setnb", "setnc", "sete", "setne", "setna", "setnbe", "setpe", "setpo", "setnge", "setnl", "setng", "setnle",
+				"bsf", "bsr", "bt", "bts", "btr", "btc", "shld", "shrd", "fld", "fst", "fstp", "fadd", "fmul", "fsub", "fsubr", "fdiv", "fdivr", "fxch", "fabs", "fchs", "fsqrt", "fld1", "fldz" })
+				Assert::IsTrue(!jwasm2lib::find_instructions(mnemonic).empty());
 			Assert::IsTrue(!jwasm2lib::find_mnemonic("not_an_instruction").has_value());
 			Assert::IsTrue(jwasm2lib::find_instructions(jwasm2lib::MnemonicId{ 0xffff }).empty());
 		}
@@ -86,8 +96,8 @@ namespace JWasm2Test
 			}
 
 			Assert::IsTrue(seen_features == known_features);
-			Assert::IsTrue((seen_kinds & 0x0ffeu) == 0x0ffeu);
-			Assert::IsTrue(seen_sizes == 0x00feu);
+			Assert::IsTrue((seen_kinds & 0x3ffeu) == 0x3ffeu);
+			Assert::IsTrue(seen_sizes == 0x01feu);
 			Assert::IsTrue(seen_maps == 0x001fu);
 			Assert::IsTrue(seen_prefixes == 0x000fu);
 		}

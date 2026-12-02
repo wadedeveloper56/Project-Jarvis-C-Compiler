@@ -11,9 +11,9 @@ import sys
 KINDS = {
 	"reg": ("Reg", 1), "rm": ("Rm", 2), "imm": ("Imm", 3), "rel": ("Rel", 4),
 	"mem": ("Mem", 5), "xmm": ("Xmm", 6), "ymm": ("Ymm", 7), "mm": ("Mm", 8),
-	"sreg": ("Sreg", 9), "cr": ("Cr", 10), "dr": ("Dr", 11),
+	"sreg": ("Sreg", 9), "cr": ("Cr", 10), "dr": ("Dr", 11), "st": ("St", 12), "st0": ("St0", 13),
 }
-SIZES = {8: "Bits8", 16: "Bits16", 32: "Bits32", 64: "Bits64", 80: "Bits80", 128: "Bits128", 256: "Bits256"}
+SIZES = {8: "Bits8", 16: "Bits16", 32: "Bits32", 48: "Bits48", 64: "Bits64", 80: "Bits80", 128: "Bits128", 256: "Bits256"}
 FEATURES = {
 	"8086": ("F8086", 1 << 0), "186": ("F186", 1 << 1), "286": ("F286", 1 << 2),
 	"386": ("F386", 1 << 3), "486": ("F486", 1 << 4), "586": ("F586", 1 << 5),
@@ -35,10 +35,23 @@ def error(path: pathlib.Path, line: int, message: str) -> ValueError:
 
 
 def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
-	if len(fields) != 14:
-		raise error(path, line, f"expected 14 fields, found {len(fields)}")
+	if len(fields) not in (14, 15, 16):
+		raise error(path, line, f"expected 14, 15, or 16 fields, found {len(fields)}")
 	(mnemonic, operand_text, feature_text, map_text, op1_text, op2_text, modrm_text,
-	 prefix_text, rex_text, vex_l_text, vex_pp_text, vex_map_text, vex_w_text, vvvv_text) = fields
+	 prefix_text, rex_text, vex_l_text, vex_pp_text, vex_map_text, vex_w_text, vvvv_text) = fields[:14]
+	opcode_register_text = fields[14] if len(fields) >= 15 else "-"
+	if len(fields) == 15 and re.fullmatch(r"[0-9A-Fa-f]{2}", fields[14]):
+		fixed_modrm_text = fields[14]
+		opcode_register_text = "-"
+	elif len(fields) == 16 and fields[14] == "-" and re.fullmatch(r"[0-9A-Fa-f]{2}", fields[15]):
+		fixed_modrm_text = fields[15]
+		opcode_register_text = "-"
+	else:
+		fixed_modrm_text = fields[15] if len(fields) == 16 else "-"
+	if opcode_register_text not in ("-", "opreg"):
+		raise error(path, line, "opcode-register field must be '-' or 'opreg'")
+	if fixed_modrm_text != "-" and not re.fullmatch(r"[0-9A-Fa-f]{2}", fixed_modrm_text):
+		raise error(path, line, "fixed ModR/M byte must be '-' or a hexadecimal byte")
 	if not MNEMONIC.fullmatch(mnemonic):
 		raise error(path, line, f"invalid mnemonic '{mnemonic}'")
 	operands = []
@@ -54,7 +67,7 @@ def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
 			if size not in SIZES:
 				raise error(path, line, f"unsupported operand size {size}")
 			kind = pieces[0]
-			required = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16}.get(kind)
+			required = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80}.get(kind)
 			if required is not None and size != required:
 				raise error(path, line, f"{kind} operands must be {required} bits")
 			operands.append((kind, size))
@@ -117,7 +130,8 @@ def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
 		"map_value": MAPS[map_text][1], "op1": op1, "op2": op2,
 		"modrm_kind": modrm_kind, "extension": extension, "prefix": PREFIXES[prefix_text],
 		"rexw": rex_text == "1", "vex_l": vex_l, "vex_pp": vex_pp,
-		"vex_map": vex_map, "vex_w": vex_w, "vvvv": vvvv, "line": line,
+		"vex_map": vex_map, "vex_w": vex_w, "vvvv": vvvv,
+		"opcode_register": opcode_register_text == "opreg", "fixed_modrm": int(fixed_modrm_text, 16) if fixed_modrm_text != "-" else None, "line": line,
 		"fields": tuple(fields),
 	}
 
@@ -140,7 +154,7 @@ def load_rows(path: pathlib.Path) -> list[dict]:
 
 def sort_key(row: dict, ids: dict[str, int]) -> tuple:
 	operands = list(row["operands"]) + [("none", 0)] * (3 - len(row["operands"]))
-	op_key = tuple((0, 0) if kind == "none" else (KINDS[kind][1], list(SIZES).index(size) + 1) for kind, size in operands)
+	op_key = tuple((0, 0) if kind == "none" else (KINDS[kind][1], size) for kind, size in operands)
 	return (ids[row["mnemonic"]], len(row["operands"]), op_key, row["feature_mask"],
 			row["map_value"], row["op1"], row["op2"])
 
@@ -165,7 +179,7 @@ def render(rows: list[dict]) -> str:
 	output.extend(f'    {{ MnemonicId{{ {ids[name]} }}, "{name}" }},' for name in names)
 	output.extend(("}};", "", f"inline constexpr std::array<InstructionDef, {len(rows)}> kInstructionTable{{{{"))
 	for row in rows:
-		flags = (1 if row["rexw"] else 0) | (2 if row["vex_l"] is not None else 0)
+		flags = (1 if row["rexw"] else 0) | (2 if row["vex_l"] is not None else 0) | (4 if row["opcode_register"] else 0) | (8 if row["fixed_modrm"] is not None else 0)
 		feature_expr = " | ".join(f"feature_mask(CpuFeature::{FEATURES[f][0]})" for f in row["features"])
 		if row["vex_l"] is None:
 			vex = "VexAttributes{ VexLength::None, VexPp::None, VexMap::None, 0, NoOperand }"
@@ -177,7 +191,7 @@ def render(rows: list[dict]) -> str:
 		output.append(
 			f"    {{ MnemonicId{{ {ids[row['mnemonic']]} }}, {feature_expr}, {operand_cpp(row['operands'])}, "
 			f"{len(row['operands'])}, OpcodeMap::{MAPS[row['map']][0]}, 0x{row['op1']:02X}, "
-			f"0x{row['op2']:02X}, ModRmKind::{row['modrm_kind']}, {extension}, "
+			f"0x{(row['fixed_modrm'] if row['fixed_modrm'] is not None else row['op2']):02X}, ModRmKind::{row['modrm_kind']}, {extension}, "
 			f"MandatoryPrefix::{row['prefix']}, {flags}, {vex} }},"
 		)
 	output.extend(("}};", ""))

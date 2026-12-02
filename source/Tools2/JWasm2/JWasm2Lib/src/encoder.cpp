@@ -27,6 +27,7 @@ namespace jwasm2lib
 		{
 			OperandKind kind{ OperandKind::None };
 			std::uint16_t size{};
+			std::uint16_t memory_size{};
 			Register reg;
 			std::string text;
 			std::string segment;
@@ -96,6 +97,12 @@ namespace jwasm2lib
 			static constexpr std::array<std::string_view, 8> dwords{ "EAX", "ECX", "EDX", "EBX", "ESP", "EBP", "ESI", "EDI" };
 			static constexpr std::array<std::string_view, 8> qwords{ "RAX", "RCX", "RDX", "RBX", "RSP", "RBP", "RSI", "RDI" };
 			static constexpr std::array<std::string_view, 6> segments{ "ES", "CS", "SS", "DS", "FS", "GS" };
+			if ((name.size() == 5 && name.starts_with("ST(") && name.back() == ')' && name[3] >= '0' && name[3] <= '7') ||
+				(name.size() == 3 && name.starts_with("ST") && name[2] >= '0' && name[2] <= '7'))
+			{
+				const auto code = static_cast<std::uint8_t>(name.size() == 5 ? name[3] - '0' : name[2] - '0');
+				return Register{ name, code, 80, code == 0 ? OperandKind::St0 : OperandKind::St, false };
+			}
 			for (std::size_t i = 0; i < byte_low.size(); ++i)
 				if (name == byte_low[i]) return Register{ name, static_cast<std::uint8_t>(i), 8, OperandKind::Reg, false };
 			for (std::size_t i = 0; i < byte_high.size(); ++i)
@@ -154,17 +161,29 @@ namespace jwasm2lib
 		std::vector<std::string> split_terms(std::string_view text)
 		{
 			std::vector<std::string> result;
-			std::size_t begin = 0;
-			for (std::size_t i = 0; i < text.size(); ++i)
+			std::string term;
+			char sign = '+';
+			for (const auto character : text)
 			{
-				if (text[i] == '+' || text[i] == '-')
+				if (character == '+' || character == '-')
 				{
-					if (i > begin) result.push_back(trim(text.substr(begin, i - begin)));
-					if (text[i] == '-') result.push_back("-1*" + trim(text.substr(i + 1, text.find_first_of("+-", i + 1) - i - 1)));
-					begin = i + 1;
+					if (!term.empty())
+					{
+						auto normalized = trim(term);
+						if (sign == '-') normalized.insert(normalized.begin(), '-');
+						result.push_back(std::move(normalized));
+						term.clear();
+					}
+					sign = character;
 				}
+				else term.push_back(character);
 			}
-			if (begin < text.size()) result.push_back(trim(text.substr(begin)));
+			if (!term.empty())
+			{
+				auto normalized = trim(term);
+				if (sign == '-') normalized.insert(normalized.begin(), '-');
+				result.push_back(std::move(normalized));
+			}
 			return result;
 		}
 
@@ -310,21 +329,34 @@ namespace jwasm2lib
 			if (upper_value.starts_with("REP ")) { value = trim(std::string_view(value).substr(4)); upper_value = upper(value); }
 			if (upper_value.starts_with("OFFSET ")) { value = trim(std::string_view(value).substr(7)); upper_value = upper(value); }
 			for (const auto qualifier : { "BYTE PTR ", "WORD PTR ", "DWORD PTR ", "QWORD PTR ", "TBYTE PTR ", "OWORD PTR ", "YWORD PTR ", "BYTE ", "WORD ", "DWORD ", "QWORD " })
-				if (upper_value.starts_with(qualifier)) { value = trim(std::string_view(value).substr(std::char_traits<char>::length(qualifier))); upper_value = upper(value); break; }
-			const auto colon = upper_value.find(':');
-			if (colon == 2)
+				if (upper_value.starts_with(qualifier))
+				{
+					operand.size = std::string_view(qualifier).starts_with("BYTE") ? 8 :
+						std::string_view(qualifier).starts_with("WORD") ? 16 :
+						std::string_view(qualifier).starts_with("DWORD") ? 32 :
+						std::string_view(qualifier).starts_with("QWORD") ? 64 :
+						std::string_view(qualifier).starts_with("TBYTE") ? 80 :
+						std::string_view(qualifier).starts_with("OWORD") ? 128 : 256;
+					value = trim(std::string_view(value).substr(std::char_traits<char>::length(qualifier)));
+					upper_value = upper(value);
+					break;
+				}
+			const auto segment_colon = upper_value.find(':');
+			if (segment_colon == 2)
 			{
-				const auto candidate = upper_value.substr(0, colon);
+				const auto candidate = upper_value.substr(0, segment_colon);
 				if (candidate == "ES" || candidate == "CS" || candidate == "SS" || candidate == "DS" || candidate == "FS" || candidate == "GS")
 				{
 					operand.segment = candidate;
-					value = trim(std::string_view(value).substr(colon + 1));
+					value = trim(std::string_view(value).substr(segment_colon + 1));
 					upper_value = upper(value);
 				}
 			}
 			if (auto reg = parse_register(value))
 			{
 				operand.kind = reg->kind;
+				if (operand.size && reg->kind == OperandKind::Mem)
+					operand.memory_size = operand.size;
 				operand.size = reg->size;
 				operand.reg = *reg;
 				return operand;
@@ -333,6 +365,7 @@ namespace jwasm2lib
 			{
 				operand.kind = OperandKind::Mem;
 				operand.memory = true;
+				operand.memory_size = operand.size;
 				const auto close = value.find(']');
 				if (close == std::string::npos) return operand;
 				auto expression = trim(std::string_view(value).substr(1, close - 1));
@@ -340,7 +373,6 @@ namespace jwasm2lib
 				for (const auto& term : split_terms(expression))
 				{
 					auto normalized = upper(term);
-					if (normalized.starts_with("-1*")) { std::int64_t amount{}; if (parse_integer(normalized.substr(3), amount)) { operand.displacement -= amount; operand.has_displacement = true; } continue; }
 					const auto star = normalized.find('*');
 					if (star != std::string::npos)
 					{
@@ -361,8 +393,7 @@ namespace jwasm2lib
 					if (parse_integer(term, amount)) { operand.displacement += amount; operand.has_displacement = true; }
 					else if (!term.empty()) { operand.text = term; operand.has_symbol = true; }
 				}
-				if (options.bitness == 64 && !operand.base.empty() && !operand.index.empty()) {}
-				else if (options.bitness == 64 && operand.base.empty() && operand.index.empty() && operand.has_symbol) operand.rip_relative = true;
+				if (options.bitness == 64 && operand.base.empty() && operand.index.empty() && operand.has_symbol) operand.rip_relative = true;
 				return operand;
 			}
 			std::int64_t number{};
@@ -384,6 +415,8 @@ namespace jwasm2lib
 		{
 			if (expected == OperandKind::Rm) return actual.kind == OperandKind::Mem || actual.kind == OperandKind::Reg || actual.kind == OperandKind::Xmm || actual.kind == OperandKind::Ymm || actual.kind == OperandKind::Mm;
 			if (expected == OperandKind::Mem) return actual.kind == OperandKind::Mem;
+			if (expected == OperandKind::St) return actual.kind == OperandKind::St || actual.kind == OperandKind::St0;
+			if (expected == OperandKind::St0) return actual.kind == OperandKind::St0;
 			if (expected == OperandKind::Rel) return actual.kind == OperandKind::Rel || actual.kind == OperandKind::Imm;
 			if (expected == OperandKind::Imm) return actual.kind == OperandKind::Imm;
 			return expected == actual.kind;
@@ -418,13 +451,50 @@ namespace jwasm2lib
 		bool form_found = false;
 		for (const auto& form : forms)
 		{
+			if (options_.bitness == 64 && has_flag(form, EncodingFlag::OpcodeRegister) &&
+				(mnemonic == "inc" || mnemonic == "dec"))
+				continue;
 			if (form.operand_count != operands.size()) continue;
 			bool matches = true;
 			for (std::size_t i = 0; i < operands.size(); ++i)
 			{
 				if (!matches_kind(form.operands[i].kind, operands[i])) { matches = false; break; }
 				const auto expected = operand_size_bits(form.operands[i].size);
-				if (expected && operands[i].size && operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel && operands[i].kind != OperandKind::Mem && expected != operands[i].size) { matches = false; break; }
+				const auto actual_size = operands[i].kind == OperandKind::Mem ? operands[i].memory_size : operands[i].size;
+				if (form.operands[i].kind == OperandKind::Imm && expected)
+				{
+					const auto signed_value = static_cast<std::int64_t>(operands[i].immediate);
+					const auto min_value = -(std::int64_t{ 1 } << (expected - 1));
+					const auto destination_size = form.operand_count ? operand_size_bits(form.operands[0].size) : expected;
+					const bool sign_extended = expected < destination_size;
+					const auto max_value = expected == 64 ? std::numeric_limits<std::uint64_t>::max() : (std::uint64_t{ 1 } << expected) - 1;
+					if (signed_value < min_value || (sign_extended && signed_value > (std::int64_t{ 1 } << (expected - 1)) - 1) ||
+						(!sign_extended && signed_value >= 0 && static_cast<std::uint64_t>(signed_value) > max_value))
+					{
+						matches = false;
+						break;
+					}
+				}
+				if (form.operands[i].kind == OperandKind::Rel && expected)
+				{
+					auto target = static_cast<std::int64_t>(operands[i].immediate);
+					if (operands[i].has_symbol)
+					{
+						const auto symbol = options_.symbols.find(upper(operands[i].text));
+						if (symbol == options_.symbols.end()) { matches = false; break; }
+						target = static_cast<std::int64_t>(symbol->second);
+					}
+					const auto map_size = form.opcode_map == OpcodeMap::OneByte ? 0u :
+						form.opcode_map == OpcodeMap::Map0F || form.opcode_map == OpcodeMap::Map0F0F ? 1u : 2u;
+					const auto prefix_size = form.mandatory_prefix == MandatoryPrefix::None ? 0u : 1u;
+					const auto instruction_size = map_size + prefix_size + 1u + expected / 8u;
+					const auto displacement = target - static_cast<std::int64_t>(options_.instruction_address + instruction_size);
+					const auto minimum = -(std::int64_t{ 1 } << (expected - 1));
+					const auto maximum = (std::int64_t{ 1 } << (expected - 1)) - 1;
+					if (displacement < minimum || displacement > maximum) { matches = false; break; }
+				}
+				if (expected && actual_size && operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel &&
+					expected != actual_size) { matches = false; break; }
 			}
 			if (!matches) continue;
 			form_found = true;
@@ -455,7 +525,7 @@ namespace jwasm2lib
 		if (repeat) output.push_back(repeat);
 		if (segment) output.push_back(*segment);
 
-		const auto first_size = operands.empty() ? std::uint16_t(0) : operands[0].size;
+		const auto first_size = operands.empty() ? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
 		const auto active_operand = options_.bitness == 16 ? std::uint16_t(16) : std::uint16_t(32);
 		bool operand_override = first_size && (first_size == 16 || first_size == 32) && first_size != active_operand;
 		if (selected->mandatory_prefix == MandatoryPrefix::P66) operand_override = true;
@@ -466,6 +536,7 @@ namespace jwasm2lib
 		std::array<std::uint8_t, 3> map{};
 		const auto map_count = selected->vex.length == VexLength::None ? map_bytes(selected->opcode_map, map) : static_cast<std::uint8_t>(0);
 		std::uint8_t modrm_reg = 0;
+		std::optional<std::uint8_t> fixed_modrm;
 		std::optional<std::size_t> rm_index;
 		std::uint8_t rex_r = 0;
 		std::uint8_t rex_b = 0;
@@ -490,7 +561,7 @@ namespace jwasm2lib
 					const auto kind = selected->operands[i].kind;
 					if (kind == OperandKind::Cr || kind == OperandKind::Dr || kind == OperandKind::Sreg)
 						reg_index = i;
-					else if (!reg_index && (kind == OperandKind::Reg || kind == OperandKind::Xmm || kind == OperandKind::Ymm || kind == OperandKind::Mm))
+					else if (!reg_index && (kind == OperandKind::Reg || kind == OperandKind::Xmm || kind == OperandKind::Ymm || kind == OperandKind::Mm || kind == OperandKind::St || kind == OperandKind::St0))
 						reg_index = i;
 				}
 				if (reg_index)
@@ -501,7 +572,8 @@ namespace jwasm2lib
 				for (std::size_t i = 0; i < operands.size(); ++i)
 				{
 					const auto kind = selected->operands[i].kind;
-					if (kind == OperandKind::Rm || kind == OperandKind::Mem || (kind == OperandKind::Reg && reg_index && i != *reg_index))
+					if (kind == OperandKind::Rm || kind == OperandKind::Mem ||
+						((kind == OperandKind::Reg || kind == OperandKind::St || kind == OperandKind::St0) && reg_index && i != *reg_index))
 					{
 						rm_index = i;
 						break;
@@ -509,10 +581,16 @@ namespace jwasm2lib
 				}
 			}
 		}
+		if (has_flag(*selected, EncodingFlag::FixedModRm))
+			fixed_modrm = selected->opcode_secondary;
 		if (selected->modrm_kind == ModRmKind::OpcodeExtension)
 		{
 			modrm_reg = selected->modrm_reg_extension;
-			if (!operands.empty() && (operands[0].memory || operands[0].kind == OperandKind::Reg)) rm_index = 0;
+			if (operands.size() == 2 &&
+				(selected->operands[0].kind == OperandKind::St0 || selected->operands[1].kind == OperandKind::St0))
+				rm_index = selected->operands[0].kind == OperandKind::St0 ? 1 : 0;
+			else if (!operands.empty() && (operands[0].memory || operands[0].kind == OperandKind::Reg || operands[0].kind == OperandKind::St || operands[0].kind == OperandKind::St0))
+				rm_index = 0;
 		}
 		if (rm_index)
 		{
@@ -532,6 +610,8 @@ namespace jwasm2lib
 			else
 				rex_b = operands[*rm_index].reg.code >= 8 ? 1 : 0;
 		}
+		if (has_flag(*selected, EncodingFlag::OpcodeRegister) && !operands.empty())
+			rex_b = operands[0].reg.code >= 8 ? 1 : rex_b;
 		if (address_override) output.push_back(0x67);
 		if (selected->vex.length != VexLength::None)
 		{
@@ -577,10 +657,16 @@ namespace jwasm2lib
 			}
 		}
 		for (std::uint8_t i = 0; i < map_count; ++i) output.push_back(map[i]);
-		output.push_back(selected->opcode_primary);
-		if (selected->opcode_map == OpcodeMap::Map0F0F) output.push_back(selected->opcode_primary);
+		if (selected->opcode_map != OpcodeMap::Map0F0F)
+		{
+			const auto opcode = static_cast<std::uint8_t>(selected->opcode_primary +
+				(has_flag(*selected, EncodingFlag::OpcodeRegister) && !operands.empty() ? operands[0].reg.code & 7 : 0));
+			output.push_back(opcode);
+		}
 
-		if (selected->modrm_kind != ModRmKind::None)
+		if (fixed_modrm)
+			output.push_back(*fixed_modrm);
+		else if (selected->modrm_kind != ModRmKind::None)
 		{
 			if (rm_index && operands[*rm_index].memory)
 			{
@@ -595,6 +681,7 @@ namespace jwasm2lib
 			}
 			else output.push_back(static_cast<std::uint8_t>(0xc0 | ((modrm_reg & 7) << 3)));
 		}
+		if (selected->opcode_map == OpcodeMap::Map0F0F) output.push_back(selected->opcode_primary);
 		for (std::size_t i = 0; i < operands.size(); ++i)
 		{
 			if (selected->operands[i].kind == OperandKind::Imm)
