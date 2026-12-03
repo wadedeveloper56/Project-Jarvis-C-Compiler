@@ -12,9 +12,31 @@ namespace jwasm2lib
 		struct LayoutItem
 		{
 			const AstNode* node{};
+			std::size_t section_index{};
 			std::uint64_t offset{};
 			std::size_t size{};
 			std::uint16_t relative_size{};
+		};
+
+		struct LayoutSection
+		{
+			std::string name;
+			std::string group;
+		};
+
+		struct PendingSymbolDeclaration
+		{
+			std::string directive;
+			std::string name;
+			std::string type;
+			SourceLocation location;
+		};
+
+		struct PendingGroup
+		{
+			std::string name;
+			std::vector<std::string> sections;
+			SourceLocation location;
 		};
 
 		std::string upper(std::string_view text)
@@ -50,6 +72,37 @@ namespace jwasm2lib
 			}
 			if (begin < text.size()) values.emplace_back(text.substr(begin));
 			return values;
+		}
+
+		std::string trim(std::string_view text)
+		{
+			const auto begin = text.find_first_not_of(" \t\r\n");
+			if (begin == std::string_view::npos) return {};
+			const auto end = text.find_last_not_of(" \t\r\n");
+			return std::string(text.substr(begin, end - begin + 1));
+		}
+
+		bool valid_identifier(std::string_view value)
+		{
+			if (value.empty() || !(std::isalpha(static_cast<unsigned char>(value.front())) || value.front() == '_' || value.front() == '@' || value.front() == '?'))
+				return false;
+			return std::all_of(value.begin() + 1, value.end(), [](unsigned char character)
+			{
+				return std::isalnum(character) != 0 || character == '_' || character == '@' || character == '?';
+			});
+		}
+
+		std::optional<std::pair<std::string, std::string>> external_declaration(std::string_view item)
+		{
+			const auto colon = item.find(':');
+			if (colon == std::string_view::npos) return std::nullopt;
+			const auto name = trim(item.substr(0, colon));
+			const auto type = upper(trim(item.substr(colon + 1)));
+			static const std::unordered_set<std::string> supported_types{
+				"ABS", "BYTE", "WORD", "DWORD", "QWORD", "TBYTE", "NEAR", "FAR", "PROC"
+			};
+			if (!valid_identifier(name) || !supported_types.contains(type)) return std::nullopt;
+			return std::pair{ upper(name), type };
 		}
 
 		std::optional<std::int64_t> integer(std::string_view text)
@@ -509,7 +562,8 @@ namespace jwasm2lib
 			return bitness == 16 ? 16 : 32;
 		}
 
-		bool define_label(SymbolTable& symbols, const AstNode& node, std::uint64_t offset, DiagnosticEngine& diagnostics)
+		bool define_label(SymbolTable& symbols, const AstNode& node, std::string_view section,
+			std::uint64_t offset, DiagnosticEngine& diagnostics)
 		{
 			if (offset > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
 			{
@@ -517,7 +571,7 @@ namespace jwasm2lib
 				return false;
 			}
 			const auto name = upper(node.name);
-			Symbol symbol{ name, SymbolKind::Label, "FLAT", offset, static_cast<std::int64_t>(offset), node.location };
+			Symbol symbol{ name, SymbolKind::Label, std::string(section), offset, static_cast<std::int64_t>(offset), node.location };
 			if (symbols.define(std::move(symbol))) return true;
 			diagnostics.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate symbol " + name, node.location);
 			return false;
@@ -584,43 +638,200 @@ namespace jwasm2lib
 	AssemblyResult Assembler::assemble(const ParseResult& parse_result)
 	{
 		AssemblyResult result;
+		std::vector<LayoutSection> sections;
+		std::unordered_map<std::string, std::size_t> section_indices;
 		std::vector<LayoutItem> items;
-		for (const auto& node : parse_result.nodes)
+		std::vector<PendingSymbolDeclaration> symbol_declarations;
+		std::vector<PendingGroup> group_declarations;
+		std::optional<std::size_t> active_section;
+		auto get_section = [&](std::string_view name)
+		{
+			const auto key = upper(name);
+			const auto found = section_indices.find(key);
+			if (found != section_indices.end()) return found->second;
+			const auto index = sections.size();
+			section_indices.emplace(key, index);
+			sections.push_back({ std::string(name) });
+			return index;
+		};
+		auto append_item = [&](const AstNode& node, std::size_t section_index)
 		{
 			if (node.kind == AstKind::Label || node.kind == AstKind::Constant || node.kind == AstKind::Instruction ||
 				node.kind == AstKind::Data || node.kind == AstKind::Alignment)
-				items.push_back({ &node });
-			else if (node.kind != AstKind::Directive && node.kind != AstKind::Declaration)
-				diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
-					"nested or sectioned constructs are not supported by the flat assembler", node.location);
-		}
-		if (diagnostics_.has_errors()) return result;
+			{
+				const auto item_index = items.size();
+				items.push_back({ &node, section_index });
+				return item_index;
+			}
+			if (node.kind == AstKind::Directive && (upper(node.directive) == "ENDS" || upper(node.directive) == "ENDP")) return items.size();
+			if (node.kind == AstKind::Declaration)
+			{
+				const auto directive = upper(node.directive);
+				if (directive != "PUBLIC" && directive != "PRIVATE" && directive != "EXTERN" && directive != "EXTRN")
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"declaration is not supported by Phase 6 symbol semantics", node.location);
+					return items.size();
+				}
+				for (const auto& entry : split_values(node.operands))
+				{
+					if (entry.empty())
+					{
+						diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+							"empty symbol in declaration", node.location);
+						continue;
+					}
+					if (directive == "EXTERN" || directive == "EXTRN")
+					{
+						const auto external = external_declaration(entry);
+						if (!external)
+						{
+							diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+								"external declaration must use a supported name:type form", node.location);
+							continue;
+						}
+						symbol_declarations.push_back({ directive, external->first, external->second, node.location });
+					}
+					else
+					{
+						const auto name = trim(entry);
+						if (!valid_identifier(name))
+						{
+							diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+								"invalid symbol name in visibility declaration", node.location);
+							continue;
+						}
+						symbol_declarations.push_back({ directive, upper(name), {}, node.location });
+					}
+				}
+				return items.size();
+			}
+			if (node.kind == AstKind::Group || node.kind == AstKind::Directive)
+			{
+				if (node.kind == AstKind::Directive && (upper(node.directive) == "END" || upper(node.directive) == "ENDP")) return items.size();
+				if (node.kind == AstKind::Directive && (upper(node.directive) == ".MODEL" || upper(node.directive) == ".DATA" ||
+					upper(node.directive) == ".DATA?" || upper(node.directive) == ".CONST" || upper(node.directive) == ".CODE" ||
+					upper(node.directive) == "ASSUME" || upper(node.directive) == "OPTION" || upper(node.directive).starts_with(".")))
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"directive has no Phase 6 layout semantics", node.location);
+					return items.size();
+				}
+				if (node.kind == AstKind::Group)
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"declaration has no Phase 6 layout semantics", node.location);
+				}
+				return items.size();
+			}
+			diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+				"construct is not supported by Phase 6 layout", node.location);
+			return items.size();
+		};
 
-		for (auto& item : items)
+		for (const auto& node : parse_result.nodes)
 		{
-			if (item.node->kind == AstKind::Instruction && branch_target(*item.node))
-				item.relative_size = 8;
+			if (node.kind == AstKind::Segment)
+			{
+				const auto section_index = get_section(node.name);
+				active_section = section_index;
+				for (const auto& child : node.children) append_item(child, section_index);
+				active_section.reset();
+				continue;
+			}
+			if (node.kind == AstKind::Group)
+			{
+				if (!valid_identifier(node.name) || node.operands.empty())
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"GROUP requires a name and at least one section", node.location);
+					continue;
+				}
+				PendingGroup group{ upper(node.name), {}, node.location };
+				for (const auto& member : split_values(node.operands))
+				{
+					const auto section_name = trim(member);
+					if (!valid_identifier(section_name))
+					{
+						diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+							"invalid section name in GROUP declaration", node.location);
+						continue;
+					}
+					group.sections.push_back(upper(section_name));
+				}
+				group_declarations.push_back(std::move(group));
+				continue;
+			}
+			if (node.kind == AstKind::Directive && upper(node.directive) == "ENDS") continue;
+			if (active_section)
+			{
+				append_item(node, *active_section);
+				continue;
+			}
+			append_item(node, get_section("FLAT"));
 		}
+		if (diagnostics_.has_errors()) return {};
+		if (sections.empty()) get_section("FLAT");
+		std::unordered_map<std::string, std::size_t> group_indices;
+		for (std::size_t index = 0; index < group_declarations.size(); ++index)
+		{
+			const auto& group = group_declarations[index];
+			if (!group_indices.emplace(group.name, index).second)
+			{
+				diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error,
+					"duplicate GROUP declaration " + group.name, group.location);
+				continue;
+			}
+			std::unordered_set<std::string> seen_members;
+			for (const auto& member : group.sections)
+			{
+				const auto section = section_indices.find(member);
+				if (section == section_indices.end())
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"GROUP member section is not declared: " + member, group.location);
+					continue;
+				}
+				if (!seen_members.insert(member).second)
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"duplicate section in GROUP declaration: " + member, group.location);
+					continue;
+				}
+				auto& section_layout = sections[section->second];
+				if (!section_layout.group.empty())
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"section belongs to more than one GROUP: " + member, group.location);
+					continue;
+				}
+				section_layout.group = group.name;
+			}
+		}
+		if (diagnostics_.has_errors()) return {};
+		for (auto& item : items)
+			if (item.node->kind == AstKind::Instruction && branch_target(*item.node)) item.relative_size = 8;
 
 		SymbolTable symbols;
-		const auto maximum_iterations = items.size() + 2;
+		const auto maximum_iterations = items.size() + 1;
 		bool converged = false;
 		for (std::size_t iteration = 0; iteration < maximum_iterations; ++iteration)
 		{
 			symbols.clear();
-			std::uint64_t offset = 0;
+			std::vector<std::uint64_t> offsets(sections.size());
 			for (auto& item : items)
 			{
+				auto& offset = offsets[item.section_index];
 				item.offset = offset;
 				const auto& node = *item.node;
 				if (node.kind == AstKind::Label)
 				{
-					define_label(symbols, node, offset, diagnostics_);
+					if (!define_label(symbols, node, sections[item.section_index].name, offset, diagnostics_)) return {};
 					item.size = 0;
 				}
 				else if (node.kind == AstKind::Constant)
 				{
-					define_constant(symbols, node, diagnostics_);
+					if (!define_constant(symbols, node, diagnostics_)) return {};
 					item.size = 0;
 				}
 				else if (node.kind == AstKind::Alignment)
@@ -628,15 +839,13 @@ namespace jwasm2lib
 					const auto alignment = alignment_value(node, symbols);
 					if (!alignment || *alignment <= 0 || (*alignment & (*alignment - 1)) != 0)
 					{
-						diagnostics_.report(DiagCode::InvalidExpression, Severity::Error, "alignment must be a positive power of two", node.location);
-						return result;
+						diagnostics_.report(DiagCode::InvalidExpression, Severity::Error,
+							"alignment must be a positive power of two", node.location);
+						return {};
 					}
 					item.size = static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment));
 				}
-				else if (node.kind == AstKind::Data)
-				{
-					if (!data_size(node, item.size, symbols, diagnostics_)) return result;
-				}
+				else if (node.kind == AstKind::Data && !data_size(node, item.size, symbols, diagnostics_)) return {};
 				else if (node.kind == AstKind::Instruction)
 				{
 					EncoderOptions encoder_options{ options_.bitness };
@@ -648,29 +857,25 @@ namespace jwasm2lib
 					std::vector<std::uint8_t> encoded;
 					if (!encoder.encode_instruction(node, encoded))
 					{
-						if (branch_target(node))
-						{
-							item.size = item.relative_size == 8 ? 2u :
-							(upper(node.directive) == "JMP" ? 1u + item.relative_size / 8u : 2u + item.relative_size / 8u);
-						}
-						else
+						if (!branch_target(node))
 						{
 							for (const auto& diagnostic : trial_diagnostics.diagnostics())
 								diagnostics_.report(diagnostic.code, diagnostic.severity, diagnostic.message, node.location);
-							return result;
+							return {};
 						}
+						item.size = item.relative_size == 8 ? 2u :
+							(upper(node.directive) == "JMP" ? 1u + item.relative_size / 8u : 2u + item.relative_size / 8u);
+					}
+					else item.size = encoded.size();
 				}
-					else
-						item.size = encoded.size();
-			}
 				if (offset > std::numeric_limits<std::uint64_t>::max() - item.size)
 				{
-					diagnostics_.report(DiagCode::ValueOutOfRange, Severity::Error, "assembled image size overflow", node.location);
-					return result;
+					diagnostics_.report(DiagCode::ValueOutOfRange, Severity::Error, "section layout size overflow", node.location);
+					return {};
 				}
 				offset += item.size;
 			}
-			if (diagnostics_.has_errors()) return result;
+			if (diagnostics_.has_errors()) return {};
 
 			bool promoted = false;
 			for (auto& item : items)
@@ -683,7 +888,13 @@ namespace jwasm2lib
 				{
 					diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
 						"undefined branch target " + *branch_symbol, item.node->location);
-					return result;
+					return {};
+				}
+				if (target->section != sections[item.section_index].name)
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"relative branch target is in a different section", item.node->location);
+					return {};
 				}
 				EncoderOptions short_options{ options_.bitness };
 				short_options.symbols = symbols.label_values();
@@ -698,65 +909,143 @@ namespace jwasm2lib
 					promoted = true;
 				}
 			}
-			if (!promoted)
-			{
-				converged = true;
-				break;
-			}
+			if (!promoted) { converged = true; break; }
 		}
 		if (!converged)
 		{
-			diagnostics_.report(DiagCode::InternalFailure, Severity::Error, "branch relaxation did not converge");
-			return result;
+			diagnostics_.report(DiagCode::InternalFailure, Severity::Error, "branch relaxation exceeded the monotonic promotion pass limit");
+			return {};
 		}
 
+		std::vector<std::uint64_t> final_offsets(sections.size());
 		symbols.clear();
-		std::uint64_t offset = 0;
 		for (auto& item : items)
 		{
+			auto& offset = final_offsets[item.section_index];
 			item.offset = offset;
 			if (item.node->kind == AstKind::Label)
 			{
-				define_label(symbols, *item.node, offset, diagnostics_);
+				if (!define_label(symbols, *item.node, sections[item.section_index].name, offset, diagnostics_)) return {};
 			}
-			else if (item.node->kind == AstKind::Constant)
-			{
-				define_constant(symbols, *item.node, diagnostics_);
-			}
-			else if (item.node->kind == AstKind::Alignment)
+			else if (item.node->kind == AstKind::Constant && !define_constant(symbols, *item.node, diagnostics_)) return {};
+			if (item.node->kind == AstKind::Alignment)
 			{
 				const auto alignment = alignment_value(*item.node, symbols);
-				item.size = alignment && *alignment > 0 ? static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment)) : 0;
+				if (!alignment || *alignment <= 0 || (*alignment & (*alignment - 1)) != 0)
+				{
+					diagnostics_.report(DiagCode::InvalidExpression, Severity::Error,
+						"alignment must be a positive power of two", item.node->location);
+					return {};
+				}
+				item.size = static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment));
 			}
-			if (item.node->kind != AstKind::Label) offset += item.size;
+			offset += item.size;
 		}
-		if (diagnostics_.has_errors()) return result;
+		if (diagnostics_.has_errors()) return {};
+		for (const auto& group : group_declarations)
+			if (symbols.find(group.name))
+				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+					"GROUP name conflicts with a symbol: " + group.name, group.location);
 
-		result.symbols = symbols.label_values();
-		result.symbol_table = symbols;
-		result.bytes.reserve(static_cast<std::size_t>(offset));
+		std::unordered_map<std::string, SymbolBinding> bindings;
+		std::unordered_map<std::string, PendingSymbolDeclaration> external_symbols;
+		for (const auto& declaration : symbol_declarations)
+		{
+			if (declaration.directive == "EXTERN" || declaration.directive == "EXTRN")
+			{
+				const auto existing = external_symbols.find(declaration.name);
+				if (existing != external_symbols.end() && existing->second.type != declaration.type)
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"conflicting external type for " + declaration.name, declaration.location);
+					continue;
+				}
+				if (symbols.find(declaration.name))
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"external symbol is also defined locally: " + declaration.name, declaration.location);
+					continue;
+				}
+				external_symbols.emplace(declaration.name, declaration);
+				continue;
+			}
+			const auto binding = declaration.directive == "PUBLIC" ? SymbolBinding::Public : SymbolBinding::Private;
+			if (external_symbols.contains(declaration.name))
+			{
+				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+					"visibility declaration conflicts with EXTERN symbol " + declaration.name, declaration.location);
+				continue;
+			}
+			const auto existing = bindings.find(declaration.name);
+			if (existing != bindings.end() && existing->second != binding)
+			{
+				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+					"conflicting PUBLIC/PRIVATE declarations for " + declaration.name, declaration.location);
+				continue;
+			}
+			bindings[declaration.name] = binding;
+		}
+		for (const auto& declaration : symbol_declarations)
+		{
+			if ((declaration.directive == "PUBLIC" || declaration.directive == "PRIVATE") && !symbols.find(declaration.name))
+			{
+				diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
+					"visibility declaration references undefined symbol " + declaration.name, declaration.location);
+				continue;
+			}
+		}
+		if (diagnostics_.has_errors()) return {};
+		SymbolTable final_symbols;
+		for (const auto& [name, existing] : symbols.entries())
+		{
+			auto symbol = existing;
+			const auto binding = bindings.find(name);
+			if (binding != bindings.end()) symbol.binding = binding->second;
+			final_symbols.define(std::move(symbol));
+		}
+		for (const auto& [name, declaration] : external_symbols)
+		{
+			Symbol symbol{ name, SymbolKind::External, {}, 0, 0, declaration.location };
+			symbol.binding = SymbolBinding::External;
+			symbol.declared_type = declaration.type;
+			symbol.defined = false;
+			if (!final_symbols.define(std::move(symbol)))
+			{
+				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+					"duplicate external symbol " + name, declaration.location);
+			}
+		}
+		if (diagnostics_.has_errors()) return {};
+
+		AssemblyResult completed;
+		completed.symbols = final_symbols.label_values();
+		completed.symbol_table = final_symbols;
+		for (const auto& group : group_declarations)
+			completed.groups.push_back({ group.name, group.sections, group.location });
+		for (std::size_t index = 0; index < sections.size(); ++index)
+			completed.sections.push_back({ sections[index].name, sections[index].group, {}, final_offsets[index] });
 		for (const auto& item : items)
 		{
 			const auto& node = *item.node;
-			if (node.kind == AstKind::Label) continue;
-			if (node.kind == AstKind::Alignment)
-			{
-				result.bytes.insert(result.bytes.end(), item.size, 0x90);
-				continue;
-			}
+			auto& bytes = completed.sections[item.section_index].bytes;
+			if (node.kind == AstKind::Label || node.kind == AstKind::Constant) continue;
+			if (node.kind == AstKind::Alignment) { bytes.insert(bytes.end(), item.size, 0x90); continue; }
 			if (node.kind == AstKind::Data)
 			{
-				if (!emit_data(node, result.bytes, symbols, diagnostics_)) return result;
+				if (!emit_data(node, bytes, final_symbols, diagnostics_)) return {};
 				continue;
 			}
-			if (node.kind == AstKind::Constant) continue;
 			EncoderOptions encoder_options{ options_.bitness };
-			encoder_options.symbols = symbols.label_values();
+			encoder_options.symbols = final_symbols.label_values();
 			encoder_options.instruction_address = item.offset;
 			encoder_options.relative_size = item.relative_size;
 			Encoder encoder(encoder_options, diagnostics_);
-			if (!encoder.encode_instruction(node, result.bytes)) return result;
+			if (!encoder.encode_instruction(node, bytes)) return {};
 		}
-		return result;
+		if (diagnostics_.has_errors()) return {};
+		if (options_.emit_flat_image)
+			for (const auto& section : completed.sections)
+				completed.bytes.insert(completed.bytes.end(), section.bytes.begin(), section.bytes.end());
+		return completed;
 	}
 }

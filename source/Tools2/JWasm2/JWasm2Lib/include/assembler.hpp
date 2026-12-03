@@ -15,12 +15,22 @@ namespace jwasm2lib
 	struct AssemblerOptions
 	{
 		std::uint8_t bitness{ 32 };
+		bool emit_flat_image{ true };
 };
 
 	enum class SymbolKind : std::uint8_t
 	{
 		Label,
-		Constant
+		Constant,
+		External
+	};
+
+	enum class SymbolBinding : std::uint8_t
+	{
+		Local,
+		Public,
+		Private,
+		External
 	};
 
 	struct Symbol
@@ -31,6 +41,9 @@ namespace jwasm2lib
 		std::uint64_t offset{};
 		std::int64_t value{};
 		SourceLocation location;
+		SymbolBinding binding{ SymbolBinding::Local };
+		std::string declared_type;
+		bool defined{ true };
 	};
 
 	class SymbolTable
@@ -49,7 +62,24 @@ namespace jwasm2lib
 
 	struct AssemblyResult
 	{
+		struct Section
+		{
+			std::string name;
+			std::string group;
+			std::vector<std::uint8_t> bytes;
+			std::uint64_t size{};
+		};
+
+		struct Group
+		{
+			std::string name;
+			std::vector<std::string> sections;
+			SourceLocation location;
+		};
+
 		std::vector<std::uint8_t> bytes;
+		std::vector<Section> sections;
+		std::vector<Group> groups;
 		std::unordered_map<std::string, std::uint64_t> symbols;
 		SymbolTable symbol_table;
 	};

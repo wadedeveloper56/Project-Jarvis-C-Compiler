@@ -403,6 +403,124 @@ namespace JWasm2Test
 				std::vector<std::uint8_t>{ 0xe9, 0x7c, 0xff, 0xff, 0xff }));
 		}
 
+		TEST_METHOD(AssemblerRelaxesCascadedBranchesAndRecomputesAlignment)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			std::string source = "jmp target\njmp far\n";
+			for (int i = 0; i < 123; ++i) source += "db 0\n";
+			source += "target:\n";
+			for (int i = 0; i < 130; ++i) source += "db 0\n";
+			source += "far:\n";
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parser.parse(source, "cascade.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((std::vector<std::uint8_t>(result.bytes.begin(), result.bytes.begin() + 10) ==
+				std::vector<std::uint8_t>{ 0xe9, 0x80, 0x00, 0x00, 0x00, 0xe9, 0xfd, 0x00, 0x00, 0x00 }));
+			Assert::AreEqual(std::uint64_t(133), result.symbols.at("TARGET"));
+			Assert::AreEqual(std::uint64_t(263), result.symbols.at("FAR"));
+
+			diagnostics.clear();
+			source = "jmp target\n";
+			for (int i = 0; i < 127; ++i) source += "db 0\n";
+			source += "ALIGN 16\ntarget:\n";
+			const auto aligned = assembler.assemble(parser.parse(source, "branch-align.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((std::vector<std::uint8_t>(aligned.bytes.begin(), aligned.bytes.begin() + 5) ==
+				std::vector<std::uint8_t>{ 0xe9, 0x8b, 0x00, 0x00, 0x00 }));
+			Assert::AreEqual(std::uint64_t(144), aligned.symbols.at("TARGET"));
+		}
+
+		TEST_METHOD(AssemblerReturnsNoPartialStateOnLayoutFailureAndConcatenatesSections)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			const auto duplicate = assembler.assemble(parser.parse("label:\ndb 1\nlabel:\n", "duplicate-label.asm"));
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(duplicate.bytes.empty());
+			Assert::IsTrue(duplicate.sections.empty());
+			Assert::IsTrue(duplicate.symbols.empty());
+
+			diagnostics.clear();
+			const auto multi = parser.parse("A SEGMENT\ndb 1\nA ENDS\nB SEGMENT\ndb 2\nB ENDS\n", "multiple-sections.asm");
+			const auto flat = assembler.assemble(multi);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((flat.bytes == std::vector<std::uint8_t>{ 1, 2 }));
+			Assert::AreEqual(std::size_t(2), flat.sections.size());
+
+			diagnostics.clear();
+			AssemblerOptions section_options{ 32 };
+			section_options.emit_flat_image = false;
+			Assembler section_assembler(section_options, diagnostics);
+			const auto sectioned = section_assembler.assemble(multi);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(sectioned.bytes.empty());
+			Assert::AreEqual(std::size_t(2), sectioned.sections.size());
+			Assert::IsTrue((sectioned.sections[0].bytes == std::vector<std::uint8_t>{ 1 }));
+			Assert::IsTrue((sectioned.sections[1].bytes == std::vector<std::uint8_t>{ 2 }));
+		}
+
+		TEST_METHOD(AssemblerResolvesGroupsAndSymbolBindings)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto parsed = parser.parse(
+				"CODESEG SEGMENT\nentry:\ndb 1\nCODESEG ENDS\nDATASEG SEGMENT\nprivate_value:\ndb 2\nDATASEG ENDS\n"
+				"IMAGE GROUP CODESEG, DATASEG\nPUBLIC entry\nPRIVATE private_value\nEXTERN imported:DWORD\n",
+				"groups-bindings.asm");
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), result.groups.size());
+			Assert::AreEqual(std::string("IMAGE"), result.groups[0].name);
+			Assert::AreEqual(std::size_t(2), result.groups[0].sections.size());
+			Assert::AreEqual(std::string("IMAGE"), result.sections[0].group);
+			Assert::AreEqual(std::string("IMAGE"), result.sections[1].group);
+			Assert::IsTrue((result.bytes == std::vector<std::uint8_t>{ 1, 2 }));
+
+			const auto* entry = result.symbol_table.find("entry");
+			Assert::IsNotNull(entry);
+			Assert::IsTrue(entry->binding == SymbolBinding::Public);
+			const auto* private_value = result.symbol_table.find("private_value");
+			Assert::IsNotNull(private_value);
+			Assert::IsTrue(private_value->binding == SymbolBinding::Private);
+			const auto* imported = result.symbol_table.find("imported");
+			Assert::IsNotNull(imported);
+			Assert::IsTrue(imported->kind == SymbolKind::External);
+			Assert::IsTrue(imported->binding == SymbolBinding::External);
+			Assert::IsFalse(imported->defined);
+			Assert::AreEqual(std::string("DWORD"), imported->declared_type);
+			Assert::IsTrue(result.symbols.find("IMPORTED") == result.symbols.end());
+		}
+
+		TEST_METHOD(AssemblerRejectsInvalidGroupAndSymbolDeclarationsAtomically)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			const auto unknown_member = parser.parse("CODESEG SEGMENT\ndb 1\nCODESEG ENDS\nIMAGE GROUP CODESEG, MISSING\n", "bad-group.asm");
+			const auto invalid_group = assembler.assemble(unknown_member);
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(invalid_group.bytes.empty());
+			Assert::IsTrue(invalid_group.groups.empty());
+			Assert::IsTrue(invalid_group.sections.empty());
+
+			diagnostics.clear();
+			const auto conflict = parser.parse("entry:\ndb 1\nPUBLIC entry\nPRIVATE entry\n", "binding-conflict.asm");
+			const auto invalid_binding = assembler.assemble(conflict);
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(invalid_binding.bytes.empty());
+			Assert::IsTrue(invalid_binding.symbol_table.entries().empty());
+
+			diagnostics.clear();
+			const auto unresolved_public = parser.parse("PUBLIC absent\n", "unresolved-public.asm");
+			const auto invalid_public = assembler.assemble(unresolved_public);
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(invalid_public.bytes.empty());
+			Assert::IsTrue(invalid_public.symbol_table.entries().empty());
+		}
+
 		TEST_METHOD(AssemblerEvaluatesCheckedIntegerExpressionsAndLabelData)
 		{
 			DiagnosticEngine diagnostics;
