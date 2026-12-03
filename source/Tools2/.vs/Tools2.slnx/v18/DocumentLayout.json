@@ -5,6 +5,26 @@
     {
       "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
       "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|solutionrelative:JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\IsaTableTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|solutionrelative:JWasm2\\JWasm2Test\\IsaTableTests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\isa_coverage.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\data\\isa_coverage.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\data\\x86_isa.def||{8B382828-6202-11D1-8870-0000F87579D2}"
     }
   ],
   "DocumentGroupContainers": [
@@ -14,7 +34,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": 14,
           "Children": [
             {
               "$type": "Bookmark",
@@ -54,15 +74,85 @@
             },
             {
               "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "IsaTableTests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\IsaTableTests.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\IsaTableTests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\IsaTableTests.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Test\\IsaTableTests.cpp",
+              "ViewState": "AgIAALcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T21:39:44.741Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Phase3Tests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ViewState": "AgIAAIwCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T21:39:44.752Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "encoder.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ViewState": "AgIAAC8CAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T21:39:44.753Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "isa_coverage.json",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\isa_coverage.json",
+              "RelativeDocumentMoniker": "JWasm2\\data\\isa_coverage.json",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\isa_coverage.json",
+              "RelativeToolTip": "JWasm2\\data\\isa_coverage.json",
+              "ViewState": "AgIAACkAAAAAAAAAAAAewAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-12-03T21:36:56.64Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "x86_isa.def",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def",
+              "RelativeDocumentMoniker": "JWasm2\\data\\x86_isa.def",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\data\\x86_isa.def",
+              "RelativeToolTip": "JWasm2\\data\\x86_isa.def",
+              "ViewState": "AgIAAFUDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001913|",
+              "WhenOpened": "2026-12-03T21:36:56.583Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 0,
               "Title": "missing-features.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
               "RelativeDocumentMoniker": "JWasm2\\missing-features.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
               "RelativeToolTip": "JWasm2\\missing-features.md",
-              "ViewState": "AgIAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAACgAAAAAAAAAAAAnwGEAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-03T19:28:16.885Z",
+              "WhenOpened": "2026-12-03T20:04:47.969Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }

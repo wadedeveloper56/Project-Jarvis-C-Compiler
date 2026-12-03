@@ -433,8 +433,26 @@ namespace jwasm2lib
 	bool Encoder::encode_instruction(const AstNode& node, std::vector<std::uint8_t>& bytes)
 	{
 		if (node.kind != AstKind::Instruction) return true;
-		const auto space = node.directive.find_first_of(" \t");
-		const auto mnemonic = space == std::string::npos ? node.directive : node.directive.substr(0, space);
+		auto directive_text = node.directive;
+		auto space = directive_text.find_first_of(" \t");
+		auto mnemonic = space == std::string::npos ? directive_text : directive_text.substr(0, space);
+		const auto directive_prefix = upper(mnemonic);
+		std::uint8_t requested_repeat = 0;
+		if (directive_prefix == "REP" || directive_prefix == "REPE" || directive_prefix == "REPZ") requested_repeat = 0xf3;
+		else if (directive_prefix == "REPNE" || directive_prefix == "REPNZ") requested_repeat = 0xf2;
+		std::string operands_text = node.operands;
+		if (requested_repeat)
+		{
+			auto instruction_text = space == std::string::npos ? operands_text : trim(std::string_view(directive_text).substr(space + 1));
+			if (instruction_text.empty())
+			{
+				diagnostics_.report(DiagCode::NoInstructionForm, Severity::Error, "repeat prefix requires a string instruction", node.location);
+				return false;
+			}
+			const auto instruction_space = instruction_text.find_first_of(" \t");
+			mnemonic = instruction_space == std::string::npos ? instruction_text : instruction_text.substr(0, instruction_space);
+			operands_text = instruction_space == std::string::npos ? std::string{} : trim(std::string_view(instruction_text).substr(instruction_space + 1));
+		}
 		const auto normalized_mnemonic = upper(mnemonic);
 		const auto forms = find_instructions(mnemonic);
 		if (forms.empty())
@@ -442,7 +460,6 @@ namespace jwasm2lib
 			diagnostics_.report(DiagCode::NoInstructionForm, Severity::Error, "unknown instruction mnemonic " + mnemonic, node.location);
 			return false;
 		}
-		auto operands_text = node.operands;
 		if (operands_text.empty() && !node.attributes.empty())
 		{
 			for (std::size_t i = 0; i < node.attributes.size(); ++i) { if (i) operands_text += ","; operands_text += node.attributes[i]; }
@@ -546,10 +563,42 @@ namespace jwasm2lib
 				Severity::Error, form_found ? "instruction requires a disabled CPU feature or target mode" : "no matching instruction form", node.location);
 			return false;
 		}
+		if (mnemonic == "mov" && selected->opcode_primary == 0x8e &&
+			std::any_of(operands.begin(), operands.end(), [](const Operand& operand)
+				{ return operand.kind == OperandKind::Sreg && operand.reg.code == 1; }))
+		{
+			diagnostics_.report(DiagCode::InvalidRegister, Severity::Error, "CS cannot be loaded by MOV", node.location);
+			return false;
+		}
+		if (mnemonic == "mov" && std::any_of(operands.begin(), operands.end(), [](const Operand& operand)
+			{ return operand.kind == OperandKind::Sreg && operand.reg.code >= 4; }) &&
+			!feature_enabled(feature_mask(CpuFeature::F386), options_))
+		{
+			diagnostics_.report(DiagCode::CpuFeatureDisabled, Severity::Error, "FS and GS require an 80386 or later target", node.location);
+			return false;
+		}
+		if (requested_repeat)
+		{
+			const bool repeatable = normalized_mnemonic == "MOVS" || normalized_mnemonic.starts_with("MOVS") ||
+				normalized_mnemonic == "STOS" || normalized_mnemonic.starts_with("STOS") ||
+				normalized_mnemonic == "LODS" || normalized_mnemonic.starts_with("LODS") ||
+				normalized_mnemonic == "INS" || normalized_mnemonic.starts_with("INS") ||
+				normalized_mnemonic == "OUTS" || normalized_mnemonic.starts_with("OUTS") ||
+				normalized_mnemonic == "CMPS" || normalized_mnemonic.starts_with("CMPS") ||
+				normalized_mnemonic == "SCAS" || normalized_mnemonic.starts_with("SCAS");
+			const bool conditional_repeat = normalized_mnemonic == "CMPS" || normalized_mnemonic.starts_with("CMPS") ||
+				normalized_mnemonic == "SCAS" || normalized_mnemonic.starts_with("SCAS");
+			if (!repeatable || (requested_repeat == 0xf2 && !conditional_repeat))
+			{
+				diagnostics_.report(DiagCode::NoInstructionForm, Severity::Error,
+					"repeat prefix is not valid for this instruction", node.location);
+				return false;
+			}
+		}
 
 		std::vector<std::uint8_t> output;
 		bool lock = false;
-		std::uint8_t repeat = 0;
+		std::uint8_t repeat = requested_repeat;
 		std::optional<std::uint8_t> segment;
 		for (auto& operand : operands)
 		{
@@ -567,7 +616,11 @@ namespace jwasm2lib
 			? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
 		const auto active_operand = options_.bitness == 16 ? std::uint16_t(16) : std::uint16_t(32);
 		const auto encoded_operand_size = selected->operand_size ? selected->operand_size : first_size;
-		bool operand_override = encoded_operand_size && (encoded_operand_size == 16 || encoded_operand_size == 32) && encoded_operand_size != active_operand;
+		const bool segment_register_move = mnemonic == "mov" && std::any_of(selected->operands.begin(),
+			selected->operands.begin() + selected->operand_count, [](const OperandPattern& operand)
+				{ return operand.kind == OperandKind::Sreg; });
+		bool operand_override = !segment_register_move && encoded_operand_size &&
+			(encoded_operand_size == 16 || encoded_operand_size == 32) && encoded_operand_size != active_operand;
 		if (selected->mandatory_prefix == MandatoryPrefix::P66) operand_override = true;
 		if (selected->mandatory_prefix == MandatoryPrefix::PF2) output.push_back(0xf2);
 		if (selected->mandatory_prefix == MandatoryPrefix::PF3) output.push_back(0xf3);

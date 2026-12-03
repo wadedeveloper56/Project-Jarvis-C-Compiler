@@ -73,6 +73,18 @@ class CoverageCheckTests(unittest.TestCase):
 		self.assertEqual(0, summary["required_forms"])
 		self.assertTrue(any("conflicting definition je|rel:8" in issue for issue in issues))
 
+	def test_disjoint_mode_variants_are_not_conflicting(self) -> None:
+		word16 = tablegen.parse_row(
+			"movs|-|8086|1B|A5|00|none|none|0|-|-|-|-|-|-|-|16|16|I8086".split("|"),
+			pathlib.Path("test.def"), 10)
+		word32 = tablegen.parse_row(
+			"movs|-|386|1B|A5|00|none|none|0|-|-|-|-|-|-|-|32|32|I386".split("|"),
+			pathlib.Path("test.def"), 11)
+		unlisted = {"schema_version": 1, "families": {}, "alias_groups": []}
+		issues, summary = coverage_check.validate(unlisted, [word16, word32])
+		self.assertEqual([], issues)
+		self.assertEqual(0, summary["issues"])
+
 	def test_manifest_rejects_duplicate_features_and_alias_members(self) -> None:
 		invalid_manifests = [
 			({"families": {"test": [{"mnemonic": "je", "operands": ["rel:8"], "feature": "8086+8086"}]},

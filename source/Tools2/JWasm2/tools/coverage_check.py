@@ -114,7 +114,17 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 
 	issues = []
 	for (mnemonic, operands), candidates in by_form.items():
-		if len({encoding_signature(row) for row in candidates}) > 1:
+		conflicting = False
+		for index, left in enumerate(candidates):
+			left_modes = set(left["modes"]) or {16, 32, 64}
+			for right in candidates[index + 1:]:
+				right_modes = set(right["modes"]) or {16, 32, 64}
+				if left_modes & right_modes and encoding_signature(left) != encoding_signature(right):
+					conflicting = True
+					break
+			if conflicting:
+				break
+		if conflicting:
 			readable = ",".join(f"{kind}:{size}" for kind, size in operands) or "-"
 			issues.append(f"conflicting definition {mnemonic}|{readable}")
 	required_count = 0
@@ -126,11 +136,24 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 			required_features = set(entry["feature"].split("+"))
 			candidates = [row for row in by_mnemonic.get(entry["mnemonic"], [])
 				if row["operands"] == operands and required_features.issubset(row["features"]) and
-				("modes" not in entry or set(entry["modes"]).issubset(row["modes"])) and
 				("generation" not in entry or entry["generation"] == row["generation"])]
+			if "modes" in entry and candidates:
+				available_modes = set().union(*(set(row["modes"]) for row in candidates))
+				if not set(entry["modes"]).issubset(available_modes):
+					candidates = []
 			if candidates:
 				covered_count += 1
-				if len({encoding_signature(row) for row in candidates}) > 1:
+				conflicting = False
+				for index, left in enumerate(candidates):
+					left_modes = set(left["modes"]) or {16, 32, 64}
+					for right in candidates[index + 1:]:
+						right_modes = set(right["modes"]) or {16, 32, 64}
+						if left_modes & right_modes and encoding_signature(left) != encoding_signature(right):
+							conflicting = True
+							break
+					if conflicting:
+						break
+				if conflicting:
 					readable = ",".join(entry["operands"]) or "-"
 					issues.append(f"ambiguous [{family}] {entry['mnemonic']}|{readable}|{entry['feature']}")
 			else:

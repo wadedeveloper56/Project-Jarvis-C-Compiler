@@ -37,28 +37,86 @@ namespace JWasm2Test
 			Encoder encoder16({ 16 }, diagnostics);
 			Encoder encoder32({ 32 }, diagnostics);
 			Encoder encoder64({ 64 }, diagnostics);
-			const std::array<std::tuple<std::string_view, std::vector<std::uint8_t>, std::vector<std::uint8_t>, std::vector<std::uint8_t>>, 6> cases{{
+			const std::array<std::tuple<std::string_view, std::vector<std::uint8_t>, std::vector<std::uint8_t>, std::vector<std::uint8_t>>, 26> cases{{
 				{ "movsb", { 0xa4 }, { 0xa4 }, { 0xa4 } }, { "movsw", { 0xa5 }, { 0x66, 0xa5 }, { 0x66, 0xa5 } },
-				{ "movsd", { 0x66, 0xa5 }, { 0xa5 }, { 0xa5 } }, { "stosb", { 0xaa }, { 0xaa }, { 0xaa } },
-				{ "insb", { 0x6c }, { 0x6c }, { 0x6c } }, { "outsd", { 0x66, 0x6f }, { 0x6f }, { 0x6f } }
+				{ "movsd", { 0x66, 0xa5 }, { 0xa5 }, { 0xa5 } }, { "movsq", {}, {}, { 0x48, 0xa5 } },
+				{ "stosb", { 0xaa }, { 0xaa }, { 0xaa } }, { "stosw", { 0xab }, { 0x66, 0xab }, { 0x66, 0xab } },
+				{ "stosd", { 0x66, 0xab }, { 0xab }, { 0xab } }, { "stosq", {}, {}, { 0x48, 0xab } },
+				{ "lodsb", { 0xac }, { 0xac }, { 0xac } }, { "lodsw", { 0xad }, { 0x66, 0xad }, { 0x66, 0xad } },
+				{ "lodsd", { 0x66, 0xad }, { 0xad }, { 0xad } }, { "lodsq", {}, {}, { 0x48, 0xad } },
+				{ "scasb", { 0xae }, { 0xae }, { 0xae } }, { "scasw", { 0xaf }, { 0x66, 0xaf }, { 0x66, 0xaf } },
+				{ "scasd", { 0x66, 0xaf }, { 0xaf }, { 0xaf } }, { "scasq", {}, {}, { 0x48, 0xaf } },
+				{ "cmpsb", { 0xa6 }, { 0xa6 }, { 0xa6 } }, { "cmpsw", { 0xa7 }, { 0x66, 0xa7 }, { 0x66, 0xa7 } },
+				{ "cmpsd", { 0x66, 0xa7 }, { 0xa7 }, { 0xa7 } }, { "cmpsq", {}, {}, { 0x48, 0xa7 } },
+				{ "insb", { 0x6c }, { 0x6c }, { 0x6c } }, { "insw", { 0x6d }, { 0x66, 0x6d }, { 0x66, 0x6d } },
+				{ "insd", { 0x66, 0x6d }, { 0x6d }, { 0x6d } }, { "outsb", { 0x6e }, { 0x6e }, { 0x6e } },
+				{ "outsw", { 0x6f }, { 0x66, 0x6f }, { 0x66, 0x6f } }, { "outsd", { 0x66, 0x6f }, { 0x6f }, { 0x6f } }
 			}};
 			for (const auto& [mnemonic, bytes16, bytes32, bytes64] : cases)
 			{
 				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
 				std::vector<std::uint8_t> bytes;
-				Assert::IsTrue(encoder16.encode_instruction(instruction, bytes));
-				Assert::IsTrue(bytes == bytes16);
+				Assert::AreEqual(!bytes16.empty(), encoder16.encode_instruction(instruction, bytes));
+				if (!bytes16.empty()) Assert::IsTrue(bytes == bytes16);
 				bytes.clear();
-				Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
-				Assert::IsTrue(bytes == bytes32);
+				Assert::AreEqual(!bytes32.empty(), encoder32.encode_instruction(instruction, bytes));
+				if (!bytes32.empty()) Assert::IsTrue(bytes == bytes32);
 				bytes.clear();
 				Assert::IsTrue(encoder64.encode_instruction(instruction, bytes));
 				Assert::IsTrue(bytes == bytes64);
 			}
-			AstNode qword_io{ AstKind::Instruction, {}, "insd", {} };
-			std::vector<std::uint8_t> bytes;
-			Assert::IsTrue(encoder64.encode_instruction(qword_io, bytes));
-			Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0x6d });
+		}
+
+		TEST_METHOD(EncoderCoversUnsuffixedStringDefaultsAcrossModes)
+		{
+			DiagnosticEngine diagnostics;
+			Encoder encoder16({ 16 }, diagnostics);
+			Encoder encoder32({ 32 }, diagnostics);
+			Encoder encoder64({ 64 }, diagnostics);
+			const std::array<std::pair<std::string_view, std::uint8_t>, 7> cases{{
+				{ "movs", 0xa5 }, { "stos", 0xab }, { "lods", 0xad }, { "scas", 0xaf },
+				{ "cmps", 0xa7 }, { "ins", 0x6d }, { "outs", 0x6f }
+			}};
+			for (const auto& [mnemonic, opcode] : cases)
+			{
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+				for (auto* encoder : { &encoder16, &encoder32, &encoder64 })
+				{
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder->encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == std::vector<std::uint8_t>{ opcode });
+				}
+			}
+		}
+
+		TEST_METHOD(EncoderHandlesRepeatPrefixedStringInstructions)
+		{
+			const std::array<std::pair<std::string_view, std::uint8_t>, 7> forms{{
+				{ "movs", 0xa5 }, { "stos", 0xab }, { "lods", 0xad }, { "scas", 0xaf },
+				{ "cmps", 0xa7 }, { "ins", 0x6d }, { "outs", 0x6f }
+			}};
+			for (const auto& [mnemonic, opcode] : forms)
+			{
+				for (const auto prefix : { "REP", "REPE", "REPZ" })
+				{
+					DiagnosticEngine diagnostics;
+					Encoder encoder64({ 64 }, diagnostics);
+					AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder64.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0xf3, opcode });
+				}
+				const bool conditional = mnemonic == "cmps" || mnemonic == "scas";
+				for (const auto prefix : { "REPNE", "REPNZ" })
+				{
+					DiagnosticEngine diagnostics;
+					Encoder encoder64({ 64 }, diagnostics);
+					AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
+					std::vector<std::uint8_t> bytes;
+					Assert::AreEqual(conditional, encoder64.encode_instruction(instruction, bytes));
+					if (conditional) Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0xf2, opcode });
+				}
+			}
 		}
 
 		TEST_METHOD(AssemblerRelaxesSymbolBranchesAtRel8Boundaries)
@@ -441,8 +499,204 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderCoversSetccByteFormsAcrossModes)
+		{
+			const std::array<std::pair<std::string_view, std::uint8_t>, 6> forms{{
+				{ "seto", 0x90 }, { "setb", 0x92 }, { "setz", 0x94 },
+				{ "setp", 0x9a }, { "setl", 0x9c }, { "setg", 0x9f }
+			}};
+			for (const auto& [mnemonic, opcode] : forms)
+			{
+				for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+				{
+					DiagnosticEngine diagnostics;
+					Encoder encoder({ bitness }, diagnostics);
+					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), "al" };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, opcode, 0xc0 }));
+				}
+
+				DiagnosticEngine memory_diagnostics;
+				Encoder memory_encoder({ 32 }, memory_diagnostics);
+				AstNode memory_instruction{ AstKind::Instruction, {}, std::string(mnemonic), "BYTE PTR [eax]" };
+				std::vector<std::uint8_t> memory_bytes;
+				Assert::IsTrue(memory_encoder.encode_instruction(memory_instruction, memory_bytes));
+				Assert::IsTrue((memory_bytes == std::vector<std::uint8_t>{ 0x0f, opcode, 0x00 }));
+			}
+		}
+
+		TEST_METHOD(EncoderCoversCmpxchgAndXaddLegacyAndQwordForms)
+		{
+			struct Case
+			{
+				std::string_view mnemonic;
+				std::string_view operands;
+				std::uint8_t bitness;
+				std::vector<std::uint8_t> expected;
+			};
+			const std::array<Case, 8> cases{{
+				{ "cmpxchg", "ax, cx", 16, { 0x0f, 0xb1, 0xc8 } },
+				{ "cmpxchg", "eax, ecx", 32, { 0x0f, 0xb1, 0xc8 } },
+				{ "cmpxchg", "rax, rcx", 64, { 0x48, 0x0f, 0xb1, 0xc8 } },
+				{ "cmpxchg", "al, cl", 64, { 0x0f, 0xb0, 0xc8 } },
+				{ "xadd", "ax, cx", 16, { 0x0f, 0xc1, 0xc8 } },
+				{ "xadd", "eax, ecx", 32, { 0x0f, 0xc1, 0xc8 } },
+				{ "xadd", "rax, rcx", 64, { 0x48, 0x0f, 0xc1, 0xc8 } },
+				{ "xadd", "al, cl", 64, { 0x0f, 0xc0, 0xc8 } }
+			}};
+			for (const auto& test : cases)
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ test.bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(test.mnemonic), std::string(test.operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == test.expected);
+			}
+
+			for (const auto mnemonic : { "cmpxchg", "xadd" })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder32({ 32 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, mnemonic, "rax, rcx" };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderCoversBswapDwordAndQwordForms)
+		{
+			for (const auto& [bitness, mnemonic, operands, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view, std::vector<std::uint8_t>>{ 32, "bswap", "eax", { 0x0f, 0xc8 } },
+				{ 64, "bswap", "eax", { 0x0f, 0xc8 } },
+				{ 64, "bswap", "rax", { 0x48, 0x0f, 0xc8 } },
+				{ 64, "bswap", "r8d", { 0x41, 0x0f, 0xc8 } },
+				{ 64, "bswap", "r8", { 0x49, 0x0f, 0xc8 } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, operands] : { std::pair<std::uint8_t, std::string_view>{ 16, "ax" }, { 32, "rax" } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "bswap", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderCoversImulWordMultiOperandForms)
+		{
+			struct Case
+			{
+				std::string_view operands;
+				std::vector<std::uint8_t> expected16;
+				std::vector<std::uint8_t> expected32;
+				std::vector<std::uint8_t> expected64;
+			};
+			const std::array<Case, 3> cases{{
+				{ "ax, bx", { 0x0f, 0xaf, 0xc3 }, { 0x66, 0x0f, 0xaf, 0xc3 }, { 0x66, 0x0f, 0xaf, 0xc3 } },
+				{ "ax, bx, 7", { 0x6b, 0xc3, 0x07 }, { 0x66, 0x6b, 0xc3, 0x07 }, { 0x66, 0x6b, 0xc3, 0x07 } },
+				{ "ax, bx, 4660", { 0x69, 0xc3, 0x34, 0x12 }, { 0x66, 0x69, 0xc3, 0x34, 0x12 }, { 0x66, 0x69, 0xc3, 0x34, 0x12 } }
+			}};
+			for (const auto& test : cases)
+			{
+				for (const auto& [bitness, expected] : { std::pair<std::uint8_t, const std::vector<std::uint8_t>&>{ 16, test.expected16 },
+					{ 32, test.expected32 }, { 64, test.expected64 } })
+				{
+					DiagnosticEngine diagnostics;
+					Encoder encoder({ bitness }, diagnostics);
+					AstNode instruction{ AstKind::Instruction, {}, "imul", std::string(test.operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+			}
+		}
+
+		TEST_METHOD(EncoderCoversXchgByteAndWidthForms)
+		{
+			struct Case
+			{
+				std::uint8_t bitness;
+				std::string_view operands;
+				std::vector<std::uint8_t> expected;
+			};
+			const std::array<Case, 8> cases{{
+				{ 16, "al, cl", { 0x86, 0xc1 } }, { 32, "al, cl", { 0x86, 0xc1 } },
+				{ 64, "al, cl", { 0x86, 0xc1 } }, { 16, "ax, cx", { 0x87, 0xc1 } },
+				{ 32, "eax, ecx", { 0x87, 0xc1 } }, { 64, "rax, rcx", { 0x48, 0x87, 0xc1 } },
+				{ 32, "BYTE PTR [eax], cl", { 0x86, 0x08 } }, { 64, "cl, BYTE PTR [rax]", { 0x86, 0x08 } }
+			}};
+			for (const auto& test : cases)
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ test.bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "xchg", std::string(test.operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == test.expected);
+			}
+		}
+
+		TEST_METHOD(EncoderCoversSegmentRegisterMovForms)
+		{
+			for (const auto& [bitness, operands, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 16, "ax, ds", { 0x8c, 0xd8 } },
+				{ 32, "ax, ds", { 0x8c, 0xd8 } },
+				{ 64, "ax, ds", { 0x8c, 0xd8 } },
+				{ 16, "ds, ax", { 0x8e, 0xd8 } },
+				{ 32, "ds, ax", { 0x8e, 0xd8 } },
+				{ 64, "ds, ax", { 0x8e, 0xd8 } },
+				{ 64, "rax, fs", { 0x48, 0x8c, 0xe0 } },
+				{ 64, "fs, rax", { 0x48, 0x8e, 0xe0 } },
+				{ 32, "WORD PTR [eax], ds", { 0x8c, 0x18 } },
+				{ 32, "ds, WORD PTR [eax]", { 0x8e, 0x18 } },
+				{ 64, "QWORD PTR [rax], fs", { 0x48, 0x8c, 0x20 } },
+				{ 64, "fs, QWORD PTR [rax]", { 0x48, 0x8e, 0x20 } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "mov", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, operands] : { std::pair<std::uint8_t, std::string_view>{ 16, "cs, ax" }, { 32, "cs, ax" }, { 64, "cs, rax" } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "mov", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+
+			DiagnosticEngine diagnostics;
+			EncoderOptions options{ 16 };
+			options.enabled_features = jwasm2lib::feature_mask(jwasm2lib::CpuFeature::F8086);
+			Encoder encoder(options, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "mov", "ax, fs" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(bytes.empty());
+		}
+
 		TEST_METHOD(AssemblerRelaxesBranchesAlignsAndReportsMissingLabels)
 		{
+			// Placeholder test hook.
 			DiagnosticEngine diagnostics;
 			Parser parser({ 32 }, diagnostics);
 			std::string source = "jmp target\n";
