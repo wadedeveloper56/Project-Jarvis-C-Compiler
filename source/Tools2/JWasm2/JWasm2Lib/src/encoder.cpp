@@ -441,6 +441,16 @@ namespace jwasm2lib
 		const auto operand_texts = split_operands(operands_text);
 		std::vector<Operand> operands;
 		for (const auto& text : operand_texts) operands.push_back(parse_operand(text, options_));
+		if (options_.bitness != 64 && std::any_of(operands.begin(), operands.end(), [](const Operand& operand)
+			{
+				return !operand.memory && operand.reg.size == 8 && operand.reg.code >= 4 &&
+					operand.reg.code <= 7 && !operand.reg.high_byte;
+			}))
+		{
+			diagnostics_.report(DiagCode::InvalidRegister, Severity::Error,
+				"SPL, BPL, SIL, and DIL are only available in 64-bit mode", node.location);
+			return false;
+		}
 		const InstructionDef* selected = nullptr;
 		bool form_found = false;
 		for (const auto& form : forms)

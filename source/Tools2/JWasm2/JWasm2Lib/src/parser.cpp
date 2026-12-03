@@ -59,6 +59,16 @@ namespace jwasm2lib
 			return word == ".ENDIF" || word == ".ENDW" || word == ".UNTIL";
 		}
 
+		std::string matching_closer(const AstNode& node)
+		{
+			if (node.kind == AstKind::Procedure) return "ENDP";
+			if (node.kind == AstKind::Structure || node.kind == AstKind::Union || node.kind == AstKind::Segment) return "ENDS";
+			if (node.directive == ".IF") return ".ENDIF";
+			if (node.directive == ".WHILE") return ".ENDW";
+			if (node.directive == ".REPEAT") return ".UNTIL";
+			return {};
+		}
+
 		std::vector<std::string> split_top_level(std::string_view value)
 		{
 			std::vector<std::string> parts;
@@ -187,7 +197,7 @@ namespace jwasm2lib
 		{
 			ParseResult result;
 			std::vector<AstNode*> parents;
-			std::vector<AstKind> endings;
+			std::vector<std::string> expected_closers;
 			for (const auto& source_line : lines)
 			{
 				const auto text = trim_line(source_line.text);
@@ -200,8 +210,16 @@ namespace jwasm2lib
 				{
 					if (!parents.empty())
 					{
+						if (expected_closers.back() != closing_word)
+						{
+						const auto& opening = *parents.back();
+						diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+							"closing directive " + closing_word + " does not match " + opening.directive +
+							"; expected " + expected_closers.back(), source_line.location);
+						continue;
+					}
 						parents.pop_back();
-						endings.pop_back();
+						expected_closers.pop_back();
 					}
 					else
 						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
@@ -229,7 +247,7 @@ namespace jwasm2lib
 						kind == AstKind::Segment || is_high_level_start(directive))
 					{
 						parents.push_back(&result.nodes.back());
-						endings.push_back(kind);
+						expected_closers.push_back(matching_closer(result.nodes.back()));
 					}
 				}
 				else
@@ -240,7 +258,7 @@ namespace jwasm2lib
 						kind == AstKind::Segment || is_high_level_start(directive))
 					{
 						parents.push_back(&child);
-						endings.push_back(kind);
+						expected_closers.push_back(matching_closer(child));
 					}
 				}
 			}

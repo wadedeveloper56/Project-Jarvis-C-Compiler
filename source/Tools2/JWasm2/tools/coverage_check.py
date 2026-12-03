@@ -66,6 +66,9 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 				if row["operands"] == operands and required_features.issubset(row["features"])]
 			if candidates:
 				covered_count += 1
+				if len({encoding_signature(row) for row in candidates}) > 1:
+					readable = ",".join(entry["operands"]) or "-"
+					issues.append(f"ambiguous [{family}] {entry['mnemonic']}|{readable}|{entry['feature']}")
 			else:
 				readable = ",".join(entry["operands"]) or "-"
 				issues.append(f"missing [{family}] {entry['mnemonic']}|{readable}|{entry['feature']}")
@@ -86,7 +89,8 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 				issues.append(f"alias group {group['family']} missing {'/'.join(missing_members)} form {','.join(f'{k}:{v}' for k, v in operand_pattern) or '-'}")
 				continue
 			reference = encoding_signature(signatures[0][1][0])
-			if any(encoding_signature(candidates[0]) != reference for _, candidates in signatures[1:]):
+			if any(encoding_signature(candidate) != reference
+				for _, candidates in signatures for candidate in candidates):
 				issues.append(f"alias group {group['family']} encoding mismatch: {'/'.join(group['members'])} form {','.join(f'{k}:{v}' for k, v in operand_pattern) or '-'}")
 			else:
 				aliases_checked += 1

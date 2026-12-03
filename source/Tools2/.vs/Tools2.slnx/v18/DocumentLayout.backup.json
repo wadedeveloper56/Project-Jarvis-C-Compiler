@@ -3,20 +3,32 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|solutionrelative:JWrc2\\JWrc2Test\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\missing-features.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\parser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{6F7C3090-2599-45EF-8BA4-F4362700FAF6}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{6F7C3090-2599-45EF-8BA4-F4362700FAF6}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|solutionrelative:JWcc2\\JWcc2Test\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{D147C447-DC8C-475C-B995-88701975DC4E}|JWasm2\\JWasm2Test\\JWasm2Test.vcxproj|solutionrelative:JWasm2\\JWasm2Test\\Phase3Tests.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|solutionrelative:JWcc2\\JWcc2Lib\\pch.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\encoder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{82EC4C24-297C-4259-87CD-2EB204D1493B}|JWasm2\\JWasm2Lib\\JWasm2Lib.vcxproj|solutionrelative:JWasm2\\JWasm2Lib\\src\\assembler.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\test_coverage_check.py||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\tools\\test_coverage_check.py||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\coverage_check.py||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|Assembler{51E02145-F34A-63E6-DC2C-95825FFA3CF9}|solutionrelative:JWasm2\\tools\\coverage_check.py||{3B902123-F8A7-4915-9F01-361F908088D0}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,8 +38,106 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": 6,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "encoder.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\encoder.cpp",
+              "ViewState": "AgIAALMBAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T17:11:55.616Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "assembler.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\assembler.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\assembler.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\assembler.cpp",
+              "ViewState": "AgIAAHgBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T17:10:14.018Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "test_coverage_check.py",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\test_coverage_check.py",
+              "RelativeDocumentMoniker": "JWasm2\\tools\\test_coverage_check.py",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\test_coverage_check.py",
+              "RelativeToolTip": "JWasm2\\tools\\test_coverage_check.py",
+              "ViewState": "AgIAAC0AAAAAAAAAAIAwwAAAAAAAAAAAAAAAAA==",
+              "Icon": "00000000-0000-0000-0000-000000000000.000000|iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHeSURBVDhPpVMxa1NRFP7ebZLSlgaltNpSVCySRUxL0NAh4FJpHWpxcZAUBEPG/AKHDsVBN5eGrCnoYKCDoDiUCKKBjtZBUZtJ2ojYJr40ue\u002B\u002B47k3VzD0hQr94OOed8853/k47z2cCETk2NAgk8mQDQMhhFjK5/Mb9vEotIDruoEsFovEzVvZbPaWLTcQ9uxCpVLp4l\u002Bk0\u002BlEPB5/wIPm7RVC9uxCMpm0UTdKpRKi0WiCQy3wUt8FCvw7VSNxbRapG4voDwucGgyjXC7bzH84ePt1HysbH/GhWoNstzA1OoSFhZuxQqFg8sfu4FutAd\u002BT8KSEYm7v7GJ0YnLClgYLaAcjU9N4Vx9Dda8OBz7OjwywSNsIXY39vEL7TxWpxv2eO3hWHUZ19xc8ti25UdvXzdpNWH0BDj8JiLOrPXfweOu9mRgRhOXUEPr7IiBfYeacB9HaBNRvQH4f6\u002BlgMERwGxJP7grEoq9shj9Uz\u002BVGpmIi4vXcwdzlcePgzLAuZPiSGw869Jg\u002Biw1Mvw50oLGcuoh71y8h1HwB1Js8UfFLnwScNnBhdYVLWsy1IwK5XM5GHaw9uu0LeSCMddZA32lz7zjOQxMcByK1SPU3O/Rjnai2fkjNz8/5L77TyQJ/AJc67LNf3QeWAAAAAElFTkSuQmCC",
+              "WhenOpened": "2026-12-03T17:09:13.545Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "coverage_check.py",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\coverage_check.py",
+              "RelativeDocumentMoniker": "JWasm2\\tools\\coverage_check.py",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\tools\\coverage_check.py",
+              "RelativeToolTip": "JWasm2\\tools\\coverage_check.py",
+              "ViewState": "AgIAADgAAAAAAAAAAAAgwAAAAAAAAAAAAAAAAA==",
+              "Icon": "00000000-0000-0000-0000-000000000000.000000|iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAHeSURBVDhPpVMxa1NRFP7ebZLSlgaltNpSVCySRUxL0NAh4FJpHWpxcZAUBEPG/AKHDsVBN5eGrCnoYKCDoDiUCKKBjtZBUZtJ2ojYJr40ue\u002B\u002B47k3VzD0hQr94OOed8853/k47z2cCETk2NAgk8mQDQMhhFjK5/Mb9vEotIDruoEsFovEzVvZbPaWLTcQ9uxCpVLp4l\u002Bk0\u002BlEPB5/wIPm7RVC9uxCMpm0UTdKpRKi0WiCQy3wUt8FCvw7VSNxbRapG4voDwucGgyjXC7bzH84ePt1HysbH/GhWoNstzA1OoSFhZuxQqFg8sfu4FutAd\u002BT8KSEYm7v7GJ0YnLClgYLaAcjU9N4Vx9Dda8OBz7OjwywSNsIXY39vEL7TxWpxv2eO3hWHUZ19xc8ti25UdvXzdpNWH0BDj8JiLOrPXfweOu9mRgRhOXUEPr7IiBfYeacB9HaBNRvQH4f6\u002BlgMERwGxJP7grEoq9shj9Uz\u002BVGpmIi4vXcwdzlcePgzLAuZPiSGw869Jg\u002Biw1Mvw50oLGcuoh71y8h1HwB1Js8UfFLnwScNnBhdYVLWsy1IwK5XM5GHaw9uu0LeSCMddZA32lz7zjOQxMcByK1SPU3O/Rjnai2fkjNz8/5L77TyQJ/AJc67LNf3QeWAAAAAElFTkSuQmCC",
+              "WhenOpened": "2026-12-03T17:09:09.237Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Phase3Tests.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Test\\Phase3Tests.cpp",
+              "ViewState": "AgIAAEYBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T17:08:29.851Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "parser.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp",
+              "RelativeDocumentMoniker": "JWasm2\\JWasm2Lib\\src\\parser.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\JWasm2Lib\\src\\parser.cpp",
+              "RelativeToolTip": "JWasm2\\JWasm2Lib\\src\\parser.cpp",
+              "ViewState": "AgIAADQAAAAAAAAAAAAhwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-03T17:08:22.287Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "missing-features.md",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
+              "RelativeDocumentMoniker": "JWasm2\\missing-features.md",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWasm2\\missing-features.md",
+              "RelativeToolTip": "JWasm2\\missing-features.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2026-12-03T17:03:29.446Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
             {
               "$type": "Bookmark",
               "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"
@@ -63,62 +173,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "pch.h",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\pch.h",
-              "RelativeDocumentMoniker": "JWrc2\\JWrc2Test\\pch.h",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\pch.h",
-              "RelativeToolTip": "JWrc2\\JWrc2Test\\pch.h",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAATAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-03T04:15:00.363Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "pch.h",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\pch.h",
-              "RelativeDocumentMoniker": "JWrc2\\JWrc2Lib\\pch.h",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\pch.h",
-              "RelativeToolTip": "JWrc2\\JWrc2Lib\\pch.h",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-03T04:14:51.652Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "pch.h",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\pch.h",
-              "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\pch.h",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\pch.h",
-              "RelativeToolTip": "JWcc2\\JWcc2Lib\\pch.h",
-              "ViewState": "AgIAAAoAAAAAAAAAAAAAACAAAAATAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-03T04:14:10.974Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "pch.h",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\pch.h",
-              "RelativeDocumentMoniker": "JWcc2\\JWcc2Test\\pch.h",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\pch.h",
-              "RelativeToolTip": "JWcc2\\JWcc2Test\\pch.h",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAATAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
-              "WhenOpened": "2026-12-03T04:14:04.775Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }

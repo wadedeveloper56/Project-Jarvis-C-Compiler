@@ -5,7 +5,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ## Status and evidence
 
 - The ISA definition contains **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest covers **87 curated forms** and **12 condition-code alias/form equivalences**. These checks are useful regression guards, not an exhaustive ISA specification.
-- The latest recorded validation is **38 C++ tests passed** and **5 Python coverage-checker tests passed**, with **87/87** curated forms covered and **12** alias forms checked. These figures are a recorded snapshot; passing them does not establish full phase acceptance.
+- The latest validation is **41 C++ tests passed** and **6 Python coverage-checker tests passed**. `tools/tablegen.py --check` passes, and strict coverage reports **87/87** curated forms and **12** alias forms checked with zero issues. These checks do not establish full phase acceptance.
 - JWasm2 work must remain isolated under this project, use C++20 with `/W4` and `/permissive-`, and preserve the configured output/intermediate directories. Do not edit sibling projects.
 
 ## Completed fixes to preserve
@@ -15,6 +15,10 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 3. **Fixed `CL` operand modeling:** variable-count shifts and rotates require `CL`, rather than any 8-bit register. Exact-byte and rejection tests cover these forms, and the curated checker includes representative forms.
 4. **Checked assembler expressions:** a bounded integer evaluator handles selected arithmetic, unary and bitwise operators, shifts, parentheses, and final flat-image label values. Integer data initializers and `ALIGN` use it; invalid arithmetic is tested.
 5. **Forward-branch layout correction:** unresolved forward branches contribute a provisional size to each layout pass. Direct JMP rel8 boundary tests verify +127/-128 remain short and +128/-129 promote, with exact bytes.
+6. **Matched parser block terminators:** `PROC`, `STRUCT`/`UNION`, `SEGMENT`, `.IF`, `.WHILE`, and `.REPEAT` blocks now reject mismatched closing directives at the closer's source location while retaining the open block for recovery.
+7. **Nested `DUP` and uninitialized data:** flat-image data sizing and emission support constant-count nested `DUP` lists and zero-fill `?` initializers. Counts and image-size arithmetic are checked; exact-byte and invalid-count tests cover the supported forms.
+8. **ISA checker ambiguity detection:** required forms report conflicting matching encodings, and alias validation compares every candidate instead of only the first. Regression tests cover the former first-match blind spot.
+9. **REX-only low-byte register mode checks:** `SPL`, `BPL`, `SIL`, and `DIL` are rejected outside 64-bit mode; 64-bit encodings are covered by exact-byte tests.
 
 ## Phase 1 — Projects, diagnostics, options, and driver
 
@@ -34,13 +38,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ### Implemented
 
 - `tools/tablegen.py` parses `data/x86_isa.def` and generates a sorted constexpr table. The library provides mnemonic/form lookup. C++ tests cover ordering, lookup, and selected metadata invariants.
-- `tools/coverage_check.py` checks the independent curated manifest, required feature subsets, and selected alias equivalences; Python tests exercise checker failures and composite-feature behavior.
+- `tools/coverage_check.py` checks the independent curated manifest, required feature subsets, conflicting matching encodings, and alias equivalences across all candidates; Python tests exercise checker failures, ambiguity, and composite-feature behavior.
 
 ### Remaining
 
 - Expand independent coverage requirements by instruction family, architecture generation, operand form, width, alias, and target mode. The 87-form manifest is intentionally not exhaustive.
 - Validate every definition against authoritative encoding references: opcode/map, operand roles and sizes, CPU feature, prefixes, ModR/M or opcode-extension fields, REX/VEX metadata, and mode restrictions.
-- Add systematic checks for duplicate or overlapping forms, ambiguous lookup/matching, alias consistency, and invalid metadata. The generator validates representation and schema, not complete encoding correctness.
+- Extend ambiguity checks to overlapping feature/mode forms beyond curated requirements and validate additional metadata invariants. The generator and checker validate representation and selected consistency conditions, not complete encoding correctness.
 
 ## Phase 3 — Lexer, preprocessor, parser, and AST
 
@@ -48,7 +52,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 - The lexer handles case-insensitive identifiers, selected MASM radix literals, strings, common punctuation/comments, memory-expression tokens, and source positions; unterminated strings and unexpected characters are diagnosed.
 - The preprocessor has selected support for includes, equates/text substitutions, macros and `LOCAL`, `REPEAT`/`FOR`/`FORC`, and conditional assembly. Malformed conditional block delimiters are now diagnosed.
-- The line-oriented parser classifies selected segments, procedures, prototypes, invokes, structures/unions/records/typedefs, data, alignment, declarations, high-level control constructs, and instructions. Tests cover representative cases.
+- The line-oriented parser classifies selected segments, procedures, prototypes, invokes, structures/unions/records/typedefs, data, alignment, declarations, high-level control constructs, and instructions. Block terminators are matched against their opening construct and mismatches have source-located diagnostics and recovery tests.
 
 ### Remaining
 
@@ -63,7 +67,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ### Implemented
 
 - A table-driven encoder emits selected legacy, x87, MMX/3DNow!, SSE-family, AVX, VMX, and x86-64 forms. Representative tests cover 16-bit addressing; 32/64-bit ModR/M and SIB; segment/address overrides; RIP-relative addressing; REX and high-byte interaction; VEX; and disabled CPU features.
-- Extended word GPRs are recognized and rejected outside 64-bit mode. Selected VEX scalar register and memory operand matching is handled. Variable-count shift/rotate forms enforce `CL`.
+- Extended word GPRs and REX-only low-byte registers are recognized and rejected outside 64-bit mode. Selected VEX scalar register and memory operand matching is handled. Variable-count shift/rotate forms enforce `CL`.
 
 ### Remaining
 
@@ -91,13 +95,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ### Implemented
 
-- The assembler emits one flat byte vector and label-offset map. It lays out labels, selected integer/string data, `ALIGN`/`EVEN`, and supported instructions.
+- The assembler emits one flat byte vector and label-offset map. It lays out labels, selected integer/string data, nested constant-count `DUP`, zero-filled `?` initializers, `ALIGN`/`EVEN`, and supported instructions.
 - Direct symbol `JMP` and supported `Jcc` branches are iteratively selected as short or near. Forward JMP rel8 boundaries are tested at +127/+128; backward JMP at -128/-129. The forward unresolved-branch provisional-size accounting bug is fixed.
 - Integer data and alignment can use the bounded checked expression evaluator described above. Tests cover expression precedence, label differences, alignment, invalid arithmetic, undefined branch targets, and selected forward/backward relaxation.
 
 ### Remaining
 
-- Implement pass-one symbol/expression infrastructure for constants, declarations, typed symbols, and layout-dependent values. Compute STRUCT/UNION/RECORD layouts, including nesting and alignment, and support `DUP`, typed/uninitialized data, and the requested data initializer semantics.
+- Implement pass-one symbol/expression infrastructure for constants, declarations, typed symbols, and layout-dependent values. Compute STRUCT/UNION/RECORD layouts, including nesting and alignment, and complete typed/uninitialized data semantics beyond the current flat-image `DUP` and zero-fill subset.
 - Generalize layout to segments/sections, groups, section-relative offsets, classes, and alignment rules. The current assembler is a single flat image; sectioned constructs are rejected or unsupported.
 - Add internal and external symbol binding plus explicit fixup/relocation records in the assembly result. Support relocatable data/instruction expressions and range validation while keeping object-file writers outside this phase.
 - Expand branch sizing/relaxation beyond currently supported direct-symbol JMP/Jcc as required: cover all accepted `Jcc` aliases and target modes, diagnose unsupported numeric/indirect cases clearly, and decide behavior for `CALL`, `LOOP`, `JCXZ`/`JECXZ`/`JRCXZ` without silently treating them as relaxable.
@@ -106,13 +110,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ## Remaining work in logical order
 
-1. **Harden front-end contracts and diagnostics.** Complete parsing/error contracts, unsupported-directive behavior, macro/include/location propagation, and diagnostic coverage so later semantic work has reliable inputs.
-2. **Finish Phase 2 verification foundations.** Expand the independent manifest and schema/ambiguity checks; establish authoritative references and exact-byte test conventions before broad ISA additions.
+1. **Continue hardening front-end contracts and diagnostics.** Matched block terminators now diagnose and recover; remaining work includes unsupported-directive behavior, macro/include/location propagation, and broader diagnostic coverage.
+2. **Continue Phase 2 verification foundations.** Required-form ambiguity and all-candidate alias checks are implemented; expand the independent manifest, broaden schema/mode-overlap checks, and establish authoritative references before broad ISA additions.
 3. **Build shared Phase 6 semantic foundations.** Add a reusable symbol/expression model, then structure/data layouts and section-aware location/symbol values. Preserve the existing checked-expression and flat-layout tests as regressions.
-4. **Complete encoder legality and encoding verification.** Model missing operand roles/constraints, prefixes, mode rules, and VEX details; add broad positive/negative and boundary tests.
+4. **Continue encoder legality and encoding verification.** REX-only low-byte registers are mode-checked; model remaining operand roles/constraints, prefixes, mode rules, and VEX details, with broad positive/negative and boundary tests.
 5. **Expand Phase 5 ISA groups.** Add instruction definitions in generation/family batches, each backed by independent requirements, legality tests, exact bytes, and reference checks.
 6. **Complete Phase 6 fixups and relaxation.** Add relocation/fixup data structures, supported branch-family rules, convergence/range diagnostics, and multi-branch/layout regression tests.
-7. **Run Phase 1–6 acceptance validation.** Build only JWasm2 projects with existing C++20 `/W4` `/permissive-` settings; run unit tests, table generation/checks, strict coverage and its Python tests, plus end-to-end fixtures for `-16`, `-32`, and `-64`. Preserve output/intermediate directories and avoid sibling projects.
+7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build, 41 C++ tests, 6 Python coverage tests, table freshness check, and strict curated coverage all pass. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
 
 ## Out of scope through Phase 6
 

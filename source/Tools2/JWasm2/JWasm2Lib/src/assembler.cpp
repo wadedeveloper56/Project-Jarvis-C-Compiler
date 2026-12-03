@@ -3,6 +3,8 @@
 
 #include "encoder.hpp"
 
+#include <functional>
+
 namespace jwasm2lib
 {
 	namespace
@@ -294,6 +296,116 @@ namespace jwasm2lib
 			return std::nullopt;
 		}
 
+		struct DupInitializer
+		{
+			bool valid{};
+			std::size_t count{};
+			std::string values;
+		};
+
+		std::optional<DupInitializer> parse_dup_initializer(std::string_view text)
+		{
+			int nesting = 0;
+			char quote = '\0';
+			for (std::size_t index = 0; index + 3 <= text.size(); ++index)
+			{
+				const char character = text[index];
+				if (quote != '\0')
+				{
+					if (character == quote) quote = '\0';
+					continue;
+				}
+				if (character == '\'' || character == '"') quote = character;
+				else if (character == '(') ++nesting;
+				else if (character == ')') --nesting;
+				if (nesting != 0 || index + 3 > text.size() || upper(text.substr(index, 3)) != "DUP") continue;
+				const bool left_boundary = index == 0 ||
+					!std::isalnum(static_cast<unsigned char>(text[index - 1])) && text[index - 1] != '_';
+				const bool right_boundary = index + 3 == text.size() ||
+					!std::isalnum(static_cast<unsigned char>(text[index + 3])) && text[index + 3] != '_';
+				if (!left_boundary || !right_boundary) continue;
+
+				static const std::unordered_map<std::string, std::uint64_t> no_symbols;
+				const auto count_value = evaluate_expression(text.substr(0, index), no_symbols);
+				std::size_t suffix = index + 3;
+				while (suffix < text.size() && std::isspace(static_cast<unsigned char>(text[suffix]))) ++suffix;
+				if (!count_value || *count_value < 0 ||
+					suffix == text.size() || text[suffix] != '(')
+					return DupInitializer{};
+
+				const auto unsigned_count = static_cast<std::uint64_t>(*count_value);
+				const auto size_count = static_cast<std::size_t>(unsigned_count);
+				if (static_cast<std::uint64_t>(size_count) != unsigned_count) return DupInitializer{};
+				const auto values_begin = ++suffix;
+				int parentheses = 1;
+				quote = '\0';
+				for (; suffix < text.size(); ++suffix)
+				{
+					const char value = text[suffix];
+					if (quote != '\0')
+					{
+						if (value == quote) quote = '\0';
+						continue;
+					}
+					if (value == '\'' || value == '"') quote = value;
+					else if (value == '(') ++parentheses;
+					else if (value == ')' && --parentheses == 0) break;
+				}
+				if (parentheses != 0) return DupInitializer{};
+				const auto close = suffix;
+				auto trailing = close + 1;
+				while (trailing < text.size() && std::isspace(static_cast<unsigned char>(text[trailing]))) ++trailing;
+				if (trailing != text.size()) return DupInitializer{};
+				return DupInitializer{ true, size_count, std::string(text.substr(values_begin, close - values_begin)) };
+			}
+			return std::nullopt;
+		}
+
+		std::optional<std::size_t> initializer_size(std::string_view value, std::size_t width,
+			const AstNode& node, DiagnosticEngine& diagnostics)
+		{
+			if (const auto duplicate = parse_dup_initializer(value))
+			{
+				if (!duplicate->valid)
+				{
+					diagnostics.report(DiagCode::InvalidExpression, Severity::Error,
+						"invalid DUP count or initializer", node.location);
+					return std::nullopt;
+				}
+				std::size_t repeated_size = 0;
+				const auto values = split_values(duplicate->values);
+				if (duplicate->count != 0 && values.empty())
+				{
+					diagnostics.report(DiagCode::InvalidExpression, Severity::Error,
+						"DUP requires an initializer when its count is nonzero", node.location);
+					return std::nullopt;
+				}
+				for (const auto& item : values)
+				{
+					const auto item_size = initializer_size(item, width, node, diagnostics);
+					if (!item_size) return std::nullopt;
+					if (repeated_size > std::numeric_limits<std::size_t>::max() - *item_size)
+					{
+						diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
+							"DUP initializer size overflows the flat image", node.location);
+						return std::nullopt;
+					}
+					repeated_size += *item_size;
+				}
+				if (duplicate->count != 0 && repeated_size > std::numeric_limits<std::size_t>::max() / duplicate->count)
+				{
+					diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
+						"DUP initializer size overflows the flat image", node.location);
+					return std::nullopt;
+				}
+				return repeated_size * duplicate->count;
+			}
+			if (value == "?") return width;
+			if (value.size() >= 2 && (value.front() == '\'' || value.front() == '"') && value.back() == value.front())
+				return value.size() - 2;
+			return width;
+		}
+
 		bool data_size(const AstNode& node, std::size_t& size, DiagnosticEngine& diagnostics)
 		{
 			const auto width = data_width(node);
@@ -307,10 +419,15 @@ namespace jwasm2lib
 			for (const auto& value : split_values(node.operands))
 			{
 				if (value.empty()) continue;
-				if ((value.front() == '\'' || value.front() == '"') && value.size() >= 2 && value.back() == value.front())
-					size += value.size() - 2;
-				else
-					size += *width;
+				const auto value_size = initializer_size(value, *width, node, diagnostics);
+				if (!value_size || size > std::numeric_limits<std::size_t>::max() - *value_size)
+				{
+					if (value_size)
+						diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
+							"data initializer size overflows the flat image", node.location);
+					return false;
+				}
+				size += *value_size;
 			}
 			return true;
 		}
@@ -326,13 +443,32 @@ namespace jwasm2lib
 		{
 			const auto width = data_width(node);
 			if (!width) return false;
-			for (const auto& value : split_values(node.operands))
+			std::function<bool(std::string_view)> emit_initializer = [&](std::string_view value)
 			{
-				if (value.empty()) continue;
+				if (value.empty()) return true;
+				if (const auto duplicate = parse_dup_initializer(value))
+				{
+					if (!duplicate->valid)
+					{
+						diagnostics.report(DiagCode::InvalidExpression, Severity::Error,
+							"invalid DUP count or initializer", node.location);
+						return false;
+					}
+					const auto repeated_values = split_values(duplicate->values);
+					for (std::size_t repetition = 0; repetition < duplicate->count; ++repetition)
+						for (const auto& repeated_value : repeated_values)
+							if (!emit_initializer(repeated_value)) return false;
+					return true;
+				}
+				if (value == "?")
+				{
+					bytes.insert(bytes.end(), *width, 0);
+					return true;
+				}
 				if ((value.front() == '\'' || value.front() == '"') && value.size() >= 2 && value.back() == value.front())
 				{
 					for (std::size_t i = 1; i + 1 < value.size(); ++i) bytes.push_back(static_cast<std::uint8_t>(value[i]));
-					continue;
+					return true;
 				}
 				const auto parsed = evaluate_expression(value, symbols);
 				if (!parsed)
@@ -341,7 +477,20 @@ namespace jwasm2lib
 					return false;
 				}
 				append_integer(bytes, static_cast<std::uint64_t>(*parsed), *width);
+				return true;
+			};
+
+			std::size_t size = 0;
+			if (!data_size(node, size, diagnostics)) return false;
+			if (size > bytes.max_size() - bytes.size())
+			{
+				diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
+					"data initializer exceeds the flat image limit", node.location);
+				return false;
 			}
+			bytes.reserve(bytes.size() + size);
+			for (const auto& value : split_values(node.operands))
+				if (!emit_initializer(value)) return false;
 			return true;
 		}
 

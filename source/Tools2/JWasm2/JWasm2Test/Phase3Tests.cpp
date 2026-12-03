@@ -101,6 +101,24 @@ namespace JWasm2Test
 			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidExpression);
 		}
 
+		TEST_METHOD(AssemblerExpandsNestedDupAndZeroFillsUninitializedData)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto parsed = parser.parse("db 2 dup(1, 2 dup(3))\ndw 2 dup(1, 2)\ndd ?\n", "dup.asm");
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((result.bytes == std::vector<std::uint8_t>{
+				1, 3, 3, 1, 3, 3, 1, 0, 2, 0, 1, 0, 2, 0, 0, 0, 0, 0 }));
+
+			diagnostics.clear();
+			const auto invalid = assembler.assemble(parser.parse("db -1 dup(2)\n", "invalid-dup.asm"));
+			Assert::IsTrue(invalid.bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidExpression);
+		}
+
 		TEST_METHOD(EncoderRequiresClForVariableShiftCounts)
 		{
 			DiagnosticEngine diagnostics;
@@ -315,6 +333,38 @@ namespace JWasm2Test
 			Assert::IsTrue(mode_diagnostics.has_errors());
 		}
 
+		TEST_METHOD(EncoderRestrictsRexOnlyByteRegistersToX64)
+		{
+			const std::array<std::pair<std::string_view, std::uint8_t>, 4> registers{{
+				{ "spl", 0xe0 }, { "bpl", 0xe8 }, { "sil", 0xf0 }, { "dil", 0xf8 }
+			}};
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				for (const auto& [name, unused_modrm] : registers)
+				{
+					static_cast<void>(unused_modrm);
+					AstNode instruction{ AstKind::Instruction, {}, "mov", std::string(name) + ", al" };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes.empty());
+					Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidRegister);
+					diagnostics.clear();
+				}
+			}
+
+			DiagnosticEngine diagnostics;
+			Encoder encoder64({ 64 }, diagnostics);
+			for (const auto& [name, modrm] : registers)
+			{
+				AstNode instruction{ AstKind::Instruction, {}, "mov", std::string(name) + ", al" };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder64.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x40, 0x8a, modrm }));
+			}
+		}
+
 		TEST_METHOD(AssemblerRelaxesBranchesAlignsAndReportsMissingLabels)
 		{
 			DiagnosticEngine diagnostics;
@@ -469,6 +519,24 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes[1].kind == AstKind::Prototype);
 			Assert::IsTrue(result.nodes[2].kind == AstKind::Invoke);
 			Assert::AreEqual(std::size_t(2), result.nodes[2].attributes.size());
+		}
+
+		TEST_METHOD(ParserRejectsMismatchedClosersAndRecoversAtTheMatchingCloser)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse(
+				"Outer STRUCT\nstart PROC\nstart ENDS\nstart ENDP\nOuter ENDS\n", "mismatched-blocks.asm");
+
+			Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+			const auto& diagnostic = diagnostics.diagnostics().front();
+			Assert::IsTrue(diagnostic.code == DiagCode::InvalidDirective);
+			Assert::AreEqual(std::uint32_t(3), diagnostic.location.line);
+			Assert::AreEqual(std::string("mismatched-blocks.asm"), diagnostic.location.file);
+			Assert::IsTrue(diagnostic.message.find("expected ENDP") != std::string::npos);
+			Assert::AreEqual(std::size_t(1), result.nodes.size());
+			Assert::AreEqual(std::size_t(1), result.nodes.front().children.size());
+			Assert::IsTrue(result.nodes.front().children.front().kind == AstKind::Procedure);
 		}
 
 		TEST_METHOD(ParserRecognizesMasmSegmentsProceduresAndCpuDirectives)

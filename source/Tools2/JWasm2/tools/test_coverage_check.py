@@ -54,6 +54,14 @@ class CoverageCheckTests(unittest.TestCase):
 		self.assertEqual(1, summary["issues"])
 		self.assertTrue(any("encoding mismatch" in issue for issue in issues))
 
+	def test_ambiguous_requirement_and_alias_candidates_are_all_checked(self) -> None:
+		conflicting_je = tablegen.parse_row(
+			"je|rel:8|8086|1B|75|00|none|none|0|-|-|-|-|-".split("|"), pathlib.Path("test.def"), 7)
+		issues, summary = coverage_check.validate(self.manifest, [self.rows[0], conflicting_je, self.rows[1]])
+		self.assertEqual(1, summary["covered_forms"])
+		self.assertTrue(any("ambiguous [test] je|rel:8|8086" in issue for issue in issues))
+		self.assertTrue(any("alias group cc encoding mismatch" in issue for issue in issues))
+
 	def test_fixed_register_operand_is_part_of_coverage_signature(self) -> None:
 		self.manifest["families"]["test"] = [
 			{"mnemonic": "shl", "operands": ["rm:8", "cl:8"], "feature": "8086"}
