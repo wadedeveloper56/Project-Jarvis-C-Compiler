@@ -350,7 +350,24 @@ namespace jwasm2lib
 					operand.segment = candidate;
 					value = trim(std::string_view(value).substr(segment_colon + 1));
 					upper_value = upper(value);
+					if (upper_value.starts_with("["))
+					{
+						operand.kind = OperandKind::Mem;
+						operand.memory = true;
+						operand.memory_size = operand.size;
+					}
 				}
+			}
+			if (upper_value.starts_with("ES:[") || upper_value.starts_with("CS:[") || upper_value.starts_with("SS:[") ||
+				upper_value.starts_with("DS:[") || upper_value.starts_with("FS:[") || upper_value.starts_with("GS:["))
+			{
+				const auto colon = upper_value.find(':');
+				operand.segment = upper_value.substr(0, colon);
+				value = trim(std::string_view(value).substr(colon + 1));
+				upper_value = upper(value);
+				operand.kind = OperandKind::Mem;
+				operand.memory = true;
+				operand.memory_size = operand.size;
 			}
 			if (auto reg = parse_register(value))
 			{
@@ -480,8 +497,107 @@ namespace jwasm2lib
 		const InstructionDef* selected = nullptr;
 		bool form_found = false;
 		std::size_t selected_size = std::numeric_limits<std::size_t>::max();
+		const bool explicit_movs_operands = normalized_mnemonic == "MOVS" && operands.size() == 2 &&
+			operands[0].kind == OperandKind::Mem && operands[1].kind == OperandKind::Mem;
+		const bool explicit_stos_operand = normalized_mnemonic == "STOS" && operands.size() == 1 &&
+			operands[0].kind == OperandKind::Mem;
+		const bool explicit_lods_operand = normalized_mnemonic == "LODS" && operands.size() == 1 &&
+			operands[0].kind == OperandKind::Mem;
+		const bool explicit_scas_operand = normalized_mnemonic == "SCAS" && operands.size() == 1 &&
+			operands[0].kind == OperandKind::Mem;
+		const bool explicit_cmps_operands = normalized_mnemonic == "CMPS" && operands.size() == 2 &&
+			operands[0].kind == OperandKind::Mem && operands[1].kind == OperandKind::Mem;
+		const bool explicit_ins_operands = normalized_mnemonic == "INS" && operands.size() == 2 &&
+			operands[0].kind == OperandKind::Mem && operands[1].reg.name == "DX";
+		const bool explicit_outs_operands = normalized_mnemonic == "OUTS" && operands.size() == 2 &&
+			operands[0].reg.name == "DX" && operands[1].kind == OperandKind::Mem;
+		if ((normalized_mnemonic == "INS" && operands.size() == 2 && operands[0].kind == OperandKind::Mem &&
+			operands[1].reg.name != "DX") ||
+			(normalized_mnemonic == "OUTS" && operands.size() == 2 && operands[1].kind == OperandKind::Mem &&
+				operands[0].reg.name != "DX"))
+		{
+			diagnostics_.report(DiagCode::InvalidOperand, Severity::Error,
+				"INS and OUTS require DX as the port register", node.location);
+			return false;
+		}
+		const bool explicit_single_operand_string = explicit_stos_operand || explicit_lods_operand || explicit_scas_operand;
+		const bool explicit_string_operands = explicit_movs_operands || explicit_single_operand_string ||
+			explicit_cmps_operands || explicit_ins_operands || explicit_outs_operands;
+		const auto explicit_movs_size = explicit_movs_operands
+			? (operands[0].memory_size ? operands[0].memory_size : operands[1].memory_size) : 0;
+		const auto explicit_string_size = explicit_ins_operands ? operands[0].memory_size :
+			explicit_outs_operands ? operands[1].memory_size :
+			explicit_cmps_operands ? (operands[0].memory_size ? operands[0].memory_size : operands[1].memory_size) :
+			explicit_single_operand_string ? operands[0].memory_size : explicit_movs_size;
+		const auto address_size_of = [this](const Operand& operand)
+		{
+			const auto base_register = operand.base.empty() ? std::optional<Register>{} : parse_register(operand.base);
+			const auto index_register = operand.index.empty() ? std::optional<Register>{} : parse_register(operand.index);
+			return base_register ? base_register->size : index_register ? index_register->size : options_.bitness;
+		};
+		if ((explicit_movs_operands || explicit_cmps_operands) &&
+			address_size_of(operands[0]) != address_size_of(operands[1]))
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+				"string operands must use the same address size", node.location);
+			return false;
+		}
+		if ((explicit_movs_operands && (!explicit_movs_size ||
+			(operands[0].memory_size && operands[1].memory_size && operands[0].memory_size != operands[1].memory_size))) ||
+			(explicit_cmps_operands && (!explicit_string_size || !operands[0].memory_size || !operands[1].memory_size ||
+				operands[0].memory_size != operands[1].memory_size)))
+		{
+			diagnostics_.report(DiagCode::InvalidOperand, Severity::Error,
+				"explicit two-operand string forms must specify matching element sizes", node.location);
+			return false;
+		}
+		if ((explicit_single_operand_string && !operands[0].memory_size) ||
+			((explicit_ins_operands || explicit_outs_operands) &&
+				!(explicit_ins_operands ? operands[0].memory_size : operands[1].memory_size)))
+		{
+			diagnostics_.report(DiagCode::InvalidOperand, Severity::Error,
+				"explicit string operand must specify an element size", node.location);
+			return false;
+		}
+		if (explicit_stos_operand && !operands[0].segment.empty() && operands[0].segment != "ES")
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+				"STOS destination segment is fixed to ES", node.location);
+			return false;
+		}
+		if (explicit_scas_operand && !operands[0].segment.empty() && operands[0].segment != "ES")
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+				"SCAS destination segment is fixed to ES", node.location);
+			return false;
+		}
+		if (explicit_movs_operands && !operands[0].segment.empty() && operands[0].segment != "ES")
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+				"MOVS destination segment is fixed to ES", node.location);
+			return false;
+		}
+		if (explicit_cmps_operands && !operands[1].segment.empty() && operands[1].segment != "ES")
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+			"CMPS second source segment is fixed to ES", node.location);
+			return false;
+		}
+		if (explicit_ins_operands && !operands[0].segment.empty() && operands[0].segment != "ES")
+		{
+			diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+				"INS destination segment is fixed to ES", node.location);
+			return false;
+		}
 		for (const auto& form : forms)
 		{
+			if (explicit_movs_operands && operand_size_bits(form.operands[0].size) != explicit_movs_size)
+				continue;
+			if (explicit_single_operand_string && operand_size_bits(form.operands[0].size) != operands[0].memory_size)
+				continue;
+			if ((explicit_cmps_operands || explicit_ins_operands || explicit_outs_operands) &&
+				operand_size_bits(form.operands[explicit_outs_operands ? 1 : 0].size) != explicit_string_size)
+				continue;
 			if (options_.relative_size != 0 && form.operand_count == 1 &&
 				form.operands[0].kind == OperandKind::Rel &&
 				operand_size_bits(form.operands[0].size) != options_.relative_size)
@@ -537,7 +653,9 @@ namespace jwasm2lib
 				const bool vex_scalar_register_source = form.vex.length != VexLength::None &&
 					form.operands[i].kind == OperandKind::Rm && operands[i].kind == OperandKind::Xmm &&
 					form.operands[0].kind == OperandKind::Xmm && expected < 128;
-				if (expected && actual_size && !vex_scalar_register_source &&
+				const bool explicit_string_memory = explicit_string_operands &&
+					form.operands[i].kind == OperandKind::Mem;
+				if (expected && actual_size && !vex_scalar_register_source && !explicit_string_memory &&
 					operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel &&
 					expected != actual_size) { matches = false; break; }
 			}
@@ -588,7 +706,9 @@ namespace jwasm2lib
 				normalized_mnemonic == "SCAS" || normalized_mnemonic.starts_with("SCAS");
 			const bool conditional_repeat = normalized_mnemonic == "CMPS" || normalized_mnemonic.starts_with("CMPS") ||
 				normalized_mnemonic == "SCAS" || normalized_mnemonic.starts_with("SCAS");
-			if (!repeatable || (requested_repeat == 0xf2 && !conditional_repeat))
+			const bool comparison_repeat_alias = directive_prefix == "REPE" || directive_prefix == "REPZ" ||
+				directive_prefix == "REPNE" || directive_prefix == "REPNZ";
+			if (!repeatable || (comparison_repeat_alias && !conditional_repeat))
 			{
 				diagnostics_.report(DiagCode::NoInstructionForm, Severity::Error,
 					"repeat prefix is not valid for this instruction", node.location);
@@ -600,22 +720,33 @@ namespace jwasm2lib
 		bool lock = false;
 		std::uint8_t repeat = requested_repeat;
 		std::optional<std::uint8_t> segment;
-		for (auto& operand : operands)
+		for (std::size_t i = 0; i < operands.size(); ++i)
 		{
+			auto& operand = operands[i];
 			const auto upper_text = upper(operand.text);
 			if (upper_text.find("LOCK ") != std::string::npos) lock = true;
 			if (upper_text.find("REPNE ") != std::string::npos) repeat = 0xf2;
 			else if (upper_text.find("REPE ") != std::string::npos || upper_text.find("REP ") != std::string::npos) repeat = 0xf3;
-			if (!operand.segment.empty()) segment = segment_prefix(operand.segment);
+			const bool string_segment_allowed =
+				(explicit_movs_operands && i == 1) ||
+				(explicit_cmps_operands && i == 0) ||
+				(explicit_lods_operand && i == 0) ||
+				(explicit_outs_operands && i == 1) ||
+				(!explicit_string_operands);
+			if (!operand.segment.empty() && string_segment_allowed &&
+				!explicit_stos_operand && !explicit_scas_operand && !explicit_ins_operands)
+				segment = segment_prefix(operand.segment);
 		}
 		if (lock) output.push_back(0xf0);
 		if (repeat) output.push_back(repeat);
 		if (segment) output.push_back(*segment);
 
-		const auto first_size = operands.empty() || selected->operands[0].kind == OperandKind::Mem
+		const auto first_size = operands.empty() || (selected->operands[0].kind == OperandKind::Mem &&
+			!explicit_string_operands)
 			? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
 		const auto active_operand = options_.bitness == 16 ? std::uint16_t(16) : std::uint16_t(32);
-		const auto encoded_operand_size = selected->operand_size ? selected->operand_size : first_size;
+		const auto encoded_operand_size = explicit_string_operands ? explicit_string_size :
+			selected->operand_size ? selected->operand_size : first_size;
 		const bool segment_register_move = mnemonic == "mov" && std::any_of(selected->operands.begin(),
 			selected->operands.begin() + selected->operand_count, [](const OperandPattern& operand)
 				{ return operand.kind == OperandKind::Sreg; });
@@ -705,6 +836,24 @@ namespace jwasm2lib
 		}
 		if (has_flag(*selected, EncodingFlag::OpcodeRegister) && !operands.empty())
 			rex_b = operands[0].reg.code >= 8 ? 1 : rex_b;
+		if (explicit_string_operands)
+		{
+			const auto address_operand_index = explicit_outs_operands ? std::size_t(1) : std::size_t(0);
+			const auto& address_operand = operands[address_operand_index];
+			const auto address_size = address_size_of(address_operand);
+			if (address_size != options_.bitness)
+			{
+				const bool legal_override = options_.bitness == 64 ? address_size == 32 :
+					options_.bitness == 32 ? address_size == 16 : address_size == 32;
+				if (!legal_override)
+				{
+					diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error,
+					"invalid string address-size override", node.location);
+					return false;
+				}
+				address_override = true;
+			}
+		}
 		if (address_override) output.push_back(0x67);
 		if (selected->vex.length != VexLength::None)
 		{

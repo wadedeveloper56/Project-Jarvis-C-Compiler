@@ -67,6 +67,245 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderCoversExplicitMovsMemoryOperands)
+		{
+			for (const auto& [bitness, operands, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 16, "BYTE PTR [di], BYTE PTR [si]", { 0xa4 } },
+				{ 32, "WORD PTR [edi], WORD PTR [esi]", { 0x66, 0xa5 } },
+				{ 32, "DWORD PTR [edi], DWORD PTR [esi]", { 0xa5 } },
+				{ 64, "DWORD PTR [rdi], DWORD PTR [rsi]", { 0xa5 } },
+				{ 64, "QWORD PTR [rdi], QWORD PTR [rsi]", { 0x48, 0xa5 } },
+				{ 64, "BYTE PTR [rdi], FS:[rsi]", { 0x64, 0xa4 } },
+				{ 64, "BYTE PTR ES:[rdi], DS:[rsi]", { 0x3e, 0xa4 } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "MOVS", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				const std::wstring context(operands.begin(), operands.end());
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes), context.c_str());
+				std::wstring actual = context + L" =>";
+				for (const auto byte : bytes)
+					actual += L" " + std::to_wstring(byte);
+				Assert::IsTrue(bytes == expected, actual.c_str());
+			}
+
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "REP MOVS BYTE PTR [rdi], FS:[rsi]", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf3, 0x64, 0xa4 }));
+			}
+
+			for (const auto& [bitness, operands] : {
+				std::pair<std::uint8_t, std::string_view>{ 32, "BYTE PTR [edi], WORD PTR [esi]" },
+				{ 32, "DS:[edi], BYTE PTR [esi]" },
+				{ 32, "QWORD PTR [edi], QWORD PTR [esi]" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "MOVS", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderCoversExplicitStosMemoryOperand)
+		{
+			for (const auto& [bitness, operand, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 16, "BYTE PTR [di]", { 0xaa } },
+				{ 16, "WORD PTR [di]", { 0xab } },
+				{ 32, "WORD PTR [edi]", { 0x66, 0xab } },
+				{ 32, "DWORD PTR [edi]", { 0xab } },
+				{ 64, "DWORD PTR [rdi]", { 0xab } },
+				{ 64, "QWORD PTR [rdi]", { 0x48, 0xab } },
+				{ 64, "DWORD PTR [edi]", { 0x67, 0xab } },
+				{ 32, "WORD PTR [di]", { 0x66, 0x67, 0xab } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "STOS", std::string(operand) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, instruction_text, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 64, "REP STOS BYTE PTR [rdi]", { 0xf3, 0xaa } },
+				{ 64, "STOS DWORD PTR ES:[rdi]", { 0xab } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(instruction_text), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, operand] : {
+				std::pair<std::uint8_t, std::string_view>{ 32, "[edi]" },
+				{ 32, "QWORD PTR [edi]" },
+				{ 64, "QWORD PTR FS:[rdi]" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "STOS", std::string(operand) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderCoversExplicitLodsAndScasMemoryOperands)
+		{
+			for (const auto& [bitness, mnemonic, operand, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view, std::vector<std::uint8_t>>{ 16, "LODS", "BYTE PTR [si]", { 0xac } },
+				{ 32, "LODS", "WORD PTR [esi]", { 0x66, 0xad } },
+				{ 32, "LODS", "DWORD PTR [esi]", { 0xad } },
+				{ 64, "LODS", "DWORD PTR [rsi]", { 0xad } },
+				{ 64, "LODS", "QWORD PTR [rsi]", { 0x48, 0xad } },
+				{ 64, "LODS", "BYTE PTR FS:[rsi]", { 0x64, 0xac } },
+				{ 64, "LODS", "DWORD PTR [esi]", { 0x67, 0xad } },
+				{ 16, "SCAS", "BYTE PTR [di]", { 0xae } },
+				{ 32, "SCAS", "WORD PTR [edi]", { 0x66, 0xaf } },
+				{ 32, "SCAS", "DWORD PTR [edi]", { 0xaf } },
+				{ 64, "SCAS", "DWORD PTR [rdi]", { 0xaf } },
+				{ 64, "SCAS", "QWORD PTR [rdi]", { 0x48, 0xaf } },
+				{ 64, "SCAS", "DWORD PTR [edi]", { 0x67, 0xaf } },
+				{ 64, "SCAS", "DWORD PTR ES:[rdi]", { 0xaf } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operand) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, instruction_text, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 64, "REP LODS BYTE PTR [rsi]", { 0xf3, 0xac } },
+				{ 64, "REPNE SCAS BYTE PTR [rdi]", { 0xf2, 0xae } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(instruction_text), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, mnemonic, operand] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view>{ 32, "LODS", "[esi]" },
+				{ 32, "SCAS", "DWORD PTR DS:[edi]" },
+				{ 32, "SCAS", "QWORD PTR [edi]" },
+				{ 64, "SCAS", "DWORD PTR FS:[rdi]" },
+				{ 32, "LODS", "QWORD PTR [esi]" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operand) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderCoversExplicitCmpsInsAndOutsMemoryOperands)
+		{
+			for (const auto& [bitness, mnemonic, operands, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view, std::vector<std::uint8_t>>{ 16, "CMPS", "BYTE PTR [di], BYTE PTR [si]", { 0xa6 } },
+				{ 32, "CMPS", "WORD PTR [edi], WORD PTR [esi]", { 0x66, 0xa7 } },
+				{ 32, "CMPS", "DWORD PTR [edi], DWORD PTR [esi]", { 0xa7 } },
+				{ 64, "CMPS", "QWORD PTR FS:[rsi], QWORD PTR [rdi]", { 0x64, 0x48, 0xa7 } },
+				{ 64, "CMPS", "DWORD PTR [edi], DWORD PTR [esi]", { 0x67, 0xa7 } },
+				{ 16, "INS", "BYTE PTR [di], DX", { 0x6c } },
+				{ 32, "INS", "WORD PTR [edi], DX", { 0x66, 0x6d } },
+				{ 32, "INS", "DWORD PTR [edi], DX", { 0x6d } },
+				{ 64, "INS", "DWORD PTR [edi], DX", { 0x67, 0x6d } },
+				{ 16, "OUTS", "DX, BYTE PTR [si]", { 0x6e } },
+				{ 32, "OUTS", "DX, WORD PTR [esi]", { 0x66, 0x6f } },
+				{ 32, "OUTS", "DX, DWORD PTR [esi]", { 0x6f } },
+				{ 64, "OUTS", "DX, DWORD PTR FS:[rsi]", { 0x64, 0x6f } },
+				{ 64, "OUTS", "DX, DWORD PTR [esi]", { 0x67, 0x6f } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				const std::wstring context = std::wstring(mnemonic.begin(), mnemonic.end()) + L" " +
+					std::wstring(operands.begin(), operands.end());
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes), context.c_str());
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [bitness, mnemonic, operands] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view>{ 32, "CMPS", "BYTE PTR [edi], WORD PTR [esi]" },
+				{ 64, "CMPS", "QWORD PTR [rsi], QWORD PTR DS:[rdi]" },
+				{ 32, "CMPS", "BYTE PTR [edi], BYTE PTR [si]" },
+				{ 32, "CMPS", "BYTE PTR [esi], [edi]" },
+				{ 32, "INS", "BYTE PTR DS:[edi], DX" },
+				{ 32, "INS", "QWORD PTR [edi], DX" },
+				{ 32, "OUTS", "DX, [esi]" },
+				{ 32, "OUTS", "DX, QWORD PTR [esi]" },
+				{ 64, "OUTS", "DX, QWORD PTR [rsi]" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				const std::wstring context = std::wstring(mnemonic.begin(), mnemonic.end()) + L" " +
+					std::wstring(operands.begin(), operands.end());
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes), context.c_str());
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
+		TEST_METHOD(EncoderHandlesAllIntelRepeatPrefixClasses)
+		{
+			for (const auto& [mnemonic, prefix] : {
+				std::pair<std::string_view, std::string_view>{ "CMPS", "REP" }, { "CMPS", "REPE" },
+				{ "CMPS", "REPZ" }, { "CMPS", "REPNE" }, { "CMPS", "REPNZ" },
+				{ "SCAS", "REP" }, { "SCAS", "REPE" }, { "SCAS", "REPZ" },
+				{ "SCAS", "REPNE" }, { "SCAS", "REPNZ" },
+				{ "INS", "REP" }, { "OUTS", "REP" }, { "LODS", "REP" }, { "STOS", "REP" }, { "MOVS", "REP" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes[0] == (prefix == "REPNE" || prefix == "REPNZ" ? 0xf2 : 0xf3));
+			}
+
+			for (const auto& [mnemonic, prefix] : {
+				std::pair<std::string_view, std::string_view>{ "INS", "REPE" }, { "INS", "REPZ" },
+				{ "INS", "REPNE" }, { "INS", "REPNZ" }, { "OUTS", "REPE" }, { "LODS", "REPNE" },
+				{ "STOS", "REPZ" }, { "MOVS", "REPNZ" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
 		TEST_METHOD(EncoderCoversUnsuffixedStringDefaultsAcrossModes)
 		{
 			DiagnosticEngine diagnostics;
@@ -97,16 +336,18 @@ namespace JWasm2Test
 			}};
 			for (const auto& [mnemonic, opcode] : forms)
 			{
+				const bool conditional = mnemonic == "cmps" || mnemonic == "scas";
 				for (const auto prefix : { "REP", "REPE", "REPZ" })
 				{
 					DiagnosticEngine diagnostics;
 					Encoder encoder64({ 64 }, diagnostics);
 					AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
 					std::vector<std::uint8_t> bytes;
-					Assert::IsTrue(encoder64.encode_instruction(instruction, bytes));
-					Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0xf3, opcode });
+					Assert::AreEqual(prefix == std::string_view("REP") || conditional,
+						encoder64.encode_instruction(instruction, bytes));
+					if (prefix == std::string_view("REP") || conditional)
+						Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0xf3, opcode });
 				}
-				const bool conditional = mnemonic == "cmps" || mnemonic == "scas";
 				for (const auto prefix : { "REPNE", "REPNZ" })
 				{
 					DiagnosticEngine diagnostics;

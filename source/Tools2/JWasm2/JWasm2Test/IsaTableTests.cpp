@@ -73,6 +73,97 @@ namespace JWasm2Test
 			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode64), static_cast<int>(add64->modes));
 		}
 
+		TEST_METHOD(ExplicitMovsMemoryFormsCarryGenerationAndModeMetadata)
+		{
+			const auto forms = jwasm2lib::find_instructions("movs");
+			for (const auto& [size, generation, modes] : {
+				std::tuple<jwasm2lib::OperandSize, jwasm2lib::CpuGeneration, jwasm2lib::ExecutionModeMask>{
+					jwasm2lib::OperandSize::Bits8, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits16, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits32, jwasm2lib::CpuGeneration::I386, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits64, jwasm2lib::CpuGeneration::X64, jwasm2lib::ExecutionModeMask::Mode64 }
+			})
+			{
+				bool found = false;
+				for (const auto& form : forms)
+					if (form.operand_count == 2 && form.operands[0].kind == jwasm2lib::OperandKind::Mem &&
+						form.operands[0].size == size && form.operands[1].size == size &&
+						form.generation == generation && form.modes == modes)
+						found = true;
+				Assert::IsTrue(found);
+			}
+		}
+
+		TEST_METHOD(ExplicitStosMemoryFormsCarryGenerationAndModeMetadata)
+		{
+			const auto forms = jwasm2lib::find_instructions("stos");
+			for (const auto& [size, generation, modes] : {
+				std::tuple<jwasm2lib::OperandSize, jwasm2lib::CpuGeneration, jwasm2lib::ExecutionModeMask>{
+					jwasm2lib::OperandSize::Bits8, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits16, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits32, jwasm2lib::CpuGeneration::I386, jwasm2lib::ExecutionModeMask::All },
+				{ jwasm2lib::OperandSize::Bits64, jwasm2lib::CpuGeneration::X64, jwasm2lib::ExecutionModeMask::Mode64 }
+			})
+			{
+				bool found = false;
+				for (const auto& form : forms)
+					if (form.operand_count == 1 && form.operands[0].kind == jwasm2lib::OperandKind::Mem &&
+						form.operands[0].size == size && form.generation == generation && form.modes == modes)
+						found = true;
+				Assert::IsTrue(found);
+			}
+		}
+
+		TEST_METHOD(ExplicitLodsAndScasMemoryFormsCarryGenerationAndModeMetadata)
+		{
+			for (const auto mnemonic : { "lods", "scas" })
+			{
+				const auto forms = jwasm2lib::find_instructions(mnemonic);
+				for (const auto& [size, generation, modes] : {
+					std::tuple<jwasm2lib::OperandSize, jwasm2lib::CpuGeneration, jwasm2lib::ExecutionModeMask>{
+						jwasm2lib::OperandSize::Bits8, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+					{ jwasm2lib::OperandSize::Bits16, jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All },
+					{ jwasm2lib::OperandSize::Bits32, jwasm2lib::CpuGeneration::I386, jwasm2lib::ExecutionModeMask::All },
+					{ jwasm2lib::OperandSize::Bits64, jwasm2lib::CpuGeneration::X64, jwasm2lib::ExecutionModeMask::Mode64 }
+				})
+				{
+					bool found = false;
+					for (const auto& form : forms)
+						if (form.operand_count == 1 && form.operands[0].kind == jwasm2lib::OperandKind::Mem &&
+							form.operands[0].size == size && form.generation == generation && form.modes == modes)
+							found = true;
+					Assert::IsTrue(found);
+				}
+			}
+		}
+
+		TEST_METHOD(ExplicitCmpsInsAndOutsFormsCarryGenerationAndModeMetadata)
+		{
+			for (const auto& [mnemonic, generation8, generation32] : {
+				std::tuple<std::string_view, jwasm2lib::CpuGeneration, jwasm2lib::CpuGeneration>{ "cmps", jwasm2lib::CpuGeneration::I8086, jwasm2lib::CpuGeneration::I386 },
+				{ "ins", jwasm2lib::CpuGeneration::I186, jwasm2lib::CpuGeneration::I386 },
+				{ "outs", jwasm2lib::CpuGeneration::I186, jwasm2lib::CpuGeneration::I386 }
+			})
+			{
+				const auto forms = jwasm2lib::find_instructions(mnemonic);
+				for (const auto& [size, generation, modes] : {
+					std::tuple<jwasm2lib::OperandSize, jwasm2lib::CpuGeneration, jwasm2lib::ExecutionModeMask>{
+						jwasm2lib::OperandSize::Bits8, generation8, jwasm2lib::ExecutionModeMask::All },
+					{ jwasm2lib::OperandSize::Bits16, generation8, jwasm2lib::ExecutionModeMask::All },
+					{ jwasm2lib::OperandSize::Bits32, generation32, jwasm2lib::ExecutionModeMask::All }
+				})
+				{
+					bool found = false;
+					for (const auto& form : forms)
+						if (form.operand_count != 0 && form.generation == generation && form.modes == modes &&
+							((form.operands[0].kind == jwasm2lib::OperandKind::Mem && form.operands[0].size == size) ||
+							(form.operand_count > 1 && form.operands[1].kind == jwasm2lib::OperandKind::Mem && form.operands[1].size == size)))
+							found = true;
+					Assert::IsTrue(found);
+				}
+			}
+		}
+
 		TEST_METHOD(StringInstructionGenerationAndModeMetadataAreExplicit)
 		{
 			const auto check = [](std::string_view mnemonic, jwasm2lib::CpuGeneration generation,
