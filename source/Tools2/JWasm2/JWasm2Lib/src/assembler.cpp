@@ -79,10 +79,211 @@ namespace jwasm2lib
 			return negative ? -static_cast<std::int64_t>(parsed) : static_cast<std::int64_t>(parsed);
 		}
 
+		class IntegerExpression
+		{
+		public:
+			IntegerExpression(std::string_view text, const std::unordered_map<std::string, std::uint64_t>& symbols)
+				: text_(text), symbols_(symbols)
+			{
+			}
+
+			std::optional<std::int64_t> evaluate()
+			{
+				const auto value = parse_expression();
+				skip_spaces();
+				return value && position_ == text_.size() ? value : std::nullopt;
+			}
+
+		private:
+			std::string_view text_;
+			const std::unordered_map<std::string, std::uint64_t>& symbols_;
+			std::size_t position_{};
+
+			void skip_spaces()
+			{
+				while (position_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[position_]))) ++position_;
+			}
+
+			std::optional<std::int64_t> parse_expression()
+			{
+				return parse_bit_or();
+			}
+
+			std::optional<std::int64_t> parse_bit_or()
+			{
+				auto left = parse_bit_xor();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ == text_.size() || text_[position_] != '|') break;
+					++position_;
+					const auto right = parse_bit_xor();
+					if (!right) return std::nullopt;
+					*left |= *right;
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_bit_xor()
+			{
+				auto left = parse_bit_and();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ == text_.size() || text_[position_] != '^') break;
+					++position_;
+					const auto right = parse_bit_and();
+					if (!right) return std::nullopt;
+					*left ^= *right;
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_bit_and()
+			{
+				auto left = parse_shift();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ == text_.size() || text_[position_] != '&') break;
+					++position_;
+					const auto right = parse_shift();
+					if (!right) return std::nullopt;
+					*left &= *right;
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_shift()
+			{
+				auto left = parse_additive();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ + 1 >= text_.size() || text_[position_] != '<' || text_[position_ + 1] != '<') break;
+					position_ += 2;
+					const auto right = parse_additive();
+					if (!right || *right < 0 || *right > 63) return std::nullopt;
+					if (*right != 0 && (*left < 0 || *left > (std::numeric_limits<std::int64_t>::max() >> *right))) return std::nullopt;
+					*left <<= *right;
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_additive()
+			{
+				auto left = parse_term();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ == text_.size() || (text_[position_] != '+' && text_[position_] != '-')) break;
+					const auto operation = text_[position_++];
+					const auto right = parse_term();
+					if (!right) return std::nullopt;
+					if (operation == '+')
+					{
+						if ((*right > 0 && *left > std::numeric_limits<std::int64_t>::max() - *right) ||
+							(*right < 0 && *left < std::numeric_limits<std::int64_t>::min() - *right)) return std::nullopt;
+						*left += *right;
+					}
+					else
+					{
+						if ((*right < 0 && *left > std::numeric_limits<std::int64_t>::max() + *right) ||
+							(*right > 0 && *left < std::numeric_limits<std::int64_t>::min() + *right)) return std::nullopt;
+						*left -= *right;
+					}
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_term()
+			{
+				auto left = parse_unary();
+				while (left)
+				{
+					skip_spaces();
+					if (position_ == text_.size() || (text_[position_] != '*' && text_[position_] != '/')) break;
+					const auto operation = text_[position_++];
+					const auto right = parse_unary();
+					if (!right) return std::nullopt;
+					if (operation == '/')
+					{
+						if (*right == 0 || (*left == std::numeric_limits<std::int64_t>::min() && *right == -1)) return std::nullopt;
+						*left /= *right;
+					}
+					else
+					{
+						const auto maximum = std::numeric_limits<std::int64_t>::max();
+						const auto minimum = std::numeric_limits<std::int64_t>::min();
+						if ((*left > 0 && ((*right > 0 && *left > maximum / *right) ||
+							(*right < 0 && *right < minimum / *left))) ||
+							(*left < 0 && ((*right > 0 && *left < minimum / *right) ||
+							(*right < 0 && *left < maximum / *right)))) return std::nullopt;
+						*left *= *right;
+					}
+				}
+				return left;
+			}
+
+			std::optional<std::int64_t> parse_unary()
+			{
+				skip_spaces();
+				if (position_ < text_.size() && (text_[position_] == '+' || text_[position_] == '-' || text_[position_] == '~'))
+				{
+					const auto operation = text_[position_++];
+					auto value = parse_unary();
+					if (!value || (operation == '-' && *value == std::numeric_limits<std::int64_t>::min())) return std::nullopt;
+					return operation == '~' ? ~*value : operation == '-' ? -*value : *value;
+				}
+				if (position_ < text_.size() && text_[position_] == '(')
+				{
+					++position_;
+					auto value = parse_expression();
+					skip_spaces();
+					if (!value || position_ == text_.size() || text_[position_++] != ')') return std::nullopt;
+					return value;
+				}
+				return parse_value();
+			}
+
+			std::optional<std::int64_t> parse_value()
+			{
+				skip_spaces();
+				const auto begin = position_;
+				while (position_ < text_.size())
+				{
+					const auto character = static_cast<unsigned char>(text_[position_]);
+					if (std::isalnum(character) == 0 && character != '_' && character != '@' && character != '?') break;
+					++position_;
+				}
+				if (begin == position_) return std::nullopt;
+				const auto token = text_.substr(begin, position_ - begin);
+				if (const auto value = integer(token)) return value;
+				const auto symbol = symbols_.find(upper(token));
+				if (symbol == symbols_.end() || symbol->second > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) return std::nullopt;
+				return static_cast<std::int64_t>(symbol->second);
+			}
+		};
+
+		std::optional<std::int64_t> evaluate_expression(std::string_view text,
+			const std::unordered_map<std::string, std::uint64_t>& symbols)
+		{
+			return IntegerExpression(text, symbols).evaluate();
+		}
+
+		std::optional<std::int64_t> alignment_value(const AstNode& node)
+		{
+			if (upper(node.directive) == "EVEN") return 2;
+			static const std::unordered_map<std::string, std::uint64_t> no_symbols;
+			return evaluate_expression(node.operands, no_symbols);
+		}
+
 		std::optional<std::size_t> data_width(const AstNode& node)
 		{
 			auto directive = upper(node.directive);
-			if (directive.empty() || integer(directive)) directive = upper(node.name);
+			if (directive != "DB" && directive != "DW" && directive != "DD" && directive != "REAL4" &&
+				directive != "DQ" && directive != "REAL8" && directive != "DT" && directive != "TBYTE" &&
+				directive != "OWORD" && directive != "YWORD") directive = upper(node.name);
 			if (directive == "DB") return 1;
 			if (directive == "DW") return 2;
 			if (directive == "DD" || directive == "REAL4") return 4;
@@ -108,14 +309,8 @@ namespace jwasm2lib
 				if (value.empty()) continue;
 				if ((value.front() == '\'' || value.front() == '"') && value.size() >= 2 && value.back() == value.front())
 					size += value.size() - 2;
-				else if (integer(value))
-					size += *width;
 				else
-				{
-					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-						"only integer and string data initializers are supported", node.location);
-					return false;
-				}
+					size += *width;
 			}
 			return true;
 		}
@@ -126,7 +321,8 @@ namespace jwasm2lib
 				bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8)));
 		}
 
-		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, DiagnosticEngine& diagnostics)
+		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, const std::unordered_map<std::string, std::uint64_t>& symbols,
+			DiagnosticEngine& diagnostics)
 		{
 			const auto width = data_width(node);
 			if (!width) return false;
@@ -138,7 +334,7 @@ namespace jwasm2lib
 					for (std::size_t i = 1; i + 1 < value.size(); ++i) bytes.push_back(static_cast<std::uint8_t>(value[i]));
 					continue;
 				}
-				const auto parsed = integer(value);
+				const auto parsed = evaluate_expression(value, symbols);
 				if (!parsed)
 				{
 					diagnostics.report(DiagCode::InvalidExpression, Severity::Error, "invalid integer data initializer", node.location);
@@ -213,15 +409,13 @@ namespace jwasm2lib
 				}
 				else if (node.kind == AstKind::Alignment)
 				{
-					std::int64_t alignment = 0;
-					if (upper(node.directive) == "EVEN") alignment = 2;
-					else if (const auto parsed = integer(node.operands)) alignment = *parsed;
-					if (alignment <= 0 || (alignment & (alignment - 1)) != 0)
+					const auto alignment = alignment_value(node);
+					if (!alignment || *alignment <= 0 || (*alignment & (*alignment - 1)) != 0)
 					{
 						diagnostics_.report(DiagCode::InvalidExpression, Severity::Error, "alignment must be a positive power of two", node.location);
 						return result;
 					}
-					item.size = static_cast<std::size_t>((alignment - (offset % static_cast<std::uint64_t>(alignment))) % static_cast<std::uint64_t>(alignment));
+					item.size = static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment));
 				}
 				else if (node.kind == AstKind::Data)
 				{
@@ -242,13 +436,16 @@ namespace jwasm2lib
 						{
 							item.size = item.relative_size == 8 ? 2u :
 							(upper(node.directive) == "JMP" ? 1u + item.relative_size / 8u : 2u + item.relative_size / 8u);
-						continue;
-					}
-					for (const auto& diagnostic : trial_diagnostics.diagnostics())
-						diagnostics_.report(diagnostic.code, diagnostic.severity, diagnostic.message, node.location);
-					return result;
+						}
+						else
+						{
+							for (const auto& diagnostic : trial_diagnostics.diagnostics())
+								diagnostics_.report(diagnostic.code, diagnostic.severity, diagnostic.message, node.location);
+							return result;
+						}
 				}
-				item.size = encoded.size();
+					else
+						item.size = encoded.size();
 			}
 				if (offset > std::numeric_limits<std::uint64_t>::max() - item.size)
 				{
@@ -310,8 +507,8 @@ namespace jwasm2lib
 			}
 			else if (item.node->kind == AstKind::Alignment)
 			{
-				const auto alignment = upper(item.node->directive) == "EVEN" ? 2 : integer(item.node->operands).value_or(0);
-				item.size = alignment > 0 ? static_cast<std::size_t>((alignment - (offset % static_cast<std::uint64_t>(alignment))) % static_cast<std::uint64_t>(alignment)) : 0;
+				const auto alignment = alignment_value(*item.node);
+				item.size = alignment && *alignment > 0 ? static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment)) : 0;
 			}
 			if (item.node->kind != AstKind::Label) offset += item.size;
 		}
@@ -330,7 +527,7 @@ namespace jwasm2lib
 			}
 			if (node.kind == AstKind::Data)
 			{
-				if (!emit_data(node, result.bytes, diagnostics_)) return result;
+				if (!emit_data(node, result.bytes, symbols, diagnostics_)) return result;
 				continue;
 			}
 			EncoderOptions encoder_options{ options_.bitness };

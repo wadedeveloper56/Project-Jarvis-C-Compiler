@@ -31,6 +31,76 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
 		}
 
+		TEST_METHOD(AssemblerRelaxesSymbolBranchesAtRel8Boundaries)
+		{
+			const auto assemble = [](std::string source)
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ 32 }, diagnostics);
+				const auto parsed = parser.parse(source, "rel8-boundaries.asm");
+				Assembler assembler({ 32 }, diagnostics);
+				auto result = assembler.assemble(parsed);
+				Assert::IsFalse(diagnostics.has_errors());
+				return result;
+			};
+
+			std::string source = "jmp target\n";
+			for (int i = 0; i < 127; ++i) source += "db 0\n";
+			source += "target:\n";
+			const auto forward_max = assemble(source);
+			Assert::AreEqual(std::uint64_t(129), forward_max.symbols.at("TARGET"));
+			Assert::IsTrue(forward_max.bytes[0] == 0xeb && forward_max.bytes[1] == 0x7f);
+
+			source = "jmp target\n";
+			for (int i = 0; i < 128; ++i) source += "db 0\n";
+			source += "target:\n";
+			const auto forward_overflow = assemble(source);
+			Assert::AreEqual(std::uint64_t(133), forward_overflow.symbols.at("TARGET"));
+			Assert::IsTrue((std::vector<std::uint8_t>(forward_overflow.bytes.begin(), forward_overflow.bytes.begin() + 5) ==
+				std::vector<std::uint8_t>{ 0xe9, 0x80, 0x00, 0x00, 0x00 }));
+
+			source = "target:\n";
+			for (int i = 0; i < 126; ++i) source += "db 0\n";
+			source += "jmp target\n";
+			const auto backward_min = assemble(source);
+			Assert::AreEqual(std::uint64_t(0), backward_min.symbols.at("TARGET"));
+			Assert::IsTrue(backward_min.bytes[126] == 0xeb && backward_min.bytes[127] == 0x80);
+
+			source = "target:\n";
+			for (int i = 0; i < 127; ++i) source += "db 0\n";
+			source += "jmp target\n";
+			const auto backward_overflow = assemble(source);
+			Assert::IsTrue((std::vector<std::uint8_t>(backward_overflow.bytes.end() - 5, backward_overflow.bytes.end()) ==
+				std::vector<std::uint8_t>{ 0xe9, 0x7c, 0xff, 0xff, 0xff }));
+		}
+
+		TEST_METHOD(AssemblerEvaluatesCheckedIntegerExpressionsAndLabelData)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto parsed = parser.parse("db (2 + 3) * 4, 1 << 3, 0F0h & 0Fh\nstart:\ndw finish - start\nfinish:\ndb 0\n", "expressions.asm");
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((result.bytes == std::vector<std::uint8_t>{ 20, 8, 0, 2, 0, 0 }));
+			Assert::AreEqual(std::uint64_t(3), result.symbols.at("START"));
+			Assert::AreEqual(std::uint64_t(5), result.symbols.at("FINISH"));
+
+			diagnostics.clear();
+			const auto aligned_parse = parser.parse("db 1\nALIGN (1 << 3)\nafter:\ndb 2\n", "align-expression.asm");
+			const auto aligned = assembler.assemble(aligned_parse);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((aligned.bytes == std::vector<std::uint8_t>{ 1, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 2 }));
+			Assert::AreEqual(std::uint64_t(8), aligned.symbols.at("AFTER"));
+
+			diagnostics.clear();
+			const auto invalid_parse = parser.parse("db 1 / 0\n", "division-by-zero.asm");
+			const auto invalid = assembler.assemble(invalid_parse);
+			Assert::IsTrue(invalid.bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidExpression);
+		}
+
 		TEST_METHOD(EncoderRequiresClForVariableShiftCounts)
 		{
 			DiagnosticEngine diagnostics;
