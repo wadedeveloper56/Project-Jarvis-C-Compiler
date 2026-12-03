@@ -1,4 +1,4 @@
-# JWasm2 Remaining Work Through Phase 6
+﻿# JWasm2 Remaining Work Through Phase 6
 
 This document records known gaps against Phases 1–6 in [`agent mode prompts.md`](agent%20mode%20prompts.md), along with completed fixes and a dependency-ordered plan for remaining work. It is an implementation inventory, not a claim that every omission has been found. A parsed directive or ISA-table row is not proof of complete MASM syntax, semantics, legality, encoding, or compatibility.
 
