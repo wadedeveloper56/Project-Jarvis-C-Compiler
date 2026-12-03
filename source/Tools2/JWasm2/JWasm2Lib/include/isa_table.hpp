@@ -14,8 +14,9 @@ namespace jwasm2lib
 		std::uint16_t value{};
 		constexpr bool operator==(const MnemonicId&) const noexcept = default;
 	};
+	enum class CpuGeneration : std::uint8_t { Unspecified, I8086, I186, I286, I386, I486, Pentium, PentiumPro, X64 };
 
-	enum class OperandKind : std::uint8_t { None, Reg, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr, St, St0, Cl };
+	enum class OperandKind : std::uint8_t { None, Reg, Acc, Rm, Imm, Rel, Mem, Xmm, Ymm, Mm, Sreg, Cr, Dr, St, St0, Cl };
 	enum class OperandSize : std::uint8_t { None, Bits8, Bits16, Bits32, Bits48, Bits64, Bits80, Bits128, Bits256 };
 
 	struct OperandPattern
@@ -41,6 +42,7 @@ namespace jwasm2lib
 	}
 
 	enum class OpcodeMap : std::uint8_t { OneByte, Map0F, Map0F38, Map0F3A, Map0F0F };
+	enum class ExecutionModeMask : std::uint8_t { Unspecified = 0, Mode16 = 1u << 0, Mode32 = 1u << 1, Mode64 = 1u << 2, All = 7 };
 	enum class ModRmKind : std::uint8_t { None, RegRm, OpcodeExtension };
 	enum class MandatoryPrefix : std::uint8_t { None, P66, PF2, PF3 };
 	enum class VexLength : std::uint8_t { L128, L256, None = 0xff };
@@ -79,6 +81,9 @@ enum class EncodingFlag : std::uint8_t { RexW = 1u << 0, HasVex = 1u << 1, Opcod
 		MandatoryPrefix mandatory_prefix{ MandatoryPrefix::None };
 		std::uint8_t encoding_flags{};
 		VexAttributes vex{};
+		ExecutionModeMask modes{ ExecutionModeMask::Unspecified };
+		CpuGeneration generation{ CpuGeneration::Unspecified };
+		std::uint8_t operand_size{};
 	};
 
 	inline constexpr std::uint8_t NoOperand = 0xff;

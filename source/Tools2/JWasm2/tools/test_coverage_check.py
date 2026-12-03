@@ -106,6 +106,22 @@ class CoverageCheckTests(unittest.TestCase):
 		self.assertEqual(1, summary["missing_forms"])
 		self.assertTrue(any("missing [test] shl|rm:8,cl:8|8086" in issue for issue in issues))
 
+	def test_mode_and_generation_requirements_are_checked(self) -> None:
+		self.manifest["families"]["test"] = [
+			{"mnemonic": "je", "operands": ["rel:8"], "feature": "8086", "modes": [16], "generation": "I8086"}
+		]
+		self.manifest["alias_groups"] = []
+		row = tablegen.parse_row(
+			"je|rel:8|8086|1B|74|00|none|none|0|-|-|-|-|-|-|-|16|I8086".split("|"),
+			pathlib.Path("test.def"), 9)
+		issues, summary = coverage_check.validate(self.manifest, [row])
+		self.assertEqual([], issues)
+		self.assertEqual(1, summary["covered_forms"])
+
+		self.manifest["families"]["test"][0]["modes"] = [32]
+		issues, summary = coverage_check.validate(self.manifest, [row])
+		self.assertEqual(1, summary["missing_forms"])
+
 
 if __name__ == "__main__":
 	unittest.main()

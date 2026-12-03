@@ -4,8 +4,8 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ## Status and evidence
 
-- The ISA definition contains **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest now covers **106 curated forms** and **27 condition-code alias/form equivalences**. These checks are useful regression guards, not an exhaustive ISA specification.
-- The latest targeted JWasm2Test build passes **44 C++ tests**. Phase 2 validation passes **8 Python coverage-checker tests**, `tools/tablegen.py --check`, and strict coverage at **106/106** curated forms and **27** alias forms with zero issues. These checks do not establish full phase acceptance.
+- The ISA definition contains **813 rows across 335 mnemonics**. The independent `data/isa_coverage.json` manifest covers **168 curated forms** and **27 condition-code alias/form equivalences**. These checks are regression guards, not an exhaustive ISA specification.
+- The latest targeted JWasm2Test build passes **51 C++ tests** (MSVC C4244 warnings remain in test compilation). Phase 2 validation passes **9 Python coverage-checker tests**, `tools/tablegen.py --check`, and strict coverage at **168/168** curated forms and **27** alias forms with zero issues. These checks do not establish full phase acceptance or audit every legacy definition.
 - JWasm2 work must remain isolated under this project, use C++20 with `/W4` and `/permissive-`, and preserve the configured output/intermediate directories. Do not edit sibling projects.
 
 ## Completed fixes to preserve
@@ -19,8 +19,12 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 7. **Nested `DUP` and uninitialized data:** flat-image data sizing and emission support constant-count nested `DUP` lists and zero-fill `?` initializers. Counts and image-size arithmetic are checked; exact-byte and invalid-count tests cover the supported forms.
 8. **ISA checker validation:** manifest structure, operand forms, mnemonic and feature fields, and alias-group metadata are validated. The checker scans all ISA rows for conflicting encodings of identical mnemonic/operand forms, including forms absent from the curated manifest; alias validation compares every candidate.
 9. **REX-only low-byte register mode checks:** `SPL`, `BPL`, `SIL`, and `DIL` are rejected outside 64-bit mode; 64-bit encodings are covered by exact-byte tests.
-10. **Expanded independent ISA baseline:** the curated manifest now includes 106 forms spanning tested x86 generations, operand widths/directions, x64, SSE2, and VMX forms, plus 27 condition-code alias equivalences.
+10. **Expanded independent ISA baseline:** the curated manifest includes 168 forms spanning tested x86 generations, operand widths/directions, x64, SSE2, and VMX forms, plus 27 condition-code alias equivalences.
+12. **Phase 5 qword string operations:** added `CMPSQ`, `LODSQ`, `MOVSQ`, `SCASQ`, and `STOSQ` as X64-only REX.W forms. Exact-byte tests check `48 A7`, `48 AD`, `48 A5`, `48 AF`, and `48 AB`; each form is rejected in 32-bit mode and independently required by the coverage manifest.
 11. **Initial Phase 6 symbol model:** a reusable, case-insensitive symbol table distinguishes labels and constants, resolves checked integer expressions, and records label offsets in the current `FLAT` section. Source-order `EQU`/`=` constants can feed data, `DUP`, and `ALIGN` expressions; the legacy label map remains available.
+13. **Audited legacy encoding batches:** added PUSHA/PUSHAD/POPA/POPAD with explicit generation, 16/32-bit mode, implicit operand size, and exact-byte tests. Added 32 accumulator-immediate forms for ADD/OR/ADC/SBB/AND/SUB/XOR/CMP, using accumulator-only operand matching and explicit generation/mode requirements; all eight opcode families have exact-byte tests across widths and target modes.
+14. **Audited string and string-I/O forms:** all 26 existing MOVS/STOS/LODS/SCAS/CMPS and INS/OUTS rows now carry explicit mode and generation metadata. Fixed operand-size metadata for word/dword forms produces correct 66h prefixes; manifest requirements cover mode/generation, with exact-byte tests for representative forms across 16/32/64-bit modes.
+14. **Audited string and string-I/O metadata:** annotated 26 existing MOVS/STOS/LODS/SCAS/CMPS and INS/OUTS forms with explicit generation and mode availability. Added fixed operand-size metadata for word/dword forms so size-override prefixes are generated correctly; Intel Vol. 2A-confirmed modes and widths are required independently in the coverage manifest. Regression tests cover representative encodings in 16/32/64-bit modes.
 
 ## Phase 1 — Projects, diagnostics, options, and driver
 
@@ -44,9 +48,9 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ### Remaining
 
-- Expand coverage further across the requested ISA. The 106-form manifest is intentionally not exhaustive; explicit target-mode coverage cannot be validated until target-mode availability is represented per definition. Do not infer it from feature flags alone.
+- Expand coverage further across the requested ISA. The 147-form manifest remains intentionally non-exhaustive. Explicit mode/generation metadata exists for newly audited forms, but most existing rows have not been independently audited and remain Unspecified where metadata is absent.
 - Validate every definition against authoritative encoding references: opcode/map, operand roles and sizes, CPU feature, prefixes, ModR/M or opcode-extension fields, REX/VEX metadata, and mode restrictions.
-- Add explicit mode metadata and checks for overlapping feature/mode forms, then extend metadata invariants as that representation becomes available. Current global conflict checking is limited to identical mnemonic/operand signatures and does not establish mode legality. The generator and checker validate representation and selected consistency conditions, not complete encoding correctness.
+- Continue adding explicit mode metadata and checks for overlapping feature/mode forms. Current global conflict checking is limited to identical mnemonic/operand signatures and does not establish complete mode legality. The generator and checker validate representation and selected consistency conditions, not complete encoding correctness.
 
 ## Phase 3 — Lexer, preprocessor, parser, and AST
 
@@ -82,11 +86,11 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ### Implemented
 
-- The table has selected base x86, x86-64, x87, MMX/3DNow!, SSE through SSE4.x, AVX, and VMX rows. Recent additions include selected rel16 condition-code aliases, x87 `FILD` memory forms, MMX/SSE arithmetic, AVX forms, and 32-/64-bit VMX variants.
+- The table has selected base x86, x86-64, x87, MMX/3DNow!, SSE through SSE4.x, AVX, and VMX rows. Recent additions include selected rel16 condition-code aliases, x87 `FILD` memory forms, MMX/SSE arithmetic, AVX forms, and 32-/64-bit VMX variants. The legacy-specific batch adds PUSHA/PUSHAD/POPA/POPAD and 32 accumulator-immediate ALU forms, plus explicit metadata for the existing 26 string/string-I/O rows. This does not imply all forms or instruction behaviors in those groups are implemented.
 
 ### Remaining
 
-- Complete the requested 8086, 80186, 80286, 80386, 80486, Pentium, and Pentium Pro instruction sets, including data transfer, ALU, bit manipulation, string/string-I/O, control flow, and system/privileged instructions. Audit generation labels and mode availability for each form.
+- Complete the requested 8086, 80186, 80286, 80386, 80486, Pentium, and Pentium Pro instruction sets, including data transfer, remaining ALU forms, bit manipulation, control flow, and system/privileged instructions. Audit the full documented string/string-I/O form sets, aliases, prefix interactions, and implicit behaviors; the 26 current rows and representative tests are not exhaustive. Audit generation labels and mode availability for every documented encoding form.
 - Complete the requested ML64/x86-64 forms, including width and memory variants, 64-bit GPR forms, `MOVSXD`, `CDQE`, `CQO`, `CMOVcc`, `CMPXCHG16B`, `SWAPGS`, and `SYSCALL`/`SYSRET` where applicable.
 - Fill x87 integer and floating load/store/arithmetic, compare/status, stack-control, environment/control-word, save/restore, transcendental, constant, and pop forms.
 - Expand MMX/3DNow!, SSE/SSE2/SSE3/SSSE3/SSE4.1/SSE4.2, and AVX inventories, including operand widths/directions, conversions, moves, arithmetic, shuffles, comparisons, and VEX.128/VEX.256 variants.
@@ -113,12 +117,12 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ## Remaining work in logical order
 
 1. completed **Continue hardening front-end contracts and diagnostics.** Matched block terminators now diagnose and recover; remaining work includes unsupported-directive behavior, macro/include/location propagation, and broader diagnostic coverage.
-2. completed **Continue Phase 2 verification foundations.** Manifest validation, global same-form conflict checks, a 106-form curated baseline, and 27 alias checks are implemented. Add per-definition mode metadata and corresponding checks, continue broadening the independent requirements, and establish authoritative references before broad ISA additions.
+2. completed **Continue Phase 2 verification foundations.** Manifest validation, global same-form conflict checks, a 168-form curated baseline, 27 alias checks, and explicit mode/generation metadata for audited rows are implemented. Continue broadening independent requirements and audit the remaining definitions against authoritative references.
 3. **Continue shared Phase 6 semantic foundations.** A reusable case-insensitive symbol/expression model now handles labels and source-order `EQU`/`=` constants; symbol records carry offsets relative to the current `FLAT` section. Next add forward constant/declaration handling, STRUCT/UNION/RECORD layouts, and real multi-section locations without breaking checked-expression and flat-layout tests.
 4. **Continue encoder legality and encoding verification.** REX-only low-byte registers are mode-checked; model remaining operand roles/constraints, prefixes, mode rules, and VEX details, with broad positive/negative and boundary tests.
-5. **Expand Phase 5 ISA groups.** Add instruction definitions in generation/family batches, each backed by independent requirements, legality tests, exact bytes, and reference checks.
+5. **Expand Phase 5 ISA groups.** Added and tested five x64 qword string operations, four stack-all operations, and 32 accumulator-immediate ALU forms; audited metadata for 26 string/string-I/O rows. Continue with bounded generation/family batches backed by independent requirements, legality tests, exact bytes, and authoritative reference checks; this does not complete the Phase 5 ISA inventory.
 6. **Complete Phase 6 fixups and relaxation.** Add relocation/fixup data structures, supported branch-family rules, convergence/range diagnostics, and multi-branch/layout regression tests.
-7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build and 44 C++ tests pass; Phase 2 checks pass 8 Python tests, table freshness, and strict coverage of 106 forms/27 aliases. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
+7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build and 51 C++ tests pass; Phase 2 checks pass 9 Python tests, table freshness, and strict coverage of 168 forms/27 aliases. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
 
 ## Out of scope through Phase 6
 

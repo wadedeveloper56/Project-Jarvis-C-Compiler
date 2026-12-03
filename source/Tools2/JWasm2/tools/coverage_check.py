@@ -20,6 +20,7 @@ def encoding_signature(row: dict) -> tuple:
 		row["map"], row["op1"], row["op2"], row["modrm_kind"], row["extension"], row["prefix"],
 		row["rexw"], row["vex_l"], row["vex_pp"], row["vex_map"], row["vex_w"], row["vvvv"],
 		row["opcode_register"], row["fixed_modrm"],
+		row.get("operand_size", 0),
 	)
 
 
@@ -40,7 +41,7 @@ def manifest_operand_signature(operands: object, path: pathlib.Path, context: st
 		kind = pieces[0]
 		if size not in tablegen.SIZES:
 			raise ValueError(f"{path}: unsupported operand size {size} in {context}")
-		required_size = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80, "cl": 8}.get(kind)
+		required_size = {"acc": None, "xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80, "cl": 8}.get(kind)
 		if required_size is not None and size != required_size:
 			raise ValueError(f"{path}: {kind} operands must be {required_size} bits in {context}")
 		signature.append((kind, size))
@@ -63,7 +64,9 @@ def load_manifest(path: pathlib.Path) -> dict:
 		if not isinstance(family, str) or not family.strip() or not isinstance(entries, list):
 			raise ValueError(f"{path}: family '{family}' must be an array")
 		for entry in entries:
-			if not isinstance(entry, dict) or set(entry) != {"mnemonic", "operands", "feature"}:
+			if not isinstance(entry, dict) or set(entry) not in (
+				{"mnemonic", "operands", "feature"}, {"mnemonic", "operands", "feature", "modes"},
+				{"mnemonic", "operands", "feature", "modes", "generation"}):
 				raise ValueError(f"{path}: invalid requirement in family '{family}'")
 			if not isinstance(entry["mnemonic"], str) or not tablegen.MNEMONIC.fullmatch(entry["mnemonic"]):
 				raise ValueError(f"{path}: invalid mnemonic in family '{family}'")
@@ -73,6 +76,13 @@ def load_manifest(path: pathlib.Path) -> dict:
 			if len(set(features)) != len(features) or any(feature not in tablegen.FEATURES for feature in features):
 				raise ValueError(f"{path}: unsupported or duplicate feature in family '{family}'")
 			operand_pattern = manifest_operand_signature(entry["operands"], path, f"family '{family}'")
+			if "modes" in entry and (not isinstance(entry["modes"], list) or not entry["modes"] or
+				any(type(mode) is not int or mode not in (16, 32, 64) for mode in entry["modes"]) or
+				len(set(entry["modes"])) != len(entry["modes"])):
+				raise ValueError(f"{path}: invalid execution modes in family '{family}'")
+			if "generation" in entry and (not isinstance(entry["generation"], str) or
+				entry["generation"] not in tablegen.GENERATION_NAMES):
+				raise ValueError(f"{path}: invalid CPU generation in family '{family}'")
 			signature = (entry["mnemonic"], operand_pattern, entry["feature"])
 			if signature in required:
 				raise ValueError(f"{path}: duplicate requirement {signature}")
@@ -115,7 +125,9 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 			operands = operand_signature(entry["operands"])
 			required_features = set(entry["feature"].split("+"))
 			candidates = [row for row in by_mnemonic.get(entry["mnemonic"], [])
-				if row["operands"] == operands and required_features.issubset(row["features"])]
+				if row["operands"] == operands and required_features.issubset(row["features"]) and
+				("modes" not in entry or set(entry["modes"]).issubset(row["modes"])) and
+				("generation" not in entry or entry["generation"] == row["generation"])]
 			if candidates:
 				covered_count += 1
 				if len({encoding_signature(row) for row in candidates}) > 1:
@@ -170,9 +182,12 @@ def _run_self_tests() -> None:
 		"alias_groups": [],
 	}
 
-	rows_exact = [
-		{"mnemonic": "shl", "operands": operand_signature(["cl:8"]), "features": {"BASE"}},
-	]
+	rows_exact = [{
+		"mnemonic": "shl", "operands": operand_signature(["cl:8"]), "features": {"BASE"},
+		"map": "1B", "op1": 0xd2, "op2": 0, "modrm_kind": "OpcodeExtension", "extension": 4,
+		"prefix": "None", "rexw": False, "vex_l": None, "vex_pp": None, "vex_map": None,
+		"vex_w": None, "vvvv": None, "opcode_register": False, "fixed_modrm": None, "operand_size": 0,
+	}]
 	issues, summary = validate(manifest, rows_exact)
 	assert not issues
 	assert summary["required_forms"] == 1

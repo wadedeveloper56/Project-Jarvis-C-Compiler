@@ -21,6 +21,76 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(GenerationAndModeMetadataAreExplicit)
+		{
+			const auto find = [](std::string_view mnemonic, jwasm2lib::OperandSize size)
+			{
+				for (const auto& instruction : jwasm2lib::kInstructionTable)
+				{
+					const auto id = jwasm2lib::find_mnemonic(mnemonic);
+					if (id && instruction.mnemonic == *id && instruction.operand_count != 0 && instruction.operands[0].size == size)
+						return &instruction;
+				}
+				return static_cast<const jwasm2lib::InstructionDef*>(nullptr);
+			};
+			const auto add16 = find("add", jwasm2lib::OperandSize::Bits16);
+			const auto add32 = find("add", jwasm2lib::OperandSize::Bits32);
+			const auto movsq = jwasm2lib::find_instructions("movsq");
+			Assert::IsNotNull(add16);
+			Assert::IsNotNull(add32);
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I8086), static_cast<int>(add16->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I386), static_cast<int>(add32->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Unspecified), static_cast<int>(add16->modes));
+			const auto pusha = jwasm2lib::find_instructions("pusha");
+			Assert::IsTrue(!pusha.empty());
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I186), static_cast<int>(pusha.front().generation));
+			Assert::AreEqual(16, static_cast<int>(pusha.front().operand_size));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode16) |
+				static_cast<int>(jwasm2lib::ExecutionModeMask::Mode32), static_cast<int>(pusha.front().modes));
+			Assert::IsTrue(!movsq.empty());
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::X64), static_cast<int>(movsq.front().generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode64), static_cast<int>(movsq.front().modes));
+		}
+
+		TEST_METHOD(AccumulatorImmediateFormsCarryGenerationAndModeMetadata)
+		{
+			const auto add_forms = jwasm2lib::find_instructions("add");
+			const auto find = [&add_forms](jwasm2lib::OperandSize acc_size)
+			{
+				for (const auto& instruction : add_forms)
+					if (instruction.operand_count == 2 && instruction.operands[0].kind == jwasm2lib::OperandKind::Acc &&
+						instruction.operands[0].size == acc_size)
+						return &instruction;
+				return static_cast<const jwasm2lib::InstructionDef*>(nullptr);
+			};
+			const auto add8 = find(jwasm2lib::OperandSize::Bits8);
+			const auto add64 = find(jwasm2lib::OperandSize::Bits64);
+			Assert::IsNotNull(add8);
+			Assert::IsNotNull(add64);
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I8086), static_cast<int>(add8->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::All), static_cast<int>(add8->modes));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::X64), static_cast<int>(add64->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode64), static_cast<int>(add64->modes));
+		}
+
+		TEST_METHOD(StringInstructionGenerationAndModeMetadataAreExplicit)
+		{
+			const auto check = [](std::string_view mnemonic, jwasm2lib::CpuGeneration generation,
+				jwasm2lib::ExecutionModeMask modes, std::uint8_t operand_size)
+			{
+				const auto forms = jwasm2lib::find_instructions(mnemonic);
+				Assert::IsTrue(!forms.empty());
+				Assert::AreEqual(static_cast<int>(generation), static_cast<int>(forms.front().generation));
+				Assert::AreEqual(static_cast<int>(modes), static_cast<int>(forms.front().modes));
+				Assert::AreEqual(static_cast<int>(operand_size), static_cast<int>(forms.front().operand_size));
+			};
+			check("movsb", jwasm2lib::CpuGeneration::I8086, jwasm2lib::ExecutionModeMask::All, 0);
+			check("movsd", jwasm2lib::CpuGeneration::I386, jwasm2lib::ExecutionModeMask::All, 32);
+			check("movsq", jwasm2lib::CpuGeneration::X64, jwasm2lib::ExecutionModeMask::Mode64, 0);
+			check("insb", jwasm2lib::CpuGeneration::I186, jwasm2lib::ExecutionModeMask::All, 0);
+			check("outsd", jwasm2lib::CpuGeneration::I386, jwasm2lib::ExecutionModeMask::All, 32);
+		}
+
 		TEST_METHOD(BinaryLookupFindsMnemonicAndAllForms)
 		{
 			const auto add_id = jwasm2lib::find_mnemonic("ADD");

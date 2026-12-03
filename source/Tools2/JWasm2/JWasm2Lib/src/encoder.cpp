@@ -309,6 +309,14 @@ namespace jwasm2lib
 			return options.bitness == 16 || options.bitness == 32 || options.bitness == 64;
 		}
 
+		bool mode_enabled(ExecutionModeMask modes, std::uint8_t bitness)
+		{
+			if (modes == ExecutionModeMask::Unspecified) return true;
+			const auto required = bitness == 16 ? ExecutionModeMask::Mode16 :
+				bitness == 32 ? ExecutionModeMask::Mode32 : bitness == 64 ? ExecutionModeMask::Mode64 : ExecutionModeMask::Unspecified;
+			return (static_cast<std::uint8_t>(modes) & static_cast<std::uint8_t>(required)) != 0;
+		}
+
 		Operand parse_operand(std::string text, const EncoderOptions& options)
 		{
 			Operand operand;
@@ -405,6 +413,7 @@ namespace jwasm2lib
 
 		bool matches_kind(OperandKind expected, const Operand& actual)
 		{
+			if (expected == OperandKind::Acc) return actual.kind == OperandKind::Reg && actual.reg.code == 0;
 			if (expected == OperandKind::Cl) return actual.kind == OperandKind::Reg && actual.reg.name == "CL";
 			if (expected == OperandKind::Rm) return actual.kind == OperandKind::Mem || actual.kind == OperandKind::Reg || actual.kind == OperandKind::Xmm || actual.kind == OperandKind::Ymm || actual.kind == OperandKind::Mm;
 			if (expected == OperandKind::Mem) return actual.kind == OperandKind::Mem;
@@ -453,6 +462,7 @@ namespace jwasm2lib
 		}
 		const InstructionDef* selected = nullptr;
 		bool form_found = false;
+		std::size_t selected_size = std::numeric_limits<std::size_t>::max();
 		for (const auto& form : forms)
 		{
 			if (options_.relative_size != 0 && form.operand_count == 1 &&
@@ -516,9 +526,19 @@ namespace jwasm2lib
 			}
 			if (!matches) continue;
 			form_found = true;
-			if (!feature_enabled(form.cpu_features, options_)) continue;
-			selected = &form;
-			break;
+			if (!feature_enabled(form.cpu_features, options_) || !mode_enabled(form.modes, options_.bitness)) continue;
+			const auto map_size = form.opcode_map == OpcodeMap::OneByte ? 0u :
+				form.opcode_map == OpcodeMap::Map0F || form.opcode_map == OpcodeMap::Map0F0F ? 1u : 2u;
+			auto encoded_size = map_size + 1u + (form.modrm_kind == ModRmKind::None ? 0u : 1u);
+			if (form.mandatory_prefix != MandatoryPrefix::None) ++encoded_size;
+			for (std::size_t i = 0; i < operands.size(); ++i)
+				if (form.operands[i].kind == OperandKind::Imm || form.operands[i].kind == OperandKind::Rel)
+					encoded_size += operand_size_bits(form.operands[i].size) / 8u;
+			if (encoded_size < selected_size)
+			{
+				selected = &form;
+				selected_size = encoded_size;
+			}
 		}
 		if (!selected)
 		{
@@ -546,7 +566,8 @@ namespace jwasm2lib
 		const auto first_size = operands.empty() || selected->operands[0].kind == OperandKind::Mem
 			? std::uint16_t(0) : (operands[0].memory ? operands[0].memory_size : operands[0].size);
 		const auto active_operand = options_.bitness == 16 ? std::uint16_t(16) : std::uint16_t(32);
-		bool operand_override = first_size && (first_size == 16 || first_size == 32) && first_size != active_operand;
+		const auto encoded_operand_size = selected->operand_size ? selected->operand_size : first_size;
+		bool operand_override = encoded_operand_size && (encoded_operand_size == 16 || encoded_operand_size == 32) && encoded_operand_size != active_operand;
 		if (selected->mandatory_prefix == MandatoryPrefix::P66) operand_override = true;
 		if (selected->mandatory_prefix == MandatoryPrefix::PF2) output.push_back(0xf2);
 		if (selected->mandatory_prefix == MandatoryPrefix::PF3) output.push_back(0xf3);

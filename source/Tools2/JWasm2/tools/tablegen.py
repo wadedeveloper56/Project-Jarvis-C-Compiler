@@ -9,9 +9,9 @@ import re
 import sys
 
 KINDS = {
-	"reg": ("Reg", 1), "rm": ("Rm", 2), "imm": ("Imm", 3), "rel": ("Rel", 4),
-	"mem": ("Mem", 5), "xmm": ("Xmm", 6), "ymm": ("Ymm", 7), "mm": ("Mm", 8),
-	"sreg": ("Sreg", 9), "cr": ("Cr", 10), "dr": ("Dr", 11), "st": ("St", 12), "st0": ("St0", 13), "cl": ("Cl", 14),
+	"reg": ("Reg", 1), "acc": ("Acc", 2), "rm": ("Rm", 3), "imm": ("Imm", 4), "rel": ("Rel", 5),
+	"mem": ("Mem", 6), "xmm": ("Xmm", 7), "ymm": ("Ymm", 8), "mm": ("Mm", 9),
+	"sreg": ("Sreg", 10), "cr": ("Cr", 11), "dr": ("Dr", 12), "st": ("St", 13), "st0": ("St0", 14), "cl": ("Cl", 15),
 }
 SIZES = {8: "Bits8", 16: "Bits16", 32: "Bits32", 48: "Bits48", 64: "Bits64", 80: "Bits80", 128: "Bits128", 256: "Bits256"}
 FEATURES = {
@@ -23,6 +23,9 @@ FEATURES = {
 	"SSE4_1": ("Sse4_1", 1 << 15), "SSE4_2": ("Sse4_2", 1 << 16),
 	"AVX": ("Avx", 1 << 17), "VMX": ("Vmx", 1 << 18),
 }
+GENERATIONS = {"8086": "I8086", "186": "I186", "286": "I286", "386": "I386",
+	"486": "I486", "586": "Pentium", "686": "PentiumPro"}
+GENERATION_NAMES = {"Unspecified", *GENERATIONS.values(), "X64"}
 MAPS = {"1B": ("OneByte", 0), "0F": ("Map0F", 1), "0F38": ("Map0F38", 2), "0F3A": ("Map0F3A", 3), "0F0F": ("Map0F0F", 4)}
 PREFIXES = {"none": "None", "66": "P66", "F2": "PF2", "F3": "PF3"}
 VEX_PP = {"none": ("None", 0), "66": ("P66", 1), "F3": ("PF3", 2), "F2": ("PF2", 3)}
@@ -35,19 +38,23 @@ def error(path: pathlib.Path, line: int, message: str) -> ValueError:
 
 
 def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
-	if len(fields) not in (14, 15, 16):
-		raise error(path, line, f"expected 14, 15, or 16 fields, found {len(fields)}")
+	if len(fields) not in (14, 15, 16, 17, 18, 19):
+		raise error(path, line, f"expected 14 through 19 fields, found {len(fields)}")
 	(mnemonic, operand_text, feature_text, map_text, op1_text, op2_text, modrm_text,
 	 prefix_text, rex_text, vex_l_text, vex_pp_text, vex_map_text, vex_w_text, vvvv_text) = fields[:14]
 	opcode_register_text = fields[14] if len(fields) >= 15 else "-"
 	if len(fields) == 15 and re.fullmatch(r"[0-9A-Fa-f]{2}", fields[14]):
 		fixed_modrm_text = fields[14]
 		opcode_register_text = "-"
-	elif len(fields) == 16 and fields[14] == "-" and re.fullmatch(r"[0-9A-Fa-f]{2}", fields[15]):
+	elif len(fields) >= 16 and fields[14] == "-" and re.fullmatch(r"[0-9A-Fa-f]{2}", fields[15]):
 		fixed_modrm_text = fields[15]
 		opcode_register_text = "-"
 	else:
-		fixed_modrm_text = fields[15] if len(fields) == 16 else "-"
+		fixed_modrm_text = fields[15] if len(fields) >= 16 else "-"
+	# Metadata suffix order (from right): operand-size, modes, generation.
+	operand_size_text = fields[-3] if len(fields) == 19 else None
+	mode_text = fields[-2] if len(fields) >= 17 else None
+	generation_text = fields[-1] if len(fields) >= 18 else None
 	if opcode_register_text not in ("-", "opreg"):
 		raise error(path, line, "opcode-register field must be '-' or 'opreg'")
 	if fixed_modrm_text != "-" and not re.fullmatch(r"[0-9A-Fa-f]{2}", fixed_modrm_text):
@@ -80,6 +87,23 @@ def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
 		raise error(path, line, f"unknown CPU feature '{unknown}'")
 	if len(set(features)) != len(features):
 		raise error(path, line, "duplicate CPU feature")
+	modes = mode_text.split("+") if mode_text is not None else (["64"] if "X64" in features else [])
+	if any(mode not in ("16", "32", "64") for mode in modes) or len(set(modes)) != len(modes):
+		raise error(path, line, "execution modes must be a unique subset of 16+32+64")
+	if "X64" in features and modes != ["64"]:
+		raise error(path, line, "X64 forms must be available only in 64-bit mode")
+	generation_features = [feature for feature in features if feature in GENERATIONS]
+	if len(generation_features) > 1:
+		raise error(path, line, "instruction row may declare only one earliest CPU generation")
+	generation = GENERATIONS[generation_features[0]] if generation_features else "Unspecified"
+	if generation_text is not None:
+		if generation_text not in GENERATION_NAMES:
+			raise error(path, line, f"unknown CPU generation '{generation_text}'")
+		if generation != "Unspecified" and generation != generation_text:
+			raise error(path, line, "CPU generation field conflicts with feature label")
+		generation = generation_text
+	if operand_size_text not in (None, "-") and operand_size_text not in ("16", "32"):
+		raise error(path, line, "fixed operand size must be 16 or 32")
 	if map_text not in MAPS or prefix_text not in PREFIXES:
 		raise error(path, line, "unknown opcode map or mandatory prefix")
 	if rex_text not in ("0", "1"):
@@ -132,7 +156,8 @@ def parse_row(fields: list[str], path: pathlib.Path, line: int) -> dict:
 		"rexw": rex_text == "1", "vex_l": vex_l, "vex_pp": vex_pp,
 		"vex_map": vex_map, "vex_w": vex_w, "vvvv": vvvv,
 		"opcode_register": opcode_register_text == "opreg", "fixed_modrm": int(fixed_modrm_text, 16) if fixed_modrm_text != "-" else None, "line": line,
-		"fields": tuple(fields),
+		"fields": tuple(fields), "modes": tuple(int(mode) for mode in modes), "generation": generation,
+		"operand_size": int(operand_size_text) if operand_size_text not in (None, "-") else 0,
 	}
 
 
@@ -181,6 +206,7 @@ def render(rows: list[dict]) -> str:
 	for row in rows:
 		flags = (1 if row["rexw"] else 0) | (2 if row["vex_l"] is not None else 0) | (4 if row["opcode_register"] else 0) | (8 if row["fixed_modrm"] is not None else 0)
 		feature_expr = " | ".join(f"feature_mask(CpuFeature::{FEATURES[f][0]})" for f in row["features"])
+		mode_mask = sum(1 << {16: 0, 32: 1, 64: 2}[mode] for mode in row["modes"])
 		if row["vex_l"] is None:
 			vex = "VexAttributes{ VexLength::None, VexPp::None, VexMap::None, 0, NoOperand }"
 		else:
@@ -192,7 +218,7 @@ def render(rows: list[dict]) -> str:
 			f"    {{ MnemonicId{{ {ids[row['mnemonic']]} }}, {feature_expr}, {operand_cpp(row['operands'])}, "
 			f"{len(row['operands'])}, OpcodeMap::{MAPS[row['map']][0]}, 0x{row['op1']:02X}, "
 			f"0x{(row['fixed_modrm'] if row['fixed_modrm'] is not None else row['op2']):02X}, ModRmKind::{row['modrm_kind']}, {extension}, "
-			f"MandatoryPrefix::{row['prefix']}, {flags}, {vex} }},"
+			f"MandatoryPrefix::{row['prefix']}, {flags}, {vex}, static_cast<ExecutionModeMask>({mode_mask}), CpuGeneration::{row['generation']}, {row['operand_size']} }},"
 		)
 	output.extend(("}};", ""))
 	return "\n".join(output)
