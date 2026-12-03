@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import pathlib
+import json
+import tempfile
 import unittest
 
 import coverage_check
@@ -14,6 +16,7 @@ class CoverageCheckTests(unittest.TestCase):
 	def setUp(self) -> None:
 		self.manifest = {
 			"schema_version": 1,
+			"scope": "checker tests",
 			"families": {
 				"test": [{"mnemonic": "je", "operands": ["rel:8"], "feature": "8086"}]
 			},
@@ -61,6 +64,29 @@ class CoverageCheckTests(unittest.TestCase):
 		self.assertEqual(1, summary["covered_forms"])
 		self.assertTrue(any("ambiguous [test] je|rel:8|8086" in issue for issue in issues))
 		self.assertTrue(any("alias group cc encoding mismatch" in issue for issue in issues))
+
+	def test_global_conflicting_form_is_reported_outside_manifest(self) -> None:
+		conflicting_je = tablegen.parse_row(
+			"je|rel:8|8086|1B|75|00|none|none|0|-|-|-|-|-".split("|"), pathlib.Path("test.def"), 8)
+		unlisted = {"schema_version": 1, "families": {}, "alias_groups": []}
+		issues, summary = coverage_check.validate(unlisted, [self.rows[0], conflicting_je])
+		self.assertEqual(0, summary["required_forms"])
+		self.assertTrue(any("conflicting definition je|rel:8" in issue for issue in issues))
+
+	def test_manifest_rejects_duplicate_features_and_alias_members(self) -> None:
+		invalid_manifests = [
+			({"families": {"test": [{"mnemonic": "je", "operands": ["rel:8"], "feature": "8086+8086"}]},
+				"alias_groups": []}, "unsupported or duplicate feature"),
+			({"families": {}, "alias_groups": [{"family": "cc", "members": ["je", "je"], "operands": [["rel:8"]]}]},
+				"unique mnemonic members"),
+		]
+		with tempfile.TemporaryDirectory() as directory:
+			path = pathlib.Path(directory) / "coverage.json"
+			for manifest_fields, message in invalid_manifests:
+				manifest = {"schema_version": 1, "scope": "invalid test", **manifest_fields}
+				path.write_text(json.dumps(manifest), encoding="utf-8")
+				with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+					coverage_check.load_manifest(path)
 
 	def test_fixed_register_operand_is_part_of_coverage_signature(self) -> None:
 		self.manifest["families"]["test"] = [

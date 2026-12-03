@@ -3,6 +3,9 @@
   "scope": "Curated Phase 5 coverage baseline; not an exhaustive x86 ISA specification.",
   "families": {
     "8086-core": [
+      {"mnemonic":"adc","operands":["reg:8","rm:8"],"feature":"8086"},
+      {"mnemonic":"inc","operands":["rm:8"],"feature":"8086"},
+      {"mnemonic":"mov","operands":["rm:8","reg:8"],"feature":"8086"},
       {"mnemonic":"add","operands":["rm:8","reg:8"],"feature":"8086"},
       {"mnemonic":"add","operands":["rm:16","reg:16"],"feature":"8086"},
       {"mnemonic":"add","operands":["rm:16","imm:8"],"feature":"186"},
@@ -17,7 +20,15 @@
       {"mnemonic":"mov","operands":["reg:16","rm:16"],"feature":"8086"},
       {"mnemonic":"push","operands":["reg:16"],"feature":"8086"},
       {"mnemonic":"pop","operands":["reg:16"],"feature":"8086"},
+      {"mnemonic":"call","operands":["rm:16"],"feature":"8086"},
+      {"mnemonic":"int","operands":["imm:8"],"feature":"8086"},
+      {"mnemonic":"ret","operands":[],"feature":"8086"},
+      {"mnemonic":"loop","operands":["rel:8"],"feature":"8086"},
+      {"mnemonic":"jcxz","operands":["rel:8"],"feature":"8086"},
+      {"mnemonic":"ret","operands":["imm:16"],"feature":"186"},
       {"mnemonic":"call","operands":["rel:32"],"feature":"386"},
+      {"mnemonic":"inc","operands":["reg:32"],"feature":"386"},
+      {"mnemonic":"verr","operands":["rm:16"],"feature":"286+PRIV"},
       {"mnemonic":"jmp","operands":["rel:8"],"feature":"8086"},
       {"mnemonic":"jmp","operands":["rel:16"],"feature":"8086"},
       {"mnemonic":"jmp","operands":["rel:32"],"feature":"386"},
@@ -33,7 +44,11 @@
       {"mnemonic":"cmovz","operands":["reg:32","rm:32"],"feature":"686"}
     ],
     "x64": [
+      {"mnemonic":"mov","operands":["reg:64","rm:64"],"feature":"X64"},
+      {"mnemonic":"mov","operands":["rm:64","reg:64"],"feature":"X64"},
       {"mnemonic":"mov","operands":["reg:64","imm:64"],"feature":"X64"},
+      {"mnemonic":"inc","operands":["rm:64"],"feature":"X64"},
+      {"mnemonic":"call","operands":["rm:64"],"feature":"X64"},
       {"mnemonic":"movsxd","operands":["reg:64","rm:32"],"feature":"X64"},
       {"mnemonic":"cdqe","operands":[],"feature":"X64"},
       {"mnemonic":"cqo","operands":[],"feature":"X64"},
@@ -64,6 +79,7 @@
       {"mnemonic":"pavgusb","operands":["mm:64","rm:64"],"feature":"K3D"}
     ],
     "sse-family": [
+      {"mnemonic":"movdqa","operands":["xmm:128","rm:128"],"feature":"SSE2"},
       {"mnemonic":"addps","operands":["xmm:128","rm:128"],"feature":"SSE"},
       {"mnemonic":"subss","operands":["xmm:128","rm:32"],"feature":"SSE"},
       {"mnemonic":"subsd","operands":["xmm:128","rm:64"],"feature":"SSE2"},
@@ -85,6 +101,9 @@
       {"mnemonic":"vpxor","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"}
     ],
     "vmx-baseline": [
+      {"mnemonic":"vmxoff","operands":[],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmlaunch","operands":[],"feature":"VMX+PRIV"},
+      {"mnemonic":"vmresume","operands":[],"feature":"VMX+PRIV"},
       {"mnemonic":"vmxon","operands":["mem:32"],"feature":"VMX+PRIV"},
       {"mnemonic":"vmxon","operands":["mem:64"],"feature":"X64+VMX+PRIV"},
       {"mnemonic":"vmcall","operands":[],"feature":"VMX+PRIV"},
@@ -108,6 +127,11 @@
     {"family":"condition-codes","members":["je","jz"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
     {"family":"condition-codes","members":["jne","jnz"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
     {"family":"condition-codes","members":["jc","jb","jnae"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
-    {"family":"condition-codes","members":["jnc","jae","jnb"],"operands":[["rel:8"],["rel:16"],["rel:32"]]}
+    {"family":"condition-codes","members":["jnc","jae","jnb"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jng","jle"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jnge","jl"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jnl","jge"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jnle","jg"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jnbe","ja"],"operands":[["rel:8"],["rel:16"],["rel:32"]]}
   ]
 }

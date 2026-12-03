@@ -23,38 +23,90 @@ def encoding_signature(row: dict) -> tuple:
 	)
 
 
+def manifest_operand_signature(operands: object, path: pathlib.Path, context: str) -> tuple:
+	if not isinstance(operands, list) or len(operands) > 3:
+		raise ValueError(f"{path}: {context} must be an operand array with at most three entries")
+	signature = []
+	for item in operands:
+		if not isinstance(item, str):
+			raise ValueError(f"{path}: invalid operand pattern in {context}")
+		pieces = item.split(":")
+		if len(pieces) != 2 or pieces[0] not in tablegen.KINDS:
+			raise ValueError(f"{path}: invalid operand pattern '{item}' in {context}")
+		try:
+			size = int(pieces[1], 10)
+		except ValueError as exc:
+			raise ValueError(f"{path}: invalid operand size in '{item}' in {context}") from exc
+		kind = pieces[0]
+		if size not in tablegen.SIZES:
+			raise ValueError(f"{path}: unsupported operand size {size} in {context}")
+		required_size = {"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80, "cl": 8}.get(kind)
+		if required_size is not None and size != required_size:
+			raise ValueError(f"{path}: {kind} operands must be {required_size} bits in {context}")
+		signature.append((kind, size))
+	return tuple(signature)
+
+
 def load_manifest(path: pathlib.Path) -> dict:
 	manifest = json.loads(path.read_text(encoding="utf-8"))
-	if manifest.get("schema_version") != 1 or not isinstance(manifest.get("families"), dict):
+	if not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int or \
+		manifest.get("schema_version") != 1 or not isinstance(manifest.get("families"), dict):
 		raise ValueError(f"{path}: unsupported coverage manifest schema")
+	if not isinstance(manifest.get("scope"), str) or not manifest["scope"].strip():
+		raise ValueError(f"{path}: coverage manifest needs a non-empty scope")
+	if set(manifest) - {"schema_version", "scope", "families", "alias_groups"}:
+		raise ValueError(f"{path}: unsupported coverage manifest field")
+	if not isinstance(manifest.get("alias_groups"), list):
+		raise ValueError(f"{path}: alias_groups must be an array")
 	required = set()
 	for family, entries in manifest["families"].items():
-		if not isinstance(entries, list):
+		if not isinstance(family, str) or not family.strip() or not isinstance(entries, list):
 			raise ValueError(f"{path}: family '{family}' must be an array")
 		for entry in entries:
-			if set(entry) != {"mnemonic", "operands", "feature"}:
+			if not isinstance(entry, dict) or set(entry) != {"mnemonic", "operands", "feature"}:
 				raise ValueError(f"{path}: invalid requirement in family '{family}'")
-			if not isinstance(entry["mnemonic"], str) or not isinstance(entry["feature"], str) or not isinstance(entry["operands"], list):
+			if not isinstance(entry["mnemonic"], str) or not tablegen.MNEMONIC.fullmatch(entry["mnemonic"]):
+				raise ValueError(f"{path}: invalid mnemonic in family '{family}'")
+			if not isinstance(entry["feature"], str) or not entry["feature"]:
 				raise ValueError(f"{path}: invalid requirement field in family '{family}'")
-			operand_pattern = operand_signature(entry["operands"])
-			if any(kind not in tablegen.KINDS or size not in tablegen.SIZES for kind, size in operand_pattern):
-				raise ValueError(f"{path}: unsupported operand pattern in family '{family}'")
+			features = entry["feature"].split("+")
+			if len(set(features)) != len(features) or any(feature not in tablegen.FEATURES for feature in features):
+				raise ValueError(f"{path}: unsupported or duplicate feature in family '{family}'")
+			operand_pattern = manifest_operand_signature(entry["operands"], path, f"family '{family}'")
 			signature = (entry["mnemonic"], operand_pattern, entry["feature"])
 			if signature in required:
 				raise ValueError(f"{path}: duplicate requirement {signature}")
 			required.add(signature)
-	for group in manifest.get("alias_groups", []):
-		if not isinstance(group, dict) or len(group.get("members", [])) < 2 or not group.get("operands"):
+	for group in manifest["alias_groups"]:
+		if not isinstance(group, dict) or set(group) != {"family", "members", "operands"}:
+			raise ValueError(f"{path}: invalid alias group")
+		if not isinstance(group["family"], str) or not group["family"].strip():
+			raise ValueError(f"{path}: alias group needs a family name")
+		members = group["members"]
+		if not isinstance(members, list) or len(members) < 2 or \
+			any(not isinstance(member, str) or not tablegen.MNEMONIC.fullmatch(member) for member in members) or \
+			len(set(members)) != len(members):
+			raise ValueError(f"{path}: alias group needs at least two unique mnemonic members")
+		if not isinstance(group["operands"], list) or not group["operands"]:
 			raise ValueError(f"{path}: each alias group needs at least two members and operand forms")
+		forms = [manifest_operand_signature(form, path, f"alias group '{group['family']}'") for form in group["operands"]]
+		if len(set(forms)) != len(forms):
+			raise ValueError(f"{path}: alias group '{group['family']}' has duplicate operand forms")
 	return manifest
 
 
 def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 	by_mnemonic: dict[str, list[dict]] = {}
+	by_form: dict[tuple, list[dict]] = {}
 	for row in rows:
 		by_mnemonic.setdefault(row["mnemonic"], []).append(row)
+		by_form.setdefault((row["mnemonic"], row["operands"]), []).append(row)
 
 	issues = []
+	for (mnemonic, operands), candidates in by_form.items():
+		if len({encoding_signature(row) for row in candidates}) > 1:
+			readable = ",".join(f"{kind}:{size}" for kind, size in operands) or "-"
+			issues.append(f"conflicting definition {mnemonic}|{readable}")
 	required_count = 0
 	covered_count = 0
 	for family, entries in manifest["families"].items():

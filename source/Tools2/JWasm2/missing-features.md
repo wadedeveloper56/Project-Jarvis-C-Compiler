@@ -4,8 +4,8 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ## Status and evidence
 
-- The ISA definition contains **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest covers **87 curated forms** and **12 condition-code alias/form equivalences**. These checks are useful regression guards, not an exhaustive ISA specification.
-- The latest validation is **41 C++ tests passed** and **6 Python coverage-checker tests passed**. `tools/tablegen.py --check` passes, and strict coverage reports **87/87** curated forms and **12** alias forms checked with zero issues. These checks do not establish full phase acceptance.
+- The ISA definition contains **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest now covers **106 curated forms** and **27 condition-code alias/form equivalences**. These checks are useful regression guards, not an exhaustive ISA specification.
+- The latest C++ validation remains **41 tests passed**. Current Phase 2 validation passes **8 Python coverage-checker tests**, `tools/tablegen.py --check`, and strict coverage at **106/106** curated forms and **27** alias forms with zero issues. These checks do not establish full phase acceptance.
 - JWasm2 work must remain isolated under this project, use C++20 with `/W4` and `/permissive-`, and preserve the configured output/intermediate directories. Do not edit sibling projects.
 
 ## Completed fixes to preserve
@@ -17,8 +17,9 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 5. **Forward-branch layout correction:** unresolved forward branches contribute a provisional size to each layout pass. Direct JMP rel8 boundary tests verify +127/-128 remain short and +128/-129 promote, with exact bytes.
 6. **Matched parser block terminators:** `PROC`, `STRUCT`/`UNION`, `SEGMENT`, `.IF`, `.WHILE`, and `.REPEAT` blocks now reject mismatched closing directives at the closer's source location while retaining the open block for recovery.
 7. **Nested `DUP` and uninitialized data:** flat-image data sizing and emission support constant-count nested `DUP` lists and zero-fill `?` initializers. Counts and image-size arithmetic are checked; exact-byte and invalid-count tests cover the supported forms.
-8. **ISA checker ambiguity detection:** required forms report conflicting matching encodings, and alias validation compares every candidate instead of only the first. Regression tests cover the former first-match blind spot.
+8. **ISA checker validation:** manifest structure, operand forms, mnemonic and feature fields, and alias-group metadata are validated. The checker scans all ISA rows for conflicting encodings of identical mnemonic/operand forms, including forms absent from the curated manifest; alias validation compares every candidate.
 9. **REX-only low-byte register mode checks:** `SPL`, `BPL`, `SIL`, and `DIL` are rejected outside 64-bit mode; 64-bit encodings are covered by exact-byte tests.
+10. **Expanded independent ISA baseline:** the curated manifest now includes 106 forms spanning tested x86 generations, operand widths/directions, x64, SSE2, and VMX forms, plus 27 condition-code alias equivalences.
 
 ## Phase 1 — Projects, diagnostics, options, and driver
 
@@ -38,13 +39,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ### Implemented
 
 - `tools/tablegen.py` parses `data/x86_isa.def` and generates a sorted constexpr table. The library provides mnemonic/form lookup. C++ tests cover ordering, lookup, and selected metadata invariants.
-- `tools/coverage_check.py` checks the independent curated manifest, required feature subsets, conflicting matching encodings, and alias equivalences across all candidates; Python tests exercise checker failures, ambiguity, and composite-feature behavior.
+- `tools/coverage_check.py` validates manifest schemas and required feature subsets, scans all definitions for conflicting encodings of identical forms, and checks aliases across all candidates. The manifest covers 106 curated forms and 27 alias forms; Python tests exercise malformed metadata, uncurated collisions, ambiguity, and composite-feature behavior.
 
 ### Remaining
 
-- Expand independent coverage requirements by instruction family, architecture generation, operand form, width, alias, and target mode. The 87-form manifest is intentionally not exhaustive.
+- Expand coverage further across the requested ISA. The 106-form manifest is intentionally not exhaustive; explicit target-mode coverage cannot be validated until target-mode availability is represented per definition. Do not infer it from feature flags alone.
 - Validate every definition against authoritative encoding references: opcode/map, operand roles and sizes, CPU feature, prefixes, ModR/M or opcode-extension fields, REX/VEX metadata, and mode restrictions.
-- Extend ambiguity checks to overlapping feature/mode forms beyond curated requirements and validate additional metadata invariants. The generator and checker validate representation and selected consistency conditions, not complete encoding correctness.
+- Add explicit mode metadata and checks for overlapping feature/mode forms, then extend metadata invariants as that representation becomes available. Current global conflict checking is limited to identical mnemonic/operand signatures and does not establish mode legality. The generator and checker validate representation and selected consistency conditions, not complete encoding correctness.
 
 ## Phase 3 — Lexer, preprocessor, parser, and AST
 
@@ -110,13 +111,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ## Remaining work in logical order
 
-1. **Continue hardening front-end contracts and diagnostics.** Matched block terminators now diagnose and recover; remaining work includes unsupported-directive behavior, macro/include/location propagation, and broader diagnostic coverage.
-2. **Continue Phase 2 verification foundations.** Required-form ambiguity and all-candidate alias checks are implemented; expand the independent manifest, broaden schema/mode-overlap checks, and establish authoritative references before broad ISA additions.
+1. completed **Continue hardening front-end contracts and diagnostics.** Matched block terminators now diagnose and recover; remaining work includes unsupported-directive behavior, macro/include/location propagation, and broader diagnostic coverage.
+2. completed **Continue Phase 2 verification foundations.** Manifest validation, global same-form conflict checks, a 106-form curated baseline, and 27 alias checks are implemented. Add per-definition mode metadata and corresponding checks, continue broadening the independent requirements, and establish authoritative references before broad ISA additions.
 3. **Build shared Phase 6 semantic foundations.** Add a reusable symbol/expression model, then structure/data layouts and section-aware location/symbol values. Preserve the existing checked-expression and flat-layout tests as regressions.
 4. **Continue encoder legality and encoding verification.** REX-only low-byte registers are mode-checked; model remaining operand roles/constraints, prefixes, mode rules, and VEX details, with broad positive/negative and boundary tests.
 5. **Expand Phase 5 ISA groups.** Add instruction definitions in generation/family batches, each backed by independent requirements, legality tests, exact bytes, and reference checks.
 6. **Complete Phase 6 fixups and relaxation.** Add relocation/fixup data structures, supported branch-family rules, convergence/range diagnostics, and multi-branch/layout regression tests.
-7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build, 41 C++ tests, 6 Python coverage tests, table freshness check, and strict curated coverage all pass. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
+7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build and 41 C++ tests passed in the prior implementation batch; this Phase 2 batch passes 8 Python coverage tests, table freshness, and strict coverage of 106 forms/27 aliases. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
 
 ## Out of scope through Phase 6
 
