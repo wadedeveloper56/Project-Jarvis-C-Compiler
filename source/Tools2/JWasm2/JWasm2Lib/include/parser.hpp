@@ -22,6 +22,7 @@ namespace jwasm2lib
 		Union,
 		Record,
 		Typedef,
+		Constant,
 		Data,
 		Alignment,
 		Declaration,

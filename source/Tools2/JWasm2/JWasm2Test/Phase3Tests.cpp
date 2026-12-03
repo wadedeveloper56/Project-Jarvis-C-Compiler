@@ -101,6 +101,52 @@ namespace JWasm2Test
 			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidExpression);
 		}
 
+		TEST_METHOD(AssemblerResolvesTypedSymbolsAndConstantExpressions)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto parsed = parser.parse(
+				"COUNT EQU 2\nWIDTH = COUNT * 2\nstart:\ndb COUNT DUP(WIDTH)\nALIGN WIDTH\nfinish:\ndw finish - start\n",
+				"symbol-table.asm");
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((result.bytes == std::vector<std::uint8_t>{ 4, 4, 0x90, 0x90, 4, 0 }));
+			Assert::AreEqual(std::uint64_t(0), result.symbols.at("START"));
+			Assert::AreEqual(std::uint64_t(4), result.symbols.at("FINISH"));
+			Assert::IsTrue(result.symbols.find("COUNT") == result.symbols.end());
+
+			const auto* count = result.symbol_table.find("count");
+			Assert::IsNotNull(count);
+			Assert::IsTrue(count->kind == SymbolKind::Constant);
+			Assert::AreEqual(std::int64_t(2), count->value);
+			const auto* finish = result.symbol_table.find("finish");
+			Assert::IsNotNull(finish);
+			Assert::IsTrue(finish->kind == SymbolKind::Label);
+			Assert::AreEqual(std::string("FLAT"), finish->section);
+			Assert::AreEqual(std::uint64_t(4), finish->offset);
+			Assert::AreEqual(std::uint32_t(6), finish->location.line);
+			Assert::AreEqual(std::int64_t(8), *result.symbol_table.evaluate("WIDTH + (FINISH - START)"));
+		}
+
+		TEST_METHOD(AssemblerReportsDuplicateAndUnresolvedConstants)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			auto result = assembler.assemble(parser.parse("VALUE EQU 1\nvalue = 2\n", "duplicate-constant.asm"));
+			Assert::IsTrue(result.bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::RedefinedSymbol);
+
+			diagnostics.clear();
+			result = assembler.assemble(parser.parse("VALUE EQU MISSING + 1\n", "unresolved-constant.asm"));
+			Assert::IsTrue(result.bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidExpression);
+			Assert::AreEqual(std::uint32_t(1), diagnostics.diagnostics().back().location.line);
+		}
+
 		TEST_METHOD(AssemblerExpandsNestedDupAndZeroFillsUninitializedData)
 		{
 			DiagnosticEngine diagnostics;
@@ -519,6 +565,23 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes[1].kind == AstKind::Prototype);
 			Assert::IsTrue(result.nodes[2].kind == AstKind::Invoke);
 			Assert::AreEqual(std::size_t(2), result.nodes[2].attributes.size());
+		}
+
+		TEST_METHOD(ParserClassifiesEquAndAssignmentConstants)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto result = parser.parse("COUNT EQU 3\nDOUBLE = COUNT * 2\n", "constants.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(2), result.nodes.size());
+			Assert::IsTrue(result.nodes[0].kind == AstKind::Constant);
+			Assert::AreEqual(std::string("COUNT"), result.nodes[0].name);
+			Assert::AreEqual(std::string("EQU"), result.nodes[0].directive);
+			Assert::AreEqual(std::string("3"), result.nodes[0].operands);
+			Assert::IsTrue(result.nodes[1].kind == AstKind::Constant);
+			Assert::AreEqual(std::string("DOUBLE"), result.nodes[1].name);
+			Assert::AreEqual(std::string("="), result.nodes[1].directive);
+			Assert::AreEqual(std::string("COUNT * 2"), result.nodes[1].operands);
 		}
 
 		TEST_METHOD(ParserRejectsMismatchedClosersAndRecoversAtTheMatchingCloser)

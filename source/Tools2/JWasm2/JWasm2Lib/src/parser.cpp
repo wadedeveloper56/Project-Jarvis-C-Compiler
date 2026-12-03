@@ -106,6 +106,13 @@ namespace jwasm2lib
 			if (!rest.empty())
 			{
 				const auto second = first_word(rest);
+				if (second == "EQU" || second == "=")
+				{
+					name = first;
+					directive = second;
+					operands = tail(rest);
+					return AstKind::Constant;
+				}
 				if (second == "SEGMENT" || second == "GROUP" || second == "PROC" || second == "PROTO" ||
 					second == "STRUCT" || second == "UNION" || second == "RECORD" || second == "TYPEDEF" ||
 					second == "DB" || second == "DW" || second == "DD" || second == "DQ" || second == "DT" ||
@@ -231,7 +238,7 @@ namespace jwasm2lib
 				const auto kind = classify(text, word, name, operands);
 				const auto directive = (kind == AstKind::Procedure || kind == AstKind::Structure || kind == AstKind::Union ||
 					kind == AstKind::Prototype || kind == AstKind::Data || kind == AstKind::Segment || kind == AstKind::Group ||
-					kind == AstKind::Record || kind == AstKind::Typedef) && !name.empty() ?
+					kind == AstKind::Record || kind == AstKind::Typedef || kind == AstKind::Constant) && !name.empty() ?
 						first_word(tail(text)) : word;
 				AstNode node{ kind, std::move(name), directive, std::move(operands), {}, {}, source_line.location };
 				if (kind == AstKind::Procedure)

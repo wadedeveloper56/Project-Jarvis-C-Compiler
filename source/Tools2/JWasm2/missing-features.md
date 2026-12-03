@@ -5,7 +5,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 ## Status and evidence
 
 - The ISA definition contains **773 rows across 327 mnemonics**. The independent `data/isa_coverage.json` manifest now covers **106 curated forms** and **27 condition-code alias/form equivalences**. These checks are useful regression guards, not an exhaustive ISA specification.
-- The latest C++ validation remains **41 tests passed**. Current Phase 2 validation passes **8 Python coverage-checker tests**, `tools/tablegen.py --check`, and strict coverage at **106/106** curated forms and **27** alias forms with zero issues. These checks do not establish full phase acceptance.
+- The latest targeted JWasm2Test build passes **44 C++ tests**. Phase 2 validation passes **8 Python coverage-checker tests**, `tools/tablegen.py --check`, and strict coverage at **106/106** curated forms and **27** alias forms with zero issues. These checks do not establish full phase acceptance.
 - JWasm2 work must remain isolated under this project, use C++20 with `/W4` and `/permissive-`, and preserve the configured output/intermediate directories. Do not edit sibling projects.
 
 ## Completed fixes to preserve
@@ -20,6 +20,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 8. **ISA checker validation:** manifest structure, operand forms, mnemonic and feature fields, and alias-group metadata are validated. The checker scans all ISA rows for conflicting encodings of identical mnemonic/operand forms, including forms absent from the curated manifest; alias validation compares every candidate.
 9. **REX-only low-byte register mode checks:** `SPL`, `BPL`, `SIL`, and `DIL` are rejected outside 64-bit mode; 64-bit encodings are covered by exact-byte tests.
 10. **Expanded independent ISA baseline:** the curated manifest now includes 106 forms spanning tested x86 generations, operand widths/directions, x64, SSE2, and VMX forms, plus 27 condition-code alias equivalences.
+11. **Initial Phase 6 symbol model:** a reusable, case-insensitive symbol table distinguishes labels and constants, resolves checked integer expressions, and records label offsets in the current `FLAT` section. Source-order `EQU`/`=` constants can feed data, `DUP`, and `ALIGN` expressions; the legacy label map remains available.
 
 ## Phase 1 — Projects, diagnostics, options, and driver
 
@@ -53,7 +54,7 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 - The lexer handles case-insensitive identifiers, selected MASM radix literals, strings, common punctuation/comments, memory-expression tokens, and source positions; unterminated strings and unexpected characters are diagnosed.
 - The preprocessor has selected support for includes, equates/text substitutions, macros and `LOCAL`, `REPEAT`/`FOR`/`FORC`, and conditional assembly. Malformed conditional block delimiters are now diagnosed.
-- The line-oriented parser classifies selected segments, procedures, prototypes, invokes, structures/unions/records/typedefs, data, alignment, declarations, high-level control constructs, and instructions. Block terminators are matched against their opening construct and mismatches have source-located diagnostics and recovery tests.
+- The line-oriented parser classifies selected segments, procedures, prototypes, invokes, structures/unions/records/typedefs, numeric `EQU`/`=` constants, data, alignment, declarations, high-level control constructs, and instructions. Block terminators are matched against their opening construct and mismatches have source-located diagnostics and recovery tests.
 
 ### Remaining
 
@@ -96,13 +97,13 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 ### Implemented
 
-- The assembler emits one flat byte vector and label-offset map. It lays out labels, selected integer/string data, nested constant-count `DUP`, zero-filled `?` initializers, `ALIGN`/`EVEN`, and supported instructions.
+- The assembler emits one flat byte vector and label-offset map. It lays out labels, source-order constants, selected integer/string data, nested constant-count `DUP`, zero-filled `?` initializers, `ALIGN`/`EVEN`, and supported instructions. `AssemblyResult` exposes typed symbol records with source locations and `FLAT` section-relative label offsets while preserving the original label-offset map.
 - Direct symbol `JMP` and supported `Jcc` branches are iteratively selected as short or near. Forward JMP rel8 boundaries are tested at +127/+128; backward JMP at -128/-129. The forward unresolved-branch provisional-size accounting bug is fixed.
-- Integer data and alignment can use the bounded checked expression evaluator described above. Tests cover expression precedence, label differences, alignment, invalid arithmetic, undefined branch targets, and selected forward/backward relaxation.
+- Integer data, `DUP` counts, and alignment use the checked expression evaluator and typed symbol table. Tests cover source-order `EQU`/`=` constants, label differences, symbol kinds/locations/offsets, duplicate and unresolved constants, expression precedence, alignment, invalid arithmetic, undefined branch targets, and selected forward/backward relaxation.
 
 ### Remaining
 
-- Implement pass-one symbol/expression infrastructure for constants, declarations, typed symbols, and layout-dependent values. Compute STRUCT/UNION/RECORD layouts, including nesting and alignment, and complete typed/uninitialized data semantics beyond the current flat-image `DUP` and zero-fill subset.
+- Extend the initial source-order symbol/expression model to forward constants, declarations, typed symbols, and layout-dependent values. Compute STRUCT/UNION/RECORD layouts, including nesting and alignment, and complete typed/uninitialized data semantics beyond the current flat-image `DUP` and zero-fill subset.
 - Generalize layout to segments/sections, groups, section-relative offsets, classes, and alignment rules. The current assembler is a single flat image; sectioned constructs are rejected or unsupported.
 - Add internal and external symbol binding plus explicit fixup/relocation records in the assembly result. Support relocatable data/instruction expressions and range validation while keeping object-file writers outside this phase.
 - Expand branch sizing/relaxation beyond currently supported direct-symbol JMP/Jcc as required: cover all accepted `Jcc` aliases and target modes, diagnose unsupported numeric/indirect cases clearly, and decide behavior for `CALL`, `LOOP`, `JCXZ`/`JECXZ`/`JRCXZ` without silently treating them as relaxable.
@@ -113,11 +114,11 @@ This document records known gaps against Phases 1–6 in [`agent mode prompts.md
 
 1. completed **Continue hardening front-end contracts and diagnostics.** Matched block terminators now diagnose and recover; remaining work includes unsupported-directive behavior, macro/include/location propagation, and broader diagnostic coverage.
 2. completed **Continue Phase 2 verification foundations.** Manifest validation, global same-form conflict checks, a 106-form curated baseline, and 27 alias checks are implemented. Add per-definition mode metadata and corresponding checks, continue broadening the independent requirements, and establish authoritative references before broad ISA additions.
-3. **Build shared Phase 6 semantic foundations.** Add a reusable symbol/expression model, then structure/data layouts and section-aware location/symbol values. Preserve the existing checked-expression and flat-layout tests as regressions.
+3. **Continue shared Phase 6 semantic foundations.** A reusable case-insensitive symbol/expression model now handles labels and source-order `EQU`/`=` constants; symbol records carry offsets relative to the current `FLAT` section. Next add forward constant/declaration handling, STRUCT/UNION/RECORD layouts, and real multi-section locations without breaking checked-expression and flat-layout tests.
 4. **Continue encoder legality and encoding verification.** REX-only low-byte registers are mode-checked; model remaining operand roles/constraints, prefixes, mode rules, and VEX details, with broad positive/negative and boundary tests.
 5. **Expand Phase 5 ISA groups.** Add instruction definitions in generation/family batches, each backed by independent requirements, legality tests, exact bytes, and reference checks.
 6. **Complete Phase 6 fixups and relaxation.** Add relocation/fixup data structures, supported branch-family rules, convergence/range diagnostics, and multi-branch/layout regression tests.
-7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build and 41 C++ tests passed in the prior implementation batch; this Phase 2 batch passes 8 Python coverage tests, table freshness, and strict coverage of 106 forms/27 aliases. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
+7. **Continue Phase 1–6 acceptance validation.** The targeted JWasm2Test project build and 44 C++ tests pass; Phase 2 checks pass 8 Python tests, table freshness, and strict coverage of 106 forms/27 aliases. Add end-to-end fixtures for `-16`, `-32`, and `-64` and broaden acceptance tests; preserve output/intermediate directories and avoid sibling projects.
 
 ## Out of scope through Phase 6
 

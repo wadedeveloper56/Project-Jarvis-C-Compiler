@@ -84,7 +84,7 @@ namespace jwasm2lib
 		class IntegerExpression
 		{
 		public:
-			IntegerExpression(std::string_view text, const std::unordered_map<std::string, std::uint64_t>& symbols)
+			IntegerExpression(std::string_view text, const SymbolTable& symbols)
 				: text_(text), symbols_(symbols)
 			{
 			}
@@ -98,7 +98,7 @@ namespace jwasm2lib
 
 		private:
 			std::string_view text_;
-			const std::unordered_map<std::string, std::uint64_t>& symbols_;
+			const SymbolTable& symbols_;
 			std::size_t position_{};
 
 			void skip_spaces()
@@ -261,23 +261,21 @@ namespace jwasm2lib
 				if (begin == position_) return std::nullopt;
 				const auto token = text_.substr(begin, position_ - begin);
 				if (const auto value = integer(token)) return value;
-				const auto symbol = symbols_.find(upper(token));
-				if (symbol == symbols_.end() || symbol->second > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) return std::nullopt;
-				return static_cast<std::int64_t>(symbol->second);
+				const auto* symbol = symbols_.find(token);
+				return symbol ? std::optional<std::int64_t>(symbol->value) : std::nullopt;
 			}
 		};
 
 		std::optional<std::int64_t> evaluate_expression(std::string_view text,
-			const std::unordered_map<std::string, std::uint64_t>& symbols)
+			const SymbolTable& symbols)
 		{
 			return IntegerExpression(text, symbols).evaluate();
 		}
 
-		std::optional<std::int64_t> alignment_value(const AstNode& node)
+		std::optional<std::int64_t> alignment_value(const AstNode& node, const SymbolTable& symbols)
 		{
 			if (upper(node.directive) == "EVEN") return 2;
-			static const std::unordered_map<std::string, std::uint64_t> no_symbols;
-			return evaluate_expression(node.operands, no_symbols);
+			return evaluate_expression(node.operands, symbols);
 		}
 
 		std::optional<std::size_t> data_width(const AstNode& node)
@@ -303,7 +301,7 @@ namespace jwasm2lib
 			std::string values;
 		};
 
-		std::optional<DupInitializer> parse_dup_initializer(std::string_view text)
+		std::optional<DupInitializer> parse_dup_initializer(std::string_view text, const SymbolTable& symbols)
 		{
 			int nesting = 0;
 			char quote = '\0';
@@ -325,8 +323,7 @@ namespace jwasm2lib
 					!std::isalnum(static_cast<unsigned char>(text[index + 3])) && text[index + 3] != '_';
 				if (!left_boundary || !right_boundary) continue;
 
-				static const std::unordered_map<std::string, std::uint64_t> no_symbols;
-				const auto count_value = evaluate_expression(text.substr(0, index), no_symbols);
+				const auto count_value = evaluate_expression(text.substr(0, index), symbols);
 				std::size_t suffix = index + 3;
 				while (suffix < text.size() && std::isspace(static_cast<unsigned char>(text[suffix]))) ++suffix;
 				if (!count_value || *count_value < 0 ||
@@ -362,9 +359,9 @@ namespace jwasm2lib
 		}
 
 		std::optional<std::size_t> initializer_size(std::string_view value, std::size_t width,
-			const AstNode& node, DiagnosticEngine& diagnostics)
+			const AstNode& node, const SymbolTable& symbols, DiagnosticEngine& diagnostics)
 		{
-			if (const auto duplicate = parse_dup_initializer(value))
+			if (const auto duplicate = parse_dup_initializer(value, symbols))
 			{
 				if (!duplicate->valid)
 				{
@@ -382,7 +379,7 @@ namespace jwasm2lib
 				}
 				for (const auto& item : values)
 				{
-					const auto item_size = initializer_size(item, width, node, diagnostics);
+					const auto item_size = initializer_size(item, width, node, symbols, diagnostics);
 					if (!item_size) return std::nullopt;
 					if (repeated_size > std::numeric_limits<std::size_t>::max() - *item_size)
 					{
@@ -406,7 +403,7 @@ namespace jwasm2lib
 			return width;
 		}
 
-		bool data_size(const AstNode& node, std::size_t& size, DiagnosticEngine& diagnostics)
+		bool data_size(const AstNode& node, std::size_t& size, const SymbolTable& symbols, DiagnosticEngine& diagnostics)
 		{
 			const auto width = data_width(node);
 			if (!width)
@@ -419,7 +416,7 @@ namespace jwasm2lib
 			for (const auto& value : split_values(node.operands))
 			{
 				if (value.empty()) continue;
-				const auto value_size = initializer_size(value, *width, node, diagnostics);
+				const auto value_size = initializer_size(value, *width, node, symbols, diagnostics);
 				if (!value_size || size > std::numeric_limits<std::size_t>::max() - *value_size)
 				{
 					if (value_size)
@@ -438,7 +435,7 @@ namespace jwasm2lib
 				bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8)));
 		}
 
-		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, const std::unordered_map<std::string, std::uint64_t>& symbols,
+		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, const SymbolTable& symbols,
 			DiagnosticEngine& diagnostics)
 		{
 			const auto width = data_width(node);
@@ -446,7 +443,7 @@ namespace jwasm2lib
 			std::function<bool(std::string_view)> emit_initializer = [&](std::string_view value)
 			{
 				if (value.empty()) return true;
-				if (const auto duplicate = parse_dup_initializer(value))
+				if (const auto duplicate = parse_dup_initializer(value, symbols))
 				{
 					if (!duplicate->valid)
 					{
@@ -481,7 +478,7 @@ namespace jwasm2lib
 			};
 
 			std::size_t size = 0;
-			if (!data_size(node, size, diagnostics)) return false;
+			if (!data_size(node, size, symbols, diagnostics)) return false;
 			if (size > bytes.max_size() - bytes.size())
 			{
 				diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
@@ -511,6 +508,72 @@ namespace jwasm2lib
 		{
 			return bitness == 16 ? 16 : 32;
 		}
+
+		bool define_label(SymbolTable& symbols, const AstNode& node, std::uint64_t offset, DiagnosticEngine& diagnostics)
+		{
+			if (offset > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+			{
+				diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error, "label offset exceeds the expression range", node.location);
+				return false;
+			}
+			const auto name = upper(node.name);
+			Symbol symbol{ name, SymbolKind::Label, "FLAT", offset, static_cast<std::int64_t>(offset), node.location };
+			if (symbols.define(std::move(symbol))) return true;
+			diagnostics.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate symbol " + name, node.location);
+			return false;
+		}
+
+		bool define_constant(SymbolTable& symbols, const AstNode& node, DiagnosticEngine& diagnostics)
+		{
+			const auto value = symbols.evaluate(node.operands);
+			if (!value)
+			{
+				diagnostics.report(DiagCode::InvalidExpression, Severity::Error,
+					"constant expression is invalid or references a symbol not yet defined", node.location);
+				return false;
+			}
+			const auto name = upper(node.name);
+			Symbol symbol{ name, SymbolKind::Constant, {}, 0, *value, node.location };
+			if (symbols.define(std::move(symbol))) return true;
+			diagnostics.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate symbol " + name, node.location);
+			return false;
+		}
+	}
+
+	bool SymbolTable::define(Symbol symbol)
+	{
+		const auto key = upper(symbol.name);
+		symbol.name = key;
+		return entries_.emplace(key, std::move(symbol)).second;
+	}
+
+	const Symbol* SymbolTable::find(std::string_view name) const
+	{
+		const auto found = entries_.find(upper(name));
+		return found == entries_.end() ? nullptr : &found->second;
+	}
+
+	std::optional<std::int64_t> SymbolTable::evaluate(std::string_view expression) const
+	{
+		return IntegerExpression(expression, *this).evaluate();
+	}
+
+	std::unordered_map<std::string, std::uint64_t> SymbolTable::label_values() const
+	{
+		std::unordered_map<std::string, std::uint64_t> values;
+		for (const auto& [name, symbol] : entries_)
+			if (symbol.kind == SymbolKind::Label) values.emplace(name, symbol.offset);
+		return values;
+	}
+
+	const std::unordered_map<std::string, Symbol>& SymbolTable::entries() const noexcept
+	{
+		return entries_;
+	}
+
+	void SymbolTable::clear() noexcept
+	{
+		entries_.clear();
 	}
 
 	Assembler::Assembler(AssemblerOptions options, DiagnosticEngine& diagnostics)
@@ -524,7 +587,8 @@ namespace jwasm2lib
 		std::vector<LayoutItem> items;
 		for (const auto& node : parse_result.nodes)
 		{
-			if (node.kind == AstKind::Label || node.kind == AstKind::Instruction || node.kind == AstKind::Data || node.kind == AstKind::Alignment)
+			if (node.kind == AstKind::Label || node.kind == AstKind::Constant || node.kind == AstKind::Instruction ||
+				node.kind == AstKind::Data || node.kind == AstKind::Alignment)
 				items.push_back({ &node });
 			else if (node.kind != AstKind::Directive && node.kind != AstKind::Declaration)
 				diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
@@ -538,7 +602,7 @@ namespace jwasm2lib
 				item.relative_size = 8;
 		}
 
-		std::unordered_map<std::string, std::uint64_t> symbols;
+		SymbolTable symbols;
 		const auto maximum_iterations = items.size() + 2;
 		bool converged = false;
 		for (std::size_t iteration = 0; iteration < maximum_iterations; ++iteration)
@@ -551,14 +615,17 @@ namespace jwasm2lib
 				const auto& node = *item.node;
 				if (node.kind == AstKind::Label)
 				{
-					const auto name = upper(node.name);
-					if (!symbols.emplace(name, offset).second)
-						diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate label " + name, node.location);
+					define_label(symbols, node, offset, diagnostics_);
+					item.size = 0;
+				}
+				else if (node.kind == AstKind::Constant)
+				{
+					define_constant(symbols, node, diagnostics_);
 					item.size = 0;
 				}
 				else if (node.kind == AstKind::Alignment)
 				{
-					const auto alignment = alignment_value(node);
+					const auto alignment = alignment_value(node, symbols);
 					if (!alignment || *alignment <= 0 || (*alignment & (*alignment - 1)) != 0)
 					{
 						diagnostics_.report(DiagCode::InvalidExpression, Severity::Error, "alignment must be a positive power of two", node.location);
@@ -568,12 +635,12 @@ namespace jwasm2lib
 				}
 				else if (node.kind == AstKind::Data)
 				{
-					if (!data_size(node, item.size, diagnostics_)) return result;
+					if (!data_size(node, item.size, symbols, diagnostics_)) return result;
 				}
 				else if (node.kind == AstKind::Instruction)
 				{
 					EncoderOptions encoder_options{ options_.bitness };
-					encoder_options.symbols = symbols;
+					encoder_options.symbols = symbols.label_values();
 					encoder_options.instruction_address = offset;
 					encoder_options.relative_size = item.relative_size;
 					DiagnosticEngine trial_diagnostics;
@@ -611,15 +678,15 @@ namespace jwasm2lib
 				if (item.node->kind != AstKind::Instruction || item.relative_size != 8) continue;
 				const auto branch_symbol = branch_target(*item.node);
 				if (!branch_symbol) continue;
-				const auto target = symbols.find(*branch_symbol);
-				if (target == symbols.end())
+				const auto* target = symbols.find(*branch_symbol);
+				if (!target || target->kind != SymbolKind::Label)
 				{
 					diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
 						"undefined branch target " + *branch_symbol, item.node->location);
 					return result;
 				}
 				EncoderOptions short_options{ options_.bitness };
-				short_options.symbols = symbols;
+				short_options.symbols = symbols.label_values();
 				short_options.instruction_address = item.offset;
 				short_options.relative_size = 8;
 				DiagnosticEngine short_diagnostics;
@@ -650,20 +717,23 @@ namespace jwasm2lib
 			item.offset = offset;
 			if (item.node->kind == AstKind::Label)
 			{
-				const auto name = upper(item.node->name);
-				if (!symbols.emplace(name, offset).second)
-					diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate label " + name, item.node->location);
+				define_label(symbols, *item.node, offset, diagnostics_);
+			}
+			else if (item.node->kind == AstKind::Constant)
+			{
+				define_constant(symbols, *item.node, diagnostics_);
 			}
 			else if (item.node->kind == AstKind::Alignment)
 			{
-				const auto alignment = alignment_value(*item.node);
+				const auto alignment = alignment_value(*item.node, symbols);
 				item.size = alignment && *alignment > 0 ? static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment)) : 0;
 			}
 			if (item.node->kind != AstKind::Label) offset += item.size;
 		}
 		if (diagnostics_.has_errors()) return result;
 
-		result.symbols = symbols;
+		result.symbols = symbols.label_values();
+		result.symbol_table = symbols;
 		result.bytes.reserve(static_cast<std::size_t>(offset));
 		for (const auto& item : items)
 		{
@@ -679,8 +749,9 @@ namespace jwasm2lib
 				if (!emit_data(node, result.bytes, symbols, diagnostics_)) return result;
 				continue;
 			}
+			if (node.kind == AstKind::Constant) continue;
 			EncoderOptions encoder_options{ options_.bitness };
-			encoder_options.symbols = symbols;
+			encoder_options.symbols = symbols.label_values();
 			encoder_options.instruction_address = item.offset;
 			encoder_options.relative_size = item.relative_size;
 			Encoder encoder(encoder_options, diagnostics_);
