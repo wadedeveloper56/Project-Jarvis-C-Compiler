@@ -7,6 +7,8 @@
 #include "options.hpp"
 #include "preprocessor.hpp"
 #include "omf_emitter.hpp"
+#include "coff_emitter.hpp"
+#include "map_emitter.hpp"
 
 namespace jwasm2lib
 {
@@ -34,19 +36,12 @@ namespace jwasm2lib
 			std::cout << usage_text();
 			return 0;
 		}
-		if (valid && options.map_file && options.output_format == OutputFormat::FlatBinary)
-			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-				"-map is not supported by flat binary output");
 		if (valid && options.map_file && options.output_format == OutputFormat::Object)
 			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
 				"-map output is not implemented for object files");
 		if (valid && !options.output_file)
 			diagnostics.report(DiagCode::InvalidOptionValue, Severity::Error,
 				"-o <file> is required for output");
-		if (valid && options.output_format == OutputFormat::Object && options.bitness != 16)
-			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-				"COFF object output is not implemented yet");
-
 		if (valid && !diagnostics.has_errors())
 		{
 			std::vector<std::string> input_sources;
@@ -94,14 +89,37 @@ namespace jwasm2lib
 					if (!diagnostics.has_errors())
 					{
 						std::vector<std::uint8_t> output_bytes;
+						std::string map_text;
 						if (options.output_format == OutputFormat::Object)
 						{
-							if (!emit_omf(assembled, output_bytes, diagnostics))
+							const auto emitted = options.bitness == 16 ?
+								emit_omf(assembled, output_bytes, diagnostics) :
+								emit_coff(assembled, output_bytes, diagnostics);
+							if (!emitted)
 								output_bytes.clear();
 						}
 						else
 						{
 							output_bytes = assembled.bytes;
+							if (options.map_file && !emit_map(assembled,
+								std::filesystem::path(options.input_files.front()).filename().string(), map_text, diagnostics))
+								output_bytes.clear();
+						}
+						if (diagnostics.has_errors())
+							goto report_diagnostics;
+						if (options.map_file)
+						{
+							std::ofstream map_output(*options.map_file, std::ios::binary | std::ios::trunc);
+							if (!map_output)
+								diagnostics.report(DiagCode::FileWriteFailure, Severity::Error,
+									"unable to open map file " + *options.map_file);
+							else
+							{
+								map_output.write(map_text.data(), static_cast<std::streamsize>(map_text.size()));
+								if (!map_output)
+									diagnostics.report(DiagCode::FileWriteFailure, Severity::Error,
+										"failed while writing map file " + *options.map_file);
+							}
 						}
 						if (diagnostics.has_errors())
 							goto report_diagnostics;

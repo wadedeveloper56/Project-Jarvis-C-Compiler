@@ -7,6 +7,8 @@
 #include "parser.hpp"
 #include "preprocessor.hpp"
 #include "omf_emitter.hpp"
+#include "coff_emitter.hpp"
+#include "map_emitter.hpp"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace jwasm2lib;
@@ -16,6 +18,139 @@ namespace JWasm2Test
 	TEST_CLASS(Phase3Tests)
 	{
 	public:
+		TEST_METHOD(MapEmitterSortsSectionsAndPublicSymbolsDeterministically)
+		{
+			AssemblyResult module;
+			module.sections.push_back({ "ZETA", {}, { 0x90, 0xC3 }, 2 });
+			module.sections.push_back({ "ALPHA", {}, { 0xCC }, 1 });
+			Symbol zeta{ "Z_ENTRY", SymbolKind::Label, "ZETA", 0, 0, {} };
+			zeta.binding = SymbolBinding::Public;
+			Symbol alpha{ "A_ENTRY", SymbolKind::Label, "ALPHA", 0, 0, {} };
+			alpha.binding = SymbolBinding::Public;
+			Symbol local{ "LOCAL", SymbolKind::Label, "ZETA", 1, 0, {} };
+			module.symbol_records = { zeta, alpha, local };
+			DiagnosticEngine diagnostics;
+			std::string map;
+
+			Assert::IsTrue(emit_map(module, "unit.asm", map, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(map.find("JWasm2 section-relative map") < map.find("Sections (name-sorted)"));
+			Assert::IsTrue(map.find("ALPHA") < map.find("ZETA"));
+			Assert::IsTrue(map.find("A_ENTRY") < map.find("Z_ENTRY"));
+			Assert::IsTrue(map.find("Public symbols (section/offset-sorted)") != std::string::npos);
+			Assert::IsTrue(map.find("Addresses are section-relative offsets; no load address or RVA is implied.") != std::string::npos);
+			Assert::IsTrue(map.find("LOCAL") == std::string::npos);
+		}
+
+		TEST_METHOD(CoffEmitterWritesI386HeaderSectionsSymbolsAndRelocation)
+		{
+			ObjectModule module;
+			module.bitness = 32;
+			ObjectSection text;
+			text.name = ".text";
+			text.bytes = { 0xE8, 0, 0, 0, 0xC3 };
+			text.size = text.bytes.size();
+			module.sections.push_back(text);
+			Symbol target{ "long_external_target", SymbolKind::External, {}, 0, 0, {} };
+			target.binding = SymbolBinding::External;
+			target.defined = false;
+			module.symbol_records.push_back(target);
+			module.relocations.push_back({ 0, 1, RelocationKind::PcRelative32, 4, 4,
+				target.name, 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			const auto emitted = emit_coff(module, object, diagnostics);
+			Assert::IsTrue(emitted, L"COFF emission failed; inspect DiagnosticEngine output");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::uint8_t(0x4C), object[0]);
+			Assert::AreEqual(std::uint8_t(0x01), object[1]);
+			Assert::AreEqual(std::uint8_t(0x01), object[2]);
+			Assert::AreEqual(std::uint8_t(0x00), object[3]);
+			const auto raw_offset = static_cast<std::size_t>(object[20 + 20]) |
+				(static_cast<std::size_t>(object[20 + 21]) << 8) |
+				(static_cast<std::size_t>(object[20 + 22]) << 16) |
+				(static_cast<std::size_t>(object[20 + 23]) << 24);
+			const auto reloc_offset = static_cast<std::size_t>(object[20 + 24]) |
+				(static_cast<std::size_t>(object[20 + 25]) << 8) |
+				(static_cast<std::size_t>(object[20 + 26]) << 16) |
+				(static_cast<std::size_t>(object[20 + 27]) << 24);
+			Assert::AreEqual(std::uint8_t(1), object[20 + 32]);
+			Assert::AreEqual(std::uint8_t('.'), object[20]);
+			Assert::AreEqual(std::uint8_t(0xE8), object[raw_offset]);
+			Assert::AreEqual(std::uint8_t(0), object[raw_offset + 1]);
+			Assert::AreEqual(std::uint8_t(0), object[raw_offset + 2]);
+			Assert::AreEqual(std::uint8_t(0), object[raw_offset + 3]);
+			Assert::AreEqual(std::uint8_t(0), object[raw_offset + 4]);
+			Assert::AreEqual(std::uint8_t(1), object[reloc_offset]);
+			Assert::AreEqual(std::uint8_t(0), object[reloc_offset + 4]);
+			Assert::AreEqual(std::uint8_t(0x14), object[reloc_offset + 8]);
+			const auto symbol_offset = static_cast<std::size_t>(object[8]) |
+				(static_cast<std::size_t>(object[9]) << 8) |
+				(static_cast<std::size_t>(object[10]) << 16) |
+				(static_cast<std::size_t>(object[11]) << 24);
+			const auto string_offset = symbol_offset + 18;
+			Assert::AreEqual(static_cast<std::size_t>(object.size()), string_offset + 4 + target.name.size() + 1);
+			Assert::AreEqual(std::uint8_t(4), object[symbol_offset + 4]);
+			Assert::AreEqual(std::uint8_t(0), object[symbol_offset + 5]);
+			Assert::AreEqual(std::uint8_t('l'), object[string_offset + 4]);
+		}
+
+		TEST_METHOD(CoffEmitterStoresRelocationAddendsInField)
+		{
+			ObjectModule module;
+			module.bitness = 32;
+			ObjectSection text;
+			text.name = ".text";
+			text.bytes = { 0xE8, 0, 0, 0, 0 };
+			text.size = text.bytes.size();
+			module.sections.push_back(text);
+			Symbol target{ "TARGET", SymbolKind::External, {}, 0, 0, {} };
+			target.binding = SymbolBinding::External;
+			target.defined = false;
+			module.symbol_records.push_back(target);
+			module.relocations.push_back({ 0, 1, RelocationKind::PcRelative32, 4, 4,
+				target.name, -7, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			const auto raw_offset = static_cast<std::size_t>(object[40]) |
+				(static_cast<std::size_t>(object[41]) << 8) |
+				(static_cast<std::size_t>(object[42]) << 16) |
+				(static_cast<std::size_t>(object[43]) << 24);
+			Assert::AreEqual(std::uint8_t(0xF9), object[raw_offset + 1]);
+			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 2]);
+			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 3]);
+			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 4]);
+		}
+
+		TEST_METHOD(CoffEmitterSelectsAmd64AndRejectsUnsupportedRelocationsAtomically)
+		{
+			ObjectModule module;
+			module.bitness = 64;
+			ObjectSection text;
+			text.name = ".text";
+			text.bytes = { 0x90 };
+			text.size = 1;
+			module.sections.push_back(text);
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			Assert::AreEqual(std::uint8_t(0x64), object[0]);
+			Assert::AreEqual(std::uint8_t(0x86), object[1]);
+
+			Symbol external{ "TARGET", SymbolKind::External, {}, 0, 0, {} };
+			external.binding = SymbolBinding::External;
+			external.defined = false;
+			module.symbol_records.push_back(external);
+			module.relocations.push_back({ 0, 0, RelocationKind::Absolute32, 4, 0, "TARGET", 0, {} });
+			const std::vector<std::uint8_t> prior{ 0xAA };
+			object = prior;
+			Assert::IsFalse(emit_coff(module, object, diagnostics));
+			Assert::IsTrue(object == prior);
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidCoffRelocation);
+		}
 		TEST_METHOD(OmfEmitterWritesChecksummedRelocationFreeModule)
 		{
 			ObjectModule module;

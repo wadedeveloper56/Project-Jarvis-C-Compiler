@@ -185,6 +185,8 @@
     <ClInclude Include="include\assembler.hpp" />
     <ClInclude Include="include\object_model.hpp" />
     <ClInclude Include="include\omf_emitter.hpp" />
+    <ClInclude Include="include\coff_emitter.hpp" />
+    <ClInclude Include="include\map_emitter.hpp" />
     <ClInclude Include="include\options.hpp" />
     <ClInclude Include="include\isa_table.hpp" />
     <ClInclude Include="include\lexer.hpp" />
@@ -205,6 +207,8 @@
     <ClCompile Include="src\encoder.cpp" />
     <ClCompile Include="src\assembler.cpp" />
     <ClCompile Include="src\omf_emitter.cpp" />
+    <ClCompile Include="src\coff_emitter.cpp" />
+    <ClCompile Include="src\map_emitter.cpp" />
     <ClCompile Include="src\options.cpp" />
     <ClCompile Include="src\lexer.cpp" />
     <ClCompile Include="src\parser.cpp" />
