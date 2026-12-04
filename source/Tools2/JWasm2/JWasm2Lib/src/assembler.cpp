@@ -334,12 +334,12 @@ namespace jwasm2lib
 		std::optional<std::size_t> data_width(const AstNode& node)
 		{
 			auto directive = upper(node.directive);
-			if (directive != "DB" && directive != "DW" && directive != "DD" && directive != "REAL4" &&
+			if (directive != "DB" && directive != "DW" && directive != "DD" && directive != "FARPTR" && directive != "REAL4" &&
 				directive != "DQ" && directive != "REAL8" && directive != "DT" && directive != "TBYTE" &&
 				directive != "OWORD" && directive != "YWORD") directive = upper(node.name);
 			if (directive == "DB") return 1;
 			if (directive == "DW") return 2;
-			if (directive == "DD" || directive == "REAL4") return 4;
+			if (directive == "DD" || directive == "FARPTR" || directive == "REAL4") return 4;
 			if (directive == "DQ" || directive == "REAL8") return 8;
 			if (directive == "DT" || directive == "TBYTE") return 10;
 			if (directive == "OWORD") return 16;
@@ -530,6 +530,34 @@ namespace jwasm2lib
 		{
 			const auto width = data_width(node);
 			if (!width) return false;
+			if (upper(node.directive) == "FARPTR" || upper(node.name) == "FARPTR")
+			{
+				if (options.bitness != 16 || !options.preserve_symbolic_fixups)
+				{
+					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"FARPTR requires 16-bit object output", node.location);
+					return false;
+				}
+				const auto values = split_values(node.operands);
+				if (values.size() != 1 || parse_dup_initializer(values.front(), symbols))
+				{
+					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"FARPTR requires one plain symbol operand", node.location);
+					return false;
+				}
+				const auto target = simple_relocation_symbol(values.front(), symbols);
+				if (!target)
+				{
+					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"FARPTR requires one plain label or external symbol", node.location);
+					return false;
+				}
+				const auto offset = bytes.size();
+				append_integer(bytes, 0, *width);
+				relocations.push_back({ section_index, offset, RelocationKind::Pointer16_16, 4, 0,
+					*target, 0, node.location });
+				return true;
+			}
 			std::function<bool(std::string_view)> emit_initializer = [&](std::string_view value)
 			{
 				if (value.empty()) return true;

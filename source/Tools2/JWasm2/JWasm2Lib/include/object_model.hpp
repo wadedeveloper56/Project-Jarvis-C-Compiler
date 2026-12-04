@@ -19,7 +19,8 @@ namespace jwasm2lib
 		Absolute8,
 		Absolute16,
 		Absolute32,
-		Absolute64
+		Absolute64,
+		Pointer16_16
 	};
 
 	struct Relocation

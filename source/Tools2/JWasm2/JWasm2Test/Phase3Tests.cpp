@@ -392,6 +392,84 @@ namespace JWasm2Test
 			Assert::IsTrue(is_rejected("ENTRY:\nDW ENTRY+1\n"));
 		}
 
+		TEST_METHOD(OmfEmitterWrites16_16PointerFixups)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			module.sections.push_back({ "DATA", {}, { 0, 0, 0, 0, 0, 0, 0, 0 }, 8 });
+			module.symbol_records.push_back({ "LOCAL", SymbolKind::Label, "DATA", 6, 0, {} });
+			Symbol external{ "IMPORTED", SymbolKind::External, {}, 0, 0, {} };
+			external.binding = SymbolBinding::External;
+			external.defined = false;
+			module.symbol_records.push_back(external);
+			module.relocations.push_back({ 0, 0, RelocationKind::Pointer16_16, 4, 0, "LOCAL", 0, {} });
+			module.relocations.push_back({ 0, 4, RelocationKind::Pointer16_16, 4, 0, "IMPORTED", 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			std::size_t offset = 0;
+			std::vector<std::vector<std::uint8_t>> records;
+			while (offset < object.size())
+			{
+				const auto length = static_cast<std::size_t>(object[offset + 1]) |
+					(static_cast<std::size_t>(object[offset + 2]) << 8);
+				records.emplace_back(object.begin() + offset, object.begin() + offset + length + 3);
+				offset += length + 3;
+			}
+			const auto ledata = std::find_if(records.begin(), records.end(),
+				[](const auto& record) { return record[0] == 0xA0; });
+			const auto fixup = std::find_if(records.begin(), records.end(),
+				[](const auto& record) { return record[0] == 0x9C; });
+			Assert::IsTrue(ledata != records.end());
+			Assert::IsTrue(fixup != records.end());
+			for (std::size_t index = 6; index < 14; ++index)
+				Assert::AreEqual(std::uint8_t(0), (*ledata)[index]);
+			Assert::AreEqual(std::uint8_t(0xCC), (*fixup)[3]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[4]);
+			Assert::AreEqual(std::uint8_t(0x40), (*fixup)[5]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[6]);
+			Assert::AreEqual(std::uint8_t(0x06), (*fixup)[7]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[8]);
+			Assert::AreEqual(std::uint8_t(0xCC), (*fixup)[9]);
+			Assert::AreEqual(std::uint8_t(0x04), (*fixup)[10]);
+			Assert::AreEqual(std::uint8_t(0x42), (*fixup)[11]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[12]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[13]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[14]);
+		}
+
+		TEST_METHOD(AssemblerEmitsFarPointerFixupsOnlyFor16BitObjects)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 16 }, diagnostics);
+			const auto parsed = parser.parse("EXTERN IMPORTED:WORD\nFARPTR LOCAL\nLOCAL:\nFARPTR IMPORTED\n");
+			Assembler assembler({ 16, false, true }, diagnostics);
+			const auto module = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(2), module.relocations.size());
+			Assert::IsTrue(module.relocations[0].kind == RelocationKind::Pointer16_16);
+			Assert::AreEqual(std::uint64_t(0), module.relocations[0].offset);
+			Assert::AreEqual(std::uint64_t(4), module.relocations[1].offset);
+			Assert::AreEqual(std::string("LOCAL"), module.relocations[0].target_symbol);
+			Assert::AreEqual(std::string("IMPORTED"), module.relocations[1].target_symbol);
+			Assert::AreEqual(std::size_t(8), module.sections[0].bytes.size());
+
+			auto is_rejected = [](std::uint8_t bitness, bool flat_output, std::string_view source)
+			{
+				DiagnosticEngine invalid_diagnostics;
+				Parser invalid_parser({ bitness }, invalid_diagnostics);
+				const auto invalid_parsed = invalid_parser.parse(source);
+				Assembler invalid_assembler({ bitness, flat_output, !flat_output }, invalid_diagnostics);
+				invalid_assembler.assemble(invalid_parsed);
+				return !invalid_diagnostics.diagnostics().empty() &&
+					invalid_diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct;
+			};
+			Assert::IsTrue(is_rejected(16, true, "FARPTR TARGET\nTARGET:\nDB 0\n"));
+			Assert::IsTrue(is_rejected(32, false, "FARPTR TARGET\nTARGET:\nDB 0\n"));
+			Assert::IsTrue(is_rejected(16, false, "FARPTR TARGET+1\nTARGET:\nDB 0\n"));
+		}
+
 		TEST_METHOD(OmfEmitterRejectsUnsupportedRelocationsWithoutPartialOutput)
 		{
 			ObjectModule module;

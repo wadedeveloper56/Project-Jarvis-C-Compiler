@@ -37,7 +37,8 @@ namespace jwasm2lib
 		bool is_data_directive(const std::string& word)
 		{
 			return word == "DB" || word == "DW" || word == "DD" || word == "DQ" ||
-				word == "DT" || word == "TBYTE" || word == "OWORD" || word == "YWORD" || word == "REAL4" || word == "REAL8";
+				word == "DT" || word == "TBYTE" || word == "OWORD" || word == "YWORD" || word == "FARPTR" ||
+				word == "REAL4" || word == "REAL8";
 		}
 
 		bool is_cpu_directive(const std::string& word)
@@ -116,7 +117,8 @@ namespace jwasm2lib
 				if (second == "SEGMENT" || second == "GROUP" || second == "PROC" || second == "PROTO" ||
 					second == "STRUCT" || second == "UNION" || second == "RECORD" || second == "TYPEDEF" ||
 					second == "DB" || second == "DW" || second == "DD" || second == "DQ" || second == "DT" ||
-					second == "TBYTE" || second == "OWORD" || second == "YWORD" || second == "REAL4" || second == "REAL8")
+					second == "TBYTE" || second == "OWORD" || second == "YWORD" || second == "FARPTR" ||
+					second == "REAL4" || second == "REAL8")
 				{
 					name = first;
 					directive = second;
