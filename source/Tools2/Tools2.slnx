@@ -29,7 +29,7 @@
     <File Path="JWcc2/plan mode prompt.md" />
     <Project Path="JWcc2/JWcc2/JWcc2.vcxproj" Id="1ed949b6-2b06-4001-9b80-f62d0b471f30" />
     <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
-    <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" Id="6f7c3090-2599-45ef-8ba4-f4362700faf6" />
+    <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
   </Folder>
   <Folder Name="/Dump/" />
   <Folder Name="/Emulator/" />
