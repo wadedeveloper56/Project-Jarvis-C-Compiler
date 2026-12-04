@@ -488,15 +488,34 @@ namespace jwasm2lib
 				bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8)));
 		}
 
-		std::optional<std::string> simple_relocation_symbol(std::string_view value, const SymbolTable& symbols)
+		struct SymbolAddend
+		{
+			std::string symbol;
+			std::int64_t addend{};
+		};
+
+		std::optional<SymbolAddend> simple_relocation_expression(std::string_view value, const SymbolTable& symbols)
 		{
 			const auto operand = trim(value);
-			if (!valid_identifier(operand)) return std::nullopt;
-			const auto name = upper(operand);
+			std::size_t name_end = 0;
+			while (name_end < operand.size())
+			{
+				const auto character = static_cast<unsigned char>(operand[name_end]);
+				if (std::isalnum(character) == 0 && character != '_' && character != '@' && character != '?') break;
+				++name_end;
+			}
+			const auto name_view = std::string_view(operand).substr(0, name_end);
+			if (!valid_identifier(name_view)) return std::nullopt;
+			const auto name = upper(name_view);
 			const auto* symbol = symbols.find(name);
 			if (!symbol || (symbol->kind != SymbolKind::Label && symbol->kind != SymbolKind::External))
 				return std::nullopt;
-			return name;
+			const auto suffix = trim(std::string_view(operand).substr(name_end));
+			if (suffix.empty()) return SymbolAddend{ name, 0 };
+			if ((suffix.front() != '+' && suffix.front() != '-') || suffix.size() == 1) return std::nullopt;
+			const auto magnitude = integer(trim(std::string_view(suffix).substr(1)));
+			if (!magnitude || *magnitude < 0) return std::nullopt;
+			return SymbolAddend{ name, suffix.front() == '-' ? -*magnitude : *magnitude };
 		}
 
 		bool contains_relocatable_symbol(std::string_view value, const SymbolTable& symbols)
@@ -545,7 +564,7 @@ namespace jwasm2lib
 						"FARPTR requires one plain symbol operand", node.location);
 					return false;
 				}
-				const auto target = simple_relocation_symbol(values.front(), symbols);
+				const auto target = simple_relocation_expression(values.front(), symbols);
 				if (!target)
 				{
 					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
@@ -555,7 +574,7 @@ namespace jwasm2lib
 				const auto offset = bytes.size();
 				append_integer(bytes, 0, *width);
 				relocations.push_back({ section_index, offset, RelocationKind::Pointer16_16, 4, 0,
-					*target, 0, node.location });
+					target->symbol, target->addend, node.location });
 				return true;
 			}
 			std::function<bool(std::string_view)> emit_initializer = [&](std::string_view value)
@@ -587,24 +606,29 @@ namespace jwasm2lib
 				}
 				if (options.bitness == 16 && options.preserve_symbolic_fixups)
 				{
-					if (const auto target = simple_relocation_symbol(value, symbols))
+					if (const auto target = simple_relocation_expression(value, symbols))
 					{
-						if (*width != 2)
+						RelocationKind kind{};
+						switch (*width)
 						{
+						case 1: kind = RelocationKind::Absolute8; break;
+						case 2: kind = RelocationKind::Absolute16; break;
+						case 4: kind = RelocationKind::Absolute32; break;
+						default:
 							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-								"16-bit object data fixups currently require a DW symbol initializer", node.location);
+								"16-bit object data fixups support DB, DW, and DD symbol initializers", node.location);
 							return false;
 						}
 						const auto offset = bytes.size();
 						append_integer(bytes, 0, *width);
-						relocations.push_back({ section_index, offset, RelocationKind::Absolute16, 2, 0,
-							*target, 0, node.location });
+						relocations.push_back({ section_index, offset, kind, static_cast<std::uint8_t>(*width), 0,
+							target->symbol, target->addend, node.location });
 						return true;
 					}
 					if (contains_relocatable_symbol(value, symbols))
 					{
 						diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-							"16-bit object data fixups currently require a plain DW symbol initializer", node.location);
+							"16-bit object data fixups require one symbol plus an integer addend", node.location);
 						return false;
 					}
 				}
@@ -919,6 +943,16 @@ namespace jwasm2lib
 			}
 		}
 		if (diagnostics_.has_errors()) return {};
+		std::unordered_set<std::string> relocation_symbols;
+		if (options_.preserve_symbolic_fixups)
+		{
+			for (const auto& item : items)
+				if (item.node->kind == AstKind::Label)
+					relocation_symbols.insert(upper(item.node->name));
+			for (const auto& declaration : symbol_declarations)
+				if (declaration.directive == "EXTERN" || declaration.directive == "EXTRN")
+					relocation_symbols.insert(declaration.name);
+		}
 		for (auto& item : items)
 			if (item.node->kind == AstKind::Instruction && branch_target(*item.node, options_.preserve_symbolic_fixups))
 				item.relative_size = options_.preserve_symbolic_fixups ? near_width(options_.bitness) : 8;
@@ -961,6 +995,7 @@ namespace jwasm2lib
 				{
 					EncoderOptions encoder_options{ options_.bitness };
 					encoder_options.symbols = symbols.label_values();
+					encoder_options.relocation_symbols = relocation_symbols;
 					encoder_options.instruction_address = offset;
 					encoder_options.relative_size = item.relative_size;
 					encoder_options.preserve_symbolic_fixups = options_.preserve_symbolic_fixups;
@@ -1011,6 +1046,7 @@ namespace jwasm2lib
 				}
 				EncoderOptions short_options{ options_.bitness };
 				short_options.symbols = symbols.label_values();
+				short_options.relocation_symbols = relocation_symbols;
 				short_options.instruction_address = item.offset;
 				short_options.relative_size = 8;
 				DiagnosticEngine short_diagnostics;
@@ -1159,6 +1195,7 @@ namespace jwasm2lib
 			}
 			EncoderOptions encoder_options{ options_.bitness };
 			encoder_options.symbols = final_symbols.label_values();
+			encoder_options.relocation_symbols = relocation_symbols;
 			encoder_options.instruction_address = item.offset;
 			encoder_options.relative_size = item.relative_size;
 			encoder_options.preserve_symbolic_fixups = options_.preserve_symbolic_fixups;

@@ -67,6 +67,20 @@ namespace jwasm2lib
 			diagnostics.report(code, Severity::Error, std::move(message));
 			return false;
 		}
+
+		std::optional<std::uint16_t> relocation_displacement(const Symbol& symbol, const Relocation& relocation)
+		{
+			const bool external = symbol.kind == SymbolKind::External || symbol.binding == SymbolBinding::External;
+			if (external)
+			{
+				if (relocation.addend < 0 || relocation.addend > 0xFFFF) return std::nullopt;
+				return static_cast<std::uint16_t>(relocation.addend);
+			}
+			if (symbol.offset > 0xFFFF) return std::nullopt;
+			const auto base = static_cast<std::int64_t>(symbol.offset);
+			if (relocation.addend < -base || relocation.addend > 0xFFFF - base) return std::nullopt;
+			return static_cast<std::uint16_t>(base + relocation.addend);
+		}
 	}
 
 	bool emit_omf(const ObjectModule& module, std::vector<std::uint8_t>& output,
@@ -247,11 +261,13 @@ namespace jwasm2lib
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "OMF relocation section index is invalid");
 			const bool rel16 = relocation.kind == RelocationKind::PcRelative16 && relocation.width == 2 &&
 				relocation.pc_bias >= relocation.width;
+			const bool absolute8 = relocation.kind == RelocationKind::Absolute8 && relocation.width == 1;
 			const bool absolute16 = relocation.kind == RelocationKind::Absolute16 && relocation.width == 2;
+			const bool absolute32 = relocation.kind == RelocationKind::Absolute32 && relocation.width == 4;
 			const bool pointer16_16 = relocation.kind == RelocationKind::Pointer16_16 && relocation.width == 4;
-			if (!rel16 && !absolute16 && !pointer16_16)
+			if (!rel16 && !absolute8 && !absolute16 && !absolute32 && !pointer16_16)
 				return fail(diagnostics, DiagCode::InvalidOmfRecord,
-					"OMF supports only 16-bit PC-relative, absolute offset, and 16:16 pointer fixups");
+					"OMF relocation kind or field width is unsupported");
 			const auto& section = module.sections[relocation.section_index];
 			if (relocation.offset > section.bytes.size() || relocation.width > section.bytes.size() - relocation.offset)
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "OMF relocation field lies outside its section");
@@ -271,8 +287,7 @@ namespace jwasm2lib
 					[&](const ObjectSection& candidate) { return candidate.name == symbol.section; }))
 				return fail(diagnostics, DiagCode::InvalidRelocationTarget,
 					"OMF relocation target is not a segment label: " + symbol.name);
-			else if (static_cast<std::int64_t>(symbol.offset) + relocation.addend < 0 ||
-				static_cast<std::int64_t>(symbol.offset) + relocation.addend > 0xFFFF)
+			if (!relocation_displacement(symbol, relocation))
 				return fail(diagnostics, DiagCode::RelocationOutOfRange,
 					"OMF target displacement is outside the 16-bit segment");
 		}
@@ -321,9 +336,12 @@ namespace jwasm2lib
 					if (relocation.section_index != section_index || relocation.offset < offset ||
 						relocation.offset + relocation.width > offset + chunk_size) continue;
 					const bool rel16 = relocation.kind == RelocationKind::PcRelative16;
+					const bool absolute8 = relocation.kind == RelocationKind::Absolute8;
+					const bool absolute32 = relocation.kind == RelocationKind::Absolute32;
 					const bool pointer16_16 = relocation.kind == RelocationKind::Pointer16_16;
 					const auto local_offset = static_cast<std::size_t>(relocation.offset - offset);
-					append_locat(fixups, pointer16_16 ? 3 : 1, local_offset, !rel16);
+					const auto location = pointer16_16 ? 3 : absolute32 ? 9 : absolute8 ? 0 : 1;
+					append_locat(fixups, static_cast<std::uint8_t>(location), local_offset, !rel16);
 					const auto target = symbols_by_name.at(relocation.target_symbol);
 					const bool external = target->kind == SymbolKind::External ||
 						target->binding == SymbolBinding::External;
@@ -334,12 +352,11 @@ namespace jwasm2lib
 								[&](const ObjectSection& candidate) { return candidate.name == target->section; }))) + 1;
 					if (!append_index(fixups, target_index))
 						return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF FIXUPP target index");
-					const auto displacement = (external ? 0 : static_cast<std::int64_t>(target->offset)) +
-						relocation.addend;
-					if (displacement < 0 || displacement > 0xFFFF)
+					const auto displacement = relocation_displacement(*target, relocation);
+					if (!displacement)
 						return fail(diagnostics, DiagCode::RelocationOutOfRange,
 							"OMF 16-bit target displacement is out of range");
-					append_u16(fixups, static_cast<std::uint16_t>(displacement));
+					append_u16(fixups, *displacement);
 					const auto patch = data_start + local_offset;
 					if (rel16)
 					{

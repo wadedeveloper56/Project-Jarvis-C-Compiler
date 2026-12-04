@@ -42,6 +42,55 @@ namespace JWasm2Test
 			Assert::IsTrue(map.find("LOCAL") == std::string::npos);
 		}
 
+		TEST_METHOD(AssemblerEmits16BitSymbolAddendsAndDataWidthFixups)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 16 }, diagnostics);
+			const auto parsed = parser.parse("EXTERN IMPORTED:WORD\nDB LOCAL+1, IMPORTED-1\nDW LOCAL+2, IMPORTED+3\nDD LOCAL-1\nFARPTR LOCAL+4\nLOCAL:\nDB 0\n");
+			Assembler assembler({ 16, false, true }, diagnostics);
+			const auto module = assembler.assemble(parsed);
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(6), module.relocations.size());
+			Assert::IsTrue(module.relocations[0].kind == RelocationKind::Absolute8);
+			Assert::IsTrue(module.relocations[1].kind == RelocationKind::Absolute8);
+			Assert::IsTrue(module.relocations[2].kind == RelocationKind::Absolute16);
+			Assert::IsTrue(module.relocations[3].kind == RelocationKind::Absolute16);
+			Assert::IsTrue(module.relocations[4].kind == RelocationKind::Absolute32);
+			Assert::IsTrue(module.relocations[5].kind == RelocationKind::Pointer16_16);
+			Assert::AreEqual(std::int64_t(1), module.relocations[0].addend);
+			Assert::AreEqual(std::int64_t(-1), module.relocations[1].addend);
+			Assert::AreEqual(std::int64_t(2), module.relocations[2].addend);
+			Assert::AreEqual(std::int64_t(3), module.relocations[3].addend);
+			Assert::AreEqual(std::int64_t(-1), module.relocations[4].addend);
+			Assert::AreEqual(std::int64_t(4), module.relocations[5].addend);
+		}
+
+		TEST_METHOD(AssemblerEmits16BitSymbolicMemoryFixups)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 16 }, diagnostics);
+			const auto parsed = parser.parse("EXTERN IMPORTED:WORD\nMOV AX, [TARGET]\nMOV AX, [BX+TARGET+3]\nMOV AX, [BX+IMPORTED-1]\nTARGET:\nDW 0\n");
+			Assembler assembler({ 16, false, true }, diagnostics);
+			const auto module = assembler.assemble(parsed);
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(3), module.relocations.size());
+			for (const auto& relocation : module.relocations)
+			{
+				Assert::IsTrue(relocation.kind == RelocationKind::Absolute16);
+				Assert::AreEqual(std::uint8_t(2), relocation.width);
+			}
+			Assert::AreEqual(std::string("TARGET"), module.relocations[0].target_symbol);
+			Assert::AreEqual(std::int64_t(0), module.relocations[0].addend);
+			Assert::AreEqual(std::string("TARGET"), module.relocations[1].target_symbol);
+			Assert::AreEqual(std::int64_t(3), module.relocations[1].addend);
+			Assert::AreEqual(std::string("IMPORTED"), module.relocations[2].target_symbol);
+			Assert::AreEqual(std::int64_t(-1), module.relocations[2].addend);
+			Assert::IsTrue(module.relocations[0].offset < module.relocations[1].offset);
+			Assert::IsTrue(module.relocations[1].offset < module.relocations[2].offset);
+		}
+
 		TEST_METHOD(CoffEmitterWritesI386HeaderSectionsSymbolsAndRelocation)
 		{
 			ObjectModule module;
@@ -387,9 +436,7 @@ namespace JWasm2Test
 					diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct;
 			};
 
-			Assert::IsTrue(is_rejected("ENTRY:\nDB ENTRY\n"));
-			Assert::IsTrue(is_rejected("ENTRY:\nDD ENTRY\n"));
-			Assert::IsTrue(is_rejected("ENTRY:\nDW ENTRY+1\n"));
+			Assert::IsTrue(is_rejected("ENTRY:\nDW ENTRY+OTHER\nOTHER:\nDW 0\n"));
 		}
 
 		TEST_METHOD(OmfEmitterWrites16_16PointerFixups)
@@ -467,7 +514,13 @@ namespace JWasm2Test
 			};
 			Assert::IsTrue(is_rejected(16, true, "FARPTR TARGET\nTARGET:\nDB 0\n"));
 			Assert::IsTrue(is_rejected(32, false, "FARPTR TARGET\nTARGET:\nDB 0\n"));
-			Assert::IsTrue(is_rejected(16, false, "FARPTR TARGET+1\nTARGET:\nDB 0\n"));
+			DiagnosticEngine addend_diagnostics;
+			Parser addend_parser({ 16 }, addend_diagnostics);
+			const auto addend_parsed = addend_parser.parse("FARPTR TARGET+1\nTARGET:\nDB 0\n");
+			Assembler addend_assembler({ 16, false, true }, addend_diagnostics);
+			const auto addend_module = addend_assembler.assemble(addend_parsed);
+			Assert::IsFalse(addend_diagnostics.has_errors());
+			Assert::AreEqual(std::int64_t(1), addend_module.relocations[0].addend);
 		}
 
 		TEST_METHOD(OmfEmitterRejectsUnsupportedRelocationsWithoutPartialOutput)

@@ -200,22 +200,37 @@ namespace jwasm2lib
 			bool rip_relative{};
 			std::int64_t rip_target{};
 			std::size_t rip_displacement_offset{};
+		std::string relocation_symbol;
+		std::int64_t relocation_addend{};
+		std::size_t relocation_offset{};
 		};
 
-		bool encode_memory(const Operand& operand, std::uint8_t reg_field, std::uint8_t bitness,
-			const std::unordered_map<std::string, std::uint64_t>& symbols, AddressEncoding& result)
+		bool encode_memory(const Operand& operand, std::uint8_t reg_field, const EncoderOptions& options,
+			AddressEncoding& result)
 		{
 			const auto base_register = operand.base.empty() ? std::optional<Register>{} : parse_register(operand.base);
 			const auto index_register = operand.index.empty() ? std::optional<Register>{} : parse_register(operand.index);
-			const auto address_size = base_register ? base_register->size : index_register ? index_register->size : bitness;
+			const auto address_size = base_register ? base_register->size : index_register ? index_register->size : options.bitness;
 			result.address_size = static_cast<std::uint8_t>(address_size);
 			std::int64_t displacement = operand.displacement;
 			bool has_disp = operand.has_displacement;
+			bool relocatable_displacement = false;
 			if (operand.has_symbol)
 			{
-				const auto symbol = symbols.find(upper(operand.text));
-				if (symbol == symbols.end()) return false;
-				displacement += static_cast<std::int64_t>(symbol->second);
+				const auto name = upper(operand.text);
+				if (options.bitness == 16 && options.preserve_symbolic_fixups &&
+					options.relocation_symbols.contains(name))
+				{
+					result.relocation_symbol = name;
+					result.relocation_addend = operand.displacement;
+					relocatable_displacement = true;
+				}
+				else
+				{
+					const auto symbol = options.symbols.find(name);
+					if (symbol == options.symbols.end()) return false;
+					displacement += static_cast<std::int64_t>(symbol->second);
+				}
 				has_disp = true;
 			}
 			if (address_size == 16)
@@ -234,6 +249,7 @@ namespace jwasm2lib
 				if (!found && !(base.empty() && index.empty())) return false;
 				std::uint8_t mod = 0;
 				if (base.empty() && index.empty()) { mod = 0; rm = 6; has_disp = true; }
+				else if (relocatable_displacement) mod = 2;
 				else if (!has_disp || displacement == 0) mod = (rm == 6) ? 1 : 0;
 				else if (displacement >= -128 && displacement <= 127) mod = 1;
 				else mod = 2;
@@ -242,8 +258,17 @@ namespace jwasm2lib
 				if (mod == 1) result.bytes.push_back(static_cast<std::uint8_t>(displacement));
 				else if (mod == 2 || (mod == 0 && rm == 6))
 				{
-					result.bytes.push_back(static_cast<std::uint8_t>(displacement));
-					result.bytes.push_back(static_cast<std::uint8_t>(displacement >> 8));
+					result.relocation_offset = result.bytes.size();
+					if (relocatable_displacement)
+					{
+						result.bytes.push_back(0);
+						result.bytes.push_back(0);
+					}
+					else
+					{
+						result.bytes.push_back(static_cast<std::uint8_t>(displacement));
+						result.bytes.push_back(static_cast<std::uint8_t>(displacement >> 8));
+					}
 				}
 				return true;
 			}
@@ -839,7 +864,7 @@ namespace jwasm2lib
 		{
 			if (operands[*rm_index].memory)
 			{
-				if (!encode_memory(operands[*rm_index], modrm_reg, options_.bitness, options_.symbols, address_encoding))
+				if (!encode_memory(operands[*rm_index], modrm_reg, options_, address_encoding))
 				{
 					diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error, "unsupported or unresolved memory addressing form", node.location);
 					return false;
@@ -933,7 +958,12 @@ namespace jwasm2lib
 			{
 				if (address_encoding.rip_relative)
 					rip_displacement_output_offset = output.size() + address_encoding.rip_displacement_offset;
+				const auto address_encoding_output_offset = output.size();
 				output.insert(output.end(), address_encoding.bytes.begin(), address_encoding.bytes.end());
+				if (!address_encoding.relocation_symbol.empty())
+					instruction_fixups.push_back({ address_encoding_output_offset + address_encoding.relocation_offset,
+						FixupKind::Absolute16, 2, 0, address_encoding.relocation_symbol,
+						address_encoding.relocation_addend, node.location });
 			}
 			else if (rm_index)
 			{

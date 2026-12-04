@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace jwasm2lib
@@ -46,6 +47,7 @@ namespace jwasm2lib
 			feature_mask(CpuFeature::Cx16) |
 			feature_mask(CpuFeature::X64) | feature_mask(CpuFeature::Priv) };
 		std::unordered_map<std::string, std::uint64_t> symbols;
+		std::unordered_set<std::string> relocation_symbols;
 		std::uint64_t instruction_address{};
 		std::uint16_t relative_size{};
 		bool preserve_symbolic_fixups{};
