@@ -65,7 +65,7 @@ namespace JWasm2Test
             const auto map = directory / "mapped.map";
             {
                 std::ofstream file(input);
-                file << "PUBLIC ENTRY\nENTRY:\ndb 0x90\n";
+                file << "PUBLIC ENTRY\nENTRY:\ndb 0x90\nEND ENTRY\n";
             }
             std::array<std::string, 8> arguments{
                 "jwasm2", "-o", output.string(), "-map", map.string(), input.string(), "-32", "-W0" };
@@ -81,8 +81,9 @@ namespace JWasm2Test
             Assert::IsTrue(map_text.find("Module: mapped.asm") != std::string::npos);
             Assert::IsTrue(map_text.find("FLAT") != std::string::npos);
             Assert::IsTrue(map_text.find("ENTRY") != std::string::npos);
+            Assert::IsTrue(map_text.find("Entry point: ENTRY (FLAT:00000000)") != std::string::npos);
             Assert::IsTrue(map_text.find("00000000") != std::string::npos);
-            Assert::IsTrue(map_text.find("RVA is implied") != std::string::npos);
+            Assert::IsTrue(map_text.find("load addresses and RVAs are unavailable before linking") != std::string::npos);
             map_file.close();
             bytes_file.close();
             std::filesystem::remove_all(directory);
@@ -182,31 +183,36 @@ namespace JWasm2Test
             std::filesystem::remove_all(directory);
         }
 
-        TEST_METHOD(DriverLeavesExistingObjectUntouchedWhenMapOutputIsUnsupported)
+        TEST_METHOD(DriverWritesSectionRelativeMapWithObjectOutput)
         {
             const auto directory = std::filesystem::temp_directory_path() /
-                ("jwasm2-omf-failure-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                ("jwasm2-object-map-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
             std::filesystem::create_directories(directory);
             const auto input = directory / "input.asm";
             const auto output = directory / "output.obj";
+            const auto map = directory / "output.map";
             {
                 std::ofstream file(input);
-                file << "nop\n";
-            }
-            {
-                std::ofstream file(output, std::ios::binary);
-                file << "keep";
+                file << "PUBLIC ENTRY\nENTRY:\nnop\n";
             }
             std::array<std::string, 9> arguments{
                 "jwasm2", "-16", "-f", "obj", "-o", output.string(),
-                "-map", (directory / "output.map").string(), input.string() };
+                "-map", map.string(), input.string() };
             std::vector<char*> argv;
             for (auto& argument : arguments) argv.push_back(argument.data());
 
-            Assert::AreNotEqual(0, jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data()));
+            Assert::AreEqual(0, jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data()));
             std::ifstream output_file(output, std::ios::binary);
-            const std::string contents(std::istreambuf_iterator<char>(output_file), {});
-            Assert::AreEqual(std::string("keep"), contents);
+            const std::vector<std::uint8_t> contents(std::istreambuf_iterator<char>(output_file), {});
+            Assert::IsTrue(contents.size() > 4);
+            Assert::AreEqual(std::uint8_t(0x80), contents.front());
+            std::ifstream map_file(map, std::ios::binary);
+            const std::string map_text(std::istreambuf_iterator<char>(map_file), {});
+            Assert::IsTrue(map_text.find("Module: input.asm") != std::string::npos);
+            Assert::IsTrue(map_text.find("FLAT") != std::string::npos);
+            Assert::IsTrue(map_text.find("ENTRY") != std::string::npos);
+            Assert::IsTrue(map_text.find("Addresses are section-relative offsets") != std::string::npos);
+            map_file.close();
             output_file.close();
             std::filesystem::remove_all(directory);
         }

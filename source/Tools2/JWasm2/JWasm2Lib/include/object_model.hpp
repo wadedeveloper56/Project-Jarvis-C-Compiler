@@ -41,6 +41,9 @@ namespace jwasm2lib
 		std::string group;
 		std::vector<std::uint8_t> bytes;
 		std::uint64_t size{};
+		std::uint32_t alignment{ 1 };
+		std::string class_name;
+		std::uint64_t uninitialized_size{};
 	};
 
 	struct ObjectGroup

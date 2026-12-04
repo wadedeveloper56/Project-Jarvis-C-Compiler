@@ -15,6 +15,11 @@ namespace jwasm2lib
 			return std::string(text.substr(begin, end - begin + 1));
 		}
 
+		bool is_reservation_directive(const std::string& word)
+		{
+			return word == "RESB" || word == "RESW" || word == "RESD" || word == "RESQ";
+		}
+
 		std::string upper(std::string_view text)
 		{
 			return uppercase_identifier(text);
@@ -104,6 +109,11 @@ namespace jwasm2lib
 			const auto first = first_end == std::string::npos ? text : text.substr(0, first_end);
 			auto rest = first_end == std::string::npos ? std::string{} : trim_line(std::string_view(text).substr(first_end));
 			std::string directive = word;
+			if (is_reservation_directive(word))
+			{
+				operands = rest;
+				return AstKind::Reservation;
+			}
 			if (!rest.empty())
 			{
 				const auto second = first_word(rest);
@@ -118,7 +128,7 @@ namespace jwasm2lib
 					second == "STRUCT" || second == "UNION" || second == "RECORD" || second == "TYPEDEF" ||
 					second == "DB" || second == "DW" || second == "DD" || second == "DQ" || second == "DT" ||
 					second == "TBYTE" || second == "OWORD" || second == "YWORD" || second == "FARPTR" ||
-					second == "REAL4" || second == "REAL8")
+					second == "REAL4" || second == "REAL8" || is_reservation_directive(second))
 				{
 					name = first;
 					directive = second;
@@ -158,6 +168,7 @@ namespace jwasm2lib
 			if (directive == "TYPEDEF") { name = first; operands = rest; return AstKind::Typedef; }
 			if (is_data_directive(directive)) { name = first; operands = rest; return AstKind::Data; }
 			if (directive == "ALIGN" || directive == "EVEN") { operands = rest; return AstKind::Alignment; }
+			if (is_reservation_directive(directive)) { operands = rest; return AstKind::Reservation; }
 			if (directive == "PUBLIC" || directive == "PRIVATE" || directive == "EXTERN" || directive == "EXTRN" || directive == "LOCAL")
 				{ operands = rest; return AstKind::Declaration; }
 			if (directive == ".IF" || directive == ".ELSEIF" || directive == ".ELSE" || directive == ".ENDIF")
@@ -239,7 +250,7 @@ namespace jwasm2lib
 				std::string operands;
 				const auto kind = classify(text, word, name, operands);
 				const auto directive = (kind == AstKind::Procedure || kind == AstKind::Structure || kind == AstKind::Union ||
-					kind == AstKind::Prototype || kind == AstKind::Data || kind == AstKind::Segment || kind == AstKind::Group ||
+					kind == AstKind::Prototype || kind == AstKind::Data || kind == AstKind::Reservation || kind == AstKind::Segment || kind == AstKind::Group ||
 					kind == AstKind::Record || kind == AstKind::Typedef || kind == AstKind::Constant) && !name.empty() ?
 						first_word(tail(text)) : word;
 				AstNode node{ kind, std::move(name), directive, std::move(operands), {}, {}, source_line.location };

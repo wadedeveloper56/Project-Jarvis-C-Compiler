@@ -108,10 +108,18 @@ namespace jwasm2lib
 		{
 			if (section.name.empty())
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "OMF section name cannot be empty");
-			if (section.size > 0x10000 || section.bytes.size() > 0x10000 || section.bytes.size() != section.size)
+			if (section.size > 0x10000 || section.uninitialized_size > section.size ||
+				section.bytes.size() > section.size - section.uninitialized_size ||
+				section.bytes.size() + section.uninitialized_size != section.size)
 				return fail(diagnostics, DiagCode::OmfSegmentTooLarge,
 					"OMF section size is inconsistent or exceeds 64 KiB: " + section.name);
+			if (section.uninitialized_size != 0 && !section.bytes.empty())
+				return fail(diagnostics, DiagCode::InvalidOmfRecord,
+					"OMF cannot emit mixed initialized and uninitialized section contents: " + section.name);
+			if (section.alignment != 1 && section.alignment != 2 && section.alignment != 16 && section.alignment != 256)
+				return fail(diagnostics, DiagCode::InvalidOmfRecord, "OMF section alignment is unsupported: " + section.name);
 			intern_name(section.name);
+			intern_name(section.class_name);
 			intern_name(section.group);
 		}
 		intern_name("DATA");
@@ -175,10 +183,13 @@ namespace jwasm2lib
 			const auto& section = module.sections[index];
 			payload.clear();
 			const auto length = section.size == 0x10000 ? 0 : static_cast<std::uint16_t>(section.size);
-			payload.push_back(section.size == 0x10000 ? 0x2A : 0x28);
+			const auto alignment = section.alignment == 1 ? 1 : section.alignment == 2 ? 2 :
+				section.alignment == 16 ? 3 : 4;
+			payload.push_back(static_cast<std::uint8_t>((alignment << 5) | 0x08 | (section.size == 0x10000 ? 0x02 : 0)));
 			append_u16(payload, length);
 			if (!append_index(payload, name_indices.at(section.name)) ||
-				!append_index(payload, name_indices.at("DATA")) || !append_index(payload, name_indices.at("")))
+				!append_index(payload, section.class_name.empty() ? name_indices.at("DATA") : name_indices.at(section.class_name)) ||
+				!append_index(payload, name_indices.at("")))
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF SEGDEF index");
 			if (!append_record(result, 0x98, payload))
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF SEGDEF record");

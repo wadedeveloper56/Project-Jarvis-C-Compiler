@@ -34,7 +34,10 @@ namespace jwasm2lib
 		std::unordered_map<std::string, const ObjectSection*> sections_by_name;
 		for (const auto& section : module.sections)
 		{
-			if (section.name.empty() || section.size != section.bytes.size())
+			if (section.name.empty() || section.uninitialized_size > section.size ||
+				section.bytes.size() > section.size - section.uninitialized_size ||
+				section.bytes.size() + section.uninitialized_size != section.size || section.alignment == 0 ||
+				(section.alignment & (section.alignment - 1)) != 0)
 				return fail(diagnostics, "map section has an invalid name or inconsistent size");
 			if (!sections_by_name.emplace(section.name, &section).second)
 				return fail(diagnostics, "map contains duplicate section: " + section.name);
@@ -69,11 +72,25 @@ namespace jwasm2lib
 		std::ostringstream map;
 		map << "JWasm2 section-relative map\n"
 			<< "Module: " << module_name << "\n"
-			<< "Addresses are section-relative offsets; no load address or RVA is implied.\n\n"
+			<< "Entry point: ";
+		if (module.start_address_symbol)
+		{
+			const auto entry = std::find_if(module.symbol_records.begin(), module.symbol_records.end(),
+				[&](const Symbol& symbol) { return symbol.name == *module.start_address_symbol; });
+			if (entry == module.symbol_records.end() || entry->kind != SymbolKind::Label || !entry->defined ||
+				!sections_by_name.contains(entry->section) || entry->offset > sections_by_name.at(entry->section)->size)
+				return fail(diagnostics, "map entry point is not a defined section label: " + *module.start_address_symbol);
+			map << entry->name << " (" << entry->section << ":" << format_offset(entry->offset) << ")\n";
+		}
+		else map << "<not specified>\n";
+		map << "Addresses are section-relative offsets; load addresses and RVAs are unavailable before linking.\n\n"
 			<< "Sections (name-sorted)\n"
-			<< "Name                 Length\n";
+			<< "Name                 Length   Align  Class                Type\n";
 		for (const auto* section : sections)
-			map << std::left << std::setw(20) << section->name << std::right << format_offset(section->size) << "\n";
+			map << std::left << std::setw(20) << section->name << std::right << format_offset(section->size) << "   "
+				<< std::setw(5) << section->alignment << "  " << std::left << std::setw(20)
+				<< (section->class_name.empty() ? "<none>" : section->class_name)
+				<< (section->uninitialized_size != 0 ? "BSS" : "initialized") << "\n";
 
 		map << "\nPublic symbols (name-sorted)\n"
 			<< "Name                 Section              Offset\n";

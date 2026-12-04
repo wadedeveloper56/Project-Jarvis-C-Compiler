@@ -17,8 +17,12 @@ namespace jwasm2lib
 		constexpr std::uint32_t image_scn_mem_execute = 0x20000000;
 		constexpr std::uint32_t image_scn_mem_read = 0x40000000;
 		constexpr std::uint32_t image_scn_mem_write = 0x80000000;
+		constexpr std::uint32_t image_scn_align_mask = 0x00F00000;
+		constexpr std::uint32_t image_scn_align_shift = 20;
 		constexpr std::uint16_t image_rel_i386_rel32 = 0x0014;
+		constexpr std::uint16_t image_rel_i386_dir32 = 0x0006;
 		constexpr std::uint16_t image_rel_amd64_rel32 = 0x0004;
+		constexpr std::uint16_t image_rel_amd64_addr32 = 0x0002;
 
 		void append_u16(Bytes& bytes, std::uint16_t value)
 		{
@@ -56,15 +60,26 @@ namespace jwasm2lib
 			return false;
 		}
 
-		std::uint32_t section_characteristics(const ObjectSection& section)
+		std::optional<std::uint32_t> section_alignment_characteristic(std::uint32_t alignment)
 		{
+			if (alignment == 0 || (alignment & (alignment - 1)) != 0 || alignment > 8192) return std::nullopt;
+			std::uint32_t exponent = 0;
+			while ((1u << exponent) != alignment) ++exponent;
+			return (exponent + 1) << image_scn_align_shift;
+		}
+
+		std::uint32_t section_characteristics(const ObjectSection& section, std::uint32_t alignment)
+		{
+			const auto storage = section.uninitialized_size != 0 || section.name == ".bss" ?
+				image_scn_cnt_uninitialized_data | image_scn_mem_read | image_scn_mem_write :
+				image_scn_cnt_initialized_data | image_scn_mem_read | image_scn_mem_write;
 			if (section.name == ".text")
-				return image_scn_cnt_code | image_scn_mem_execute | image_scn_mem_read;
-			if (section.name == ".bss")
-				return image_scn_cnt_uninitialized_data | image_scn_mem_read | image_scn_mem_write;
+				return image_scn_cnt_code | image_scn_mem_execute | image_scn_mem_read | alignment;
+			if (section.uninitialized_size != 0 || section.name == ".bss")
+				return image_scn_cnt_uninitialized_data | image_scn_mem_read | image_scn_mem_write | alignment;
 			if (section.name == ".rdata")
-				return image_scn_cnt_initialized_data | image_scn_mem_read;
-			return image_scn_cnt_initialized_data | image_scn_mem_read | image_scn_mem_write;
+				return image_scn_cnt_initialized_data | image_scn_mem_read | alignment;
+			return storage;
 		}
 
 		bool write_symbol_name(Bytes& destination, const std::string& name,
@@ -135,11 +150,18 @@ namespace jwasm2lib
 			const auto& section = module.sections[index];
 			if (section.name.empty())
 				return fail(diagnostics, DiagCode::InvalidCoffTable, "COFF section names cannot be empty");
-			if (section.size != section.bytes.size() || section.size == 0)
+			if (section.uninitialized_size > section.size ||
+				section.bytes.size() > section.size - section.uninitialized_size ||
+				section.bytes.size() + section.uninitialized_size != section.size || section.size == 0)
 				return fail(diagnostics, DiagCode::InvalidCoffTable,
-					"COFF section must have nonzero initialized bytes matching its size: " + section.name);
+					"COFF section size must match initialized and uninitialized data: " + section.name);
+			if (section.uninitialized_size != 0 && !section.bytes.empty())
+				return fail(diagnostics, DiagCode::InvalidCoffTable,
+					"COFF sections cannot mix initialized and uninitialized data: " + section.name);
 			if (section.size > std::numeric_limits<std::uint32_t>::max())
 				return fail(diagnostics, DiagCode::InvalidCoffTable, "COFF section exceeds 32-bit size limit");
+			if (!section_alignment_characteristic(section.alignment))
+				return fail(diagnostics, DiagCode::InvalidCoffTable, "COFF section alignment is invalid: " + section.name);
 			if (!section_indices.emplace(section.name, index).second)
 				return fail(diagnostics, DiagCode::InvalidCoffTable, "duplicate COFF section name: " + section.name);
 		}
@@ -164,9 +186,13 @@ namespace jwasm2lib
 		{
 			if (relocation.section_index >= module.sections.size())
 				return fail(diagnostics, DiagCode::InvalidCoffRelocation, "COFF relocation section index is invalid");
-			if (relocation.kind != RelocationKind::PcRelative32 || relocation.width != 4 || relocation.pc_bias != 4)
+			const bool pc_relative32 = relocation.kind == RelocationKind::PcRelative32 &&
+				relocation.width == 4 && relocation.pc_bias == 4;
+			const bool absolute32 = relocation.kind == RelocationKind::Absolute32 &&
+				relocation.width == 4 && relocation.pc_bias == 0;
+			if (!pc_relative32 && !absolute32)
 				return fail(diagnostics, DiagCode::InvalidCoffRelocation,
-					"COFF currently supports only 32-bit PC-relative relocations");
+					"COFF supports 32-bit PC-relative or absolute relocations");
 			const auto& section = module.sections[relocation.section_index];
 			if (relocation.offset > section.bytes.size() || relocation.width > section.bytes.size() - relocation.offset)
 				return fail(diagnostics, DiagCode::InvalidCoffRelocation, "COFF relocation field is outside its section");
@@ -223,7 +249,9 @@ namespace jwasm2lib
 			if (!write_section_name(section_name, section, string_offsets, string_table))
 				return fail(diagnostics, DiagCode::InvalidCoffTable, "COFF long section name offset is not representable");
 			std::copy(section_name.begin(), section_name.end(), file.begin() + header_offset);
-			const auto is_bss = section.name == ".bss";
+			const auto is_bss = section.uninitialized_size != 0 || section.name == ".bss";
+			if (is_bss && section.size == 0)
+				return fail(diagnostics, DiagCode::InvalidCoffTable, ".bss section size cannot be zero");
 			if (is_bss && std::any_of(section.bytes.begin(), section.bytes.end(), [](std::uint8_t byte) { return byte != 0; }))
 				return fail(diagnostics, DiagCode::InvalidCoffTable, ".bss section contains initialized nonzero data");
 			const auto raw_size = is_bss ? 0u : static_cast<std::uint32_t>(section.bytes.size());
@@ -235,12 +263,12 @@ namespace jwasm2lib
 			}
 			if (raw_size != 0 && file.size() > std::numeric_limits<std::uint32_t>::max())
 				return fail(diagnostics, DiagCode::InvalidCoffTable, "COFF raw data offset exceeds 32-bit limit");
-			const auto raw_offset = raw_size == 0 ? 0u : static_cast<std::uint32_t>(file.size());
-			patch_u32(file, header_offset + 8, 0);
+			const auto raw_offset = is_bss || raw_size == 0 ? 0u : static_cast<std::uint32_t>(file.size());
+			patch_u32(file, header_offset + 8, static_cast<std::uint32_t>(section.size));
 			patch_u32(file, header_offset + 16, raw_size);
 			patch_u32(file, header_offset + 20, raw_offset);
 			section_raw_offsets[index] = raw_offset;
-			if (raw_size != 0) file.insert(file.end(), section.bytes.begin(), section.bytes.end());
+			if (!is_bss && raw_size != 0) file.insert(file.end(), section.bytes.begin(), section.bytes.end());
 			for (const auto& relocation : module.relocations)
 				if (relocation.section_index == index)
 					patch_u32(file, section_raw_offsets[index] + static_cast<std::size_t>(relocation.offset),
@@ -262,13 +290,17 @@ namespace jwasm2lib
 						return fail(diagnostics, DiagCode::InvalidCoffRelocation, "COFF relocation offset exceeds 32-bit range");
 					append_u32(file, static_cast<std::uint32_t>(relocation.offset));
 					append_u32(file, static_cast<std::uint32_t>(std::distance(symbol_order.begin(), target_index)));
-					append_u16(file, module.bitness == 32 ? image_rel_i386_rel32 : image_rel_amd64_rel32);
+					const auto relocation_type = relocation.kind == RelocationKind::Absolute32 ?
+						(module.bitness == 32 ? image_rel_i386_dir32 : image_rel_amd64_addr32) :
+						(module.bitness == 32 ? image_rel_i386_rel32 : image_rel_amd64_rel32);
+					append_u16(file, relocation_type);
 				}
 			}
 			patch_u32(file, header_offset + 24, section_reloc_offsets[index]);
 			file[header_offset + 32] = static_cast<std::uint8_t>(relocation_counts[index]);
 			file[header_offset + 33] = static_cast<std::uint8_t>(relocation_counts[index] >> 8);
-			patch_u32(file, header_offset + 36, section_characteristics(section));
+			patch_u32(file, header_offset + 36, section_characteristics(section,
+				*section_alignment_characteristic(section.alignment)));
 		}
 
 		if (file.size() > std::numeric_limits<std::uint32_t>::max())

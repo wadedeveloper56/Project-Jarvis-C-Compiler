@@ -36,9 +36,6 @@ namespace jwasm2lib
 			std::cout << usage_text();
 			return 0;
 		}
-		if (valid && options.map_file && options.output_format == OutputFormat::Object)
-			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-				"-map output is not implemented for object files");
 		if (valid && !options.output_file)
 			diagnostics.report(DiagCode::InvalidOptionValue, Severity::Error,
 				"-o <file> is required for output");
@@ -96,6 +93,9 @@ namespace jwasm2lib
 								emit_omf(assembled, output_bytes, diagnostics) :
 								emit_coff(assembled, output_bytes, diagnostics);
 							if (!emitted)
+								output_bytes.clear();
+							if (options.map_file && !diagnostics.has_errors() && !emit_map(assembled,
+								std::filesystem::path(options.input_files.front()).filename().string(), map_text, diagnostics))
 								output_bytes.clear();
 						}
 						else

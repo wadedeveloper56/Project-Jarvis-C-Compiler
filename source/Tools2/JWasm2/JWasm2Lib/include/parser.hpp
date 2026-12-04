@@ -24,6 +24,7 @@ namespace jwasm2lib
 		Typedef,
 		Constant,
 		Data,
+		Reservation,
 		Alignment,
 		Declaration,
 		Instruction,

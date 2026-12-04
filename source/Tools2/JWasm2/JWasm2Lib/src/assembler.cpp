@@ -22,6 +22,16 @@ namespace jwasm2lib
 		{
 			std::string name;
 			std::string group;
+			std::uint32_t alignment{ 1 };
+			std::string class_name;
+			bool has_reservation{};
+			bool has_initialized_data{};
+		};
+
+		struct SegmentMetadata
+		{
+			std::uint32_t alignment{ 1 };
+			std::string class_name;
 		};
 
 		struct PendingSymbolDeclaration
@@ -46,6 +56,8 @@ namespace jwasm2lib
 				character = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
 			return result;
 		}
+
+		std::string trim(std::string_view text);
 
 		std::vector<std::string> split_values(std::string_view text)
 		{
@@ -72,6 +84,34 @@ namespace jwasm2lib
 			}
 			if (begin < text.size()) values.emplace_back(text.substr(begin));
 			return values;
+		}
+
+		std::vector<std::string> split_segment_attributes(std::string_view text)
+		{
+			std::vector<std::string> attributes;
+			std::size_t begin = 0;
+			int nesting = 0;
+			char quote = '\0';
+			for (std::size_t index = 0; index < text.size(); ++index)
+			{
+				const auto character = text[index];
+				if (quote != '\0')
+				{
+					if (character == quote) quote = '\0';
+					continue;
+				}
+				if (character == '\'' || character == '"') quote = character;
+				else if (character == '(') ++nesting;
+				else if (character == ')') --nesting;
+				else if (nesting == 0 && (character == ',' || std::isspace(static_cast<unsigned char>(character))))
+				{
+					if (index > begin)
+						attributes.push_back(trim(text.substr(begin, index - begin)));
+					begin = index + 1;
+				}
+			}
+			if (begin < text.size()) attributes.push_back(trim(text.substr(begin)));
+			return attributes;
 		}
 
 		std::string trim(std::string_view text)
@@ -331,6 +371,67 @@ namespace jwasm2lib
 			return evaluate_expression(node.operands, symbols);
 		}
 
+		std::optional<SegmentMetadata> segment_metadata(std::string_view operands)
+		{
+			SegmentMetadata metadata;
+			const auto attributes = split_segment_attributes(operands);
+			if (attributes.empty()) return metadata;
+			static const std::unordered_map<std::string, std::uint32_t> alignments{
+				{ "BYTE", 1 }, { "WORD", 2 }, { "DWORD", 4 }, { "PARA", 16 }, { "PAGE", 256 }
+			};
+			bool alignment_seen = false;
+			bool class_seen = false;
+			for (const auto& attribute : attributes)
+			{
+				auto value = trim(attribute);
+				if (value.size() >= 2 && (value.front() == '\'' || value.front() == '"') && value.back() == value.front())
+					value = value.substr(1, value.size() - 2);
+				value = upper(value);
+				const auto alignment = alignments.find(value);
+				if (alignment != alignments.end())
+				{
+					if (alignment_seen) return std::nullopt;
+					metadata.alignment = alignment->second;
+					alignment_seen = true;
+				}
+				else if (value == "USE16" || value == "USE32" || value == "USE64" || value == "PUBLIC" ||
+					value == "PRIVATE" || value == "STACK" || value == "COMMON" || value == "READONLY" ||
+					value == "EXECUTE" || value == "READ" || value == "WRITE")
+				{
+					continue;
+				}
+				else if (!value.empty() && !class_seen)
+				{
+					metadata.class_name = value;
+					class_seen = true;
+				}
+				else return std::nullopt;
+			}
+			return metadata;
+		}
+
+		std::optional<std::size_t> reservation_size(const AstNode& node, const SymbolTable& symbols,
+			DiagnosticEngine& diagnostics)
+		{
+			const auto count = evaluate_expression(node.operands, symbols);
+			if (!count || *count < 0)
+			{
+				diagnostics.report(DiagCode::InvalidExpression, Severity::Error,
+					"reservation count must be a nonnegative integer", node.location);
+				return std::nullopt;
+			}
+			const auto directive = node.directive.empty() ? node.name : node.directive;
+			const auto width = directive == "RESB" ? 1u : directive == "RESW" ? 2u : directive == "RESD" ? 4u : 8u;
+			const auto unsigned_count = static_cast<std::uint64_t>(*count);
+			if (unsigned_count > std::numeric_limits<std::size_t>::max() / width)
+			{
+				diagnostics.report(DiagCode::ValueOutOfRange, Severity::Error,
+					"reservation size exceeds supported range", node.location);
+				return std::nullopt;
+			}
+			return static_cast<std::size_t>(unsigned_count) * width;
+		}
+
 		std::optional<std::size_t> data_width(const AstNode& node)
 		{
 			auto directive = upper(node.directive);
@@ -409,6 +510,19 @@ namespace jwasm2lib
 				return DupInitializer{ true, size_count, std::string(text.substr(values_begin, close - values_begin)) };
 			}
 			return std::nullopt;
+		}
+
+		bool contains_uninitialized_initializer(std::string_view value, const SymbolTable& symbols)
+		{
+			if (value == "?") return true;
+			if (const auto duplicate = parse_dup_initializer(value, symbols))
+			{
+				if (!duplicate->valid) return false;
+				const auto initializers = split_values(duplicate->values);
+				return std::all_of(initializers.begin(), initializers.end(),
+					[&](const std::string& initializer) { return contains_uninitialized_initializer(initializer, symbols); });
+			}
+			return false;
 		}
 
 		std::optional<std::size_t> initializer_size(std::string_view value, std::size_t width,
@@ -604,10 +718,16 @@ namespace jwasm2lib
 					for (std::size_t i = 1; i + 1 < value.size(); ++i) bytes.push_back(static_cast<std::uint8_t>(value[i]));
 					return true;
 				}
-				if (options.bitness == 16 && options.preserve_symbolic_fixups)
+				if (options.preserve_symbolic_fixups)
 				{
 					if (const auto target = simple_relocation_expression(value, symbols))
 					{
+						if (options.bitness != 16 && *width != 4)
+						{
+							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+								"32-bit and 64-bit object data fixups support DD only", node.location);
+							return false;
+						}
 						RelocationKind kind{};
 						switch (*width)
 						{
@@ -616,7 +736,7 @@ namespace jwasm2lib
 						case 4: kind = RelocationKind::Absolute32; break;
 						default:
 							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-								"16-bit object data fixups support DB, DW, and DD symbol initializers", node.location);
+								"symbolic object data fixups support DD outside 16-bit mode", node.location);
 							return false;
 						}
 						const auto offset = bytes.size();
@@ -791,7 +911,7 @@ namespace jwasm2lib
 				return items.size();
 			}
 			if (node.kind == AstKind::Label || node.kind == AstKind::Constant || node.kind == AstKind::Instruction ||
-				node.kind == AstKind::Data || node.kind == AstKind::Alignment)
+				node.kind == AstKind::Data || node.kind == AstKind::Reservation || node.kind == AstKind::Alignment)
 			{
 				const auto item_index = items.size();
 				items.push_back({ &node, section_index });
@@ -868,6 +988,23 @@ namespace jwasm2lib
 			if (node.kind == AstKind::Segment)
 			{
 				const auto section_index = get_section(node.name);
+				const auto metadata = segment_metadata(node.operands);
+				if (!metadata)
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"unsupported or conflicting SEGMENT attributes", node.location);
+					continue;
+				}
+				auto& section = sections[section_index];
+				if ((!section.class_name.empty() && section.class_name != metadata->class_name) ||
+					(section.alignment != 1 && section.alignment != metadata->alignment))
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"conflicting SEGMENT metadata for " + section.name, node.location);
+					continue;
+				}
+				section.alignment = metadata->alignment;
+				section.class_name = metadata->class_name;
 				active_section = section_index;
 				for (const auto& child : node.children) append_item(child, section_index);
 				active_section.reset();
@@ -990,9 +1127,27 @@ namespace jwasm2lib
 					}
 					item.size = static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment));
 				}
-				else if (node.kind == AstKind::Data && !data_size(node, item.size, symbols, diagnostics_)) return {};
+				else if (node.kind == AstKind::Data)
+				{
+					if (!data_size(node, item.size, symbols, diagnostics_)) return {};
+					const auto initializers = split_values(node.operands);
+					const bool uninitialized = !initializers.empty() && std::all_of(initializers.begin(), initializers.end(),
+						[&](const std::string& initializer) { return contains_uninitialized_initializer(initializer, symbols); });
+					if (options_.preserve_symbolic_fixups && uninitialized)
+						sections[item.section_index].has_reservation = true;
+					else if (!uninitialized)
+						sections[item.section_index].has_initialized_data = true;
+				}
+				else if (node.kind == AstKind::Reservation)
+				{
+					const auto size = reservation_size(node, symbols, diagnostics_);
+					if (!size) return {};
+					item.size = *size;
+					sections[item.section_index].has_reservation = true;
+				}
 				else if (node.kind == AstKind::Instruction)
 				{
+					sections[item.section_index].has_initialized_data = true;
 					EncoderOptions encoder_options{ options_.bitness };
 					encoder_options.symbols = symbols.label_values();
 					encoder_options.relocation_symbols = relocation_symbols;
@@ -1024,6 +1179,13 @@ namespace jwasm2lib
 				offset += item.size;
 			}
 			if (diagnostics_.has_errors()) return {};
+		for (const auto& section : sections)
+			if (options_.preserve_symbolic_fixups && section.has_reservation && section.has_initialized_data)
+			{
+				diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+					"sections cannot mix initialized data and uninitialized reservations", {});
+				return {};
+			}
 
 			bool promoted = false;
 			for (auto& item : items)
@@ -1087,6 +1249,19 @@ namespace jwasm2lib
 					return {};
 				}
 				item.size = static_cast<std::size_t>((*alignment - (offset % static_cast<std::uint64_t>(*alignment))) % static_cast<std::uint64_t>(*alignment));
+			}
+			else if (item.node->kind == AstKind::Reservation)
+			{
+				const auto size = reservation_size(*item.node, symbols, diagnostics_);
+				if (!size) return {};
+				item.size = *size;
+			}
+			else if (item.node->kind == AstKind::Data)
+			{
+				const auto initializers = split_values(item.node->operands);
+				if (!initializers.empty() && std::all_of(initializers.begin(), initializers.end(),
+					[&](const std::string& initializer) { return contains_uninitialized_initializer(initializer, symbols); }))
+					sections[item.section_index].has_reservation = true;
 			}
 			offset += item.size;
 		}
@@ -1180,15 +1355,33 @@ namespace jwasm2lib
 		for (const auto& group : group_declarations)
 			completed.groups.push_back({ group.name, group.sections, group.location });
 		for (std::size_t index = 0; index < sections.size(); ++index)
-			completed.sections.push_back({ sections[index].name, sections[index].group, {}, final_offsets[index] });
+		{
+			ObjectSection section{ sections[index].name, sections[index].group, {}, final_offsets[index] };
+			section.alignment = sections[index].alignment;
+			section.class_name = sections[index].class_name;
+			section.uninitialized_size = options_.preserve_symbolic_fixups && sections[index].has_reservation ?
+				final_offsets[index] : 0;
+			completed.sections.push_back(std::move(section));
+		}
 		for (const auto& item : items)
 		{
 			const auto& node = *item.node;
 			auto& bytes = completed.sections[item.section_index].bytes;
 			if (node.kind == AstKind::Label || node.kind == AstKind::Constant) continue;
+			if (node.kind == AstKind::Reservation)
+			{
+				if (options_.emit_flat_image) bytes.insert(bytes.end(), item.size, 0);
+				continue;
+			}
+			if (node.kind == AstKind::Alignment && completed.sections[item.section_index].uninitialized_size != 0) continue;
 			if (node.kind == AstKind::Alignment) { bytes.insert(bytes.end(), item.size, 0x90); continue; }
 			if (node.kind == AstKind::Data)
 			{
+				const auto initializers = split_values(node.operands);
+				if (options_.preserve_symbolic_fixups && completed.sections[item.section_index].uninitialized_size != 0 && !initializers.empty() &&
+					std::all_of(initializers.begin(), initializers.end(),
+						[&](const std::string& initializer) { return contains_uninitialized_initializer(initializer, final_symbols); }))
+					continue;
 				if (!emit_data(node, bytes, final_symbols, options_, item.section_index,
 					completed.relocations, diagnostics_)) return {};
 				continue;
