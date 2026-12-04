@@ -330,6 +330,22 @@ namespace JWasm2Test
                 Assert::IsTrue(options.warning_level == level);
             }
         }
+
+        TEST_METHOD(DriverShowsDetailedUsageWhenNoArgumentsAreProvided)
+        {
+            std::ostringstream output;
+            auto* previous_output = std::cout.rdbuf(output.rdbuf());
+            std::array<std::string, 1> arguments{ "jwasm2" };
+            std::array<char*, 1> argv{ arguments[0].data() };
+            const auto result = jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data());
+            std::cout.rdbuf(previous_output);
+
+            Assert::AreEqual(1, result);
+            const auto help = output.str();
+            for (const auto* option : { "-16, -32, -64", "-f bin|obj", "-o <file>", "-map <file>",
+                "-I <dir>", "-D <sym>[=val]", "-W0 through -W4", "-WX", "-wd<num>", "--help", "Examples:" })
+                Assert::IsTrue(help.find(option) != std::string::npos);
+        }
         TEST_METHOD(WarningCodeCanBeSuppressed)
         {
             const std::array<std::string_view, 2> arguments{ "-wdA4001", "input.asm" };

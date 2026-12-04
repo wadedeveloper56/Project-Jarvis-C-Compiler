@@ -25,6 +25,11 @@ namespace jwasm2lib
 		{
 			arguments.emplace_back(argv[i] == nullptr ? "" : argv[i]);
 		}
+		if (arguments.empty())
+		{
+			std::cout << usage_text();
+			return 1;
+		}
 
 		Options options;
 		DiagnosticEngine diagnostics;

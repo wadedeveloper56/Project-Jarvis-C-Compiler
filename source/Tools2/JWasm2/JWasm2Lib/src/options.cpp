@@ -193,7 +193,23 @@ namespace jwasm2lib
 
 	std::string usage_text()
 	{
-		return "Usage: jwasm2 [-16|-32|-64] [-f bin|obj] [-o <file>] [-map <file>] [-I <dir>] "
-			"[-D <sym>[=val]] [-W0..-W4] [-WX] [-wd<num>] [--help] <input>...\n";
+		return "Usage: jwasm2 [options] <input>...\n"
+			"Assemble one or more MASM-compatible source files.\n\n"
+			"Options:\n"
+			"  -16, -32, -64       Select the target bitness (default: -32).\n"
+			"  -f bin|obj          Select flat binary or relocatable object output (default: bin).\n"
+			"                      Object output is OMF for -16 and COFF for -32/-64.\n"
+			"  -o <file>           Write the assembled binary or object to <file> (required).\n"
+			"  -map <file>         Write a section and public-symbol map to <file>.\n"
+			"  -I <dir>            Add <dir> to the include-file search path; may be repeated.\n"
+			"  -D <sym>[=val]      Define a preprocessor symbol (default value: 1); may be repeated.\n"
+			"  -W0 through -W4     Set warning level (default: -W1; -W0 disables warnings).\n"
+			"  -WX                 Treat warnings as errors.\n"
+			"  -wd<num>            Disable warning A<num>, where <num> is in the range 4000-4999.\n"
+			"  --help              Display this help text.\n\n"
+			"Examples:\n"
+			"  jwasm2 -32 -o program.bin source.asm\n"
+			"  jwasm2 -64 -f obj -o module.obj -map module.map source.asm\n"
+			"  jwasm2 -I include -D DEBUG=1 -W2 -o program.bin main.asm\n";
 	}
 }
