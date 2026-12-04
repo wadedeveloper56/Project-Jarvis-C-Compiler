@@ -544,9 +544,17 @@ namespace jwasm2lib
 			return true;
 		}
 
-		std::optional<std::string> branch_target(const AstNode& node)
+		std::optional<std::string> branch_target(const AstNode& node, bool include_call = false)
 		{
 			const auto mnemonic = upper(node.directive);
+			if (include_call && mnemonic == "CALL")
+			{
+				auto text = std::string_view(node.operands);
+				while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.remove_prefix(1);
+				while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.remove_suffix(1);
+				if (text.empty() || text.find_first_of(",[]") != std::string_view::npos || integer(text)) return std::nullopt;
+				return upper(text);
+			}
 			const bool conditional = mnemonic.size() > 1 && mnemonic[0] == 'J' && mnemonic != "JMP" &&
 				mnemonic != "JCXZ" && mnemonic != "JECXZ" && mnemonic != "JRCXZ";
 			if (mnemonic != "JMP" && !conditional) return std::nullopt;
@@ -810,7 +818,8 @@ namespace jwasm2lib
 		}
 		if (diagnostics_.has_errors()) return {};
 		for (auto& item : items)
-			if (item.node->kind == AstKind::Instruction && branch_target(*item.node)) item.relative_size = 8;
+			if (item.node->kind == AstKind::Instruction && branch_target(*item.node, options_.preserve_symbolic_fixups))
+				item.relative_size = options_.preserve_symbolic_fixups ? near_width(options_.bitness) : 8;
 
 		SymbolTable symbols;
 		const auto maximum_iterations = items.size() + 1;
@@ -852,18 +861,20 @@ namespace jwasm2lib
 					encoder_options.symbols = symbols.label_values();
 					encoder_options.instruction_address = offset;
 					encoder_options.relative_size = item.relative_size;
+					encoder_options.preserve_symbolic_fixups = options_.preserve_symbolic_fixups;
 					DiagnosticEngine trial_diagnostics;
 					Encoder encoder(encoder_options, trial_diagnostics);
 					std::vector<std::uint8_t> encoded;
 					if (!encoder.encode_instruction(node, encoded))
 					{
-						if (!branch_target(node))
+						if (!branch_target(node, true))
 						{
 							for (const auto& diagnostic : trial_diagnostics.diagnostics())
 								diagnostics_.report(diagnostic.code, diagnostic.severity, diagnostic.message, node.location);
 							return {};
 						}
-						item.size = item.relative_size == 8 ? 2u :
+						item.size = item.relative_size == 8 ? 2u : upper(node.directive) == "CALL" ?
+							1u + near_width(options_.bitness) / 8u :
 							(upper(node.directive) == "JMP" ? 1u + item.relative_size / 8u : 2u + item.relative_size / 8u);
 					}
 					else item.size = encoded.size();
@@ -881,7 +892,7 @@ namespace jwasm2lib
 			for (auto& item : items)
 			{
 				if (item.node->kind != AstKind::Instruction || item.relative_size != 8) continue;
-				const auto branch_symbol = branch_target(*item.node);
+				const auto branch_symbol = branch_target(*item.node, options_.preserve_symbolic_fixups);
 				if (!branch_symbol) continue;
 				const auto* target = symbols.find(*branch_symbol);
 				if (!target || target->kind != SymbolKind::Label)
@@ -1018,8 +1029,15 @@ namespace jwasm2lib
 		if (diagnostics_.has_errors()) return {};
 
 		AssemblyResult completed;
-		completed.symbols = final_symbols.label_values();
+		completed.bitness = options_.bitness;
+		completed.AssemblyResult::symbols = final_symbols.label_values();
 		completed.symbol_table = final_symbols;
+		std::vector<std::string> symbol_names;
+		symbol_names.reserve(final_symbols.entries().size());
+		for (const auto& [name, symbol] : final_symbols.entries()) symbol_names.push_back(name);
+		std::sort(symbol_names.begin(), symbol_names.end());
+		for (const auto& name : symbol_names)
+			completed.symbol_records.push_back(*final_symbols.find(name));
 		for (const auto& group : group_declarations)
 			completed.groups.push_back({ group.name, group.sections, group.location });
 		for (std::size_t index = 0; index < sections.size(); ++index)
@@ -1039,8 +1057,22 @@ namespace jwasm2lib
 			encoder_options.symbols = final_symbols.label_values();
 			encoder_options.instruction_address = item.offset;
 			encoder_options.relative_size = item.relative_size;
+			encoder_options.preserve_symbolic_fixups = options_.preserve_symbolic_fixups;
 			Encoder encoder(encoder_options, diagnostics_);
-			if (!encoder.encode_instruction(node, bytes)) return {};
+			std::vector<EncodedFixup> instruction_fixups;
+			if (!encoder.encode_instruction(node, bytes, instruction_fixups)) return {};
+			for (const auto& fixup : instruction_fixups)
+			{
+				if (!final_symbols.find(fixup.target_symbol))
+				{
+					diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
+						"undefined relocation target " + fixup.target_symbol, fixup.location);
+					return {};
+				}
+				completed.relocations.push_back({ item.section_index, item.offset + fixup.offset,
+					static_cast<RelocationKind>(fixup.kind), fixup.width, fixup.pc_bias,
+					fixup.target_symbol, fixup.addend, fixup.location });
+			}
 		}
 		if (diagnostics_.has_errors()) return {};
 		if (options_.emit_flat_image)

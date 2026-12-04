@@ -332,7 +332,7 @@ namespace JWasm2Test
 
 		TEST_METHOD(SeedMetadataIsInternallyValid)
 		{
-			constexpr std::uint32_t known_features = (1u << 19) - 1;
+			constexpr std::uint32_t known_features = (1u << 20) - 1;
 			std::uint32_t seen_features = 0;
 			std::uint32_t seen_kinds = 0;
 			std::uint32_t seen_sizes = 0;

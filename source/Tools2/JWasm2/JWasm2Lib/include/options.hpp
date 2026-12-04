@@ -12,9 +12,16 @@
 
 namespace jwasm2lib
 {
+	enum class OutputFormat : std::uint8_t
+	{
+	FlatBinary,
+	Object
+	};
+
 	struct Options
 	{
 		std::uint8_t bitness{ 32 };
+		OutputFormat output_format{ OutputFormat::FlatBinary };
 		std::optional<std::string> output_file;
 		std::optional<std::string> map_file;
 		std::vector<std::string> include_directories;

@@ -449,7 +449,15 @@ namespace jwasm2lib
 
 	bool Encoder::encode_instruction(const AstNode& node, std::vector<std::uint8_t>& bytes)
 	{
+		std::vector<EncodedFixup> ignored_fixups;
+		return encode_instruction(node, bytes, ignored_fixups);
+	}
+
+	bool Encoder::encode_instruction(const AstNode& node, std::vector<std::uint8_t>& bytes,
+		std::vector<EncodedFixup>& fixups)
+	{
 		if (node.kind != AstKind::Instruction) return true;
+		std::vector<EncodedFixup> instruction_fixups;
 		auto directive_text = node.directive;
 		auto space = directive_text.find_first_of(" \t");
 		auto mnemonic = space == std::string::npos ? directive_text : directive_text.substr(0, space);
@@ -635,20 +643,31 @@ namespace jwasm2lib
 				if (form.operands[i].kind == OperandKind::Rel && expected)
 				{
 					auto target = static_cast<std::int64_t>(operands[i].immediate);
+					bool resolved_symbol = false;
 					if (operands[i].has_symbol)
 					{
 						const auto symbol = options_.symbols.find(upper(operands[i].text));
-						if (symbol == options_.symbols.end()) { matches = false; break; }
-						target = static_cast<std::int64_t>(symbol->second);
+						if (symbol == options_.symbols.end())
+						{
+							if (!options_.preserve_symbolic_fixups) { matches = false; break; }
+						}
+						else
+						{
+							target = static_cast<std::int64_t>(symbol->second);
+							resolved_symbol = true;
+						}
 					}
 					const auto map_size = form.opcode_map == OpcodeMap::OneByte ? 0u :
 						form.opcode_map == OpcodeMap::Map0F || form.opcode_map == OpcodeMap::Map0F0F ? 1u : 2u;
 					const auto prefix_size = form.mandatory_prefix == MandatoryPrefix::None ? 0u : 1u;
 					const auto instruction_size = map_size + prefix_size + 1u + expected / 8u;
-					const auto displacement = target - static_cast<std::int64_t>(options_.instruction_address + instruction_size);
-					const auto minimum = -(std::int64_t{ 1 } << (expected - 1));
-					const auto maximum = (std::int64_t{ 1 } << (expected - 1)) - 1;
-					if (displacement < minimum || displacement > maximum) { matches = false; break; }
+					if (!options_.preserve_symbolic_fixups && (!operands[i].has_symbol || resolved_symbol))
+					{
+						const auto displacement = target - static_cast<std::int64_t>(options_.instruction_address + instruction_size);
+						const auto minimum = -(std::int64_t{ 1 } << (expected - 1));
+						const auto maximum = (std::int64_t{ 1 } << (expected - 1)) - 1;
+						if (displacement < minimum || displacement > maximum) { matches = false; break; }
+					}
 				}
 				const bool vex_scalar_register_source = form.vex.length != VexLength::None &&
 					form.operands[i].kind == OperandKind::Rm && operands[i].kind == OperandKind::Xmm &&
@@ -935,11 +954,22 @@ namespace jwasm2lib
 			{
 				const auto size = operand_size_bits(selected->operands[i].size) / 8;
 				std::int64_t target = static_cast<std::int64_t>(operands[i].immediate);
+				const auto relocation_offset = output.size();
+				bool resolved_symbol = false;
 				if (operands[i].has_symbol)
 				{
 					const auto found = options_.symbols.find(upper(operands[i].text));
 					if (found == options_.symbols.end())
 					{
+						if (options_.preserve_symbolic_fixups)
+						{
+							for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(0);
+							instruction_fixups.push_back({ relocation_offset,
+								size == 1 ? FixupKind::PcRelative8 : size == 2 ? FixupKind::PcRelative16 : FixupKind::PcRelative32,
+								static_cast<std::uint8_t>(size), static_cast<std::uint8_t>(size),
+								upper(operands[i].text), 0, node.location });
+							continue;
+						}
 						const auto target_name = upper(operands[i].text);
 						const bool is_control_transfer = normalized_mnemonic == "JMP" ||
 							(normalized_mnemonic.size() > 1 && normalized_mnemonic[0] == 'J' && normalized_mnemonic != "JCXZ" &&
@@ -948,10 +978,19 @@ namespace jwasm2lib
 							Severity::Error, "unresolved relative target " + target_name, node.location);
 						return false;
 					}
-					target = static_cast<std::int64_t>(found->second);
+					else target = static_cast<std::int64_t>(found->second);
 				}
 				const auto relative = target - static_cast<std::int64_t>(options_.instruction_address + output.size() + size);
-				for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(static_cast<std::uint8_t>(relative >> (byte * 8)));
+				if (options_.preserve_symbolic_fixups && operands[i].has_symbol)
+				{
+					instruction_fixups.push_back({ relocation_offset,
+						size == 1 ? FixupKind::PcRelative8 : size == 2 ? FixupKind::PcRelative16 : FixupKind::PcRelative32,
+						static_cast<std::uint8_t>(size), static_cast<std::uint8_t>(size),
+						upper(operands[i].text), 0, node.location });
+					for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(0);
+				}
+				else
+					for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(static_cast<std::uint8_t>(relative >> (byte * 8)));
 			}
 		}
 		if (has_address_encoding && address_encoding.rip_relative)
@@ -961,6 +1000,7 @@ namespace jwasm2lib
 				output[rip_displacement_output_offset + byte] = static_cast<std::uint8_t>(relative >> (byte * 8));
 		}
 		bytes.insert(bytes.end(), output.begin(), output.end());
+		fixups.insert(fixups.end(), instruction_fixups.begin(), instruction_fixups.end());
 		return true;
 	}
 
@@ -971,9 +1011,10 @@ namespace jwasm2lib
 		{
 			EncodedInstruction instruction;
 			instruction.location = node.location;
-			if (encode_instruction(node, instruction.bytes))
+			if (encode_instruction(node, instruction.bytes, instruction.fixups))
 			{
 				result.bytes = instruction.bytes;
+				result.fixups.insert(result.fixups.end(), instruction.fixups.begin(), instruction.fixups.end());
 				result.instructions.push_back(std::move(instruction));
 			}
 		}
@@ -981,6 +1022,7 @@ namespace jwasm2lib
 		{
 			auto child_result = encode(child);
 			result.bytes.insert(result.bytes.end(), child_result.bytes.begin(), child_result.bytes.end());
+			result.fixups.insert(result.fixups.end(), child_result.fixups.begin(), child_result.fixups.end());
 			result.instructions.insert(result.instructions.end(), child_result.instructions.begin(), child_result.instructions.end());
 		}
 		return result;
@@ -993,6 +1035,7 @@ namespace jwasm2lib
 		{
 			auto node_result = encode(node);
 			result.bytes.insert(result.bytes.end(), node_result.bytes.begin(), node_result.bytes.end());
+			result.fixups.insert(result.fixups.end(), node_result.fixups.begin(), node_result.fixups.end());
 			result.instructions.insert(result.instructions.end(), node_result.instructions.begin(), node_result.instructions.end());
 		}
 		return result;

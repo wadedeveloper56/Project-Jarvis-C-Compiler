@@ -337,7 +337,7 @@ cdqe|-|X64|1B|98|00|none|none|1|-|-|-|-|-
 cqo|-|X64|1B|99|00|none|none|1|-|-|-|-|-
 syscall|-|X64|0F|05|00|none|none|0|-|-|-|-|-
 sysret|-|X64|0F|07|00|none|none|0|-|-|-|-|-
-cmpxchg16b|mem:128|X64|0F|C7|00|/1|none|0|-|-|-|-|-
+cmpxchg16b|mem:128|X64+CX16|0F|C7|00|/1|none|1|-|-|-|-|-
 cmovz|reg:16,rm:16|686|0F|44|00|/r|none|0|-|-|-|-|-
 cmovz|reg:64,rm:64|X64|0F|44|00|/r|none|1|-|-|-|-|-
 cmovnz|reg:16,rm:16|686|0F|45|00|/r|none|0|-|-|-|-|-
@@ -362,11 +362,16 @@ cmovno|reg:16,rm:16|686|0F|41|00|/r|none|0|-|-|-|-|-
 cmovno|reg:32,rm:32|686|0F|41|00|/r|none|0|-|-|-|-|-
 cmovno|reg:64,rm:64|X64|0F|41|00|/r|none|1|-|-|-|-|-
 cmovb|reg:16,rm:16|686|0F|42|00|/r|none|0|-|-|-|-|-
+cmovb|reg:32,rm:32|686|0F|42|00|/r|none|0|-|-|-|-|-
 cmovb|reg:64,rm:64|X64|0F|42|00|/r|none|1|-|-|-|-|-
 cmovs|reg:32,rm:32|686|0F|48|00|/r|none|0|-|-|-|-|-
+cmovs|reg:16,rm:16|686|0F|48|00|/r|none|0|-|-|-|-|-
 cmovns|reg:32,rm:32|686|0F|49|00|/r|none|0|-|-|-|-|-
+cmovns|reg:16,rm:16|686|0F|49|00|/r|none|0|-|-|-|-|-
 cmovp|reg:32,rm:32|686|0F|4A|00|/r|none|0|-|-|-|-|-
+cmovp|reg:16,rm:16|686|0F|4A|00|/r|none|0|-|-|-|-|-
 cmovnp|reg:32,rm:32|686|0F|4B|00|/r|none|0|-|-|-|-|-
+cmovnp|reg:16,rm:16|686|0F|4B|00|/r|none|0|-|-|-|-|-
 cmovl|reg:16,rm:16|686|0F|4C|00|/r|none|0|-|-|-|-|-
 cmovl|reg:32,rm:32|686|0F|4C|00|/r|none|0|-|-|-|-|-
 cmovge|reg:16,rm:16|686|0F|4D|00|/r|none|0|-|-|-|-|-
@@ -655,6 +660,12 @@ nop|-|8086|1B|90|00|none|none|0|-|-|-|-|-
 
 # 3DNow! trailing opcode byte forms
 pfadd|mm:64,rm:64|K3D|0F0F|9E|00|/r|none|0|-|-|-|-|-
+pfrcp|mm:64,rm:64|K3D|0F0F|96|00|/r|none|0|-|-|-|-|-
+pfrcpit1|mm:64,rm:64|K3D|0F0F|A6|00|/r|none|0|-|-|-|-|-
+pfrcpit2|mm:64,rm:64|K3D|0F0F|B6|00|/r|none|0|-|-|-|-|-
+pfrsqrt|mm:64,rm:64|K3D|0F0F|97|00|/r|none|0|-|-|-|-|-
+pfrsqit1|mm:64,rm:64|K3D|0F0F|A7|00|/r|none|0|-|-|-|-|-
+pfrsqit2|mm:64,rm:64|K3D|0F0F|B7|00|/r|none|0|-|-|-|-|-
 pfsub|mm:64,rm:64|K3D|0F0F|9A|00|/r|none|0|-|-|-|-|-
 pfsubr|mm:64,rm:64|K3D|0F0F|AA|00|/r|none|0|-|-|-|-|-
 pfmul|mm:64,rm:64|K3D|0F0F|B4|00|/r|none|0|-|-|-|-|-
@@ -755,8 +766,8 @@ vmptrld|mem:32|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
 vmptrld|mem:64|X64+VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
 vmptrst|mem:32|VMX+PRIV|0F|C7|00|/7|none|0|-|-|-|-|-
 vmptrst|mem:64|X64+VMX+PRIV|0F|C7|00|/7|none|0|-|-|-|-|-
-vmclear|mem:32|VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
-vmclear|mem:64|X64+VMX+PRIV|0F|C7|00|/6|none|0|-|-|-|-|-
+vmclear|mem:32|VMX+PRIV|0F|C7|00|/6|66|0|-|-|-|-|-
+vmclear|mem:64|X64+VMX+PRIV|0F|C7|00|/6|66|0|-|-|-|-|-
 vmread|reg:32,rm:32|VMX+PRIV|0F|78|00|/r|none|0|-|-|-|-|-
 vmread|reg:64,rm:64|X64+VMX+PRIV|0F|78|00|/r|none|1|-|-|-|-|-
 vmwrite|rm:32,reg:32|VMX+PRIV|0F|79|00|/r|none|0|-|-|-|-|-

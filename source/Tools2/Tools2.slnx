@@ -9,6 +9,7 @@
     <File Path="JWasm2/agent mode prompts.md" />
     <File Path="JWasm2/copilot-instructions.md" />
     <File Path="JWasm2/data/isa_coverage.json" />
+    <File Path="JWasm2/data/isa_requirement_inventory.json" />
     <File Path="JWasm2/data/x86_isa.def" />
     <File Path="JWasm2/missing-features.md" />
     <File Path="JWasm2/plan mode prompt.md" />

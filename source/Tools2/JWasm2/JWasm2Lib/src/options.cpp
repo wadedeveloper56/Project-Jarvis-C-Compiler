@@ -91,7 +91,7 @@ namespace jwasm2lib
 				selected_bitness = bitness;
 				options.bitness = bitness;
 			}
-			else if (argument == "-o" || argument == "-map" || argument == "-I" || argument == "-D")
+			else if (argument == "-o" || argument == "-map" || argument == "-I" || argument == "-D" || argument == "-f")
 			{
 				std::string_view value;
 				if (!require_value(i, argument, value))
@@ -105,6 +105,17 @@ namespace jwasm2lib
 				else if (argument == "-map")
 				{
 					options.map_file = std::string(value);
+				}
+				else if (argument == "-f")
+				{
+					if (value == "bin") options.output_format = OutputFormat::FlatBinary;
+					else if (value == "obj") options.output_format = OutputFormat::Object;
+					else
+					{
+						report_option_error(diagnostics, DiagCode::InvalidOptionValue,
+							"output format must be bin or obj", i);
+						valid = false;
+					}
 				}
 				else if (argument == "-I")
 				{
@@ -182,7 +193,7 @@ namespace jwasm2lib
 
 	std::string usage_text()
 	{
-		return "Usage: jwasm2 [-16|-32|-64] [-o <file>] [-map <file>] [-I <dir>] "
+		return "Usage: jwasm2 [-16|-32|-64] [-f bin|obj] [-o <file>] [-map <file>] [-I <dir>] "
 			"[-D <sym>[=val]] [-W0..-W4] [-WX] [-wd<num>] [--help] <input>...\n";
 	}
 }

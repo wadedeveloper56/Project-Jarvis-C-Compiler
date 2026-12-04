@@ -138,7 +138,7 @@ def validate(manifest: dict, rows: list[dict]) -> tuple[list[str], dict]:
 				if row["operands"] == operands and required_features.issubset(row["features"]) and
 				("generation" not in entry or entry["generation"] == row["generation"])]
 			if "modes" in entry and candidates:
-				available_modes = set().union(*(set(row["modes"]) for row in candidates))
+				available_modes = set().union(*(set(row["modes"]) or {16, 32, 64} for row in candidates))
 				if not set(entry["modes"]).issubset(available_modes):
 					candidates = []
 			if candidates:
@@ -210,6 +210,7 @@ def _run_self_tests() -> None:
 		"map": "1B", "op1": 0xd2, "op2": 0, "modrm_kind": "OpcodeExtension", "extension": 4,
 		"prefix": "None", "rexw": False, "vex_l": None, "vex_pp": None, "vex_map": None,
 		"vex_w": None, "vvvv": None, "opcode_register": False, "fixed_modrm": None, "operand_size": 0,
+		"modes": [],
 	}]
 	issues, summary = validate(manifest, rows_exact)
 	assert not issues
@@ -217,7 +218,7 @@ def _run_self_tests() -> None:
 	assert summary["covered_forms"] == 1
 
 	rows_mismatch = [
-		{"mnemonic": "shl", "operands": operand_signature(["r:8"]), "features": {"BASE"}},
+		{"mnemonic": "shl", "operands": operand_signature(["r:8"]), "features": {"BASE"}, "modes": []},
 	]
 	issues, summary = validate(manifest, rows_mismatch)
 	assert issues

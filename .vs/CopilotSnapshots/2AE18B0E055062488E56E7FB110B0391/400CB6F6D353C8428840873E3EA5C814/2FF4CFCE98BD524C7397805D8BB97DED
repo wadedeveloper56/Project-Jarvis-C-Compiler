@@ -1,0 +1,18 @@
+﻿# Phase 5 ISA reference notes
+
+## Batch P5-K3D-RECIP-01 — 3DNow! reciprocal and square-root refinement
+
+| Form | Operand signature | Feature | 0F 0F suffix |
+|---|---|---|---:|
+| `pfrcp` | `mm:64,rm:64` | `K3D` | `96` |
+| `pfrcpit1` | `mm:64,rm:64` | `K3D` | `A6` |
+| `pfrcpit2` | `mm:64,rm:64` | `K3D` | `B6` |
+| `pfrsqrt` | `mm:64,rm:64` | `K3D` | `97` |
+| `pfrsqit1` | `mm:64,rm:64` | `K3D` | `A7` |
+| `pfrsqit2` | `mm:64,rm:64` | `K3D` | `B7` |
+
+**Reference:** AMD, *AMD64 Architecture Programmer's Manual, Volume 5: 64-Bit Media and x87 Floating-Point Instructions*, publication 26569, Rev. 3.13 (May 2013). The instruction-reference entries are PFRCP pp. 115–117, PFRCPIT1 pp. 118–120, PFRCPIT2 pp. 121–123, PFRSQIT1 pp. 124–126, and PFRSQRT pp. 127–129 (printed page numbers). These entries document the MMX register/memory operands and trailing opcode selectors; use AMD APM Vol. 4, publication 26568, for the extension-level opcode encoding description. This batch deliberately records these forms as `K3D`; it does not infer a CPU-generation gate from the extension name.
+
+**Independent evidence:** `data/x86_isa.def` contains one definition per form; `data/isa_coverage.json` independently requires each operand/feature signature. `JWasm2Test/Phase3Tests.cpp`, `EncoderCoversThreeDNowReciprocalAndSquareRootVectors`, checks exact register (`0F 0F C1 suffix`) and memory (`0F 0F 00 suffix`) bytes for every form. The same test suite checks rejection with K3D disabled.
+
+**Audit boundary:** This batch covers only these six reciprocal and square-root approximation/refinement forms. Other 3DNow! operations, mode/CPU legality, and any alias behavior remain separate audit items; the batch is not evidence that the full extension is complete.

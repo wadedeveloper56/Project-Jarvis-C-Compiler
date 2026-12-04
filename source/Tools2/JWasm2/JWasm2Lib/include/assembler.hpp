@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diagnostics.hpp"
+#include "object_model.hpp"
 #include "parser.hpp"
 
 #include <cstdint>
@@ -16,35 +17,8 @@ namespace jwasm2lib
 	{
 		std::uint8_t bitness{ 32 };
 		bool emit_flat_image{ true };
+		bool preserve_symbolic_fixups{};
 };
-
-	enum class SymbolKind : std::uint8_t
-	{
-		Label,
-		Constant,
-		External
-	};
-
-	enum class SymbolBinding : std::uint8_t
-	{
-		Local,
-		Public,
-		Private,
-		External
-	};
-
-	struct Symbol
-	{
-		std::string name;
-		SymbolKind kind{ SymbolKind::Label };
-		std::string section;
-		std::uint64_t offset{};
-		std::int64_t value{};
-		SourceLocation location;
-		SymbolBinding binding{ SymbolBinding::Local };
-		std::string declared_type;
-		bool defined{ true };
-	};
 
 	class SymbolTable
 	{
@@ -60,26 +34,12 @@ namespace jwasm2lib
 		std::unordered_map<std::string, Symbol> entries_;
 	};
 
-	struct AssemblyResult
+	struct AssemblyResult : ObjectModule
 	{
-		struct Section
-		{
-			std::string name;
-			std::string group;
-			std::vector<std::uint8_t> bytes;
-			std::uint64_t size{};
-		};
-
-		struct Group
-		{
-			std::string name;
-			std::vector<std::string> sections;
-			SourceLocation location;
-		};
+		using Section = ObjectSection;
+		using Group = ObjectGroup;
 
 		std::vector<std::uint8_t> bytes;
-		std::vector<Section> sections;
-		std::vector<Group> groups;
 		std::unordered_map<std::string, std::uint64_t> symbols;
 		SymbolTable symbol_table;
 	};

@@ -32,7 +32,8 @@ namespace jwasm2lib
 		F486 = 1u << 4, F586 = 1u << 5, F686 = 1u << 6, X64 = 1u << 7,
 		Priv = 1u << 8, Mmx = 1u << 9, K3D = 1u << 10, Sse = 1u << 11,
 		Sse2 = 1u << 12, Sse3 = 1u << 13, Ssse3 = 1u << 14,
-		Sse4_1 = 1u << 15, Sse4_2 = 1u << 16, Avx = 1u << 17, Vmx = 1u << 18
+		Sse4_1 = 1u << 15, Sse4_2 = 1u << 16, Avx = 1u << 17, Vmx = 1u << 18,
+		Cx16 = 1u << 19
 	};
 
 	using CpuFeatureMask = std::uint32_t;

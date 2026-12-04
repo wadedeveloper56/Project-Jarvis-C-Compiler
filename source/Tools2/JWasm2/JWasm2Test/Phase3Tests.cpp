@@ -6,6 +6,7 @@
 #include "assembler.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
+#include "omf_emitter.hpp"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace jwasm2lib;
@@ -15,6 +16,135 @@ namespace JWasm2Test
 	TEST_CLASS(Phase3Tests)
 	{
 	public:
+		TEST_METHOD(OmfEmitterWritesChecksummedRelocationFreeModule)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			module.sections.push_back({ "CODE", {}, { 0x90, 0xC3 }, 2 });
+			Symbol symbol{ "ENTRY", SymbolKind::Label, "CODE", 0, 0, {} };
+			symbol.binding = SymbolBinding::Public;
+			module.symbol_records.push_back(symbol);
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
+			std::size_t offset = 0;
+			std::vector<std::uint8_t> record_types;
+			while (offset < object.size())
+			{
+				Assert::IsTrue(object.size() - offset >= 4);
+				const auto type = object[offset];
+				const auto length = static_cast<std::size_t>(object[offset + 1]) |
+					(static_cast<std::size_t>(object[offset + 2]) << 8);
+				Assert::IsTrue(length >= 1 && object.size() - offset >= length + 3);
+				std::uint8_t checksum = 0;
+				for (std::size_t index = offset; index < offset + length + 3; ++index)
+					checksum = static_cast<std::uint8_t>(checksum + object[index]);
+				Assert::AreEqual(std::uint8_t(0), checksum);
+				record_types.push_back(type);
+				offset += length + 3;
+			}
+			Assert::IsTrue(offset == object.size());
+			Assert::IsTrue((record_types == std::vector<std::uint8_t>{ 0x80, 0x96, 0x98, 0x90, 0xA0, 0x8A }));
+			const auto lnames_offset = std::find_if(object.begin(), object.end(), [](std::uint8_t value) {
+				return value == 0x96;
+			});
+			Assert::IsTrue(lnames_offset != object.end());
+			const auto lnames_payload = static_cast<std::size_t>(std::distance(object.begin(), lnames_offset)) + 3;
+			Assert::AreEqual(std::uint8_t(4), object[lnames_payload + 1]);
+			Assert::AreEqual(std::uint8_t('C'), object[lnames_payload + 2]);
+			Assert::AreEqual(std::uint8_t('O'), object[lnames_payload + 3]);
+			Assert::AreEqual(std::uint8_t('D'), object[lnames_payload + 4]);
+			Assert::AreEqual(std::uint8_t('E'), object[lnames_payload + 5]);
+
+			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0x80)) != record_types.end());
+			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0x98)) != record_types.end());
+			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0x90)) != record_types.end());
+			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0xA0)) != record_types.end());
+			Assert::AreEqual(std::uint8_t(0x8A), record_types.back());
+		}
+
+		TEST_METHOD(OmfEmitterWritesSelfRelativeFixupsForLocalAndExternalTargets)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			ObjectSection section;
+			section.name = "CODE";
+			section.bytes = { 0xE8, 0, 0, 0xE8, 0, 0 };
+			section.size = 6;
+			module.sections.push_back(section);
+			Symbol target{ "TARGET", SymbolKind::Label, "CODE", 2, 0, {} };
+			module.symbol_records.push_back(target);
+			Symbol external{ "IMPORTED", SymbolKind::External, {}, 0, 0, {} };
+			external.binding = SymbolBinding::External;
+			module.symbol_records.push_back(external);
+			module.relocations.push_back({ 0, 1, RelocationKind::PcRelative16, 2, 2, "TARGET", 0, {} });
+			module.relocations.push_back({ 0, 4, RelocationKind::PcRelative16, 2, 2, "IMPORTED", 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			std::size_t offset = 0;
+			std::vector<std::vector<std::uint8_t>> records;
+			while (offset < object.size())
+			{
+				const auto length = static_cast<std::size_t>(object[offset + 1]) |
+					(static_cast<std::size_t>(object[offset + 2]) << 8);
+				records.emplace_back(object.begin() + offset, object.begin() + offset + length + 3);
+				offset += length + 3;
+			}
+			const auto fixup = std::find_if(records.begin(), records.end(),
+				[](const auto& record) { return record[0] == 0x9C; });
+			Assert::IsTrue(fixup != records.end());
+			Assert::AreEqual(std::uint8_t(0x84), (*fixup)[3]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[4]);
+			Assert::AreEqual(std::uint8_t(0x40), (*fixup)[5]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[6]);
+			Assert::AreEqual(std::uint8_t(0x02), (*fixup)[7]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[8]);
+			Assert::AreEqual(std::uint8_t(0x84), (*fixup)[9]);
+			Assert::AreEqual(std::uint8_t(0x04), (*fixup)[10]);
+			Assert::AreEqual(std::uint8_t(0x42), (*fixup)[11]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[12]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[13]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[14]);
+		}
+
+		TEST_METHOD(OmfEmitterRejectsUnsupportedRelocationsWithoutPartialOutput)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			ObjectSection section;
+			section.name = "CODE";
+			section.bytes = { 0xE8, 0, 0, 0 };
+			section.size = 4;
+			module.sections.push_back(section);
+			module.relocations.push_back({ 0, 1, RelocationKind::PcRelative32, 4, 4, "TARGET", 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object{ 0xAA };
+
+			Assert::IsFalse(emit_omf(module, object, diagnostics));
+			Assert::IsTrue(object == std::vector<std::uint8_t>{ 0xAA });
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidOmfRecord);
+		}
+
+		TEST_METHOD(OmfEmitterRejectsSectionsLargerThan64KiB)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			ObjectSection section;
+			section.name = "DATA";
+			section.bytes.resize(0x10001);
+			section.size = 0x10001;
+			module.sections.push_back(section);
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsFalse(emit_omf(module, object, diagnostics));
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::OmfSegmentTooLarge);
+		}
+
 		TEST_METHOD(LexerRecognizesMaskMemoryExpressionsAndRadixLiterals)
 		{
 			DiagnosticEngine diagnostics;
@@ -135,7 +265,6 @@ namespace JWasm2Test
 				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 				Assert::IsTrue(bytes == expected);
 			}
-
 			for (const auto& [bitness, instruction_text, expected] : {
 				std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>{ 64, "REP STOS BYTE PTR [rdi]", { 0xf3, 0xaa } },
 				{ 64, "STOS DWORD PTR ES:[rdi]", { 0xab } }
@@ -306,6 +435,99 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderCoversStringAddressOverridesAndRepeatAliases)
+		{
+			for (const auto& [bitness, mnemonic, operands, expected] : {
+				std::tuple<std::uint8_t, std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					32, "MOVS", "BYTE PTR [di], BYTE PTR [si]", { 0x67, 0xa4 } },
+				{ 32, "STOS", "BYTE PTR [di]", { 0x67, 0xaa } },
+				{ 32, "LODS", "BYTE PTR [si]", { 0x67, 0xac } },
+				{ 32, "SCAS", "BYTE PTR [di]", { 0x67, 0xae } },
+				{ 32, "CMPS", "BYTE PTR [di], BYTE PTR [si]", { 0x67, 0xa6 } },
+				{ 32, "INS", "BYTE PTR [di], DX", { 0x67, 0x6c } },
+				{ 32, "OUTS", "DX, BYTE PTR [si]", { 0x67, 0x6e } },
+				{ 64, "MOVS", "BYTE PTR [edi], BYTE PTR [esi]", { 0x67, 0xa4 } },
+				{ 64, "STOS", "BYTE PTR [edi]", { 0x67, 0xaa } },
+				{ 64, "LODS", "BYTE PTR [esi]", { 0x67, 0xac } },
+				{ 64, "SCAS", "BYTE PTR [edi]", { 0x67, 0xae } },
+				{ 64, "CMPS", "BYTE PTR [edi], BYTE PTR [esi]", { 0x67, 0xa6 } },
+				{ 64, "INS", "BYTE PTR [edi], DX", { 0x67, 0x6c } },
+				{ 64, "OUTS", "DX, BYTE PTR [esi]", { 0x67, 0x6e } },
+				{ 16, "MOVS", "DWORD PTR [edi], DWORD PTR [esi]", { 0x66, 0x67, 0xa5 } },
+				{ 16, "STOS", "DWORD PTR [edi]", { 0x66, 0x67, 0xab } },
+				{ 16, "LODS", "DWORD PTR [esi]", { 0x66, 0x67, 0xad } },
+				{ 16, "SCAS", "DWORD PTR [edi]", { 0x66, 0x67, 0xaf } },
+				{ 16, "CMPS", "DWORD PTR [edi], DWORD PTR [esi]", { 0x66, 0x67, 0xa7 } },
+				{ 16, "INS", "DWORD PTR [edi], DX", { 0x66, 0x67, 0x6d } },
+				{ 16, "OUTS", "DX, DWORD PTR [esi]", { 0x66, 0x67, 0x6f } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [prefix, mnemonic, expected_prefix] : {
+				std::tuple<std::string_view, std::string_view, std::uint8_t>{ "REP", "CMPS", 0xf3 },
+				{ "REPE", "CMPS", 0xf3 }, { "REPZ", "CMPS", 0xf3 },
+				{ "REPNE", "CMPS", 0xf2 }, { "REPNZ", "CMPS", 0xf2 },
+				{ "REP", "SCAS", 0xf3 }, { "REPE", "SCAS", 0xf3 },
+				{ "REPZ", "SCAS", 0xf3 }, { "REPNE", "SCAS", 0xf2 }, { "REPNZ", "SCAS", 0xf2 }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(prefix) + " " + std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				const auto opcode = mnemonic == "CMPS" ? std::uint8_t(0xa7) : std::uint8_t(0xaf);
+				Assert::IsTrue(bytes == std::vector<std::uint8_t>{ expected_prefix, opcode });
+			}
+
+			for (const auto& [mnemonic, operands, expected] : {
+				std::tuple<std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					"MOVS", "BYTE PTR [rdi], FS:[rsi]", { 0x64, 0xa4 } },
+				{ "STOS", "BYTE PTR ES:[rdi]", { 0xaa } },
+				{ "LODS", "BYTE PTR GS:[rsi]", { 0x65, 0xac } },
+				{ "SCAS", "BYTE PTR ES:[rdi]", { 0xae } },
+				{ "CMPS", "BYTE PTR FS:[rsi], BYTE PTR ES:[rdi]", { 0x64, 0xa6 } },
+				{ "INS", "BYTE PTR ES:[rdi], DX", { 0x6c } },
+				{ "OUTS", "DX, BYTE PTR FS:[rsi]", { 0x64, 0x6e } }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [mnemonic, operands] : {
+				std::pair<std::string_view, std::string_view>{ "STOS", "BYTE PTR FS:[rdi]" },
+				{ "STOS", "BYTE PTR DS:[rdi]" },
+				{ "SCAS", "BYTE PTR FS:[rdi]" },
+				{ "SCAS", "BYTE PTR DS:[rdi]" },
+				{ "MOVS", "BYTE PTR FS:[rdi], BYTE PTR [rsi]" },
+				{ "MOVS", "BYTE PTR DS:[rdi], BYTE PTR [rsi]" },
+				{ "CMPS", "BYTE PTR [rsi], BYTE PTR DS:[rdi]" },
+				{ "CMPS", "BYTE PTR [rsi], BYTE PTR FS:[rdi]" },
+				{ "INS", "BYTE PTR FS:[rdi], DX" },
+				{ "INS", "BYTE PTR DS:[rdi], DX" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+			}
+		}
+
 		TEST_METHOD(EncoderCoversUnsuffixedStringDefaultsAcrossModes)
 		{
 			DiagnosticEngine diagnostics;
@@ -429,6 +651,142 @@ namespace JWasm2Test
 			Assert::IsTrue((std::vector<std::uint8_t>(aligned.bytes.begin(), aligned.bytes.begin() + 5) ==
 				std::vector<std::uint8_t>{ 0xe9, 0x8b, 0x00, 0x00, 0x00 }));
 			Assert::AreEqual(std::uint64_t(144), aligned.symbols.at("TARGET"));
+		}
+
+		TEST_METHOD(AssemblerWidensConditionalBranchesForTargetBitness)
+		{
+			for (const auto bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 } })
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ bitness }, diagnostics);
+				std::string source = "jz target\n";
+				for (int i = 0; i < 128; ++i) source += "db 0\n";
+				source += "target:\n";
+				Assembler assembler({ bitness }, diagnostics);
+				const auto result = assembler.assemble(parser.parse(source, "conditional-relaxation.asm"));
+				Assert::IsFalse(diagnostics.has_errors());
+				Assert::AreEqual(std::uint64_t(bitness == 16 ? 132 : 134), result.symbols.at("TARGET"));
+				if (bitness == 16)
+					Assert::IsTrue((std::vector<std::uint8_t>(result.bytes.begin(), result.bytes.begin() + 4) ==
+						std::vector<std::uint8_t>{ 0x0f, 0x84, 0x80, 0x00 }));
+				else
+					Assert::IsTrue((std::vector<std::uint8_t>(result.bytes.begin(), result.bytes.begin() + 6) ==
+						std::vector<std::uint8_t>{ 0x0f, 0x84, 0x80, 0x00, 0x00, 0x00 }));
+			}
+		}
+
+		TEST_METHOD(AssemblerClassifiesCallAndJumpDuringLayout)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parser.parse("call target\njmp target\ntarget:\nret\n", "call-jump-layout.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue((result.bytes == std::vector<std::uint8_t>{ 0xe8, 0x02, 0x00, 0x00, 0x00, 0xeb, 0x00, 0xc3 }));
+			Assert::AreEqual(std::uint64_t(7), result.symbols.at("TARGET"));
+		}
+
+		TEST_METHOD(AssemblerRejectsUnresolvedBranchWithoutPartialLayout)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parser.parse("db 1\njmp missing\n", "unresolved-branch.asm"));
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(result.bytes.empty());
+			Assert::IsTrue(result.sections.empty());
+			Assert::IsTrue(result.symbols.empty());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::UndefinedSymbol);
+		}
+
+		TEST_METHOD(AssemblerRelocationsUseSectionRelativeOffsetsAndAllowCrossSectionTargets)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			AssemblerOptions options{ 32 };
+			options.preserve_symbolic_fixups = true;
+			Assembler assembler(options, diagnostics);
+			const auto result = assembler.assemble(parser.parse(
+				"CODE SEGMENT\ndb 1\njmp data_target\nCODE ENDS\nDATA SEGMENT\ndata_target:\nret\nDATA ENDS\n",
+				"cross-section-fixup.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(2), result.sections.size());
+			Assert::AreEqual(std::size_t(1), result.relocations.size());
+			Assert::AreEqual(std::size_t(0), result.relocations[0].section_index);
+			Assert::AreEqual(std::uint64_t(2), result.relocations[0].offset);
+			Assert::AreEqual(std::string("DATA_TARGET"), result.relocations[0].target_symbol);
+		}
+
+		TEST_METHOD(AssemblerPreservesExternalCallFixupInObjectMode)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			AssemblerOptions options{ 32 };
+			options.preserve_symbolic_fixups = true;
+			Assembler assembler(options, diagnostics);
+			const auto result = assembler.assemble(parser.parse("call imported\nEXTERN imported:PROC\n", "external-call.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), result.relocations.size());
+			Assert::AreEqual(std::uint64_t(1), result.relocations[0].offset);
+			Assert::AreEqual(std::string("IMPORTED"), result.relocations[0].target_symbol);
+			Assert::IsTrue(result.relocations[0].kind == RelocationKind::PcRelative32);
+		}
+
+		TEST_METHOD(AssemblerPreservesRelativeFixupsForLocalAndExternalSymbols)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			AssemblerOptions options{ 64 };
+			options.emit_flat_image = false;
+			options.preserve_symbolic_fixups = true;
+			Assembler assembler(options, diagnostics);
+			const auto result = assembler.assemble(parser.parse(
+				"start:\ncall local_target\njmp external_target\nlocal_target:\nret\nEXTERN external_target:PROC\n",
+				"object-fixups.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(2), result.relocations.size());
+			Assert::AreEqual(std::size_t(0), result.relocations[0].section_index);
+			Assert::AreEqual(std::uint64_t(1), result.relocations[0].offset);
+			Assert::IsTrue(result.relocations[0].kind == RelocationKind::PcRelative32);
+			Assert::AreEqual(static_cast<std::uint8_t>(4), result.relocations[0].width);
+			Assert::AreEqual(static_cast<std::uint8_t>(4), result.relocations[0].pc_bias);
+			Assert::AreEqual(std::string("LOCAL_TARGET"), result.relocations[0].target_symbol);
+			Assert::AreEqual(std::int64_t(0), result.relocations[0].addend);
+			Assert::AreEqual(std::uint64_t(6), result.relocations[1].offset);
+			Assert::IsTrue(result.relocations[1].kind == RelocationKind::PcRelative32);
+			Assert::AreEqual(std::string("EXTERNAL_TARGET"), result.relocations[1].target_symbol);
+			Assert::IsTrue(result.sections[0].bytes[1] == 0 && result.sections[0].bytes[2] == 0 &&
+				result.sections[0].bytes[3] == 0 && result.sections[0].bytes[4] == 0);
+			Assert::IsTrue(result.symbol_records.size() == 3);
+			Assert::IsTrue(result.bitness == 64);
+			Assert::IsTrue(result.symbol_table.find("EXTERNAL_TARGET")->binding == SymbolBinding::External);
+			Assert::AreEqual(std::uint64_t(11), result.sections[0].size);
+		}
+
+		TEST_METHOD(AssemblerRelocationModeRejectsUnknownTargetWithoutPartialModule)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			AssemblerOptions options{ 32 };
+			options.preserve_symbolic_fixups = true;
+			Assembler assembler(options, diagnostics);
+			const auto result = assembler.assemble(parser.parse("jmp missing\n", "unknown-relocation.asm"));
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(result.sections.empty());
+			Assert::IsTrue(result.relocations.empty());
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::UndefinedSymbol);
+		}
+
+		TEST_METHOD(AssemblerFlatModeKeepsLocalRelativeBytesWithoutRelocations)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			Assembler assembler({ 32 }, diagnostics);
+			const auto result = assembler.assemble(parser.parse("jmp target\ndb 1\ntarget:\nret\n", "flat-fixups.asm"));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.relocations.empty());
+			Assert::IsTrue((std::vector<std::uint8_t>(result.bytes.begin(), result.bytes.begin() + 3) ==
+				std::vector<std::uint8_t>{ 0xeb, 0x01, 0x01 }));
 		}
 
 		TEST_METHOD(AssemblerReturnsNoPartialStateOnLayoutFailureAndConcatenatesSections)
@@ -688,6 +1046,19 @@ namespace JWasm2Test
 			bytes.clear();
 			Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
 			Assert::IsTrue(diagnostics.has_errors());
+
+			for (const auto& [mnemonic, operand, expected] : {
+				std::tuple<std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					"invept", "ecx, OWORD PTR [eax]", { 0x66, 0x0f, 0x38, 0x80, 0x08 } },
+				{ "invvpid", "ecx, OWORD PTR [eax]", { 0x66, 0x0f, 0x38, 0x81, 0x08 } }
+			})
+			{
+				instruction.directive = mnemonic;
+				instruction.operands = operand;
+				bytes.clear();
+				Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
 		}
 
 		TEST_METHOD(EncoderCoversAddedX87MmxAndSseForms)
@@ -760,6 +1131,15 @@ namespace JWasm2Test
 			bytes.clear();
 			Assert::IsFalse(sse_encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue(sse_diagnostics.has_errors());
+
+			options.enabled_features = EncoderOptions{ 32 }.enabled_features & ~feature_mask(CpuFeature::K3D);
+			DiagnosticEngine k3d_diagnostics;
+			Encoder k3d_encoder(options, k3d_diagnostics);
+			instruction.directive = "pfrcp";
+			instruction.operands = "mm0, mm1";
+			bytes.clear();
+			Assert::IsFalse(k3d_encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(k3d_diagnostics.has_errors());
 		}
 
 		TEST_METHOD(EncoderCoversExtendedWordRegistersAndBranchBoundaries)
@@ -1735,6 +2115,61 @@ namespace JWasm2Test
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x35, 0xff, 0x00, 0x00, 0x00 }));
 		}
 
+		TEST_METHOD(EncoderCoversAllCmovccAliasesAndSizes)
+		{
+			const std::array<std::pair<std::string_view, std::uint8_t>, 23> forms{{
+				{ "cmovo", 0x40 }, { "cmovno", 0x41 },
+				{ "cmovb", 0x42 }, { "cmovc", 0x42 }, { "cmovnae", 0x42 },
+				{ "cmovae", 0x43 }, { "cmovnb", 0x43 }, { "cmovnc", 0x43 },
+				{ "cmove", 0x44 }, { "cmovz", 0x44 }, { "cmovne", 0x45 }, { "cmovnz", 0x45 },
+				{ "cmovbe", 0x46 }, { "cmovna", 0x46 }, { "cmova", 0x47 }, { "cmovnbe", 0x47 },
+				{ "cmovs", 0x48 }, { "cmovns", 0x49 }, { "cmovp", 0x4a }, { "cmovpe", 0x4a },
+				{ "cmovnp", 0x4b }, { "cmovpo", 0x4b }, { "cmovl", 0x4c }
+			}};
+			const std::array<std::pair<std::string_view, std::uint8_t>, 6> final_forms{{
+				{ "cmovnge", 0x4c }, { "cmovge", 0x4d }, { "cmovnl", 0x4d },
+				{ "cmovle", 0x4e }, { "cmovng", 0x4e }, { "cmovg", 0x4f }
+			}};
+			DiagnosticEngine diagnostics;
+			Encoder encoder16({ 16 }, diagnostics);
+			Encoder encoder32({ 32 }, diagnostics);
+			Encoder encoder64({ 64 }, diagnostics);
+			std::vector<std::uint8_t> bytes;
+			const auto check_form = [&](std::string_view mnemonic, std::uint8_t opcode)
+			{
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), "ax, cx" };
+				bytes.clear();
+				Assert::IsTrue(encoder16.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0x0f, opcode, 0xc1 });
+
+				instruction.operands = "eax, ecx";
+				bytes.clear();
+				Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0x0f, opcode, 0xc1 });
+
+				instruction.operands = "rax, rcx";
+				bytes.clear();
+				Assert::IsTrue(encoder64.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == std::vector<std::uint8_t>{ 0x48, 0x0f, opcode, 0xc1 });
+			};
+			for (const auto& [mnemonic, opcode] : forms) check_form(mnemonic, opcode);
+			for (const auto& [mnemonic, opcode] : final_forms) check_form(mnemonic, opcode);
+
+			EncoderOptions options{ 64 };
+			Encoder encoder64_options(options, diagnostics);
+			AstNode cmpxchg16b{ AstKind::Instruction, {}, "cmpxchg16b", "OWORD PTR [rax]" };
+			bytes.clear();
+			Assert::IsTrue(encoder64_options.encode_instruction(cmpxchg16b, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x48, 0x0f, 0xc7, 0x08 }));
+
+			options.enabled_features &= ~feature_mask(CpuFeature::Cx16);
+			DiagnosticEngine disabled_diagnostics;
+			Encoder disabled_encoder(options, disabled_diagnostics);
+			bytes.clear();
+			Assert::IsFalse(disabled_encoder.encode_instruction(cmpxchg16b, bytes));
+			Assert::IsTrue(bytes.empty());
+		}
+
 		TEST_METHOD(EncoderCoversSimdAndThreeDNowEncoding)
 		{
 			DiagnosticEngine diagnostics;
@@ -1752,6 +2187,38 @@ namespace JWasm2Test
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x0f, 0xc1, 0x9e }));
 		}
 
+		TEST_METHOD(EncoderCoversThreeDNowInstructionVectors)
+		{
+			DiagnosticEngine diagnostics;
+			Encoder encoder({ 32 }, diagnostics);
+			std::vector<std::uint8_t> bytes;
+			for (const auto& [mnemonic, suffix] : {
+				std::pair<std::string_view, std::uint8_t>{ "pfadd", 0x9e },
+				{ "pfrcp", 0x96 },
+				{ "pfrcpit1", 0xa6 },
+				{ "pfrcpit2", 0xb6 },
+				{ "pfrsqrt", 0x97 },
+				{ "pfrsqit1", 0xa7 },
+				{ "pfrsqit2", 0xb7 },
+				{ "pfsub", 0x9a }, { "pfsubr", 0xaa }, { "pfmul", 0xb4 },
+				{ "pfmin", 0x94 }, { "pfmax", 0xa4 }, { "pfcmpge", 0x90 },
+				{ "pfcmpgt", 0xa0 }, { "pfcmpeq", 0xb0 }, { "pf2id", 0x1d },
+				{ "pf2iw", 0x1c }, { "pfnacc", 0x8a }, { "pfacc", 0xae },
+				{ "pswapd", 0xbb }, { "pavgusb", 0xbf }
+			})
+			{
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), "mm0, mm1" };
+				bytes.clear();
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x0f, 0xc1, suffix }));
+
+				instruction.operands = "mm0, QWORD PTR [eax]";
+				bytes.clear();
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x0f, 0x00, suffix }));
+			}
+		}
+
 		TEST_METHOD(EncoderCoversVmxInstructionEncodings)
 		{
 			DiagnosticEngine diagnostics;
@@ -1766,6 +2233,61 @@ namespace JWasm2Test
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x01, 0xe0 }));
 
+			for (const auto& [mnemonic, expected] : {
+				std::pair<std::string_view, std::vector<std::uint8_t>>{ "vmlaunch", { 0x0f, 0x01, 0xc2 } },
+				{ "vmresume", { 0x0f, 0x01, 0xc3 } }
+			})
+			{
+				instruction.directive = mnemonic;
+				instruction.operands.clear();
+				bytes.clear();
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [mnemonic, operand, expected] : {
+				std::tuple<std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					"vmptrld", "QWORD PTR [rax]", { 0x0f, 0xc7, 0x30 } },
+				{ "vmptrst", "QWORD PTR [rax]", { 0x0f, 0xc7, 0x38 } },
+				{ "vmclear", "QWORD PTR [rax]", { 0x66, 0x0f, 0xc7, 0x30 } }
+			})
+			{
+				instruction.directive = mnemonic;
+				instruction.operands = operand;
+				bytes.clear();
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+			Encoder encoder32({ 32 }, diagnostics);
+			for (const auto& [mnemonic, operand, expected] : {
+				std::tuple<std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					"vmptrld", "DWORD PTR [eax]", { 0x0f, 0xc7, 0x30 } },
+				{ "vmptrst", "DWORD PTR [eax]", { 0x0f, 0xc7, 0x38 } },
+				{ "vmclear", "DWORD PTR [eax]", { 0x66, 0x0f, 0xc7, 0x30 } }
+			})
+			{
+				instruction.directive = mnemonic;
+				instruction.operands = operand;
+				bytes.clear();
+				Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
+			for (const auto& [mnemonic, operand, expected] : {
+				std::tuple<std::string_view, std::string_view, std::vector<std::uint8_t>>{
+					"invept", "ecx, OWORD PTR [rax]", { 0x66, 0x0f, 0x38, 0x80, 0x08 } },
+				{ "invept", "rcx, OWORD PTR [rax]", { 0x66, 0x48, 0x0f, 0x38, 0x80, 0x08 } },
+				{ "invvpid", "ecx, OWORD PTR [rax]", { 0x66, 0x0f, 0x38, 0x81, 0x08 } },
+				{ "invvpid", "rcx, OWORD PTR [rax]", { 0x66, 0x48, 0x0f, 0x38, 0x81, 0x08 } }
+			})
+			{
+				instruction.directive = mnemonic;
+				instruction.operands = operand;
+				bytes.clear();
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes == expected);
+			}
+
 			instruction.directive = "vmxon";
 			instruction.operands = "QWORD PTR [rax]";
 			bytes.clear();
@@ -1778,6 +2300,11 @@ namespace JWasm2Test
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x78, 0xc1 }));
 
+			instruction.operands = "eax, DWORD PTR [rbx]";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x78, 0x03 }));
+
 			instruction.operands = "rax, rcx";
 			bytes.clear();
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
@@ -1789,12 +2316,16 @@ namespace JWasm2Test
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x79, 0xc1 }));
 
+			instruction.operands = "DWORD PTR [rbx], eax";
+			bytes.clear();
+			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x79, 0x03 }));
+
 			instruction.operands = "rcx, rax";
 			bytes.clear();
 			Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x48, 0x0f, 0x79, 0xc1 }));
 
-			Encoder encoder32({ 32 }, diagnostics);
 			instruction.directive = "vmread";
 			instruction.operands = "eax, ecx";
 			bytes.clear();
@@ -1811,6 +2342,18 @@ namespace JWasm2Test
 			bytes.clear();
 			Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
 			Assert::IsTrue(diagnostics.has_errors());
+
+			instruction.directive = "invept";
+			instruction.operands = "ecx, OWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x66, 0x0f, 0x38, 0x80, 0x08 }));
+
+			instruction.directive = "invvpid";
+			instruction.operands = "ecx, OWORD PTR [eax]";
+			bytes.clear();
+			Assert::IsTrue(encoder32.encode_instruction(instruction, bytes));
+			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x66, 0x0f, 0x38, 0x81, 0x08 }));
 		}
 
 		TEST_METHOD(EncoderRejectsDisabledVmxFeature)
@@ -1823,6 +2366,13 @@ namespace JWasm2Test
 			std::vector<std::uint8_t> bytes;
 			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
 			Assert::IsTrue(diagnostics.has_errors());
+
+			options.enabled_features = EncoderOptions{ 64 }.enabled_features & ~feature_mask(CpuFeature::Priv);
+			DiagnosticEngine privilege_diagnostics;
+			Encoder privilege_restricted(options, privilege_diagnostics);
+			bytes.clear();
+			Assert::IsFalse(privilege_restricted.encode_instruction(instruction, bytes));
+			Assert::IsTrue(bytes.empty());
 		}
 	};
 }

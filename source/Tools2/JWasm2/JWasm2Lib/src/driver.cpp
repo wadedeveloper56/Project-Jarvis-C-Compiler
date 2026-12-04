@@ -6,6 +6,7 @@
 #include "parser.hpp"
 #include "options.hpp"
 #include "preprocessor.hpp"
+#include "omf_emitter.hpp"
 
 namespace jwasm2lib
 {
@@ -33,12 +34,18 @@ namespace jwasm2lib
 			std::cout << usage_text();
 			return 0;
 		}
-		if (valid && options.map_file)
+		if (valid && options.map_file && options.output_format == OutputFormat::FlatBinary)
 			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
 				"-map is not supported by flat binary output");
+		if (valid && options.map_file && options.output_format == OutputFormat::Object)
+			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+				"-map output is not implemented for object files");
 		if (valid && !options.output_file)
 			diagnostics.report(DiagCode::InvalidOptionValue, Severity::Error,
-				"-o <file> is required for flat binary output");
+				"-o <file> is required for output");
+		if (valid && options.output_format == OutputFormat::Object && options.bitness != 16)
+			diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+				"COFF object output is not implemented yet");
 
 		if (valid && !diagnostics.has_errors())
 		{
@@ -81,19 +88,32 @@ namespace jwasm2lib
 				const auto parsed = parser.parse(preprocessed);
 				if (!diagnostics.has_errors())
 				{
-					Assembler assembler({ options.bitness }, diagnostics);
+					Assembler assembler({ options.bitness, options.output_format == OutputFormat::FlatBinary,
+						options.output_format == OutputFormat::Object }, diagnostics);
 					const auto assembled = assembler.assemble(parsed);
 					if (!diagnostics.has_errors())
 					{
+						std::vector<std::uint8_t> output_bytes;
+						if (options.output_format == OutputFormat::Object)
+						{
+							if (!emit_omf(assembled, output_bytes, diagnostics))
+								output_bytes.clear();
+						}
+						else
+						{
+							output_bytes = assembled.bytes;
+						}
+						if (diagnostics.has_errors())
+							goto report_diagnostics;
 						std::ofstream output(*options.output_file, std::ios::binary | std::ios::trunc);
 						if (!output)
 							diagnostics.report(DiagCode::FileWriteFailure, Severity::Error,
 								"unable to open output file " + *options.output_file);
 						else
 						{
-							if (!assembled.bytes.empty())
-								output.write(reinterpret_cast<const char*>(assembled.bytes.data()),
-									static_cast<std::streamsize>(assembled.bytes.size()));
+							if (!output_bytes.empty())
+								output.write(reinterpret_cast<const char*>(output_bytes.data()),
+									static_cast<std::streamsize>(output_bytes.size()));
 							if (!output)
 								diagnostics.report(DiagCode::FileWriteFailure, Severity::Error,
 									"failed while writing output file " + *options.output_file);
@@ -103,6 +123,7 @@ namespace jwasm2lib
 			}
 		}
 
+	report_diagnostics:
 		for (const auto& diagnostic : diagnostics.diagnostics())
 		{
 			std::cerr << format_diagnostic(diagnostic) << '\n';

@@ -1,0 +1,41 @@
+﻿#pragma once
+
+#include "diagnostics.hpp"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace jwasm2lib
+{
+	enum class RelocationKind : std::uint8_t
+	{
+		PcRelative8,
+		PcRelative16,
+		PcRelative32,
+		Absolute8,
+		Absolute16,
+		Absolute32,
+		Absolute64
+	};
+
+	struct Relocation
+	{
+		std::size_t section_index{};
+		std::uint64_t offset{};
+		RelocationKind kind{ RelocationKind::PcRelative32 };
+		std::uint8_t width{};
+		std::uint8_t pc_bias{};
+		std::string target_symbol;
+		std::int64_t addend{};
+		SourceLocation location;
+	};
+
+	struct ObjectSection
+	{
+		std::string name;
+		std::string group;
+		std::vector<std::uint8_t> bytes;
+		std::uint64_t size{};
+	};
+}

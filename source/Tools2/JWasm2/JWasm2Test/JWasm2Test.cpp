@@ -4,6 +4,7 @@
 #include "diagnostics.hpp"
 #include "driver.hpp"
 #include "options.hpp"
+#include "omf_emitter.hpp"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
@@ -52,6 +53,62 @@ namespace JWasm2Test
             std::filesystem::remove_all(directory);
         }
 
+        TEST_METHOD(DriverWritesRelocatable16BitOmfOutput)
+        {
+            const auto directory = std::filesystem::temp_directory_path() /
+                ("jwasm2-omf-driver-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            std::filesystem::create_directories(directory);
+            const auto input = directory / "input.asm";
+            const auto output = directory / "output.obj";
+            {
+                std::ofstream file(input);
+                file << "start:\ndb 0x90\n";
+            }
+            std::array<std::string, 7> arguments{
+                "jwasm2", "-16", "-f", "obj", "-o", output.string(), input.string() };
+            std::vector<char*> argv;
+            for (auto& argument : arguments) argv.push_back(argument.data());
+
+            Assert::AreEqual(0, jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data()));
+            std::ifstream object_file(output, std::ios::binary);
+            const std::vector<std::uint8_t> bytes(std::istreambuf_iterator<char>(object_file), {});
+            Assert::IsTrue(bytes.size() > 4);
+            Assert::AreEqual(std::uint8_t(0x80), bytes.front());
+            Assert::IsTrue(std::find(bytes.begin(), bytes.end(), std::uint8_t(0xA0)) != bytes.end());
+            Assert::AreEqual(std::uint8_t(0x8A), bytes[bytes.size() - 5]);
+            object_file.close();
+            std::filesystem::remove_all(directory);
+        }
+
+        TEST_METHOD(DriverLeavesExistingObjectUntouchedWhenMapOutputIsUnsupported)
+        {
+            const auto directory = std::filesystem::temp_directory_path() /
+                ("jwasm2-omf-failure-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+            std::filesystem::create_directories(directory);
+            const auto input = directory / "input.asm";
+            const auto output = directory / "output.obj";
+            {
+                std::ofstream file(input);
+                file << "nop\n";
+            }
+            {
+                std::ofstream file(output, std::ios::binary);
+                file << "keep";
+            }
+            std::array<std::string, 9> arguments{
+                "jwasm2", "-16", "-f", "obj", "-o", output.string(),
+                "-map", (directory / "output.map").string(), input.string() };
+            std::vector<char*> argv;
+            for (auto& argument : arguments) argv.push_back(argument.data());
+
+            Assert::AreNotEqual(0, jwasm2lib::Driver::run(static_cast<int>(argv.size()), argv.data()));
+            std::ifstream output_file(output, std::ios::binary);
+            const std::string contents(std::istreambuf_iterator<char>(output_file), {});
+            Assert::AreEqual(std::string("keep"), contents);
+            output_file.close();
+            std::filesystem::remove_all(directory);
+        }
+
         TEST_METHOD(DriverRejectsMissingOutputMapAndUnreadableInput)
         {
             const auto directory = std::filesystem::temp_directory_path() /
@@ -80,14 +137,15 @@ namespace JWasm2Test
 
         TEST_METHOD(ParseSupportedOptions)
         {
-            const std::array<std::string_view, 15> arguments{
-                "-16", "-o", "out.obj", "-map", "out.map", "-I", "include", "-D", "FEATURE=7",
+            const std::array<std::string_view, 17> arguments{
+                "-16", "-f", "obj", "-o", "out.obj", "-map", "out.map", "-I", "include", "-D", "FEATURE=7",
                 "-D", "DEFAULT", "-W3", "-WX", "-wd4001", "input.asm" };
             jwasm2lib::Options options;
             jwasm2lib::DiagnosticEngine diagnostics;
 
             Assert::IsTrue(jwasm2lib::parse_options(arguments, options, diagnostics));
             Assert::IsTrue(options.bitness == 16);
+            Assert::IsTrue(options.output_format == jwasm2lib::OutputFormat::Object);
             Assert::IsTrue(options.output_file == "out.obj");
             Assert::IsTrue(options.map_file == "out.map");
             Assert::IsTrue(options.include_directories.at(0) == "include");
@@ -96,6 +154,21 @@ namespace JWasm2Test
             Assert::IsTrue(options.warning_level == 3);
             Assert::IsTrue(options.warnings_as_errors);
             Assert::IsTrue(static_cast<std::uint16_t>(options.disabled_warnings.at(0)) == 4001);
+        }
+
+        TEST_METHOD(ParseOutputFormatKeepsBinaryAsDefaultAndRejectsUnknownValues)
+        {
+            const std::array<std::string_view, 1> arguments{ "input.asm" };
+            jwasm2lib::Options options;
+            jwasm2lib::DiagnosticEngine diagnostics;
+            Assert::IsTrue(jwasm2lib::parse_options(arguments, options, diagnostics));
+            Assert::IsTrue(options.output_format == jwasm2lib::OutputFormat::FlatBinary);
+
+            const std::array<std::string_view, 3> invalid_arguments{ "-f", "exe", "input.asm" };
+            jwasm2lib::Options invalid_options;
+            jwasm2lib::DiagnosticEngine invalid_diagnostics;
+            Assert::IsFalse(jwasm2lib::parse_options(invalid_arguments, invalid_options, invalid_diagnostics));
+            Assert::IsTrue(invalid_diagnostics.diagnostics().back().code == jwasm2lib::DiagCode::InvalidOptionValue);
         }
 
         TEST_METHOD(InvalidOptionEmitsA1xxxDiagnostic)
