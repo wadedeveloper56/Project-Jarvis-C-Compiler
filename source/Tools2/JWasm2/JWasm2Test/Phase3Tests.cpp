@@ -295,6 +295,103 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[14]);
 		}
 
+		TEST_METHOD(OmfEmitterWritesSegmentRelativeOffsetFixups)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			module.sections.push_back({ "DATA", {}, { 0, 0, 0, 0 }, 4 });
+			module.symbol_records.push_back({ "LOCAL", SymbolKind::Label, "DATA", 3, 0, {} });
+			Symbol external{ "IMPORTED", SymbolKind::External, {}, 0, 0, {} };
+			external.binding = SymbolBinding::External;
+			external.defined = false;
+			module.symbol_records.push_back(external);
+			module.relocations.push_back({ 0, 0, RelocationKind::Absolute16, 2, 0, "LOCAL", 0, {} });
+			module.relocations.push_back({ 0, 2, RelocationKind::Absolute16, 2, 0, "IMPORTED", 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
+			std::size_t offset = 0;
+			std::vector<std::vector<std::uint8_t>> records;
+			while (offset < object.size())
+			{
+				const auto length = static_cast<std::size_t>(object[offset + 1]) |
+					(static_cast<std::size_t>(object[offset + 2]) << 8);
+				records.emplace_back(object.begin() + offset, object.begin() + offset + length + 3);
+				offset += length + 3;
+			}
+			const auto ledata = std::find_if(records.begin(), records.end(),
+				[](const auto& record) { return record[0] == 0xA0; });
+			const auto fixup = std::find_if(records.begin(), records.end(),
+				[](const auto& record) { return record[0] == 0x9C; });
+			Assert::IsTrue(ledata != records.end());
+			Assert::IsTrue(fixup != records.end());
+			Assert::AreEqual(std::uint8_t(0), (*ledata)[6]);
+			Assert::AreEqual(std::uint8_t(0), (*ledata)[7]);
+			Assert::AreEqual(std::uint8_t(0), (*ledata)[8]);
+			Assert::AreEqual(std::uint8_t(0), (*ledata)[9]);
+			Assert::AreEqual(std::uint8_t(0xC4), (*fixup)[3]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[4]);
+			Assert::AreEqual(std::uint8_t(0x40), (*fixup)[5]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[6]);
+			Assert::AreEqual(std::uint8_t(0x03), (*fixup)[7]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[8]);
+			Assert::AreEqual(std::uint8_t(0xC4), (*fixup)[9]);
+			Assert::AreEqual(std::uint8_t(0x02), (*fixup)[10]);
+			Assert::AreEqual(std::uint8_t(0x42), (*fixup)[11]);
+			Assert::AreEqual(std::uint8_t(0x01), (*fixup)[12]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[13]);
+			Assert::AreEqual(std::uint8_t(0x00), (*fixup)[14]);
+		}
+
+		TEST_METHOD(AssemblerEmits16BitWordSymbolFixupsAndPreservesFlatValues)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 16 }, diagnostics);
+			const auto parsed = parser.parse("EXTERN IMPORTED:WORD\nDW LOCAL, 2 DUP(IMPORTED)\nLOCAL:\nDW 0\n");
+			Assembler assembler({ 16, false, true }, diagnostics);
+			const auto module = assembler.assemble(parsed);
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(3), module.relocations.size());
+			Assert::AreEqual(std::uint64_t(0), module.relocations[0].offset);
+			Assert::AreEqual(std::uint64_t(2), module.relocations[1].offset);
+			Assert::AreEqual(std::uint64_t(4), module.relocations[2].offset);
+			Assert::IsTrue(module.relocations[0].kind == RelocationKind::Absolute16);
+			Assert::AreEqual(std::string("LOCAL"), module.relocations[0].target_symbol);
+			Assert::AreEqual(std::string("IMPORTED"), module.relocations[1].target_symbol);
+			Assert::AreEqual(std::string("IMPORTED"), module.relocations[2].target_symbol);
+			Assert::IsTrue((module.sections[0].bytes == std::vector<std::uint8_t>{ 0, 0, 0, 0, 0, 0, 0, 0 }));
+
+			DiagnosticEngine flat_diagnostics;
+			Parser flat_parser({ 16 }, flat_diagnostics);
+			const auto flat_parsed = flat_parser.parse("DW ENTRY\nENTRY:\nDW 0\n");
+			Assembler flat_assembler({ 16, true, false }, flat_diagnostics);
+			const auto flat_module = flat_assembler.assemble(flat_parsed);
+			Assert::IsFalse(flat_diagnostics.has_errors());
+			Assert::IsTrue(flat_module.relocations.empty());
+			Assert::IsTrue((flat_module.bytes == std::vector<std::uint8_t>{ 2, 0, 0, 0 }));
+		}
+
+		TEST_METHOD(AssemblerRejectsUnsupported16BitSymbolicDataFixups)
+		{
+			auto is_rejected = [](std::string_view source)
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ 16 }, diagnostics);
+				const auto parsed = parser.parse(source);
+				Assembler assembler({ 16, false, true }, diagnostics);
+				assembler.assemble(parsed);
+				return !diagnostics.diagnostics().empty() &&
+					diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct;
+			};
+
+			Assert::IsTrue(is_rejected("ENTRY:\nDB ENTRY\n"));
+			Assert::IsTrue(is_rejected("ENTRY:\nDD ENTRY\n"));
+			Assert::IsTrue(is_rejected("ENTRY:\nDW ENTRY+1\n"));
+		}
+
 		TEST_METHOD(OmfEmitterRejectsUnsupportedRelocationsWithoutPartialOutput)
 		{
 			ObjectModule module;

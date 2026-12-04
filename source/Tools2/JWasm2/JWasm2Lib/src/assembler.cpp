@@ -488,7 +488,44 @@ namespace jwasm2lib
 				bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8)));
 		}
 
+		std::optional<std::string> simple_relocation_symbol(std::string_view value, const SymbolTable& symbols)
+		{
+			const auto operand = trim(value);
+			if (!valid_identifier(operand)) return std::nullopt;
+			const auto name = upper(operand);
+			const auto* symbol = symbols.find(name);
+			if (!symbol || (symbol->kind != SymbolKind::Label && symbol->kind != SymbolKind::External))
+				return std::nullopt;
+			return name;
+		}
+
+		bool contains_relocatable_symbol(std::string_view value, const SymbolTable& symbols)
+		{
+			for (std::size_t position = 0; position < value.size();)
+			{
+				const auto character = static_cast<unsigned char>(value[position]);
+				if (std::isalnum(character) == 0 && character != '_' && character != '@' && character != '?')
+				{
+					++position;
+					continue;
+				}
+				const auto begin = position++;
+				while (position < value.size())
+				{
+					const auto next = static_cast<unsigned char>(value[position]);
+					if (std::isalnum(next) == 0 && next != '_' && next != '@' && next != '?') break;
+					++position;
+				}
+				const auto token = value.substr(begin, position - begin);
+				if (integer(token)) continue;
+				const auto* symbol = symbols.find(upper(token));
+				if (symbol && (symbol->kind == SymbolKind::Label || symbol->kind == SymbolKind::External)) return true;
+			}
+			return false;
+		}
+
 		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, const SymbolTable& symbols,
+			const AssemblerOptions& options, std::size_t section_index, std::vector<Relocation>& relocations,
 			DiagnosticEngine& diagnostics)
 		{
 			const auto width = data_width(node);
@@ -519,6 +556,29 @@ namespace jwasm2lib
 				{
 					for (std::size_t i = 1; i + 1 < value.size(); ++i) bytes.push_back(static_cast<std::uint8_t>(value[i]));
 					return true;
+				}
+				if (options.bitness == 16 && options.preserve_symbolic_fixups)
+				{
+					if (const auto target = simple_relocation_symbol(value, symbols))
+					{
+						if (*width != 2)
+						{
+							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+								"16-bit object data fixups currently require a DW symbol initializer", node.location);
+							return false;
+						}
+						const auto offset = bytes.size();
+						append_integer(bytes, 0, *width);
+						relocations.push_back({ section_index, offset, RelocationKind::Absolute16, 2, 0,
+							*target, 0, node.location });
+						return true;
+					}
+					if (contains_relocatable_symbol(value, symbols))
+					{
+						diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+							"16-bit object data fixups currently require a plain DW symbol initializer", node.location);
+						return false;
+					}
 				}
 				const auto parsed = evaluate_expression(value, symbols);
 				if (!parsed)
@@ -1065,7 +1125,8 @@ namespace jwasm2lib
 			if (node.kind == AstKind::Alignment) { bytes.insert(bytes.end(), item.size, 0x90); continue; }
 			if (node.kind == AstKind::Data)
 			{
-				if (!emit_data(node, bytes, final_symbols, diagnostics_)) return {};
+				if (!emit_data(node, bytes, final_symbols, options_, item.section_index,
+					completed.relocations, diagnostics_)) return {};
 				continue;
 			}
 			EncoderOptions encoder_options{ options_.bitness };
