@@ -1,0 +1,472 @@
+﻿#include "pch.h"
+#include "preprocessor.hpp"
+
+#include "lexer.hpp"
+
+namespace jwasm2lib
+{
+	namespace
+	{
+		struct SourceLine
+		{
+			std::string text;
+			SourceLocation location;
+		};
+
+		struct Macro
+		{
+			std::vector<std::string> parameters;
+			std::vector<SourceLine> body;
+			std::vector<std::string> local_names;
+		};
+
+		std::string trim(std::string_view text)
+		{
+			const auto first = text.find_first_not_of(" \t\r\n");
+			if (first == std::string_view::npos)
+				return {};
+			const auto last = text.find_last_not_of(" \t\r\n");
+			return std::string(text.substr(first, last - first + 1));
+		}
+
+		std::string canonical(std::string_view text)
+		{
+			return uppercase_identifier(trim(text));
+		}
+
+		std::string first_word(std::string_view line)
+		{
+			const auto content = trim(line);
+			const auto end = content.find_first_of(" \t,");
+			return uppercase_identifier(std::string_view(content).substr(0, end));
+		}
+
+		std::string rest_after_first(std::string_view line)
+		{
+			const auto content = trim(line);
+			const auto end = content.find_first_of(" \t");
+			return end == std::string::npos ? std::string{} : trim(std::string_view(content).substr(end));
+		}
+
+		std::vector<std::string> split_arguments(std::string_view text)
+		{
+			std::vector<std::string> result;
+			std::size_t begin = 0;
+			int nesting = 0;
+			char quote = '\0';
+			for (std::size_t index = 0; index < text.size(); ++index)
+			{
+				const char character = text[index];
+				if (quote != '\0')
+				{
+					if (character == quote)
+						quote = '\0';
+					continue;
+				}
+				if (character == '\'' || character == '"')
+					quote = character;
+				else if (character == '(' || character == '[' || character == '<')
+					++nesting;
+				else if (character == ')' || character == ']' || character == '>')
+					--nesting;
+				else if (character == ',' && nesting == 0)
+				{
+					result.push_back(trim(text.substr(begin, index - begin)));
+					begin = index + 1;
+				}
+			}
+			if (begin < text.size() || !text.empty())
+				result.push_back(trim(text.substr(begin)));
+			return result;
+		}
+
+		std::vector<SourceLine> make_lines(std::string_view source, const std::string& file)
+		{
+			std::vector<SourceLine> lines;
+			std::size_t begin = 0;
+			std::uint32_t line_number = 1;
+			while (begin < source.size())
+			{
+				const auto end = source.find_first_of("\r\n", begin);
+				const auto length = end == std::string_view::npos ? source.size() - begin : end - begin;
+				lines.push_back({ std::string(source.substr(begin, length)), { file, line_number, 1, {} } });
+				if (end == std::string_view::npos)
+					break;
+				begin = end + 1;
+				if (source[end] == '\r' && begin < source.size() && source[begin] == '\n')
+					++begin;
+				++line_number;
+			}
+			return lines;
+		}
+
+		std::string unquote(std::string value)
+		{
+			if (value.size() >= 2 && (value.front() == '\'' || value.front() == '"') &&
+				value.back() == value.front())
+				return value.substr(1, value.size() - 2);
+			return value;
+		}
+
+		bool parse_integer(std::string text, long long& value)
+		{
+			text = trim(text);
+			int base = 10;
+			if (text.size() > 1 && (text.back() == 'h' || text.back() == 'H' || text.back() == 'b' ||
+				text.back() == 'B' || text.back() == 'o' || text.back() == 'O' || text.back() == 'q' || text.back() == 'Q'))
+			{
+				const char suffix = static_cast<char>(std::toupper(static_cast<unsigned char>(text.back())));
+				base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : 8;
+				text.pop_back();
+			}
+			try
+			{
+				std::size_t consumed = 0;
+				value = std::stoll(text, &consumed, base);
+				return consumed == text.size();
+			}
+			catch (...)
+			{
+				return false;
+			}
+		}
+
+		class Processor
+		{
+		public:
+			Processor(const PreprocessorOptions& options, DiagnosticEngine& diagnostics)
+				: options_(options), diagnostics_(diagnostics)
+			{
+				for (const auto& [name, value] : options.predefined_symbols)
+					constants_[uppercase_identifier(name)] = value;
+			}
+
+			PreprocessedSource run(std::string_view source, std::string file_name)
+			{
+				std::vector<SourceLine> lines = make_lines(source, file_name);
+				std::vector<SourceLine> expanded;
+				expand_lines(lines, expanded, 0, file_name);
+				return make_result(expanded);
+			}
+
+			PreprocessedSource run(std::span<const PreprocessorInput> inputs)
+			{
+				std::vector<SourceLine> expanded;
+				for (const auto& input : inputs)
+				{
+					const auto lines = make_lines(input.source, input.file_name);
+					expand_lines(lines, expanded, 0, input.file_name);
+				}
+				return make_result(expanded);
+			}
+
+		private:
+			PreprocessedSource make_result(const std::vector<SourceLine>& expanded) const
+			{
+				PreprocessedSource result;
+				for (const auto& line : expanded)
+				{
+					result.text += line.text;
+					result.text.push_back('\n');
+					result.line_locations.push_back(line.location);
+				}
+				return result;
+			}
+
+			const PreprocessorOptions& options_;
+			DiagnosticEngine& diagnostics_;
+			std::unordered_map<std::string, std::string> constants_;
+			std::unordered_map<std::string, Macro> macros_;
+			std::uint64_t expansion_id_{ 0 };
+
+			bool evaluate(std::string expression, const SourceLocation& location)
+			{
+				expression = trim(expression);
+				const auto symbol = constants_.find(canonical(expression));
+				if (symbol != constants_.end()) expression = trim(symbol->second);
+				const auto operation = expression.find_first_of("=<>!");
+				if (operation != std::string::npos)
+				{
+					const auto op = expression.substr(operation, expression.size() > operation + 1 && expression[operation + 1] == '=' ? 2 : 1);
+					long long left = 0;
+					long long right = 0;
+					if (!parse_integer(expression.substr(0, operation), left) ||
+						!parse_integer(expression.substr(operation + op.size()), right))
+					{
+						diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+							"conditional expression must contain integer operands", location);
+						return false;
+					}
+					if (op == "=" || op == "==") return left == right;
+					if (op == "!=") return left != right;
+					if (op == "<") return left < right;
+					if (op == ">") return left > right;
+					if (op == "<=") return left <= right;
+					if (op == ">=") return left >= right;
+				}
+				long long value = 0;
+				if (!parse_integer(expression, value))
+				{
+					diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+						"invalid conditional expression", location);
+					return false;
+				}
+				return value != 0;
+			}
+
+			bool condition(const std::string& directive, const std::string& argument, const SourceLocation& location)
+			{
+				const auto value = trim(argument);
+				if (directive == "IF" || directive == "IFE")
+				{
+					const bool result = evaluate(value, location);
+					return directive == "IFE" ? !result : result;
+				}
+				if (directive == "IFDEF") return constants_.contains(canonical(value));
+				if (directive == "IFNDEF") return !constants_.contains(canonical(value));
+				if (directive == "IFB") return value.empty() || value == "<>";
+				if (directive == "IFNB") return !value.empty() && value != "<>";
+				if (directive == "IFIDNI")
+				{
+					const auto args = split_arguments(value);
+					return args.size() == 2 && canonical(unquote(args[0])) == canonical(unquote(args[1]));
+				}
+				return false;
+			}
+
+			std::filesystem::path resolve_include(const std::string& name, const std::string& parent)
+			{
+				std::filesystem::path requested(unquote(name));
+				if (requested.is_relative() && !parent.empty())
+				{
+					auto candidate = std::filesystem::path(parent).parent_path() / requested;
+					if (std::filesystem::exists(candidate)) return candidate;
+				}
+				if (std::filesystem::exists(requested)) return requested;
+				for (const auto& directory : options_.include_directories)
+				{
+					auto candidate = directory / requested;
+					if (std::filesystem::exists(candidate)) return candidate;
+				}
+				return {};
+			}
+
+			void append_expansion(const std::vector<SourceLine>& body, const std::vector<std::string>& parameters,
+				const std::vector<std::string>& arguments, const SourceLocation& call_location,
+				const std::string& macro_name, std::vector<SourceLine>& result, std::uint32_t depth)
+			{
+				const auto expansion = ++expansion_id_;
+				std::unordered_map<std::string, std::string> substitutions;
+				for (std::size_t index = 0; index < parameters.size(); ++index)
+					substitutions[canonical(parameters[index])] = index < arguments.size() ? arguments[index] : std::string{};
+				for (const auto& line : body)
+				{
+					if (first_word(line.text) == "LOCAL")
+					{
+						for (const auto& local : split_arguments(rest_after_first(line.text)))
+						substitutions[canonical(local)] = "__MLOCAL" + std::to_string(expansion) + "_" + canonical(local);
+						continue;
+					}
+					std::string replaced;
+					for (std::size_t index = 0; index < line.text.size();)
+					{
+						const auto character = static_cast<unsigned char>(line.text[index]);
+						if (std::isalpha(character) != 0 || character == '_' || character == '@' || character == '?')
+						{
+							const auto begin = index++;
+						while (index < line.text.size())
+							if (const auto next = static_cast<unsigned char>(line.text[index]);
+								std::isalnum(next) == 0 && next != '_' && next != '@' && next != '?' && next != '$') break;
+							else ++index;
+							const std::string symbol = line.text.substr(begin, index - begin);
+						const auto found = substitutions.find(canonical(symbol));
+						if (found != substitutions.end()) replaced += found->second;
+						else replaced += symbol;
+						}
+						else
+							replaced.push_back(line.text[index++]);
+					}
+					auto expanded_line = line;
+					expanded_line.text = std::move(replaced);
+					expanded_line.location.macro_stack.push_back({ macro_name, call_location.file,
+						call_location.line, call_location.column });
+					result.push_back(std::move(expanded_line));
+				}
+				if (depth >= options_.maximum_expansion_depth)
+					diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+						"macro expansion depth limit exceeded", call_location);
+			}
+
+			void expand_lines(const std::vector<SourceLine>& input, std::vector<SourceLine>& output,
+				std::uint32_t depth, const std::string& current_file)
+			{
+				if (depth > options_.maximum_expansion_depth)
+					return;
+				std::vector<bool> active_stack{ true };
+				for (std::size_t index = 0; index < input.size(); ++index)
+				{
+					const auto& line = input[index];
+					const auto word = first_word(line.text);
+					auto argument = rest_after_first(line.text);
+					std::string declaration_name;
+					const auto declaration_command = first_word(argument);
+					if (declaration_command == "MACRO" || declaration_command == "EQU" || declaration_command == "TEXTEQU")
+					{
+						declaration_name = word;
+						argument = rest_after_first(argument);
+					}
+					const auto command = declaration_name.empty() ? word : declaration_command;
+					const bool active = active_stack.back();
+					if (command == "IF" || command == "IFE" || command == "IFDEF" || command == "IFNDEF" ||
+						command == "IFB" || command == "IFNB" || command == "IFIDNI")
+					{
+						active_stack.push_back(active && condition(command, argument, line.location));
+						continue;
+					}
+					if (command == "ELSE")
+					{
+						if (active_stack.size() > 1)
+						{
+						const bool parent = active_stack[active_stack.size() - 2];
+						active_stack.back() = parent && !active_stack.back();
+					}
+					continue;
+				}
+				if (command == "ENDIF")
+				{
+					if (active_stack.size() > 1) active_stack.pop_back();
+					continue;
+				}
+				if (!active)
+					continue;
+
+				if (command == "MACRO")
+				{
+					const auto header_name = declaration_name.empty() ? first_word(argument) : declaration_name;
+					Macro macro;
+					const auto parameters_text = declaration_name.empty() ? rest_after_first(argument) : argument;
+					if (!parameters_text.empty()) macro.parameters = split_arguments(parameters_text);
+					std::size_t end = index + 1;
+					for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end)
+						macro.body.push_back(input[end]);
+					if (end == input.size())
+						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+							"macro is missing ENDM", line.location);
+					else index = end;
+					macros_[canonical(header_name)] = std::move(macro);
+					continue;
+				}
+				if ((word == "REPEAT" || word == "FOR" || word == "FORC") && !word.empty())
+				{
+					std::size_t end = index + 1;
+					std::vector<SourceLine> body;
+					for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end) body.push_back(input[end]);
+					if (end == input.size())
+					{
+						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+							"iteration block is missing ENDM", line.location);
+						continue;
+					}
+					index = end;
+					if (word == "REPEAT")
+					{
+						long long count = 0;
+						if (!parse_integer(argument, count) || count < 0 || count > 100000)
+						{
+							diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+								"REPEAT requires a nonnegative bounded count", line.location);
+						continue;
+						}
+						for (long long repeat = 0; repeat < count; ++repeat)
+						expand_lines(body, output, depth + 1, current_file);
+					}
+					else
+					{
+						const auto equals = argument.find('=');
+						if (equals == std::string::npos)
+							continue;
+						const auto variable = trim(std::string_view(argument).substr(0, equals));
+						const auto values = split_arguments(std::string_view(argument).substr(equals + 1));
+						std::vector<std::string> iterations;
+						if (word == "FORC")
+						{
+							const auto source_value = unquote(trim(std::string_view(argument).substr(equals + 1)));
+						for (const char character : source_value) iterations.emplace_back(1, character);
+						}
+						else iterations = values;
+						for (const auto& value : iterations)
+						{
+							Macro temporary{ { variable }, body, {} };
+						append_expansion(temporary.body, temporary.parameters, { value }, line.location, word, output, depth + 1);
+						}
+					}
+					continue;
+				}
+
+				if (word == "INCLUDE")
+				{
+					const auto path = resolve_include(argument, current_file);
+					std::ifstream stream(path, std::ios::binary);
+					if (!path.empty() && stream)
+					{
+						std::ostringstream contents;
+						contents << stream.rdbuf();
+						const auto included = make_lines(contents.str(), path.string());
+						expand_lines(included, output, depth + 1, path.string());
+					}
+					else
+						diagnostics_.report(DiagCode::FileReadFailure, Severity::Error,
+							"unable to open INCLUDE file " + unquote(argument), line.location);
+					continue;
+				}
+				if (command == "EQU" || command == "TEXTEQU")
+				{
+					const auto separator = line.text.find_first_of(" \t");
+					const auto name = declaration_name.empty() ? (separator == std::string::npos ? std::string{} : trim(std::string_view(line.text).substr(0, separator))) : declaration_name;
+					constants_[canonical(name)] = argument;
+					continue;
+				}
+				const auto equal = line.text.find('=');
+				if (equal != std::string::npos && line.text.find_first_not_of(" \t") == 0)
+				{
+					constants_[canonical(line.text.substr(0, equal))] = trim(std::string_view(line.text).substr(equal + 1));
+					continue;
+				}
+
+				const auto macro = macros_.find(command);
+				if (macro != macros_.end())
+				{
+					append_expansion(macro->second.body, macro->second.parameters,
+						split_arguments(argument), line.location, command, output, depth + 1);
+					continue;
+				}
+
+				std::string substituted = line.text;
+				for (const auto& [name, value] : constants_)
+				{
+					for (std::size_t found = 0; (found = substituted.find(name, found)) != std::string::npos; found += value.size())
+						substituted.replace(found, name.size(), value);
+				}
+				auto result = line;
+				result.text = std::move(substituted);
+				output.push_back(std::move(result));
+			}
+		}
+	};
+	}
+
+	Preprocessor::Preprocessor(PreprocessorOptions options, DiagnosticEngine& diagnostics)
+		: options_(std::move(options)), diagnostics_(diagnostics)
+	{
+	}
+
+	PreprocessedSource Preprocessor::process(std::string_view source, std::string file_name)
+	{
+		return Processor(options_, diagnostics_).run(source, std::move(file_name));
+	}
+
+	PreprocessedSource Preprocessor::process(std::span<const PreprocessorInput> inputs)
+	{
+		return Processor(options_, diagnostics_).run(inputs);
+	}
+}

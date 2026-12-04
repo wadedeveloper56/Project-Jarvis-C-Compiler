@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/emit/MzEmitter.h>
 
 #include <jwlink2/io/FormatHeaders.h>

@@ -1,0 +1,134 @@
+﻿#include "pch.h"
+#include "CppUnitTest.h"
+
+#include "isa_table.hpp"
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+namespace JWasm2Test
+{
+	TEST_CLASS(IsaTableTests)
+	{
+	public:
+		TEST_METHOD(GeneratedTablesAreSorted)
+		{
+			Assert::IsTrue(jwasm2lib::mnemonic_table_is_sorted());
+			Assert::IsTrue(jwasm2lib::instruction_table_is_sorted());
+			for (std::size_t i = 1; i < jwasm2lib::kInstructionTable.size(); ++i)
+			{
+				Assert::IsFalse(jwasm2lib::instruction_less(
+					jwasm2lib::kInstructionTable[i], jwasm2lib::kInstructionTable[i - 1]));
+			}
+		}
+
+		TEST_METHOD(GenerationAndModeMetadataAreExplicit)
+		{
+			const auto find = [](std::string_view mnemonic, jwasm2lib::OperandSize size)
+			{
+				for (const auto& instruction : jwasm2lib::kInstructionTable)
+				{
+					const auto id = jwasm2lib::find_mnemonic(mnemonic);
+					if (id && instruction.mnemonic == *id && instruction.operand_count != 0 && instruction.operands[0].size == size)
+						return &instruction;
+				}
+				return static_cast<const jwasm2lib::InstructionDef*>(nullptr);
+			};
+			const auto add16 = find("add", jwasm2lib::OperandSize::Bits16);
+			const auto add32 = find("add", jwasm2lib::OperandSize::Bits32);
+			const auto movsq = jwasm2lib::find_instructions("movsq");
+			Assert::IsNotNull(add16);
+			Assert::IsNotNull(add32);
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I8086), static_cast<int>(add16->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I386), static_cast<int>(add32->generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Unspecified), static_cast<int>(add16->modes));
+			const auto pusha = jwasm2lib::find_instructions("pusha");
+			Assert::IsTrue(!pusha.empty());
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::I186), static_cast<int>(pusha.front().generation));
+			Assert::AreEqual(16, static_cast<int>(pusha.front().operand_size));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode16) |
+				static_cast<int>(jwasm2lib::ExecutionModeMask::Mode32), static_cast<int>(pusha.front().modes));
+			Assert::IsTrue(!movsq.empty());
+			Assert::AreEqual(static_cast<int>(jwasm2lib::CpuGeneration::Unspecified), static_cast<int>(movsq.front().generation));
+			Assert::AreEqual(static_cast<int>(jwasm2lib::ExecutionModeMask::Mode64), static_cast<int>(movsq.front().modes));
+		}
+
+		TEST_METHOD(BinaryLookupFindsMnemonicAndAllForms)
+		{
+			const auto add_id = jwasm2lib::find_mnemonic("ADD");
+			Assert::IsTrue(add_id.has_value());
+			const auto add_forms = jwasm2lib::find_instructions(*add_id);
+			Assert::IsTrue(add_forms.size() >= 6);
+			Assert::IsTrue(jwasm2lib::find_instructions("vaddps").size() == 2);
+			for (const auto mnemonic : { "aaa", "enter", "verr", "cpuid", "movsxd", "cdqe", "cqo", "cmpxchg16b", "neg", "shl", "sar",
+				"swapgs", "syscall", "pfadd", "addpd", "haddps", "pmaddubsw", "pcmpestri", "vpxor", "vmxon", "invept", "invvpid",
+				"adc", "sbb", "jnae", "jnbe", "jpe", "jpo", "mul", "imul", "div", "idiv", "rol", "ror", "rcl", "rcr",
+				"movsx", "movzx", "xor", "and", "or", "sub", "cmp", "cmovo", "cmovno", "cmovae", "cmovnbe",
+				"jo", "jno", "jb", "jae", "jz", "jnz", "jbe", "ja", "js", "jns", "jp", "jnp", "jl", "jge", "jle", "jg",
+				"jnge", "jnl", "jng", "jnle", "cmovnae", "cmovnb", "cmovna", "cmovpe", "cmovpo", "cmovnge", "cmovnl", "cmovng", "cmovnle",
+				"seto", "setno", "setb", "setae", "setz", "setnz", "setbe", "seta", "sets", "setns", "setp", "setnp", "setl", "setge", "setle", "setg",
+				"setc", "setnae", "setnb", "setnc", "sete", "setne", "setna", "setnbe", "setpe", "setpo", "setnge", "setnl", "setng", "setnle",
+				"bsf", "bsr", "bt", "bts", "btr", "btc", "shld", "shrd", "fld", "fst", "fstp", "fadd", "fmul", "fsub", "fsubr", "fdiv", "fdivr", "fxch", "fabs", "fchs", "fsqrt", "fld1", "fldz" })
+				Assert::IsTrue(!jwasm2lib::find_instructions(mnemonic).empty());
+			Assert::IsTrue(!jwasm2lib::find_mnemonic("not_an_instruction").has_value());
+			Assert::IsTrue(jwasm2lib::find_instructions(jwasm2lib::MnemonicId{ 0xffff }).empty());
+		}
+
+		TEST_METHOD(SeedMetadataIsInternallyValid)
+		{
+			constexpr std::uint32_t known_features = (1u << 19) - 1;
+			std::uint32_t seen_features = 0;
+			std::uint32_t seen_kinds = 0;
+			std::uint32_t seen_sizes = 0;
+			std::uint32_t seen_maps = 0;
+			std::uint32_t seen_prefixes = 0;
+
+			for (const auto& instruction : jwasm2lib::kInstructionTable)
+			{
+				Assert::IsTrue(instruction.operand_count <= instruction.operands.size());
+				Assert::IsTrue(instruction.cpu_features != 0);
+				Assert::IsTrue((instruction.cpu_features & ~known_features) == 0);
+				Assert::IsTrue(static_cast<std::uint8_t>(instruction.opcode_map) <=
+					static_cast<std::uint8_t>(jwasm2lib::OpcodeMap::Map0F0F));
+				Assert::IsTrue(static_cast<std::uint8_t>(instruction.mandatory_prefix) <=
+					static_cast<std::uint8_t>(jwasm2lib::MandatoryPrefix::PF3));
+				seen_features |= instruction.cpu_features;
+				seen_maps |= 1u << static_cast<std::uint8_t>(instruction.opcode_map);
+				seen_prefixes |= 1u << static_cast<std::uint8_t>(instruction.mandatory_prefix);
+
+				if (instruction.modrm_kind == jwasm2lib::ModRmKind::OpcodeExtension)
+				{
+					Assert::IsTrue(instruction.modrm_reg_extension <= 7);
+				}
+				else
+				{
+					Assert::IsTrue(instruction.modrm_reg_extension == jwasm2lib::NoOperand);
+				}
+
+				for (std::size_t i = 0; i < instruction.operand_count; ++i)
+				{
+					const auto& operand = instruction.operands[i];
+					Assert::IsTrue(operand.kind != jwasm2lib::OperandKind::None);
+					Assert::IsTrue(jwasm2lib::operand_size_bits(operand.size) != 0);
+					seen_kinds |= 1u << static_cast<std::uint8_t>(operand.kind);
+					seen_sizes |= 1u << static_cast<std::uint8_t>(operand.size);
+				}
+
+				const bool has_vex = jwasm2lib::has_flag(instruction, jwasm2lib::EncodingFlag::HasVex);
+				Assert::IsTrue(has_vex == (instruction.vex.length != jwasm2lib::VexLength::None));
+				if (has_vex)
+				{
+					Assert::IsTrue((instruction.cpu_features & jwasm2lib::feature_mask(jwasm2lib::CpuFeature::Avx)) != 0);
+					Assert::IsTrue(instruction.vex.w <= 1);
+					Assert::IsTrue(instruction.vex.vvvv_operand < instruction.operand_count);
+					Assert::IsTrue(instruction.vex.mmmmm != jwasm2lib::VexMap::None);
+				}
+			}
+
+			Assert::IsTrue(seen_features == known_features);
+			Assert::IsTrue((seen_kinds & 0x7ffeu) == 0x7ffeu);
+			Assert::IsTrue(seen_sizes == 0x01feu);
+			Assert::IsTrue(seen_maps == 0x001fu);
+			Assert::IsTrue(seen_prefixes == 0x000fu);
+		}
+	};
+}

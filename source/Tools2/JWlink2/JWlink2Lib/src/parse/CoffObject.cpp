@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/parse/CoffObject.h>
 
 #include <jwlink2/io/ByteStream.h>

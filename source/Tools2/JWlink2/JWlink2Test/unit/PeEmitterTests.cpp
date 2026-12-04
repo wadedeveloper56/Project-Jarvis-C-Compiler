@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <CppUnitTest.h>
 #include <jwlink2/emit/CoffImportLibrary.h>
 #include <jwlink2/emit/PeEmitter.h>
@@ -7,20 +8,6 @@
 #include <jwlink2/parse/CoffArchive.h>
 #include <jwlink2/parse/OmfLibrary.h>
 #include <jwlink2/resolve/SymbolResolver.h>
-
-#include <algorithm>
-#include <array>
-#include <cstddef>
-#include <cstdint>
-#include <cstdlib>
-#include <chrono>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <vector>
 
 #ifndef NOMINMAX
 #define NOMINMAX

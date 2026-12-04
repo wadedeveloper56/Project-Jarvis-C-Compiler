@@ -1,12 +1,10 @@
+#include "pch.h"
 #include <CppUnitTest.h>
 #include <jwlink2/parse/OmfLibrary.h>
 #include <jwlink2/parse/OmfObject.h>
 #include <jwlink2/parse/DefFile.h>
 
 #include "../testkit/ObjectBuilders.h"
-
-#include <cstddef>
-#include <vector>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 using namespace jwlink2::parse;

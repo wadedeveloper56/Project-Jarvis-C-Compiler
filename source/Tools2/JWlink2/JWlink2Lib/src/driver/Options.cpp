@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/driver/Options.h>
 #include <jwlink2/diag/Diagnostic.h>
 

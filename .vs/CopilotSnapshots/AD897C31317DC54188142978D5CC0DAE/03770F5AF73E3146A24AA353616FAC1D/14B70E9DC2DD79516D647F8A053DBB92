@@ -1,0 +1,608 @@
+﻿#include "encoder.hpp"
+#include "lexer.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <charconv>
+#include <limits>
+#include <optional>
+#include <string>
+#include <utility>
+
+namespace jwasm2lib
+{
+	namespace
+	{
+		struct Register
+		{
+			std::string name;
+			std::uint8_t code{};
+			std::uint16_t size{};
+			OperandKind kind{ OperandKind::Reg };
+			bool high_byte{};
+		};
+
+		struct Operand
+		{
+			OperandKind kind{ OperandKind::None };
+			std::uint16_t size{};
+			Register reg;
+			std::string text;
+			std::string segment;
+			std::string base;
+			std::string index;
+			std::int64_t displacement{};
+			std::uint64_t immediate{};
+			bool has_displacement{};
+			bool has_symbol{};
+			bool rip_relative{};
+			bool memory{};
+			bool relative{};
+			std::uint8_t scale{ 1 };
+		};
+
+		std::string trim(std::string_view value)
+		{
+			const auto first = value.find_first_not_of(" \t\r\n");
+			if (first == std::string_view::npos) return {};
+			const auto last = value.find_last_not_of(" \t\r\n");
+			return std::string(value.substr(first, last - first + 1));
+		}
+
+		std::string upper(std::string_view value)
+		{
+			return uppercase_identifier(trim(value));
+		}
+
+		bool parse_integer(std::string text, std::int64_t& value)
+		{
+			text = trim(text);
+			if (text.empty()) return false;
+			bool negative = false;
+			if (text.front() == '+' || text.front() == '-')
+			{
+				negative = text.front() == '-';
+				text.erase(text.begin());
+			}
+			int base = 10;
+			if (text.size() > 1 && (text.back() == 'H' || text.back() == 'h' || text.back() == 'B' || text.back() == 'b' ||
+				text.back() == 'O' || text.back() == 'o' || text.back() == 'Q' || text.back() == 'q' || text.back() == 'D' || text.back() == 'd'))
+			{
+				const auto suffix = static_cast<char>(std::toupper(static_cast<unsigned char>(text.back())));
+				base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : suffix == 'D' ? 10 : 8;
+				text.pop_back();
+			}
+			if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+			{
+				base = 16;
+				text.erase(0, 2);
+			}
+			std::uint64_t parsed{};
+			const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed, base);
+			if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || parsed > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+				return false;
+			value = negative ? -static_cast<std::int64_t>(parsed) : static_cast<std::int64_t>(parsed);
+			return true;
+		}
+
+		std::optional<Register> parse_register(std::string_view text)
+		{
+			const auto name = upper(text);
+			static constexpr std::array<std::string_view, 8> byte_low{ "AL", "CL", "DL", "BL", "SPL", "BPL", "SIL", "DIL" };
+			static constexpr std::array<std::string_view, 4> byte_high{ "AH", "CH", "DH", "BH" };
+			static constexpr std::array<std::string_view, 8> words{ "AX", "CX", "DX", "BX", "SP", "BP", "SI", "DI" };
+			static constexpr std::array<std::string_view, 8> dwords{ "EAX", "ECX", "EDX", "EBX", "ESP", "EBP", "ESI", "EDI" };
+			static constexpr std::array<std::string_view, 8> qwords{ "RAX", "RCX", "RDX", "RBX", "RSP", "RBP", "RSI", "RDI" };
+			static constexpr std::array<std::string_view, 6> segments{ "ES", "CS", "SS", "DS", "FS", "GS" };
+			for (std::size_t i = 0; i < byte_low.size(); ++i)
+				if (name == byte_low[i]) return Register{ name, static_cast<std::uint8_t>(i), 8, OperandKind::Reg, false };
+			for (std::size_t i = 0; i < byte_high.size(); ++i)
+				if (name == byte_high[i]) return Register{ name, static_cast<std::uint8_t>(i + 4), 8, OperandKind::Reg, true };
+			for (std::size_t i = 0; i < words.size(); ++i)
+				if (name == words[i]) return Register{ name, static_cast<std::uint8_t>(i), 16, OperandKind::Reg, false };
+			for (std::size_t i = 0; i < dwords.size(); ++i)
+				if (name == dwords[i]) return Register{ name, static_cast<std::uint8_t>(i), 32, OperandKind::Reg, false };
+			for (std::size_t i = 0; i < qwords.size(); ++i)
+				if (name == qwords[i]) return Register{ name, static_cast<std::uint8_t>(i), 64, OperandKind::Reg, false };
+			for (std::size_t i = 0; i < segments.size(); ++i)
+				if (name == segments[i]) return Register{ name, static_cast<std::uint8_t>(i), 16, OperandKind::Sreg, false };
+			for (const auto prefix : { std::string_view("R"), std::string_view("E"), std::string_view("XMM"), std::string_view("YMM"), std::string_view("MM"), std::string_view("CR"), std::string_view("DR") })
+			{
+				if (!name.starts_with(prefix) || name.size() == prefix.size()) continue;
+				unsigned value = 0;
+				const auto parsed = std::from_chars(name.data() + prefix.size(), name.data() + name.size(), value);
+				if (parsed.ec != std::errc{} || parsed.ptr != name.data() + name.size()) continue;
+				if (prefix == "R" && value >= 8 && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 64, OperandKind::Reg, false };
+				if (prefix == "E" && value >= 8 && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 32, OperandKind::Reg, false };
+				if (prefix == "XMM" && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 128, OperandKind::Xmm, false };
+				if (prefix == "YMM" && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 256, OperandKind::Ymm, false };
+				if (prefix == "MM" && value <= 7) return Register{ name, static_cast<std::uint8_t>(value), 64, OperandKind::Mm, false };
+				if (prefix == "CR" && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 64, OperandKind::Cr, false };
+				if (prefix == "DR" && value <= 15) return Register{ name, static_cast<std::uint8_t>(value), 64, OperandKind::Dr, false };
+			}
+			return std::nullopt;
+		}
+
+		std::vector<std::string> split_operands(std::string_view text)
+		{
+			std::vector<std::string> result;
+			std::size_t begin = 0;
+			int nesting = 0;
+			for (std::size_t i = 0; i < text.size(); ++i)
+			{
+				if (text[i] == '[' || text[i] == '(') ++nesting;
+				else if (text[i] == ']' || text[i] == ')') --nesting;
+				else if (text[i] == ',' && nesting == 0)
+				{
+					result.push_back(trim(text.substr(begin, i - begin)));
+					begin = i + 1;
+				}
+			}
+			if (begin < text.size()) result.push_back(trim(text.substr(begin)));
+			return result;
+		}
+
+		std::vector<std::string> split_terms(std::string_view text)
+		{
+			std::vector<std::string> result;
+			std::size_t begin = 0;
+			for (std::size_t i = 0; i < text.size(); ++i)
+			{
+				if (text[i] == '+' || text[i] == '-')
+				{
+					if (i > begin) result.push_back(trim(text.substr(begin, i - begin)));
+					if (text[i] == '-') result.push_back("-1*" + trim(text.substr(i + 1, text.find_first_of("+-", i + 1) - i - 1)));
+					begin = i + 1;
+				}
+			}
+			if (begin < text.size()) result.push_back(trim(text.substr(begin)));
+			return result;
+		}
+
+		std::optional<std::uint8_t> segment_prefix(std::string_view name)
+		{
+			const auto value = upper(name);
+			if (value == "ES") return 0x26;
+			if (value == "CS") return 0x2e;
+			if (value == "SS") return 0x36;
+			if (value == "DS") return 0x3e;
+			if (value == "FS") return 0x64;
+			if (value == "GS") return 0x65;
+			return std::nullopt;
+		}
+
+		struct AddressEncoding
+		{
+			std::vector<std::uint8_t> bytes;
+			std::uint8_t rex_b{};
+			std::uint8_t rex_x{};
+			std::uint8_t address_size{};
+		};
+
+		bool encode_memory(const Operand& operand, std::uint8_t reg_field, std::uint8_t bitness,
+			const std::unordered_map<std::string, std::uint64_t>& symbols, AddressEncoding& result)
+		{
+			const auto base_register = operand.base.empty() ? std::optional<Register>{} : parse_register(operand.base);
+			const auto index_register = operand.index.empty() ? std::optional<Register>{} : parse_register(operand.index);
+			const auto address_size = base_register ? base_register->size : bitness;
+			result.address_size = static_cast<std::uint8_t>(address_size);
+			std::int64_t displacement = operand.displacement;
+			bool has_disp = operand.has_displacement;
+			if (operand.has_symbol)
+			{
+				const auto symbol = symbols.find(upper(operand.text));
+				if (symbol == symbols.end()) return false;
+				displacement = static_cast<std::int64_t>(symbol->second);
+				has_disp = true;
+			}
+			if (address_size == 16)
+			{
+				static constexpr std::array<std::array<std::string_view, 2>, 8> pairs{{
+					{{"BX", "SI"}}, {{"BX", "DI"}}, {{"BP", "SI"}}, {{"BP", "DI"}},
+					{{"SI", ""}}, {{"DI", ""}}, {{"BP", ""}}, {{"BX", ""}}
+				}};
+				std::string base = upper(operand.base);
+				std::string index = upper(operand.index);
+				if (base.empty() && !index.empty()) std::swap(base, index);
+				std::uint8_t rm = 6;
+				bool found = false;
+				for (std::uint8_t i = 0; i < pairs.size(); ++i)
+					if (base == pairs[i][0] && (index == pairs[i][1] || (index.empty() && pairs[i][1].empty()))) { rm = i; found = true; break; }
+				if (!found && !(base.empty() && index.empty())) return false;
+				std::uint8_t mod = 0;
+				if (base.empty() && index.empty()) { mod = 0; rm = 6; has_disp = true; }
+				else if (!has_disp || displacement == 0) mod = (rm == 6) ? 1 : 0;
+				else if (displacement >= -128 && displacement <= 127) mod = 1;
+				else mod = 2;
+				if (mod == 1 && displacement == 0) displacement = 0;
+				result.bytes.push_back(static_cast<std::uint8_t>((mod << 6) | ((reg_field & 7) << 3) | rm));
+				if (mod == 1) result.bytes.push_back(static_cast<std::uint8_t>(displacement));
+				else if (mod == 2 || (mod == 0 && rm == 6))
+				{
+					result.bytes.push_back(static_cast<std::uint8_t>(displacement));
+					result.bytes.push_back(static_cast<std::uint8_t>(displacement >> 8));
+				}
+				return true;
+			}
+
+			if (operand.rip_relative)
+			{
+				result.bytes.push_back(static_cast<std::uint8_t>(((reg_field & 7) << 3) | 5));
+				const auto relative = displacement - static_cast<std::int64_t>(symbols.empty() ? 0 : 0);
+				for (int i = 0; i < 4; ++i) result.bytes.push_back(static_cast<std::uint8_t>(relative >> (i * 8)));
+				return true;
+			}
+
+			if (!base_register && !index_register)
+			{
+				result.bytes.push_back(static_cast<std::uint8_t>(((reg_field & 7) << 3) | 5));
+				for (int i = 0; i < 4; ++i) result.bytes.push_back(static_cast<std::uint8_t>(displacement >> (i * 8)));
+				return true;
+			}
+			if ((base_register && base_register->size == 16) || (index_register && index_register->size == 16)) return false;
+			const std::uint8_t base_code = base_register ? base_register->code : 5;
+			const std::uint8_t index_code = index_register ? index_register->code : 4;
+			result.rex_b = base_code >= 8 ? 1 : 0;
+			result.rex_x = index_code >= 8 ? 1 : 0;
+			std::uint8_t mod = 0;
+			if (!base_register) mod = 0;
+			else if (!has_disp || displacement == 0)
+				mod = (base_code & 7) == 5 ? 1 : 0;
+			else if (displacement >= -128 && displacement <= 127) mod = 1;
+			else mod = 2;
+			const bool sib = index_register || (base_register && (base_code & 7) == 4);
+			const std::uint8_t rm = sib ? 4 : static_cast<std::uint8_t>(base_code & 7);
+			result.bytes.push_back(static_cast<std::uint8_t>((mod << 6) | ((reg_field & 7) << 3) | rm));
+			if (sib)
+			{
+				std::uint8_t scale_bits = 0;
+				result.bytes.push_back(static_cast<std::uint8_t>((scale_bits << 6) | ((index_code & 7) << 3) | (base_code & 7)));
+			}
+			if (mod == 1) result.bytes.push_back(static_cast<std::uint8_t>(displacement));
+			else if (mod == 2 || !base_register)
+				for (int i = 0; i < 4; ++i) result.bytes.push_back(static_cast<std::uint8_t>(displacement >> (i * 8)));
+			return true;
+		}
+
+		std::uint8_t map_bytes(OpcodeMap map, std::array<std::uint8_t, 3>& output)
+		{
+			switch (map)
+			{
+			case OpcodeMap::OneByte: return 0;
+			case OpcodeMap::Map0F: output[0] = 0x0f; return 1;
+			case OpcodeMap::Map0F38: output[0] = 0x0f; output[1] = 0x38; return 2;
+			case OpcodeMap::Map0F3A: output[0] = 0x0f; output[1] = 0x3a; return 2;
+			case OpcodeMap::Map0F0F: output[0] = 0x0f; output[1] = 0x0f; return 2;
+			}
+			return 0;
+		}
+
+		std::uint8_t feature_floor(CpuFeatureMask features)
+		{
+			if (features & feature_mask(CpuFeature::F686)) return 686;
+			if (features & feature_mask(CpuFeature::F586)) return 586;
+			if (features & feature_mask(CpuFeature::F486)) return 486;
+			if (features & feature_mask(CpuFeature::F386)) return 386;
+			if (features & feature_mask(CpuFeature::F286)) return 286;
+			if (features & feature_mask(CpuFeature::F186)) return 186;
+			return 8086;
+		}
+
+		bool feature_enabled(CpuFeatureMask required, const EncoderOptions& options)
+		{
+			const CpuFeatureMask extensions = feature_mask(CpuFeature::Priv) | feature_mask(CpuFeature::Mmx) |
+				feature_mask(CpuFeature::K3D) | feature_mask(CpuFeature::Sse) | feature_mask(CpuFeature::Sse2) |
+				feature_mask(CpuFeature::Sse3) | feature_mask(CpuFeature::Ssse3) | feature_mask(CpuFeature::Sse4_1) |
+				feature_mask(CpuFeature::Sse4_2) | feature_mask(CpuFeature::Avx) | feature_mask(CpuFeature::Vmx) | feature_mask(CpuFeature::X64);
+			if ((required & extensions & ~options.enabled_features) != 0) return false;
+			if ((required & feature_mask(CpuFeature::X64)) != 0 && options.bitness != 64) return false;
+			return feature_floor(required) <= (options.bitness == 16 ? 186 : options.bitness == 32 ? 686 : 686);
+		}
+
+		Operand parse_operand(std::string text, const EncoderOptions& options)
+		{
+			Operand operand;
+			operand.text = trim(text);
+			auto value = operand.text;
+			auto upper_value = upper(value);
+			if (upper_value.starts_with("LOCK ")) { value = trim(std::string_view(value).substr(5)); upper_value = upper(value); }
+			if (upper_value.starts_with("REPNE ")) { value = trim(std::string_view(value).substr(6)); upper_value = upper(value); }
+			if (upper_value.starts_with("REPE ")) { value = trim(std::string_view(value).substr(5)); upper_value = upper(value); }
+			if (upper_value.starts_with("REP ")) { value = trim(std::string_view(value).substr(4)); upper_value = upper(value); }
+			for (const auto segment : { "ES:", "CS:", "SS:", "DS:", "FS:", "GS:" })
+				if (upper_value.starts_with(segment)) { operand.segment = std::string(segment.substr(0, 2)); value = trim(std::string_view(value).substr(3)); upper_value = upper(value); break; }
+			if (upper_value.starts_with("OFFSET ")) { value = trim(std::string_view(value).substr(7)); upper_value = upper(value); }
+			for (const auto qualifier : { "BYTE PTR ", "WORD PTR ", "DWORD PTR ", "QWORD PTR ", "TBYTE PTR ", "OWORD PTR ", "YWORD PTR ", "BYTE ", "WORD ", "DWORD ", "QWORD " })
+				if (upper_value.starts_with(qualifier)) { value = trim(std::string_view(value).substr(std::char_traits<char>::length(qualifier))); upper_value = upper(value); break; }
+			if (auto reg = parse_register(value))
+			{
+				operand.kind = reg->kind;
+				operand.size = reg->size;
+				operand.reg = *reg;
+				return operand;
+			}
+			if (upper_value.starts_with("["))
+			{
+				operand.kind = OperandKind::Mem;
+				operand.memory = true;
+				const auto close = value.find(']');
+				if (close == std::string::npos) return operand;
+				auto expression = trim(std::string_view(value).substr(1, close - 1));
+				if (upper(expression).starts_with("REL ")) { operand.rip_relative = true; expression = trim(std::string_view(expression).substr(4)); }
+				for (const auto& term : split_terms(expression))
+				{
+					auto normalized = upper(term);
+					if (normalized.starts_with("-1*")) { std::int64_t amount{}; if (parse_integer(normalized.substr(3), amount)) { operand.displacement -= amount; operand.has_displacement = true; } continue; }
+					const auto star = normalized.find('*');
+					if (star != std::string::npos)
+					{
+						operand.index = trim(std::string_view(normalized).substr(0, star));
+						std::int64_t scale = 1;
+						if (parse_integer(normalized.substr(star + 1), scale) && (scale == 1 || scale == 2 || scale == 4 || scale == 8))
+							operand.scale = static_cast<std::uint8_t>(scale);
+						continue;
+					}
+					if (auto reg = parse_register(normalized)) { if (operand.base.empty()) operand.base = reg->name; else operand.index = reg->name; continue; }
+					std::int64_t amount{};
+					if (parse_integer(term, amount)) { operand.displacement += amount; operand.has_displacement = true; }
+					else if (!term.empty()) { operand.text = term; operand.has_symbol = true; }
+				}
+				if (options.bitness == 64 && !operand.base.empty() && !operand.index.empty()) {}
+				else if (options.bitness == 64 && operand.base.empty() && operand.index.empty() && operand.has_symbol) operand.rip_relative = true;
+				return operand;
+			}
+			std::int64_t number{};
+			if (parse_integer(value, number))
+			{
+				operand.kind = OperandKind::Imm;
+				operand.immediate = static_cast<std::uint64_t>(number);
+				operand.size = number >= 0 && number <= 255 ? 8 : number >= 0 && number <= 65535 ? 16 : 32;
+				return operand;
+			}
+			operand.kind = OperandKind::Rel;
+			operand.relative = true;
+			operand.has_symbol = true;
+			operand.text = value;
+			return operand;
+		}
+
+		bool matches_kind(OperandKind expected, const Operand& actual)
+		{
+			if (expected == OperandKind::Rm) return actual.kind == OperandKind::Mem || actual.kind == OperandKind::Reg || actual.kind == OperandKind::Xmm || actual.kind == OperandKind::Ymm || actual.kind == OperandKind::Mm;
+			if (expected == OperandKind::Mem) return actual.kind == OperandKind::Mem;
+			if (expected == OperandKind::Rel) return actual.kind == OperandKind::Rel || actual.kind == OperandKind::Imm;
+			if (expected == OperandKind::Imm) return actual.kind == OperandKind::Imm;
+			return expected == actual.kind;
+		}
+	}
+
+	Encoder::Encoder(EncoderOptions options, DiagnosticEngine& diagnostics)
+		: options_(std::move(options)), diagnostics_(diagnostics)
+	{
+	}
+
+	bool Encoder::encode_instruction(const AstNode& node, std::vector<std::uint8_t>& bytes)
+	{
+		if (node.kind != AstKind::Instruction) return true;
+		const auto space = node.directive.find_first_of(" \t");
+		const auto mnemonic = space == std::string::npos ? node.directive : node.directive.substr(0, space);
+		const auto forms = find_instructions(mnemonic);
+		if (forms.empty())
+		{
+			diagnostics_.report(DiagCode::NoInstructionForm, Severity::Error, "unknown instruction mnemonic " + mnemonic, node.location);
+			return false;
+		}
+		auto operands_text = node.operands;
+		if (operands_text.empty() && !node.attributes.empty())
+		{
+			for (std::size_t i = 0; i < node.attributes.size(); ++i) { if (i) operands_text += ","; operands_text += node.attributes[i]; }
+		}
+		const auto operand_texts = split_operands(operands_text);
+		std::vector<Operand> operands;
+		for (const auto& text : operand_texts) operands.push_back(parse_operand(text, options_));
+		const InstructionDef* selected = nullptr;
+		bool form_found = false;
+		for (const auto& form : forms)
+		{
+			if (form.operand_count != operands.size()) continue;
+			bool matches = true;
+			for (std::size_t i = 0; i < operands.size(); ++i)
+			{
+				if (!matches_kind(form.operands[i].kind, operands[i])) { matches = false; break; }
+				const auto expected = operand_size_bits(form.operands[i].size);
+				if (expected && operands[i].size && operands[i].kind != OperandKind::Imm && operands[i].kind != OperandKind::Rel && operands[i].kind != OperandKind::Mem && expected != operands[i].size) { matches = false; break; }
+			}
+			if (!matches) continue;
+			form_found = true;
+			if (!feature_enabled(form.cpu_features, options_)) continue;
+			selected = &form;
+			break;
+		}
+		if (!selected)
+		{
+			diagnostics_.report(form_found ? DiagCode::CpuFeatureDisabled : DiagCode::NoInstructionForm,
+				Severity::Error, form_found ? "instruction requires a disabled CPU feature or target mode" : "no matching instruction form", node.location);
+			return false;
+		}
+
+		std::vector<std::uint8_t> output;
+		bool lock = false;
+		std::uint8_t repeat = 0;
+		std::optional<std::uint8_t> segment;
+		for (auto& operand : operands)
+		{
+			const auto upper_text = upper(operand.text);
+			if (upper_text.find("LOCK ") != std::string::npos) lock = true;
+			if (upper_text.find("REPNE ") != std::string::npos) repeat = 0xf2;
+			else if (upper_text.find("REPE ") != std::string::npos || upper_text.find("REP ") != std::string::npos) repeat = 0xf3;
+			if (!operand.segment.empty()) segment = segment_prefix(operand.segment);
+		}
+		if (lock) output.push_back(0xf0);
+		if (repeat) output.push_back(repeat);
+		if (segment) output.push_back(*segment);
+
+		const auto first_size = operands.empty() ? 0 : operands[0].size;
+		const auto active_operand = options_.bitness == 16 ? 16u : options_.bitness == 32 ? 32u : 32u;
+		bool operand_override = first_size && (first_size == 16 || first_size == 32) && first_size != active_operand;
+		if (selected->mandatory_prefix == MandatoryPrefix::P66) operand_override = true;
+		if (selected->mandatory_prefix == MandatoryPrefix::PF2) output.push_back(0xf2);
+		if (selected->mandatory_prefix == MandatoryPrefix::PF3) output.push_back(0xf3);
+		if (operand_override) output.push_back(0x66);
+
+		std::array<std::uint8_t, 3> map{};
+		const auto map_count = map_bytes(selected->opcode_map, map);
+		std::uint8_t modrm_reg = 0;
+		std::optional<std::size_t> rm_index;
+		std::uint8_t rex_r = 0;
+		std::uint8_t rex_b = 0;
+		std::uint8_t rex_x = 0;
+		if (selected->modrm_kind == ModRmKind::RegRm)
+		{
+			if (selected->vex.length != VexLength::None)
+			{
+				modrm_reg = operands[0].reg.code;
+				rm_index = 2;
+			}
+			else
+			{
+				for (std::size_t i = 0; i < operands.size(); ++i)
+					if (selected->operands[i].kind == OperandKind::Reg || selected->operands[i].kind == OperandKind::Xmm || selected->operands[i].kind == OperandKind::Ymm || selected->operands[i].kind == OperandKind::Mm || selected->operands[i].kind == OperandKind::Cr || selected->operands[i].kind == OperandKind::Dr)
+					{
+						if (!operands[i].memory) { modrm_reg = operands[i].reg.code; rex_r = modrm_reg >= 8 ? 1 : 0; }
+					}
+				for (std::size_t i = 0; i < operands.size(); ++i)
+					if (selected->operands[i].kind == OperandKind::Rm || selected->operands[i].kind == OperandKind::Mem || selected->operands[i].kind == OperandKind::Sreg) { rm_index = i; break; }
+			}
+		}
+		if (selected->modrm_kind == ModRmKind::OpcodeExtension) modrm_reg = selected->modrm_reg_extension;
+		if (selected->vex.length != VexLength::None)
+		{
+			const auto vindex = selected->vex.vvvv_operand;
+			const auto vvvv = vindex < operands.size() ? operands[vindex].reg.code : 0;
+			const auto l = selected->vex.length == VexLength::L256 ? 1u : 0u;
+			const auto pp = selected->vex.pp == VexPp::P66 ? 1u : selected->vex.pp == VexPp::PF3 ? 2u : selected->vex.pp == VexPp::PF2 ? 3u : 0u;
+			const auto map_value = selected->vex.mmmmm == VexMap::Map0F ? 1u : selected->vex.mmmmm == VexMap::Map0F38 ? 2u : 3u;
+			const bool use_two = map_value == 1 && selected->vex.w == 0;
+			if (use_two)
+			{
+				output.push_back(0xc5);
+				output.push_back(static_cast<std::uint8_t>(((rex_r ? 0 : 1) << 7) | ((~vvvv & 0x0f) << 3) | (l << 2) | pp));
+			}
+			else
+			{
+				output.push_back(0xc4);
+				output.push_back(static_cast<std::uint8_t>(((rex_r ? 0 : 1) << 7) | ((rex_x ? 0 : 1) << 6) | ((rex_b ? 0 : 1) << 5) | map_value));
+				output.push_back(static_cast<std::uint8_t>((selected->vex.w << 7) | ((~vvvv & 0x0f) << 3) | (l << 2) | pp));
+			}
+		}
+		else if (options_.bitness == 64)
+		{
+			const bool rex_w = has_flag(*selected, EncodingFlag::RexW);
+			bool rex_needed = rex_w || rex_r || rex_b || rex_x;
+			for (const auto& operand : operands)
+				if (!operand.memory && operand.reg.kind != OperandKind::None)
+				{
+					if (operand.reg.code >= 8) rex_needed = true;
+					if (operand.reg.size == 8 && operand.reg.code >= 4 && !operand.reg.high_byte) rex_needed = true;
+				}
+			if (rex_needed)
+			{
+				for (const auto& operand : operands)
+					if (operand.reg.high_byte)
+					{
+						diagnostics_.report(DiagCode::HighByteWithRex, Severity::Error, "high-byte register cannot be encoded with a REX prefix", node.location);
+						return false;
+					}
+				output.push_back(static_cast<std::uint8_t>(0x40 | (rex_w ? 8 : 0) | (rex_r ? 4 : 0) | (rex_x ? 2 : 0) | (rex_b ? 1 : 0)));
+			}
+		}
+		for (std::uint8_t i = 0; i < map_count; ++i) output.push_back(map[i]);
+		output.push_back(selected->opcode_primary);
+		if (selected->opcode_map == OpcodeMap::Map0F0F) output.push_back(selected->opcode_primary);
+
+		if (selected->modrm_kind != ModRmKind::None)
+		{
+			if (rm_index && operands[*rm_index].memory)
+			{
+				AddressEncoding address;
+				if (!encode_memory(operands[*rm_index], modrm_reg, options_.bitness, options_.symbols, address))
+				{
+					diagnostics_.report(DiagCode::InvalidAddressing3264, Severity::Error, "unsupported or unresolved memory addressing form", node.location);
+					return false;
+				}
+				if (address.address_size && address.address_size != options_.bitness) output.insert(output.begin(), 0x67);
+				rex_b = address.rex_b; rex_x = address.rex_x;
+				output.insert(output.end(), address.bytes.begin(), address.bytes.end());
+			}
+			else if (rm_index)
+			{
+				const auto& rm = operands[*rm_index].reg;
+				rex_b = rm.code >= 8 ? 1 : 0;
+				output.push_back(static_cast<std::uint8_t>(0xc0 | ((modrm_reg & 7) << 3) | (rm.code & 7)));
+			}
+			else output.push_back(static_cast<std::uint8_t>(0xc0 | ((modrm_reg & 7) << 3)));
+		}
+		for (std::size_t i = 0; i < operands.size(); ++i)
+		{
+			if (selected->operands[i].kind == OperandKind::Imm)
+			{
+				const auto size = operand_size_bits(selected->operands[i].size) / 8;
+				for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(static_cast<std::uint8_t>(operands[i].immediate >> (byte * 8)));
+			}
+			if (selected->operands[i].kind == OperandKind::Rel)
+			{
+				const auto size = operand_size_bits(selected->operands[i].size) / 8;
+				std::int64_t target = static_cast<std::int64_t>(operands[i].immediate);
+				if (operands[i].has_symbol)
+				{
+					const auto found = options_.symbols.find(upper(operands[i].text));
+					if (found == options_.symbols.end())
+					{
+						diagnostics_.report(DiagCode::UnresolvedConstant, Severity::Error, "unresolved branch target", node.location);
+						return false;
+					}
+					target = static_cast<std::int64_t>(found->second);
+				}
+				const auto relative = target - static_cast<std::int64_t>(options_.instruction_address + output.size() + size);
+				for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(static_cast<std::uint8_t>(relative >> (byte * 8)));
+			}
+		}
+		bytes.insert(bytes.end(), output.begin(), output.end());
+		return true;
+	}
+
+	EncoderResult Encoder::encode(const AstNode& node)
+	{
+		EncoderResult result;
+		if (node.kind == AstKind::Instruction)
+		{
+			EncodedInstruction instruction;
+			instruction.location = node.location;
+			if (encode_instruction(node, instruction.bytes))
+			{
+				result.bytes = instruction.bytes;
+				result.instructions.push_back(std::move(instruction));
+			}
+		}
+		for (const auto& child : node.children)
+		{
+			auto child_result = encode(child);
+			result.bytes.insert(result.bytes.end(), child_result.bytes.begin(), child_result.bytes.end());
+			result.instructions.insert(result.instructions.end(), child_result.instructions.begin(), child_result.instructions.end());
+		}
+		return result;
+	}
+
+	EncoderResult Encoder::encode(const ParseResult& parse_result)
+	{
+		EncoderResult result;
+		for (const auto& node : parse_result.nodes)
+		{
+			auto node_result = encode(node);
+			result.bytes.insert(result.bytes.end(), node_result.bytes.begin(), node_result.bytes.end());
+			result.instructions.insert(result.instructions.end(), node_result.instructions.begin(), node_result.instructions.end());
+		}
+		return result;
+	}
+}

@@ -1,6 +1,6 @@
 Phase 1 Prompt: Project Scaffolding, Diagnostics & Isolated Build Pipeline
 ```
-Approved. Execute Phase 1 inside `jwasm2/` only (do not touch any sibling projects in the solution):
+Execute Phase 1 inside `jwasm2/` only (do not touch any sibling projects in the solution):
 1. Create three Visual Studio 2026 C++20 (`/std:c++20`, `/W4`, `/permissive-`) projects and add them to the solution:
    - `jwasm2/jwasm2/` (Console App): Contains ONLY `main.cpp` calling `jwasm2lib::Driver::run(argc, argv)`.
    - `jwasm2/jwasm2lib/` (Static Library): Public headers in `jwasm2/jwasm2lib/include/` and sources in `jwasm2/jwasm2lib/src/`. Implement:

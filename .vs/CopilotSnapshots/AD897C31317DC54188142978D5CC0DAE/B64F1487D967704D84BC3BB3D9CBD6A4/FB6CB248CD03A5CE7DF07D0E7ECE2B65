@@ -1,0 +1,353 @@
+﻿#include "assembler.hpp"
+
+#include "encoder.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <cctype>
+#include <limits>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace jwasm2lib
+{
+	namespace
+	{
+		struct LayoutItem
+		{
+			const AstNode* node{};
+			std::uint64_t offset{};
+			std::size_t size{};
+			std::uint16_t relative_size{};
+		};
+
+		std::string upper(std::string_view text)
+		{
+			std::string result(text);
+			for (auto& character : result)
+				character = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
+			return result;
+		}
+
+		std::vector<std::string> split_values(std::string_view text)
+		{
+			std::vector<std::string> values;
+			std::size_t begin = 0;
+			int nesting = 0;
+			char quote = '\0';
+			for (std::size_t i = 0; i < text.size(); ++i)
+			{
+				const char character = text[i];
+				if (quote != '\0')
+				{
+					if (character == quote) quote = '\0';
+					continue;
+				}
+				if (character == '\'' || character == '"') quote = character;
+				else if (character == '(' || character == '[') ++nesting;
+				else if (character == ')' || character == ']') --nesting;
+				else if (character == ',' && nesting == 0)
+				{
+					values.emplace_back(text.substr(begin, i - begin));
+					begin = i + 1;
+				}
+			}
+			if (begin < text.size()) values.emplace_back(text.substr(begin));
+			return values;
+		}
+
+		std::optional<std::int64_t> integer(std::string_view text)
+		{
+			while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.remove_prefix(1);
+			while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.remove_suffix(1);
+			if (text.empty()) return std::nullopt;
+			bool negative = false;
+			if (text.front() == '+' || text.front() == '-')
+			{
+				negative = text.front() == '-';
+				text.remove_prefix(1);
+			}
+			int base = 10;
+			if (text.size() > 1 && (text.back() == 'h' || text.back() == 'H' || text.back() == 'b' || text.back() == 'B' || text.back() == 'o' || text.back() == 'O' || text.back() == 'q' || text.back() == 'Q' || text.back() == 'd' || text.back() == 'D'))
+			{
+				const auto suffix = static_cast<char>(std::toupper(static_cast<unsigned char>(text.back())));
+				base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : suffix == 'O' || suffix == 'Q' ? 8 : 10;
+				text.remove_suffix(1);
+			}
+			if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+			{
+				base = 16;
+				text.remove_prefix(2);
+			}
+			std::uint64_t parsed{};
+			const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed, base);
+			if (result.ec != std::errc{} || result.ptr != text.data() + text.size() || parsed > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) return std::nullopt;
+			return negative ? -static_cast<std::int64_t>(parsed) : static_cast<std::int64_t>(parsed);
+		}
+
+		std::optional<std::size_t> data_width(const AstNode& node)
+		{
+			auto directive = upper(node.directive);
+			if (directive.empty() || integer(directive)) directive = upper(node.name);
+			if (directive == "DB") return 1;
+			if (directive == "DW") return 2;
+			if (directive == "DD" || directive == "REAL4") return 4;
+			if (directive == "DQ" || directive == "REAL8") return 8;
+			if (directive == "DT" || directive == "TBYTE") return 10;
+			if (directive == "OWORD") return 16;
+			if (directive == "YWORD") return 32;
+			return std::nullopt;
+		}
+
+		bool data_size(const AstNode& node, std::size_t& size, DiagnosticEngine& diagnostics)
+		{
+			const auto width = data_width(node);
+			if (!width)
+			{
+				diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+					"data directive is not supported by the flat assembler", node.location);
+				return false;
+			}
+			size = 0;
+			for (const auto& value : split_values(node.operands))
+			{
+				if (value.empty()) continue;
+				if ((value.front() == '\'' || value.front() == '"') && value.size() >= 2 && value.back() == value.front())
+					size += value.size() - 2;
+				else if (integer(value))
+					size += *width;
+				else
+				{
+					diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"only integer and string data initializers are supported", node.location);
+					return false;
+				}
+			}
+			return true;
+		}
+
+		void append_integer(std::vector<std::uint8_t>& bytes, std::uint64_t value, std::size_t width)
+		{
+			for (std::size_t i = 0; i < width; ++i)
+				bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8)));
+		}
+
+		bool emit_data(const AstNode& node, std::vector<std::uint8_t>& bytes, DiagnosticEngine& diagnostics)
+		{
+			const auto width = data_width(node);
+			if (!width) return false;
+			for (const auto& value : split_values(node.operands))
+			{
+				if (value.empty()) continue;
+				if ((value.front() == '\'' || value.front() == '"') && value.size() >= 2 && value.back() == value.front())
+				{
+					for (std::size_t i = 1; i + 1 < value.size(); ++i) bytes.push_back(static_cast<std::uint8_t>(value[i]));
+					continue;
+				}
+				const auto parsed = integer(value);
+				if (!parsed)
+				{
+					diagnostics.report(DiagCode::InvalidExpression, Severity::Error, "invalid integer data initializer", node.location);
+					return false;
+				}
+				append_integer(bytes, static_cast<std::uint64_t>(*parsed), *width);
+			}
+			return true;
+		}
+
+		std::optional<std::string> branch_target(const AstNode& node)
+		{
+			const auto mnemonic = upper(node.directive);
+			const bool conditional = mnemonic.size() > 1 && mnemonic[0] == 'J' && mnemonic != "JMP" &&
+				mnemonic != "JCXZ" && mnemonic != "JECXZ" && mnemonic != "JRCXZ";
+			if (mnemonic != "JMP" && !conditional) return std::nullopt;
+			auto text = std::string_view(node.operands);
+			while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.remove_prefix(1);
+			while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.remove_suffix(1);
+			if (text.empty() || text.find_first_of(",[]") != std::string_view::npos || integer(text)) return std::nullopt;
+			return upper(text);
+		}
+
+		std::uint16_t near_width(std::uint8_t bitness)
+		{
+			return bitness == 16 ? 16 : 32;
+		}
+	}
+
+	Assembler::Assembler(AssemblerOptions options, DiagnosticEngine& diagnostics)
+		: options_(options), diagnostics_(diagnostics)
+	{
+	}
+
+	AssemblyResult Assembler::assemble(const ParseResult& parse_result)
+	{
+		AssemblyResult result;
+		std::vector<LayoutItem> items;
+		for (const auto& node : parse_result.nodes)
+		{
+			if (node.kind == AstKind::Label || node.kind == AstKind::Instruction || node.kind == AstKind::Data || node.kind == AstKind::Alignment)
+				items.push_back({ &node });
+			else if (node.kind != AstKind::Directive && node.kind != AstKind::Declaration)
+				diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+					"nested or sectioned constructs are not supported by the flat assembler", node.location);
+		}
+		if (diagnostics_.has_errors()) return result;
+
+		for (auto& item : items)
+		{
+			if (item.node->kind == AstKind::Instruction && branch_target(*item.node))
+				item.relative_size = 8;
+		}
+
+		std::unordered_map<std::string, std::uint64_t> symbols;
+		const auto maximum_iterations = items.size() + 2;
+		bool converged = false;
+		for (std::size_t iteration = 0; iteration < maximum_iterations; ++iteration)
+		{
+			symbols.clear();
+			std::uint64_t offset = 0;
+			for (auto& item : items)
+			{
+				item.offset = offset;
+				const auto& node = *item.node;
+				if (node.kind == AstKind::Label)
+				{
+					const auto name = upper(node.name);
+					if (!symbols.emplace(name, offset).second)
+						diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate label " + name, node.location);
+					item.size = 0;
+				}
+				else if (node.kind == AstKind::Alignment)
+				{
+					std::int64_t alignment = 0;
+					if (upper(node.directive) == "EVEN") alignment = 2;
+					else if (const auto parsed = integer(node.operands)) alignment = *parsed;
+					if (alignment <= 0 || (alignment & (alignment - 1)) != 0)
+					{
+						diagnostics_.report(DiagCode::InvalidExpression, Severity::Error, "alignment must be a positive power of two", node.location);
+						return result;
+					}
+					item.size = static_cast<std::size_t>((alignment - (offset % static_cast<std::uint64_t>(alignment))) % static_cast<std::uint64_t>(alignment));
+				}
+				else if (node.kind == AstKind::Data)
+				{
+					if (!data_size(node, item.size, diagnostics_)) return result;
+				}
+				else if (node.kind == AstKind::Instruction)
+				{
+					EncoderOptions encoder_options{ options_.bitness };
+					encoder_options.symbols = symbols;
+					encoder_options.instruction_address = offset;
+					encoder_options.relative_size = item.relative_size;
+					DiagnosticEngine trial_diagnostics;
+					Encoder encoder(encoder_options, trial_diagnostics);
+					std::vector<std::uint8_t> encoded;
+					if (!encoder.encode_instruction(node, encoded))
+					{
+						if (branch_target(node))
+						{
+							item.size = item.relative_size == 8 ? 2u :
+							(upper(node.directive) == "JMP" ? 1u + item.relative_size / 8u : 2u + item.relative_size / 8u);
+						continue;
+					}
+					for (const auto& diagnostic : trial_diagnostics.diagnostics())
+						diagnostics_.report(diagnostic.code, diagnostic.severity, diagnostic.message, node.location);
+					return result;
+				}
+				item.size = encoded.size();
+			}
+				if (offset > std::numeric_limits<std::uint64_t>::max() - item.size)
+				{
+					diagnostics_.report(DiagCode::ValueOutOfRange, Severity::Error, "assembled image size overflow", node.location);
+					return result;
+				}
+				offset += item.size;
+			}
+			if (diagnostics_.has_errors()) return result;
+
+			bool promoted = false;
+			for (auto& item : items)
+			{
+				if (item.node->kind != AstKind::Instruction || item.relative_size != 8) continue;
+				const auto branch_symbol = branch_target(*item.node);
+				if (!branch_symbol) continue;
+				const auto target = symbols.find(*branch_symbol);
+				if (target == symbols.end())
+				{
+					diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
+						"undefined branch target " + *branch_symbol, item.node->location);
+					return result;
+				}
+				EncoderOptions short_options{ options_.bitness };
+				short_options.symbols = symbols;
+				short_options.instruction_address = item.offset;
+				short_options.relative_size = 8;
+				DiagnosticEngine short_diagnostics;
+				Encoder short_encoder(short_options, short_diagnostics);
+				std::vector<std::uint8_t> short_bytes;
+				if (!short_encoder.encode_instruction(*item.node, short_bytes))
+				{
+					item.relative_size = near_width(options_.bitness);
+					promoted = true;
+				}
+			}
+			if (!promoted)
+			{
+				converged = true;
+				break;
+			}
+		}
+		if (!converged)
+		{
+			diagnostics_.report(DiagCode::InternalFailure, Severity::Error, "branch relaxation did not converge");
+			return result;
+		}
+
+		symbols.clear();
+		std::uint64_t offset = 0;
+		for (auto& item : items)
+		{
+			item.offset = offset;
+			if (item.node->kind == AstKind::Label)
+			{
+				const auto name = upper(item.node->name);
+				if (!symbols.emplace(name, offset).second)
+					diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate label " + name, item.node->location);
+			}
+			else if (item.node->kind == AstKind::Alignment)
+			{
+				const auto alignment = upper(item.node->directive) == "EVEN" ? 2 : integer(item.node->operands).value_or(0);
+				item.size = alignment > 0 ? static_cast<std::size_t>((alignment - (offset % static_cast<std::uint64_t>(alignment))) % static_cast<std::uint64_t>(alignment)) : 0;
+			}
+			if (item.node->kind != AstKind::Label) offset += item.size;
+		}
+		if (diagnostics_.has_errors()) return result;
+
+		result.symbols = symbols;
+		result.bytes.reserve(static_cast<std::size_t>(offset));
+		for (const auto& item : items)
+		{
+			const auto& node = *item.node;
+			if (node.kind == AstKind::Label) continue;
+			if (node.kind == AstKind::Alignment)
+			{
+				result.bytes.insert(result.bytes.end(), item.size, 0x90);
+				continue;
+			}
+			if (node.kind == AstKind::Data)
+			{
+				if (!emit_data(node, result.bytes, diagnostics_)) return result;
+				continue;
+			}
+			EncoderOptions encoder_options{ options_.bitness };
+			encoder_options.symbols = symbols;
+			encoder_options.instruction_address = item.offset;
+			encoder_options.relative_size = item.relative_size;
+			Encoder encoder(encoder_options, diagnostics_);
+			if (!encoder.encode_instruction(node, result.bytes)) return result;
+		}
+		return result;
+	}
+}

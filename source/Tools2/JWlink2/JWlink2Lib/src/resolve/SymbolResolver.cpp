@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/resolve/SymbolResolver.h>
 #include <jwlink2/resolve/EntryPoint.h>
 

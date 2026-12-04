@@ -1,3 +1,4 @@
+#include "pch.h"
 #include <jwlink2/emit/NeEmitter.h>
 
 #include <jwlink2/layout/SegmentedLayout.h>

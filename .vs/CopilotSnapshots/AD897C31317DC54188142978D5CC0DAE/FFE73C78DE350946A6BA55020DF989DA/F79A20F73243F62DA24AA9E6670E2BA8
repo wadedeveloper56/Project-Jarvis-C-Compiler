@@ -1,0 +1,84 @@
+﻿{
+  "schema_version": 1,
+  "scope": "Curated Phase 5 coverage baseline; not an exhaustive x86 ISA specification.",
+  "families": {
+    "8086-core": [
+      {"mnemonic":"add","operands":["rm:8","reg:8"],"feature":"8086"},
+      {"mnemonic":"add","operands":["rm:16","reg:16"],"feature":"8086"},
+      {"mnemonic":"add","operands":["rm:16","imm:8"],"feature":"186"},
+      {"mnemonic":"mov","operands":["reg:8","imm:8"],"feature":"8086"},
+      {"mnemonic":"mov","operands":["reg:16","rm:16"],"feature":"8086"},
+      {"mnemonic":"push","operands":["reg:16"],"feature":"8086"},
+      {"mnemonic":"pop","operands":["reg:16"],"feature":"8086"},
+      {"mnemonic":"call","operands":["rel:32"],"feature":"386"},
+      {"mnemonic":"jmp","operands":["rel:8"],"feature":"8086"},
+      {"mnemonic":"jmp","operands":["rel:16"],"feature":"8086"},
+      {"mnemonic":"jmp","operands":["rel:32"],"feature":"386"},
+      {"mnemonic":"jng","operands":["rel:16"],"feature":"286"},
+      {"mnemonic":"jnge","operands":["rel:16"],"feature":"286"},
+      {"mnemonic":"jnl","operands":["rel:16"],"feature":"286"},
+      {"mnemonic":"jnle","operands":["rel:16"],"feature":"286"},
+      {"mnemonic":"enter","operands":["imm:16","imm:8"],"feature":"186"},
+      {"mnemonic":"bt","operands":["rm:16","reg:16"],"feature":"386"},
+      {"mnemonic":"bsf","operands":["reg:32","rm:32"],"feature":"386"},
+      {"mnemonic":"bswap","operands":["reg:32"],"feature":"486"},
+      {"mnemonic":"cpuid","operands":[],"feature":"586"},
+      {"mnemonic":"cmovz","operands":["reg:32","rm:32"],"feature":"686"}
+    ],
+    "x64": [
+      {"mnemonic":"mov","operands":["reg:64","imm:64"],"feature":"X64"},
+      {"mnemonic":"movsxd","operands":["reg:64","rm:32"],"feature":"X64"},
+      {"mnemonic":"cdqe","operands":[],"feature":"X64"},
+      {"mnemonic":"cqo","operands":[],"feature":"X64"},
+      {"mnemonic":"cmpxchg16b","operands":["mem:128"],"feature":"X64"},
+      {"mnemonic":"swapgs","operands":[],"feature":"X64"},
+      {"mnemonic":"syscall","operands":[],"feature":"X64"},
+      {"mnemonic":"sysret","operands":[],"feature":"X64"}
+    ],
+    "x87-baseline": [
+      {"mnemonic":"fld","operands":["mem:32"],"feature":"8086"},
+      {"mnemonic":"fld","operands":["mem:64"],"feature":"8086"},
+      {"mnemonic":"fld","operands":["mem:80"],"feature":"386"},
+      {"mnemonic":"fld","operands":["st:80"],"feature":"8086"},
+      {"mnemonic":"fstp","operands":["mem:80"],"feature":"8086"},
+      {"mnemonic":"fadd","operands":["st0:80","st:80"],"feature":"8086"},
+      {"mnemonic":"fdivr","operands":["st0:80","st:80"],"feature":"8086"},
+      {"mnemonic":"fxch","operands":["st:80"],"feature":"8086"},
+      {"mnemonic":"fisttp","operands":["mem:32"],"feature":"SSE3"}
+    ],
+    "mmx-3dnow": [
+      {"mnemonic":"paddb","operands":["mm:64","rm:64"],"feature":"MMX"},
+      {"mnemonic":"pfadd","operands":["mm:64","rm:64"],"feature":"K3D"},
+      {"mnemonic":"pavgusb","operands":["mm:64","rm:64"],"feature":"K3D"}
+    ],
+    "sse-family": [
+      {"mnemonic":"addps","operands":["xmm:128","rm:128"],"feature":"SSE"},
+      {"mnemonic":"addpd","operands":["xmm:128","rm:128"],"feature":"SSE2"},
+      {"mnemonic":"haddps","operands":["xmm:128","rm:128"],"feature":"SSE3"},
+      {"mnemonic":"pshufb","operands":["xmm:128","rm:128"],"feature":"SSSE3"},
+      {"mnemonic":"pblendw","operands":["xmm:128","rm:128","imm:8"],"feature":"SSE4_1"},
+      {"mnemonic":"pcmpestri","operands":["xmm:128","rm:128","imm:8"],"feature":"SSE4_2"},
+      {"mnemonic":"crc32","operands":["reg:32","rm:8"],"feature":"SSE4_2"}
+    ],
+    "avx-baseline": [
+      {"mnemonic":"vaddps","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"},
+      {"mnemonic":"vaddps","operands":["ymm:256","ymm:256","rm:256"],"feature":"AVX"},
+      {"mnemonic":"vpermd","operands":["ymm:256","ymm:256","rm:256"],"feature":"AVX"},
+      {"mnemonic":"vpxor","operands":["xmm:128","xmm:128","rm:128"],"feature":"AVX"}
+    ],
+    "vmx-baseline": [
+      {"mnemonic":"vmxon","operands":["mem:64"],"feature":"VMX"},
+      {"mnemonic":"vmcall","operands":[],"feature":"VMX"},
+      {"mnemonic":"vmread","operands":["reg:64","rm:64"],"feature":"VMX"},
+      {"mnemonic":"vmwrite","operands":["rm:64","reg:64"],"feature":"VMX"},
+      {"mnemonic":"invept","operands":["reg:64","mem:128"],"feature":"VMX"},
+      {"mnemonic":"invvpid","operands":["reg:64","mem:128"],"feature":"VMX"}
+    ]
+  },
+  "alias_groups": [
+    {"family":"condition-codes","members":["je","jz"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jne","jnz"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jc","jb","jnae"],"operands":[["rel:8"],["rel:16"],["rel:32"]]},
+    {"family":"condition-codes","members":["jnc","jae","jnb"],"operands":[["rel:8"],["rel:16"],["rel:32"]]}
+  ]
+}
