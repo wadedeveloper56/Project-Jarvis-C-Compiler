@@ -1,28 +1,31 @@
-# Refinements, Out-of-Scope Work, and Possible Additions
+# JWasm2 missing features and completion roadmap
 
-This document is limited to work that is not currently implemented or is intentionally bounded. The implemented feature inventory is in [README.md](README.md). Parser recognition of a construct does not imply assembler layout, encoding, or output support.
+## Phase 5 — Intel/AMD ISA requirements
 
-## Refinements to supported behavior
+Phase 5 remains in progress. The durable working register is [`data/isa_requirement_inventory.json`](data/isa_requirement_inventory.json), generated from current source rows by `tools/build_isa_inventory.py`. It expands each source operand signature and encoding variant into execution-mode records, tracks generation/feature requirements, declared aliases, status and rationale, audit citations, and exact-form test evidence. See [`data/isa_phase5_references.md`](data/isa_phase5_references.md) for cited manual batches and the inventory schema/commands.
 
-- **Broader compatibility validation:** Differential tests cover a curated set of OMF16, I386 COFF, and AMD64 COFF cases, not the full MASM/JWasm language or instruction corpus. Increase representative source coverage and reference-assembler comparisons as compatible tools are available. Reference assemblers are optional; when one is unavailable, the C++ test currently logs `SKIP` and returns, which Test Explorer counts as passed rather than skipped.
-- **More complete ISA coverage:** The instruction table implements many families, but it is not exhaustive. Continue auditing exact instruction forms, mode constraints, CPU generations, and feature gates against the Intel/AMD manuals and add corresponding tests.
-- **Preprocessor and diagnostics robustness:** Continue improving edge-case compatibility and test coverage for nested includes, macro substitutions/local labels, conditional expressions, malformed input, and source-location fidelity.
-- **Output and map hardening:** Expand validation of unusual but legal object combinations and document toolchain interoperability limits. Map output remains a pre-link, section-relative report; it cannot provide linker load addresses or RVAs.
+The current artifact is expressly **not a complete ISA requirements inventory**. It only enumerates forms already in `data/x86_isa.def`; documented forms absent from the source have not yet been added as individual requirements. Most records still need checked primary-manual citations, mode defaults and feature/generation data require independent review, and alias coverage is limited to the curated manifest. Therefore, `complete_manual_inventory` remains false. Entry/mnemonic/source-row counts are diagnostics only and are not acceptance criteria.
 
-## Explicitly out of scope for the bounded assembler semantics
+### Required work
 
-The current assembler semantics deliberately focus on labels/constants, data, alignment/reservations, named sections/groups, and public/external symbols, with a bounded AMD64 `PROC FRAME` object-output subset. The following MASM layout and high-level constructs remain deferred:
+1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
+2. Record mode-specific legality, earliest generation, required feature/extension, aliases, and a precise manual locator for each entry. Resolve alias relationships and mode variants explicitly; do not infer them from mnemonic counts or source defaults.
+3. Independently audit each citation and each encoding/availability field. Mark an entry `audited` only after review; keep the audit state distinct from `implemented` and `tested`.
+4. Reconcile every audited requirement with implementation. Add named exact-form/mode tests where appropriate; mark intentionally unsupported items only with a specific rationale.
+5. Set `complete_manual_inventory` true only after a documented reconciliation demonstrates every in-scope manual requirement has a record and explicit disposition.
 
-- General `PROC`/`ENDP` behavior, procedure parameter/local-variable layout, `PROTO`, and `INVOKE` expansion/code generation.
-- `STRUCT`, `UNION`, `RECORD`, and `TYPEDEF` type/layout semantics.
-- Full MASM `.MODEL`, `ASSUME`, high-level control-flow, and runtime calling-convention semantics.
+### Local workflow
 
-Some of these forms may be recognized or represented by parser nodes; that is not a promise of complete assembly support. Unsupported or incomplete cases should continue to produce diagnostics rather than silently emit partial output.
+From the JWasm2 root:
 
-## Possible future additions
+- Regenerate the source-derived snapshot: `python tools/build_isa_inventory.py`
+- Check that the committed snapshot is current: `python tools/build_isa_inventory.py --check`
+- Run Python tooling tests: `python -m unittest discover -s tools -p "test_*.py"`
 
-- A richer standalone differential runner or reporting adapter that records genuine PASS/FAIL/SKIP outcomes even when the unit-test framework has no dynamic skip result.
-- Additional object formats, relocation kinds, addressing forms, and linker-oriented metadata beyond the currently bounded OMF/COFF writers.
-- Broader symbol/type metadata, debug information, line tables, and richer map reports, if needed by downstream tools.
-- Optional resource/convergence limits and expanded branch-relaxation strategies for larger or more complex inputs.
-- Further assembler front-end compatibility features, selected according to concrete source and toolchain needs.
+The JSON is generated; do not edit it manually. A checked-in citation locator is not, by itself, proof that the entry was audited. The generator's mode expansion and test evidence are aids to review, not substitutes for consulting the manuals.
+
+## Phase 6 — bounded assembler semantics
+
+Phase 6 is a separate assembler-semantics milestone, not an extension of the Phase 5 inventory. Its bounded acceptance scope is labels/constants, data, alignment/reservations, named sections/groups, and public/external symbols. `PROC`/`PROTO`/`INVOKE` and `STRUCT`/`UNION`/`RECORD`/`TYPEDEF` layout are explicitly deferred.
+
+Acceptance requires focused parser/assembler tests for each in-scope feature, correct symbol and layout behavior, stable diagnostics for invalid or unresolved input, and no changes to preserved JWasm2 output/intermediate directory configuration. Keep implementation, tests, and generated outputs inside JWasm2.
