@@ -13,6 +13,7 @@
     <File Path="JWasm2/data/x86_isa.def" />
     <File Path="JWasm2/missing-features.md" />
     <File Path="JWasm2/plan mode prompt.md" />
+    <File Path="JWasm2/README.md" />
     <File Path="JWasm2/tools/coverage_check.py" />
     <File Path="JWasm2/tools/tablegen.py" />
     <File Path="JWasm2/tools/test_coverage_check.py" />
