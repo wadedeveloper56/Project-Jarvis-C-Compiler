@@ -198,6 +198,55 @@ namespace JWasm2Test
 			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0x90)) != record_types.end());
 			Assert::IsTrue(std::find(record_types.begin(), record_types.end(), std::uint8_t(0xA0)) != record_types.end());
 			Assert::AreEqual(std::uint8_t(0x8A), record_types.back());
+			Assert::AreEqual(std::uint8_t(0x02), object[object.size() - 4]);
+			Assert::AreEqual(std::uint8_t(0x00), object[object.size() - 2]);
+		}
+
+		TEST_METHOD(OmfEmitterWritesStartAddressInModend)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			module.sections.push_back({ "CODE", {}, { 0x90, 0xC3 }, 2 });
+			module.symbol_records.push_back({ "ENTRY", SymbolKind::Label, "CODE", 1, 0, {} });
+			module.start_address_symbol = "ENTRY";
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(object.size() >= 10);
+			const auto modend = object.size() - 10;
+			Assert::AreEqual(std::uint8_t(0x8A), object[modend]);
+			Assert::AreEqual(std::uint8_t(0x07), object[modend + 1]);
+			Assert::AreEqual(std::uint8_t(0x00), object[modend + 2]);
+			Assert::AreEqual(std::uint8_t(0xC1), object[modend + 3]);
+			Assert::AreEqual(std::uint8_t(0x00), object[modend + 4]);
+			Assert::AreEqual(std::uint8_t(0x01), object[modend + 5]);
+			Assert::AreEqual(std::uint8_t(0x01), object[modend + 6]);
+			Assert::AreEqual(std::uint8_t(0x01), object[modend + 7]);
+			Assert::AreEqual(std::uint8_t(0x00), object[modend + 8]);
+			std::uint8_t checksum = 0;
+			for (std::size_t index = modend; index < object.size(); ++index)
+				checksum = static_cast<std::uint8_t>(checksum + object[index]);
+			Assert::AreEqual(std::uint8_t(0), checksum);
+		}
+
+		TEST_METHOD(OmfEmitterRejectsExternalStartAddressWithoutPartialOutput)
+		{
+			ObjectModule module;
+			module.bitness = 16;
+			module.sections.push_back({ "CODE", {}, { 0x90 }, 1 });
+			Symbol external{ "ENTRY", SymbolKind::External, {}, 0, 0, {} };
+			external.binding = SymbolBinding::External;
+			external.defined = false;
+			module.symbol_records.push_back(external);
+			module.start_address_symbol = "ENTRY";
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object{ 0xAA };
+
+			Assert::IsFalse(emit_omf(module, object, diagnostics));
+			Assert::IsTrue(object == std::vector<std::uint8_t>{ 0xAA });
+			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidRelocationTarget);
 		}
 
 		TEST_METHOD(OmfEmitterWritesSelfRelativeFixupsForLocalAndExternalTargets)

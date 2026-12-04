@@ -651,6 +651,7 @@ namespace jwasm2lib
 		std::vector<LayoutItem> items;
 		std::vector<PendingSymbolDeclaration> symbol_declarations;
 		std::vector<PendingGroup> group_declarations;
+		std::optional<std::string> start_address_symbol;
 		std::optional<std::size_t> active_section;
 		auto get_section = [&](std::string_view name)
 		{
@@ -664,6 +665,19 @@ namespace jwasm2lib
 		};
 		auto append_item = [&](const AstNode& node, std::size_t section_index)
 		{
+			if (node.kind == AstKind::Directive && upper(node.directive) == "END")
+			{
+				const auto entry = trim(node.operands);
+				if (!entry.empty())
+				{
+					if (start_address_symbol)
+						diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+							"multiple END entry symbols are not supported", node.location);
+					else
+						start_address_symbol = upper(entry);
+				}
+				return items.size();
+			}
 			if (node.kind == AstKind::Label || node.kind == AstKind::Constant || node.kind == AstKind::Instruction ||
 				node.kind == AstKind::Data || node.kind == AstKind::Alignment)
 			{
@@ -1030,6 +1044,7 @@ namespace jwasm2lib
 
 		AssemblyResult completed;
 		completed.bitness = options_.bitness;
+		completed.start_address_symbol = start_address_symbol;
 		completed.AssemblyResult::symbols = final_symbols.label_values();
 		completed.symbol_table = final_symbols;
 		std::vector<std::string> symbol_names;

@@ -134,7 +134,7 @@ namespace JWasm2Test
             const auto output = directory / "output.obj";
             {
                 std::ofstream file(input);
-                file << "start:\ndb 0x90\n";
+                file << "db 0x90\nstart:\nret\nEND start\n";
             }
             std::array<std::string, 7> arguments{
                 "jwasm2", "-16", "-f", "obj", "-o", output.string(), input.string() };
@@ -147,7 +147,9 @@ namespace JWasm2Test
             Assert::IsTrue(bytes.size() > 4);
             Assert::AreEqual(std::uint8_t(0x80), bytes.front());
             Assert::IsTrue(std::find(bytes.begin(), bytes.end(), std::uint8_t(0xA0)) != bytes.end());
-            Assert::AreEqual(std::uint8_t(0x8A), bytes[bytes.size() - 5]);
+            Assert::AreEqual(std::uint8_t(0x8A), bytes[bytes.size() - 10]);
+            Assert::AreEqual(std::uint8_t(0xC1), bytes[bytes.size() - 7]);
+            Assert::AreEqual(std::uint8_t(0x01), bytes[bytes.size() - 3]);
             object_file.close();
             std::filesystem::remove_all(directory);
         }

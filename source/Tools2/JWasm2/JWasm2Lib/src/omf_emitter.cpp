@@ -222,6 +222,24 @@ namespace jwasm2lib
 		for (const auto& symbol : module.symbol_records)
 			if (!symbols_by_name.emplace(symbol.name, &symbol).second)
 				return fail(diagnostics, DiagCode::InvalidOmfRecord, "duplicate OMF symbol: " + symbol.name);
+		const Symbol* start_symbol = nullptr;
+		std::size_t start_segment_index = 0;
+		if (module.start_address_symbol)
+		{
+			const auto entry = symbols_by_name.find(*module.start_address_symbol);
+			if (entry == symbols_by_name.end() || entry->second->kind != SymbolKind::Label ||
+				entry->second->binding == SymbolBinding::External || !entry->second->defined)
+				return fail(diagnostics, DiagCode::InvalidRelocationTarget,
+					"OMF start address must name a defined segment label: " + *module.start_address_symbol);
+			const auto section = std::find_if(module.sections.begin(), module.sections.end(),
+				[&](const ObjectSection& candidate) { return candidate.name == entry->second->section; });
+			if (section == module.sections.end() || entry->second->offset >= section->size ||
+				entry->second->offset > 0xFFFF)
+				return fail(diagnostics, DiagCode::InvalidRelocationTarget,
+					"OMF start address is outside its segment: " + *module.start_address_symbol);
+			start_symbol = entry->second;
+			start_segment_index = static_cast<std::size_t>(std::distance(module.sections.begin(), section)) + 1;
+		}
 		for (const auto& relocation : module.relocations)
 		{
 			if (relocation.section_index >= module.sections.size())
@@ -333,7 +351,16 @@ namespace jwasm2lib
 		}
 
 		payload.clear();
-		payload.push_back(0);
+		if (start_symbol)
+		{
+			payload.push_back(0xC1);
+			payload.push_back(0);
+			if (!append_index(payload, start_segment_index) || !append_index(payload, start_segment_index))
+				return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF start-address segment index");
+			append_u16(payload, static_cast<std::uint16_t>(start_symbol->offset));
+		}
+		else
+			payload.push_back(0);
 		if (!append_record(result, 0x8A, payload))
 			return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF MODEND record");
 		output = std::move(result);

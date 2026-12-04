@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -83,5 +84,6 @@ namespace jwasm2lib
 		std::vector<ObjectGroup> groups;
 		std::vector<Symbol> symbol_records;
 		std::vector<Relocation> relocations;
+		std::optional<std::string> start_address_symbol;
 	};
 }
