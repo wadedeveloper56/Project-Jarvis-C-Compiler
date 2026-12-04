@@ -218,8 +218,7 @@ namespace jwasm2lib
 			if (operand.has_symbol)
 			{
 				const auto name = upper(operand.text);
-				if (options.bitness == 16 && options.preserve_symbolic_fixups &&
-					options.relocation_symbols.contains(name))
+				if (options.preserve_symbolic_fixups && options.relocation_symbols.contains(name))
 				{
 					result.relocation_symbol = name;
 					result.relocation_addend = operand.displacement;
@@ -279,14 +278,18 @@ namespace jwasm2lib
 				result.rip_relative = true;
 				result.rip_target = displacement;
 				result.rip_displacement_offset = result.bytes.size();
-				for (int i = 0; i < 4; ++i) result.bytes.push_back(0);
+				result.relocation_offset = result.bytes.size();
+				for (int i = 0; i < 4; ++i)
+					result.bytes.push_back(result.relocation_symbol.empty() ? static_cast<std::uint8_t>(displacement >> (i * 8)) : 0);
 				return true;
 			}
 
 			if (!base_register && !index_register)
 			{
 				result.bytes.push_back(static_cast<std::uint8_t>(((reg_field & 7) << 3) | 5));
-				for (int i = 0; i < 4; ++i) result.bytes.push_back(static_cast<std::uint8_t>(displacement >> (i * 8)));
+				result.relocation_offset = result.bytes.size();
+				for (int i = 0; i < 4; ++i)
+					result.bytes.push_back(result.relocation_symbol.empty() ? static_cast<std::uint8_t>(displacement >> (i * 8)) : 0);
 				return true;
 			}
 			if ((base_register && base_register->size == 16) || (index_register && index_register->size == 16)) return false;
@@ -296,6 +299,8 @@ namespace jwasm2lib
 			result.rex_x = index_code >= 8 ? 1 : 0;
 			std::uint8_t mod = 0;
 			if (!base_register) mod = 0;
+			else if (relocatable_displacement)
+				mod = 2;
 			else if (!has_disp || displacement == 0)
 				mod = (base_code & 7) == 5 ? 1 : 0;
 			else if (displacement >= -128 && displacement <= 127) mod = 1;
@@ -310,7 +315,11 @@ namespace jwasm2lib
 			}
 			if (mod == 1) result.bytes.push_back(static_cast<std::uint8_t>(displacement));
 			else if (mod == 2 || !base_register)
-				for (int i = 0; i < 4; ++i) result.bytes.push_back(static_cast<std::uint8_t>(displacement >> (i * 8)));
+			{
+				result.relocation_offset = result.bytes.size();
+				for (int i = 0; i < 4; ++i)
+					result.bytes.push_back(result.relocation_symbol.empty() ? static_cast<std::uint8_t>(displacement >> (i * 8)) : 0);
+			}
 			return true;
 		}
 
@@ -961,9 +970,14 @@ namespace jwasm2lib
 				const auto address_encoding_output_offset = output.size();
 				output.insert(output.end(), address_encoding.bytes.begin(), address_encoding.bytes.end());
 				if (!address_encoding.relocation_symbol.empty())
+				{
+					const bool pc_relative = address_encoding.rip_relative;
 					instruction_fixups.push_back({ address_encoding_output_offset + address_encoding.relocation_offset,
-						FixupKind::Absolute16, 2, 0, address_encoding.relocation_symbol,
+						pc_relative ? FixupKind::PcRelative32 : options_.bitness == 16 ? FixupKind::Absolute16 : FixupKind::Absolute32,
+						static_cast<std::uint8_t>(pc_relative ? 4 : options_.bitness == 16 ? 2 : 4),
+						static_cast<std::uint8_t>(pc_relative ? 4 : 0), address_encoding.relocation_symbol,
 						address_encoding.relocation_addend, node.location });
+				}
 			}
 			else if (rm_index)
 			{
@@ -1023,7 +1037,7 @@ namespace jwasm2lib
 					for (std::uint16_t byte = 0; byte < size; ++byte) output.push_back(static_cast<std::uint8_t>(relative >> (byte * 8)));
 			}
 		}
-		if (has_address_encoding && address_encoding.rip_relative)
+		if (has_address_encoding && address_encoding.rip_relative && address_encoding.relocation_symbol.empty())
 		{
 			const auto relative = address_encoding.rip_target - static_cast<std::int64_t>(options_.instruction_address + output.size());
 			for (std::size_t byte = 0; byte < 4; ++byte)

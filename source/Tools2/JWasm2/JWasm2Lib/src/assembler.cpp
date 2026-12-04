@@ -610,26 +610,70 @@ namespace jwasm2lib
 
 		std::optional<SymbolAddend> simple_relocation_expression(std::string_view value, const SymbolTable& symbols)
 		{
-			const auto operand = trim(value);
-			std::size_t name_end = 0;
-			while (name_end < operand.size())
+			std::size_t position = 0;
+			std::int64_t addend = 0;
+			std::string relocation_symbol;
+			bool expect_term = true;
+			char operation = '+';
+			while (position < value.size())
 			{
-				const auto character = static_cast<unsigned char>(operand[name_end]);
-				if (std::isalnum(character) == 0 && character != '_' && character != '@' && character != '?') break;
-				++name_end;
+				while (position < value.size() && std::isspace(static_cast<unsigned char>(value[position]))) ++position;
+				if (position == value.size()) break;
+				if (!expect_term)
+				{
+					if (value[position] != '+' && value[position] != '-') return std::nullopt;
+					operation = value[position++];
+					expect_term = true;
+					continue;
+				}
+				const auto term_begin = position;
+				std::size_t depth = 0;
+				while (position < value.size())
+				{
+					const auto character = value[position];
+					if (character == '(') ++depth;
+					else if (character == ')')
+					{
+						if (depth == 0) return std::nullopt;
+						--depth;
+					}
+					else if (depth == 0 && (character == '+' || character == '-')) break;
+					++position;
+				}
+				if (depth != 0) return std::nullopt;
+				const auto term = trim(value.substr(term_begin, position - term_begin));
+				if (term.empty()) return std::nullopt;
+				std::size_t identifier_end = 0;
+				while (identifier_end < term.size())
+				{
+					const auto character = static_cast<unsigned char>(term[identifier_end]);
+					if (std::isalnum(character) == 0 && character != '_' && character != '@' && character != '?') break;
+					++identifier_end;
+				}
+				if (identifier_end == term.size() && valid_identifier(term))
+				{
+					const auto name = upper(term);
+					const auto* symbol = symbols.find(name);
+					if (symbol && (symbol->kind == SymbolKind::Label || symbol->kind == SymbolKind::External))
+					{
+						if (operation != '+' || !relocation_symbol.empty()) return std::nullopt;
+						relocation_symbol = name;
+						expect_term = false;
+						continue;
+					}
+				}
+				const auto term_value = symbols.evaluate(term);
+				if (!term_value) return std::nullopt;
+				if (operation == '-' && *term_value == std::numeric_limits<std::int64_t>::min()) return std::nullopt;
+				const auto signed_term = operation == '-' ? -*term_value : *term_value;
+				if ((signed_term > 0 && addend > std::numeric_limits<std::int64_t>::max() - signed_term) ||
+					(signed_term < 0 && addend < std::numeric_limits<std::int64_t>::min() - signed_term))
+					return std::nullopt;
+				addend += signed_term;
+				expect_term = false;
 			}
-			const auto name_view = std::string_view(operand).substr(0, name_end);
-			if (!valid_identifier(name_view)) return std::nullopt;
-			const auto name = upper(name_view);
-			const auto* symbol = symbols.find(name);
-			if (!symbol || (symbol->kind != SymbolKind::Label && symbol->kind != SymbolKind::External))
-				return std::nullopt;
-			const auto suffix = trim(std::string_view(operand).substr(name_end));
-			if (suffix.empty()) return SymbolAddend{ name, 0 };
-			if ((suffix.front() != '+' && suffix.front() != '-') || suffix.size() == 1) return std::nullopt;
-			const auto magnitude = integer(trim(std::string_view(suffix).substr(1)));
-			if (!magnitude || *magnitude < 0) return std::nullopt;
-			return SymbolAddend{ name, suffix.front() == '-' ? -*magnitude : *magnitude };
+			if (expect_term || relocation_symbol.empty()) return std::nullopt;
+			return SymbolAddend{ std::move(relocation_symbol), addend };
 		}
 
 		bool contains_relocatable_symbol(std::string_view value, const SymbolTable& symbols)
@@ -722,10 +766,10 @@ namespace jwasm2lib
 				{
 					if (const auto target = simple_relocation_expression(value, symbols))
 					{
-						if (options.bitness != 16 && *width != 4)
+						if (options.bitness != 16 && *width != 4 && !(options.bitness == 64 && *width == 8))
 						{
 							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-								"32-bit and 64-bit object data fixups support DD only", node.location);
+								"32-bit object data fixups support DD; 64-bit object data fixups support DD and DQ", node.location);
 							return false;
 						}
 						RelocationKind kind{};
@@ -734,9 +778,10 @@ namespace jwasm2lib
 						case 1: kind = RelocationKind::Absolute8; break;
 						case 2: kind = RelocationKind::Absolute16; break;
 						case 4: kind = RelocationKind::Absolute32; break;
+						case 8: kind = RelocationKind::Absolute64; break;
 						default:
 							diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-								"symbolic object data fixups support DD outside 16-bit mode", node.location);
+								"unsupported symbolic object data fixup width", node.location);
 							return false;
 						}
 						const auto offset = bytes.size();
@@ -748,7 +793,7 @@ namespace jwasm2lib
 					if (contains_relocatable_symbol(value, symbols))
 					{
 						diagnostics.report(DiagCode::UnsupportedConstruct, Severity::Error,
-							"16-bit object data fixups require one symbol plus an integer addend", node.location);
+							"object data fixups require exactly one positive symbol and checked integer addends", node.location);
 						return false;
 					}
 				}
@@ -883,8 +928,12 @@ namespace jwasm2lib
 		std::vector<LayoutItem> items;
 		std::vector<PendingSymbolDeclaration> symbol_declarations;
 		std::vector<PendingGroup> group_declarations;
+		std::unordered_map<std::string, SymbolBinding> bindings;
 		std::optional<std::string> start_address_symbol;
 		std::optional<std::size_t> active_section;
+		bool collecting_segment{};
+		bool collecting_procedure{};
+		std::function<std::size_t(const AstNode&, std::size_t)> append_item;
 		auto get_section = [&](std::string_view name)
 		{
 			const auto key = upper(name);
@@ -895,7 +944,7 @@ namespace jwasm2lib
 			sections.push_back({ std::string(name) });
 			return index;
 		};
-		auto append_item = [&](const AstNode& node, std::size_t section_index)
+		append_item = [&](const AstNode& node, std::size_t section_index)
 		{
 			if (node.kind == AstKind::Directive && upper(node.directive) == "END")
 			{
@@ -910,8 +959,77 @@ namespace jwasm2lib
 				}
 				return items.size();
 			}
+			if (node.kind == AstKind::Procedure)
+			{
+				if (collecting_procedure)
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"nested PROC FRAME declarations are not supported", node.location);
+					return items.size();
+				}
+				const bool is_public = std::find(node.attributes.begin(), node.attributes.end(), "PUBLIC") != node.attributes.end();
+				const bool is_private = std::find(node.attributes.begin(), node.attributes.end(), "PRIVATE") != node.attributes.end();
+				if (is_public && is_private)
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"PROC FRAME cannot be both PUBLIC and PRIVATE", node.location);
+					return items.size();
+				}
+				if (!collecting_segment)
+				{
+					if (!sections[section_index].class_name.empty() && sections[section_index].class_name != "CODE")
+					{
+						diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+							"PROC FRAME conflicts with the implicit section class", node.location);
+						return items.size();
+					}
+					sections[section_index].class_name = "CODE";
+				}
+				if (!valid_identifier(node.name) || std::any_of(items.begin(), items.end(), [&](const LayoutItem& item)
+					{ return item.node->kind == AstKind::Procedure && upper(item.node->name) == upper(node.name); }))
+				{
+					diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error,
+						"invalid or duplicate procedure name " + node.name, node.location);
+					return items.size();
+				}
+				if (std::find(node.attributes.begin(), node.attributes.end(), "FRAME") == node.attributes.end())
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"procedure layout without FRAME remains unsupported", node.location);
+					return items.size();
+				}
+				if (collecting_segment && sections[section_index].class_name != "CODE")
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"PROC FRAME must be declared in a CODE-class section", node.location);
+					return items.size();
+				}
+				if (options_.bitness != 64 || !options_.preserve_symbolic_fixups)
+				{
+					diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+						"only 64-bit object procedures declared with FRAME are supported", node.location);
+					return items.size();
+				}
+				if (std::find(node.attributes.begin(), node.attributes.end(), "PUBLIC") != node.attributes.end())
+					bindings[upper(node.name)] = SymbolBinding::Public;
+				if (std::find(node.attributes.begin(), node.attributes.end(), "PRIVATE") != node.attributes.end())
+					bindings[upper(node.name)] = SymbolBinding::Private;
+				for (const auto& attribute : node.attributes)
+					if (attribute != "FRAME" && attribute != "PUBLIC" && attribute != "PRIVATE")
+					{
+						diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+							"unsupported PROC FRAME attribute: " + attribute, node.location);
+						return items.size();
+					}
+				items.push_back({ &node, section_index });
+				collecting_procedure = true;
+				for (const auto& child : node.children) append_item(child, section_index);
+				collecting_procedure = false;
+				return items.size();
+			}
 			if (node.kind == AstKind::Label || node.kind == AstKind::Constant || node.kind == AstKind::Instruction ||
-				node.kind == AstKind::Data || node.kind == AstKind::Reservation || node.kind == AstKind::Alignment)
+				node.kind == AstKind::ProcedureEnd || node.kind == AstKind::UnwindDirective || node.kind == AstKind::Data ||
+				node.kind == AstKind::Reservation || node.kind == AstKind::Alignment)
 			{
 				const auto item_index = items.size();
 				items.push_back({ &node, section_index });
@@ -1006,7 +1124,9 @@ namespace jwasm2lib
 				section.alignment = metadata->alignment;
 				section.class_name = metadata->class_name;
 				active_section = section_index;
+				collecting_segment = true;
 				for (const auto& child : node.children) append_item(child, section_index);
+				collecting_segment = false;
 				active_section.reset();
 				continue;
 			}
@@ -1111,11 +1231,20 @@ namespace jwasm2lib
 					if (!define_label(symbols, node, sections[item.section_index].name, offset, diagnostics_)) return {};
 					item.size = 0;
 				}
+				else if (node.kind == AstKind::Procedure)
+				{
+					AstNode label = node;
+					label.kind = AstKind::Label;
+					if (!define_label(symbols, label, sections[item.section_index].name, offset, diagnostics_)) return {};
+					item.size = 0;
+				}
 				else if (node.kind == AstKind::Constant)
 				{
 					if (!define_constant(symbols, node, diagnostics_)) return {};
 					item.size = 0;
 				}
+				else if (node.kind == AstKind::ProcedureEnd || node.kind == AstKind::UnwindDirective)
+					item.size = 0;
 				else if (node.kind == AstKind::Alignment)
 				{
 					const auto alignment = alignment_value(node, symbols);
@@ -1271,8 +1400,8 @@ namespace jwasm2lib
 				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
 					"GROUP name conflicts with a symbol: " + group.name, group.location);
 
-		std::unordered_map<std::string, SymbolBinding> bindings;
 		std::unordered_map<std::string, PendingSymbolDeclaration> external_symbols;
+		std::unordered_map<std::string, SymbolBinding> declaration_bindings;
 		for (const auto& declaration : symbol_declarations)
 		{
 			if (declaration.directive == "EXTERN" || declaration.directive == "EXTRN")
@@ -1300,18 +1429,21 @@ namespace jwasm2lib
 					"visibility declaration conflicts with EXTERN symbol " + declaration.name, declaration.location);
 				continue;
 			}
-			const auto existing = bindings.find(declaration.name);
-			if (existing != bindings.end() && existing->second != binding)
+			const auto existing = declaration_bindings.find(declaration.name);
+			if (existing != declaration_bindings.end() && existing->second != binding)
 			{
 				diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
 					"conflicting PUBLIC/PRIVATE declarations for " + declaration.name, declaration.location);
 				continue;
 			}
-			bindings[declaration.name] = binding;
+			declaration_bindings[declaration.name] = binding;
 		}
 		for (const auto& declaration : symbol_declarations)
 		{
-			if ((declaration.directive == "PUBLIC" || declaration.directive == "PRIVATE") && !symbols.find(declaration.name))
+			const bool framed_procedure = std::any_of(items.begin(), items.end(), [&](const LayoutItem& item)
+				{ return item.node->kind == AstKind::Procedure && upper(item.node->name) == declaration.name; });
+			if ((declaration.directive == "PUBLIC" || declaration.directive == "PRIVATE") &&
+				!symbols.find(declaration.name) && !framed_procedure)
 			{
 				diagnostics_.report(DiagCode::UndefinedSymbol, Severity::Error,
 					"visibility declaration references undefined symbol " + declaration.name, declaration.location);
@@ -1323,10 +1455,36 @@ namespace jwasm2lib
 		for (const auto& [name, existing] : symbols.entries())
 		{
 			auto symbol = existing;
-			const auto binding = bindings.find(name);
-			if (binding != bindings.end()) symbol.binding = binding->second;
+			const auto binding = declaration_bindings.find(name);
+			if (binding != declaration_bindings.end()) symbol.binding = binding->second;
+			else if (const auto procedure_binding = bindings.find(name); procedure_binding != bindings.end())
+				symbol.binding = procedure_binding->second;
 			final_symbols.define(std::move(symbol));
 		}
+		for (const auto& [name, binding] : bindings)
+			if (!symbols.find(name))
+			{
+				const auto procedure = std::find_if(items.begin(), items.end(), [&](const LayoutItem& item)
+					{ return item.node->kind == AstKind::Procedure && upper(item.node->name) == name; });
+				if (procedure == items.end()) continue;
+				Symbol symbol{ name, SymbolKind::Label, sections[procedure->section_index].name, procedure->offset, 0, procedure->node->location };
+				symbol.binding = binding;
+				if (!final_symbols.define(symbol))
+				{
+					diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error, "duplicate procedure symbol " + name, procedure->node->location);
+					return {};
+				}
+			}
+			else
+			{
+				const auto existing = final_symbols.find(name);
+				if (existing)
+				{
+					Symbol updated = *existing;
+					updated.binding = binding;
+					final_symbols.define(std::move(updated));
+				}
+			}
 		for (const auto& [name, declaration] : external_symbols)
 		{
 			Symbol symbol{ name, SymbolKind::External, {}, 0, 0, declaration.location };
@@ -1363,11 +1521,221 @@ namespace jwasm2lib
 				final_offsets[index] : 0;
 			completed.sections.push_back(std::move(section));
 		}
+		std::optional<std::size_t> active_unwind_procedure;
+		const LayoutItem* previous_instruction = nullptr;
+		std::vector<const LayoutItem*> prologue_instructions;
+		std::unordered_set<const LayoutItem*> annotated_prologue_instructions;
+		std::unordered_set<std::string> framed_procedures;
 		for (const auto& item : items)
 		{
 			const auto& node = *item.node;
 			auto& bytes = completed.sections[item.section_index].bytes;
-			if (node.kind == AstKind::Label || node.kind == AstKind::Constant) continue;
+			if (node.kind == AstKind::Procedure)
+			{
+				UnwindProcedure procedure;
+				procedure.name = upper(node.name);
+				procedure.section = sections[item.section_index].name;
+				procedure.begin_offset = item.offset;
+				completed.unwind_procedures.push_back(std::move(procedure));
+				active_unwind_procedure = completed.unwind_procedures.size() - 1;
+				prologue_instructions.clear();
+				annotated_prologue_instructions.clear();
+				previous_instruction = nullptr;
+				continue;
+			}
+			if (node.kind == AstKind::ProcedureEnd)
+			{
+				if (!active_unwind_procedure)
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"ENDP has no active PROC FRAME", node.location);
+					return {};
+				}
+				auto& procedure = completed.unwind_procedures[*active_unwind_procedure];
+				procedure.end_offset = item.offset;
+				if (procedure.end_offset <= procedure.begin_offset)
+				{
+					diagnostics_.report(DiagCode::InvalidDeclaration, Severity::Error,
+						"PROC FRAME body must contain at least one byte", node.location);
+					return {};
+				}
+				framed_procedures.insert(procedure.name);
+				active_unwind_procedure.reset();
+				previous_instruction = nullptr;
+				continue;
+			}
+			if (node.kind == AstKind::UnwindDirective)
+			{
+				if (!active_unwind_procedure)
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"unwind directive is outside PROC FRAME", node.location);
+					return {};
+				}
+				auto& procedure = completed.unwind_procedures[*active_unwind_procedure];
+				const auto directive = upper(node.directive);
+				if (directive == ".ENDPROLOG")
+				{
+					if (procedure.prologue_size != 0 || item.offset <= procedure.begin_offset ||
+						item.offset - procedure.begin_offset > std::numeric_limits<std::uint8_t>::max() ||
+						std::any_of(prologue_instructions.begin(), prologue_instructions.end(), [&](const LayoutItem* instruction)
+						{
+							return upper(instruction->node->directive) != "NOP" &&
+								!annotated_prologue_instructions.contains(instruction);
+						}))
+					{
+						diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+							"ENDPROLOG requires a nonempty prologue of at most 255 bytes with unwind operations for every non-NOP instruction", node.location);
+						return {};
+					}
+					procedure.prologue_size = static_cast<std::uint8_t>(item.offset - procedure.begin_offset);
+					previous_instruction = nullptr;
+					continue;
+				}
+				if (procedure.prologue_size != 0 || !previous_instruction ||
+					previous_instruction->offset + previous_instruction->size != item.offset ||
+					previous_instruction->node->kind != AstKind::Instruction)
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"unwind operation must immediately follow its prologue instruction and precede ENDPROLOG", node.location);
+					return {};
+				}
+				const auto code_offset = static_cast<std::uint64_t>(previous_instruction->offset + previous_instruction->size - procedure.begin_offset);
+				if (code_offset == 0 || code_offset > std::numeric_limits<std::uint8_t>::max())
+				{
+					diagnostics_.report(DiagCode::ValueOutOfRange, Severity::Error,
+						"unwind operation code offset exceeds one byte", node.location);
+					return {};
+				}
+			const auto instruction = upper(previous_instruction->node->directive);
+			const auto operands = split_values(previous_instruction->node->operands);
+			UnwindCode code;
+			code.code_offset = static_cast<std::uint8_t>(code_offset);
+			if (directive == ".PUSHREG")
+			{
+				static const std::unordered_map<std::string, std::uint8_t> nonvolatile_registers{
+					{ "RBX", std::uint8_t{3} }, { "RBP", std::uint8_t{5} }, { "RSI", std::uint8_t{6} }, { "RDI", std::uint8_t{7} },
+					{ "R12", std::uint8_t{12} }, { "R13", std::uint8_t{13} }, { "R14", std::uint8_t{14} }, { "R15", std::uint8_t{15} }
+				};
+				const auto reg = upper(trim(node.operands));
+				const auto found = nonvolatile_registers.find(reg);
+				if (instruction != "PUSH" || operands.size() != 1 || upper(trim(operands[0])) != reg || found == nonvolatile_registers.end())
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"PUSHREG must match a PUSH of a nonvolatile 64-bit register", node.location);
+					return {};
+				}
+				code.operation = 0;
+				code.info = found->second;
+			}
+			else if (directive == ".ALLOCSTACK")
+			{
+				std::int64_t amount{};
+				if (instruction != "SUB" || operands.size() != 2 || upper(trim(operands[0])) != "RSP" ||
+					!evaluate_expression(operands[1], final_symbols) ||
+					*evaluate_expression(operands[1], final_symbols) <= 0 ||
+					*evaluate_expression(operands[1], final_symbols) % 8 != 0)
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"ALLOCSTACK must match SUB RSP, <positive multiple of 8>", node.location);
+					return {};
+				}
+				amount = *evaluate_expression(operands[1], final_symbols);
+				const auto declared_amount = evaluate_expression(node.operands, final_symbols);
+				if ((declared_amount && amount != *declared_amount) || amount > 524280)
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"ALLOCSTACK operand must match SUB immediate and be at most 524280", node.location);
+					return {};
+				}
+				if (amount <= 128)
+				{
+					code.operation = 2;
+					code.info = static_cast<std::uint8_t>((amount - 8) / 8);
+				}
+				else
+				{
+					code.operation = 1;
+					code.info = 0;
+					code.extra = static_cast<std::uint32_t>(amount / 8);
+					code.extra_slots = 1;
+				}
+			}
+			else if (directive == ".SETFRAME")
+			{
+				static const std::unordered_map<std::string, std::uint8_t> frame_registers{
+					{ "RBP", std::uint8_t{5} }, { "R13", std::uint8_t{13} }
+				};
+				std::int64_t frame_offset{};
+				const auto directive_operands = split_values(node.operands);
+				const auto comma = previous_instruction->node->operands.find(',');
+				auto address = upper(trim(operands.size() > 1 ? operands[1] : std::string{}));
+				if (address.size() >= 2 && address.front() == '[' && address.back() == ']')
+					address = trim(std::string_view(address).substr(1, address.size() - 2));
+				std::int64_t address_offset = 0;
+				const auto rsp = address.find("RSP");
+				if (rsp != std::string::npos)
+				{
+					auto tail = trim(std::string_view(address).substr(rsp + 3));
+					if (!tail.empty() && (tail.front() == '+' || tail.front() == '-'))
+					{
+						const auto parsed_offset = evaluate_expression(tail, final_symbols);
+						if (parsed_offset) address_offset = *parsed_offset;
+						else address_offset = std::numeric_limits<std::int64_t>::min();
+					}
+					else if (!tail.empty()) address_offset = std::numeric_limits<std::int64_t>::min();
+				}
+				if (operands.size() != 2 || directive_operands.size() != 2 || instruction != "LEA" || comma == std::string::npos ||
+					upper(trim(operands[0])) != upper(trim(directive_operands[0])) ||
+					rsp == std::string::npos || address_offset == std::numeric_limits<std::int64_t>::min() ||
+					address_offset != 0 && address.find("RSP+") == std::string::npos && address.find("RSP-") == std::string::npos ||
+					!evaluate_expression(directive_operands[1], final_symbols))
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"SETFRAME must match LEA <nonvolatile frame register>, [RSP+offset]", node.location);
+					return {};
+				}
+				const auto frame_reg = frame_registers.find(upper(trim(directive_operands[0])));
+				const auto frame_value = evaluate_expression(directive_operands[1], final_symbols);
+				if (frame_reg == frame_registers.end() || !frame_value || *frame_value < 0 || *frame_value > 240 || *frame_value % 16 != 0 ||
+					address_offset != *frame_value ||
+					std::none_of(procedure.codes.begin(), procedure.codes.end(), [&](const UnwindCode& prior)
+						{ return prior.operation == 0 && prior.info == frame_reg->second; }))
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						"SETFRAME requires RBP/R13 and an offset from 0 through 240 divisible by 16", node.location);
+					return {};
+				}
+				frame_offset = *frame_value / 16;
+				procedure.frame_register = frame_reg->second;
+				procedure.frame_offset = static_cast<std::uint8_t>(frame_offset);
+				code.operation = 3;
+				code.info = 0;
+			}
+			else
+			{
+				diagnostics_.report(DiagCode::UnsupportedConstruct, Severity::Error,
+					"unsupported unwind directive", node.location);
+				return {};
+			}
+			annotated_prologue_instructions.insert(previous_instruction);
+			procedure.codes.push_back(code);
+			previous_instruction = nullptr;
+			continue;
+			}
+			if (active_unwind_procedure && completed.unwind_procedures[*active_unwind_procedure].prologue_size == 0 &&
+				(node.kind == AstKind::Data || node.kind == AstKind::Reservation || node.kind == AstKind::Alignment ||
+				 node.kind == AstKind::Label || node.kind == AstKind::Constant))
+			{
+				diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+					"PROC FRAME prologue cannot contain labels, constants, data, reservations, or alignment directives", node.location);
+				return {};
+			}
+			if (node.kind == AstKind::Label || node.kind == AstKind::Constant)
+			{
+				previous_instruction = nullptr;
+				continue;
+			}
 			if (node.kind == AstKind::Reservation)
 			{
 				if (options_.emit_flat_image) bytes.insert(bytes.end(), item.size, 0);
@@ -1386,6 +1754,10 @@ namespace jwasm2lib
 					completed.relocations, diagnostics_)) return {};
 				continue;
 			}
+			if (node.kind != AstKind::Instruction)
+				continue;
+			if (active_unwind_procedure && completed.unwind_procedures[*active_unwind_procedure].prologue_size == 0)
+				prologue_instructions.push_back(&item);
 			EncoderOptions encoder_options{ options_.bitness };
 			encoder_options.symbols = final_symbols.label_values();
 			encoder_options.relocation_symbols = relocation_symbols;
@@ -1407,7 +1779,46 @@ namespace jwasm2lib
 					static_cast<RelocationKind>(fixup.kind), fixup.width, fixup.pc_bias,
 					fixup.target_symbol, fixup.addend, fixup.location });
 			}
+			previous_instruction = &item;
 		}
+		if (active_unwind_procedure)
+		{
+			diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+				"PROC FRAME is missing ENDP", {});
+			return {};
+		}
+		for (const auto& procedure : completed.unwind_procedures)
+		{
+			if (procedure.prologue_size == 0)
+			{
+				diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+					"PROC FRAME is missing .ENDPROLOG", {});
+				return {};
+			}
+			auto symbol = final_symbols.find(procedure.name);
+			if (!symbol)
+			{
+				Symbol procedure_symbol{ procedure.name, SymbolKind::Label, procedure.section, procedure.begin_offset, 0, {} };
+				if (!final_symbols.define(procedure_symbol))
+				{
+					diagnostics_.report(DiagCode::RedefinedSymbol, Severity::Error,
+						"duplicate procedure symbol " + procedure.name, {});
+					return {};
+				}
+				completed.symbol_records.push_back(std::move(procedure_symbol));
+			}
+			if (std::none_of(procedure.codes.begin(), procedure.codes.end(), [](const UnwindCode& code) { return code.operation == 3; }) &&
+				(procedure.frame_register != 0 || procedure.frame_offset != 0))
+			{
+				diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+					"frame-register metadata has no SETFRAME operation", {});
+				return {};
+			}
+		}
+		for (const auto& binding : bindings)
+			if (framed_procedures.contains(binding.first))
+				for (auto& symbol : completed.symbol_records)
+					if (symbol.name == binding.first) symbol.binding = binding.second;
 		if (diagnostics_.has_errors()) return {};
 		if (options_.emit_flat_image)
 			for (const auto& section : completed.sections)

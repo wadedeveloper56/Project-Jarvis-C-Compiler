@@ -20,7 +20,29 @@ namespace jwasm2lib
 		Absolute16,
 		Absolute32,
 		Absolute64,
+		Addr32NoBase,
 		Pointer16_16
+	};
+
+	struct UnwindCode
+	{
+		std::uint8_t code_offset{};
+		std::uint8_t operation{};
+		std::uint8_t info{};
+		std::uint32_t extra{};
+		std::uint8_t extra_slots{};
+	};
+
+	struct UnwindProcedure
+	{
+		std::string name;
+		std::string section;
+		std::uint64_t begin_offset{};
+		std::uint64_t end_offset{};
+		std::uint8_t prologue_size{};
+		std::uint8_t frame_register{};
+		std::uint8_t frame_offset{};
+		std::vector<UnwindCode> codes;
 	};
 
 	struct Relocation
@@ -86,6 +108,7 @@ namespace jwasm2lib
 		std::uint8_t bitness{ 32 };
 		std::vector<ObjectSection> sections;
 		std::vector<ObjectGroup> groups;
+		std::vector<UnwindProcedure> unwind_procedures;
 		std::vector<Symbol> symbol_records;
 		std::vector<Relocation> relocations;
 		std::optional<std::string> start_address_symbol;

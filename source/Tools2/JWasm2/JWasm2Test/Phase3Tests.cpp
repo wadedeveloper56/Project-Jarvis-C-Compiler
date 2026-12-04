@@ -42,16 +42,206 @@ namespace JWasm2Test
 			Assert::IsTrue(map.find("LOCAL") == std::string::npos);
 		}
 
-		TEST_METHOD(AssemblerDefersProcedureFrameLayout)
+		TEST_METHOD(CoffEmitterWritesSectionDefinitionAuxiliaryRecords)
+		{
+			ObjectModule module;
+			module.bitness = 32;
+			ObjectSection code{ ".text", {}, { 0x90, 0xC3 }, 2 };
+			code.class_name = "CODE";
+			ObjectSection data{ ".data", {}, { 1, 2, 3 }, 3 };
+			data.class_name = "DATA";
+			module.sections = { code, data };
+			Symbol local{ "LOCAL", SymbolKind::Label, ".text", 0, 0, {} };
+			module.symbol_records.push_back(local);
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			const auto symbol_table = static_cast<std::size_t>(object[8]) |
+				(static_cast<std::size_t>(object[9]) << 8) | (static_cast<std::size_t>(object[10]) << 16) |
+				(static_cast<std::size_t>(object[11]) << 24);
+			const auto symbol_count = static_cast<std::uint32_t>(object[12]) |
+				(static_cast<std::uint32_t>(object[13]) << 8) | (static_cast<std::uint32_t>(object[14]) << 16) |
+				(static_cast<std::uint32_t>(object[15]) << 24);
+			Assert::AreEqual(std::uint32_t(5), symbol_count);
+			const auto first_section_symbol = symbol_table + 18;
+			Assert::AreEqual(std::uint8_t(3), object[first_section_symbol + 16]);
+			Assert::AreEqual(std::uint8_t(1), object[first_section_symbol + 17]);
+			const auto first_auxiliary = first_section_symbol + 18;
+			Assert::AreEqual(std::uint32_t(2), static_cast<std::uint32_t>(object[first_auxiliary]) |
+				(static_cast<std::uint32_t>(object[first_auxiliary + 1]) << 8) |
+				(static_cast<std::uint32_t>(object[first_auxiliary + 2]) << 16) |
+				(static_cast<std::uint32_t>(object[first_auxiliary + 3]) << 24));
+			const auto second_section_symbol = first_auxiliary + 18;
+			Assert::AreEqual(std::uint8_t(3), object[second_section_symbol + 16]);
+			Assert::AreEqual(std::uint8_t(1), object[second_section_symbol + 17]);
+			Assert::AreEqual(std::uint8_t(2), object[second_section_symbol + 30]);
+			Assert::AreEqual(std::uint32_t(3), static_cast<std::uint32_t>(object[second_section_symbol + 18]) |
+				(static_cast<std::uint32_t>(object[second_section_symbol + 19]) << 8) |
+				(static_cast<std::uint32_t>(object[second_section_symbol + 20]) << 16) |
+				(static_cast<std::uint32_t>(object[second_section_symbol + 21]) << 24));
+		}
+
+		TEST_METHOD(CoffEmitterRelocationCanTargetSectionSymbol)
+		{
+			ObjectModule module;
+			module.bitness = 32;
+			module.sections.push_back({ ".text", {}, { 0x90 }, 1 });
+			module.sections.push_back({ ".data", {}, { 0, 0, 0, 0 }, 4 });
+			module.symbol_records.push_back({ "LOCAL", SymbolKind::Label, ".text", 0, 0, {} });
+			module.relocations.push_back({ 1, 0, RelocationKind::Absolute32, 4, 0, ".text", 0, {} });
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			const auto relocation_table = static_cast<std::size_t>(object[20 + 40 + 24]) |
+				(static_cast<std::size_t>(object[20 + 40 + 25]) << 8) |
+				(static_cast<std::size_t>(object[20 + 40 + 26]) << 16) |
+				(static_cast<std::size_t>(object[20 + 40 + 27]) << 24);
+			const auto symbol_index = static_cast<std::uint32_t>(object[relocation_table + 4]) |
+				(static_cast<std::uint32_t>(object[relocation_table + 5]) << 8) |
+				(static_cast<std::uint32_t>(object[relocation_table + 6]) << 16) |
+				(static_cast<std::uint32_t>(object[relocation_table + 7]) << 24);
+			Assert::AreEqual(std::uint32_t(1), symbol_index);
+		}
+
+		TEST_METHOD(AssemblerRejectsCOFFDataFixupsWithMultipleSymbols)
+		{
+			for (const auto bitness : { std::uint8_t(32), std::uint8_t(64) })
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ bitness }, diagnostics);
+				const auto parsed = parser.parse("FIRST:\nDD FIRST+SECOND\nSECOND:\nDD 0\n");
+				Assembler assembler({ bitness, false, true }, diagnostics);
+				const auto module = assembler.assemble(parsed);
+				Assert::IsTrue(diagnostics.has_errors());
+				Assert::IsTrue(module.sections.empty());
+			}
+		}
+
+		TEST_METHOD(AssemblerTracksAmd64FrameUnwindMetadata)
 		{
 			DiagnosticEngine diagnostics;
 			Parser parser({ 64 }, diagnostics);
-			const auto parsed = parser.parse("start PROC FRAME\nret\nstart ENDP\n");
+			const auto parsed = parser.parse(
+				"start PROC PUBLIC FRAME\npush rbx\n.pushreg rbx\nsub rsp, 40\n.allocstack 40\n.endprolog\nret\nstart ENDP\n");
+			Assembler assembler({ 64, false, true }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), result.unwind_procedures.size());
+			Assert::AreEqual(std::string("START"), result.unwind_procedures[0].name);
+			Assert::AreEqual(std::uint8_t(5), result.unwind_procedures[0].prologue_size);
+			Assert::AreEqual(std::size_t(2), result.unwind_procedures[0].codes.size());
+			Assert::IsTrue(result.unwind_procedures[0].codes[0].operation == 0);
+			Assert::IsTrue(result.unwind_procedures[0].codes[1].operation == 2);
+			const auto entry = std::find_if(result.symbol_records.begin(), result.symbol_records.end(),
+				[](const Symbol& symbol) { return symbol.name == "START"; });
+			Assert::IsTrue(entry != result.symbol_records.end());
+			Assert::IsTrue(entry->binding == SymbolBinding::Public);
+
+			std::vector<std::uint8_t> object;
+			Assert::IsTrue(emit_coff(result, object, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
+			const auto pdata = std::search(object.begin(), object.end(), ".pdata", ".pdata" + 6);
+			const auto xdata = std::search(object.begin(), object.end(), ".xdata", ".xdata" + 6);
+			Assert::IsTrue(pdata != object.end());
+			Assert::IsTrue(xdata != object.end());
+			const auto pdata_header = static_cast<std::size_t>(std::distance(object.begin(), pdata));
+			const auto pdata_relocations = static_cast<std::size_t>(object[pdata_header + 24]) |
+				(static_cast<std::size_t>(object[pdata_header + 25]) << 8) |
+				(static_cast<std::size_t>(object[pdata_header + 26]) << 16) |
+				(static_cast<std::size_t>(object[pdata_header + 27]) << 24);
+			Assert::AreEqual(std::uint16_t(3), static_cast<std::uint16_t>(object[pdata_header + 32] |
+				(static_cast<std::uint16_t>(object[pdata_header + 33]) << 8)));
+			for (std::size_t index = 0; index < 3; ++index)
+			{
+				const auto relocation = pdata_relocations + index * 10;
+				const auto offset = static_cast<std::uint32_t>(object[relocation]) |
+					(static_cast<std::uint32_t>(object[relocation + 1]) << 8) |
+					(static_cast<std::uint32_t>(object[relocation + 2]) << 16) |
+					(static_cast<std::uint32_t>(object[relocation + 3]) << 24);
+				const auto type = static_cast<std::uint16_t>(object[relocation + 8] |
+					(static_cast<std::uint16_t>(object[relocation + 9]) << 8));
+				Assert::AreEqual(static_cast<std::uint32_t>(index * 4), offset);
+				Assert::AreEqual(std::uint16_t(3), type);
+			}
+			const auto xdata_raw = static_cast<std::size_t>(*(xdata + 20)) |
+				(static_cast<std::size_t>(*(xdata + 21)) << 8) |
+				(static_cast<std::size_t>(*(xdata + 22)) << 16) |
+				(static_cast<std::size_t>(*(xdata + 23)) << 24);
+			Assert::AreEqual(std::uint8_t(1), object[xdata_raw]);
+			Assert::AreEqual(std::uint8_t(5), object[xdata_raw + 1]);
+			Assert::AreEqual(std::uint8_t(2), object[xdata_raw + 2]);
+			Assert::AreEqual(std::uint8_t(0), object[xdata_raw + 3]);
+			Assert::AreEqual(std::uint8_t(5), object[xdata_raw + 4]);
+			Assert::AreEqual(std::uint8_t(0x42), object[xdata_raw + 5]);
+			Assert::AreEqual(std::uint8_t(1), object[xdata_raw + 6]);
+			Assert::AreEqual(std::uint8_t(0x30), object[xdata_raw + 7]);
+		}
+
+		TEST_METHOD(AssemblerRejectsMismatchedFrameUnwindDirectives)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto parsed = parser.parse("start PROC FRAME\npush rbx\n.pushreg r12\n.endprolog\nret\nstart ENDP\n");
 			Assembler assembler({ 64, false, true }, diagnostics);
 			const auto result = assembler.assemble(parsed);
 			Assert::IsTrue(diagnostics.has_errors());
 			Assert::IsTrue(result.sections.empty());
-			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct);
+		}
+
+		TEST_METHOD(AssemblerEncodesLargeAllocationAndFrameRegisterUnwindInfo)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto parsed = parser.parse(
+				"start PROC FRAME\npush rbp\n.pushreg rbp\nlea rbp, [rsp+32]\n.setframe rbp, 32\n"
+				"sub rsp, 136\n.allocstack 136\n.endprolog\nret\nstart ENDP\n");
+			Assembler assembler({ 64, false, true }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::uint8_t(5), result.unwind_procedures[0].frame_register);
+			Assert::AreEqual(std::uint8_t(2), result.unwind_procedures[0].frame_offset);
+			Assert::AreEqual(std::size_t(3), result.unwind_procedures[0].codes.size());
+			Assert::AreEqual(std::uint8_t(1), result.unwind_procedures[0].codes[2].operation);
+			Assert::AreEqual(std::uint8_t(1), result.unwind_procedures[0].codes[2].extra_slots);
+			Assert::AreEqual(std::uint32_t(17), result.unwind_procedures[0].codes[2].extra);
+		}
+
+		TEST_METHOD(CoffEmitterRejectsInvalidAmd64UnwindRegisterMetadata)
+		{
+			ObjectModule module;
+			module.bitness = 64;
+			ObjectSection code{ ".text", {}, { 0x90, 0xC3 }, 2 };
+			code.alignment = 16;
+			code.class_name = "CODE";
+			module.sections.push_back(std::move(code));
+			UnwindProcedure procedure;
+			procedure.name = "ENTRY";
+			procedure.section = ".text";
+			procedure.begin_offset = 0;
+			procedure.end_offset = 2;
+			procedure.prologue_size = 1;
+			procedure.codes.push_back({ 1, 0, 4, 0, 0 });
+			module.unwind_procedures.push_back(std::move(procedure));
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> output{ 0xAA };
+
+			Assert::IsFalse(emit_coff(module, output, diagnostics));
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), output.size());
+			Assert::AreEqual(std::uint8_t(0xAA), output[0]);
+		}
+
+		TEST_METHOD(AssemblerRejectsUnannotatedFramePrologueInstruction)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto parsed = parser.parse("start PROC FRAME\npush rbx\n.endprolog\nret\nstart ENDP\n");
+			Assembler assembler({ 64, false, true }, diagnostics);
+			const auto result = assembler.assemble(parsed);
+			Assert::IsTrue(diagnostics.has_errors());
+			Assert::IsTrue(result.sections.empty());
 		}
 
 		TEST_METHOD(OmfEmitterWritesSegmentAlignmentAndClassMetadata)
@@ -150,6 +340,35 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(0x00000080), bss_characteristics & 0x00000080);
 		}
 
+		TEST_METHOD(CoffEmitterUsesCodeAndConstClassesForSectionCharacteristics)
+		{
+			ObjectModule module;
+			module.bitness = 32;
+			ObjectSection code{ "CODESEG", {}, { 0x90 }, 1 };
+			code.class_name = "CODE";
+			ObjectSection constants{ "CONSTSEG", {}, { 0x01 }, 1 };
+			constants.class_name = "CONST";
+			module.sections = { code, constants };
+			DiagnosticEngine diagnostics;
+			std::vector<std::uint8_t> object;
+
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			const auto characteristics = [&](std::size_t section_index)
+			{
+				const auto offset = 20 + section_index * 40 + 36;
+				return static_cast<std::uint32_t>(object[offset]) |
+					(static_cast<std::uint32_t>(object[offset + 1]) << 8) |
+					(static_cast<std::uint32_t>(object[offset + 2]) << 16) |
+					(static_cast<std::uint32_t>(object[offset + 3]) << 24);
+			};
+			const auto code_flags = characteristics(0);
+			const auto const_flags = characteristics(1);
+			Assert::AreEqual(std::uint32_t(0x00000020), code_flags & 0x00000020);
+			Assert::AreEqual(std::uint32_t(0x20000000), code_flags & 0x20000000);
+			Assert::AreEqual(std::uint32_t(0x00000040), const_flags & 0x00000040);
+			Assert::AreEqual(std::uint32_t(0), const_flags & 0x80000000);
+		}
+
 		TEST_METHOD(MapEmitterIncludesEntryAndSectionMetadata)
 		{
 			AssemblyResult module;
@@ -170,21 +389,50 @@ namespace JWasm2Test
 			Assert::IsTrue(map.find("16") != std::string::npos);
 		}
 
+		TEST_METHOD(CoffEmitterWritesAmd64Absolute64FixupsForSymbolicQwords)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto parsed = parser.parse("EXTERN IMPORTED:QWORD\nDQ IMPORTED-7\n");
+			Assembler assembler({ 64, false, true }, diagnostics);
+			const auto module = assembler.assemble(parsed);
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), module.relocations.size());
+			Assert::IsTrue(module.relocations[0].kind == RelocationKind::Absolute64);
+			Assert::AreEqual(std::uint8_t(8), module.relocations[0].width);
+			Assert::AreEqual(std::int64_t(-7), module.relocations[0].addend);
+
+			std::vector<std::uint8_t> object;
+			Assert::IsTrue(emit_coff(module, object, diagnostics));
+			const auto raw_offset = static_cast<std::size_t>(object[40]) |
+				(static_cast<std::size_t>(object[41]) << 8) |
+				(static_cast<std::size_t>(object[42]) << 16) |
+				(static_cast<std::size_t>(object[43]) << 24);
+			const auto reloc_offset = static_cast<std::size_t>(object[44]) |
+				(static_cast<std::size_t>(object[45]) << 8) |
+				(static_cast<std::size_t>(object[46]) << 16) |
+				(static_cast<std::size_t>(object[47]) << 24);
+			for (std::size_t index = 0; index < 8; ++index)
+				Assert::AreEqual(std::uint8_t(index == 0 ? 0xF9 : 0xFF), object[raw_offset + index]);
+			Assert::AreEqual(std::uint8_t(0x01), object[reloc_offset + 8]);
+			Assert::AreEqual(std::uint8_t(0x00), object[reloc_offset + 9]);
+		}
+
 		TEST_METHOD(CoffEmitterWritesAbsolute32FixupsForSymbolicDwords)
 		{
 			for (const auto bitness : { std::uint8_t(32), std::uint8_t(64) })
 			{
 				DiagnosticEngine diagnostics;
 				Parser parser({ bitness }, diagnostics);
-				const auto parsed = parser.parse("EXTERN IMPORTED:DWORD\nDD IMPORTED-7\nDD TARGET+5\nTARGET:\nDD 0\n");
+				const auto parsed = parser.parse("BIAS EQU 4\nEXTERN IMPORTED:DWORD\nDD IMPORTED-7+BIAS+2\nDD TARGET+5+BIAS\nTARGET:\nDD 0\n");
 				Assembler assembler({ bitness, false, true }, diagnostics);
 				const auto module = assembler.assemble(parsed);
 				Assert::IsFalse(diagnostics.has_errors());
 				Assert::AreEqual(std::size_t(2), module.relocations.size());
 				Assert::IsTrue(module.relocations[0].kind == RelocationKind::Absolute32);
 				Assert::IsTrue(module.relocations[1].kind == RelocationKind::Absolute32);
-				Assert::AreEqual(std::int64_t(-7), module.relocations[0].addend);
-				Assert::AreEqual(std::int64_t(5), module.relocations[1].addend);
+				Assert::AreEqual(std::int64_t(-1), module.relocations[0].addend);
+				Assert::AreEqual(std::int64_t(9), module.relocations[1].addend);
 
 				std::vector<std::uint8_t> object;
 				Assert::IsTrue(emit_coff(module, object, diagnostics));
@@ -196,10 +444,14 @@ namespace JWasm2Test
 					(static_cast<std::size_t>(object[45]) << 8) |
 					(static_cast<std::size_t>(object[46]) << 16) |
 					(static_cast<std::size_t>(object[47]) << 24);
-				Assert::AreEqual(std::uint8_t(0xF9), object[raw_offset]);
+				Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset]);
 				Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 1]);
 				Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 2]);
 				Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 3]);
+				Assert::AreEqual(std::uint8_t(9), object[raw_offset + 4]);
+				Assert::AreEqual(std::uint8_t(0), object[raw_offset + 5]);
+				Assert::AreEqual(std::uint8_t(0), object[raw_offset + 6]);
+				Assert::AreEqual(std::uint8_t(0), object[raw_offset + 7]);
 				const auto expected_type = bitness == 32 ? std::uint8_t(0x06) : std::uint8_t(0x02);
 				Assert::AreEqual(expected_type, object[reloc_offset + 8]);
 				Assert::AreEqual(std::uint8_t(0), object[reloc_offset + 9]);
@@ -212,7 +464,7 @@ namespace JWasm2Test
 		{
 			DiagnosticEngine diagnostics;
 			Parser parser({ 16 }, diagnostics);
-			const auto parsed = parser.parse("EXTERN IMPORTED:WORD\nDB LOCAL+1, IMPORTED-1\nDW LOCAL+2, IMPORTED+3\nDD LOCAL-1\nFARPTR LOCAL+4\nLOCAL:\nDB 0\n");
+			const auto parsed = parser.parse("BIAS EQU 4\nEXTERN IMPORTED:WORD\nDB LOCAL+1+2-1, IMPORTED-1+BIAS\nDW LOCAL+2, IMPORTED+3\nDD LOCAL-1\nFARPTR LOCAL+BIAS+2\nLOCAL:\nDB 0\n");
 			Assembler assembler({ 16, false, true }, diagnostics);
 			const auto module = assembler.assemble(parsed);
 
@@ -224,12 +476,15 @@ namespace JWasm2Test
 			Assert::IsTrue(module.relocations[3].kind == RelocationKind::Absolute16);
 			Assert::IsTrue(module.relocations[4].kind == RelocationKind::Absolute32);
 			Assert::IsTrue(module.relocations[5].kind == RelocationKind::Pointer16_16);
-			Assert::AreEqual(std::int64_t(1), module.relocations[0].addend);
-			Assert::AreEqual(std::int64_t(-1), module.relocations[1].addend);
+			Assert::AreEqual(std::int64_t(2), module.relocations[0].addend);
+			Assert::AreEqual(std::int64_t(3), module.relocations[1].addend);
 			Assert::AreEqual(std::int64_t(2), module.relocations[2].addend);
 			Assert::AreEqual(std::int64_t(3), module.relocations[3].addend);
 			Assert::AreEqual(std::int64_t(-1), module.relocations[4].addend);
-			Assert::AreEqual(std::int64_t(4), module.relocations[5].addend);
+			Assert::AreEqual(std::int64_t(6), module.relocations[5].addend);
+			std::vector<std::uint8_t> object;
+			Assert::IsTrue(emit_omf(module, object, diagnostics));
+			Assert::IsFalse(diagnostics.has_errors());
 		}
 
 		TEST_METHOD(AssemblerEmits16BitSymbolicMemoryFixups)
@@ -255,6 +510,35 @@ namespace JWasm2Test
 			Assert::AreEqual(std::int64_t(-1), module.relocations[2].addend);
 			Assert::IsTrue(module.relocations[0].offset < module.relocations[1].offset);
 			Assert::IsTrue(module.relocations[1].offset < module.relocations[2].offset);
+		}
+
+		TEST_METHOD(AssemblerEmitsCoffSymbolicMemoryFixups)
+		{
+			for (const auto bitness : { std::uint8_t(32), std::uint8_t(64) })
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ bitness }, diagnostics);
+				const auto source = bitness == 32 ?
+					"EXTERN IMPORTED:DWORD\nMOV EAX, DWORD PTR [IMPORTED+5]\n" :
+					"EXTERN IMPORTED:DWORD\nMOV EAX, DWORD PTR [REL IMPORTED+5]\nMOV EAX, DWORD PTR [RAX+IMPORTED+7]\n";
+				Assembler assembler({ bitness, false, true }, diagnostics);
+				const auto module = assembler.assemble(parser.parse(source));
+				Assert::IsFalse(diagnostics.has_errors());
+				const auto expected_count = bitness == 32 ? std::size_t(1) : std::size_t(2);
+				Assert::AreEqual(expected_count, module.relocations.size());
+				Assert::IsTrue(module.relocations[0].kind == (bitness == 32 ?
+					RelocationKind::Absolute32 : RelocationKind::PcRelative32));
+				Assert::AreEqual(std::int64_t(5), module.relocations[0].addend);
+				if (bitness == 64)
+				{
+					Assert::IsTrue(module.relocations[1].kind == RelocationKind::Absolute32);
+					Assert::AreEqual(std::int64_t(7), module.relocations[1].addend);
+				}
+
+				std::vector<std::uint8_t> object;
+				Assert::IsTrue(emit_coff(module, object, diagnostics));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
 		}
 
 		TEST_METHOD(CoffEmitterWritesI386HeaderSectionsSymbolsAndRelocation)
@@ -304,7 +588,7 @@ namespace JWasm2Test
 				(static_cast<std::size_t>(object[9]) << 8) |
 				(static_cast<std::size_t>(object[10]) << 16) |
 				(static_cast<std::size_t>(object[11]) << 24);
-			const auto string_offset = symbol_offset + 18;
+			const auto string_offset = symbol_offset + 18 + 2 * 18;
 			Assert::AreEqual(static_cast<std::size_t>(object.size()), string_offset + 4 + target.name.size() + 1);
 			Assert::AreEqual(std::uint8_t(4), object[symbol_offset + 4]);
 			Assert::AreEqual(std::uint8_t(0), object[symbol_offset + 5]);
@@ -338,6 +622,28 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 2]);
 			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 3]);
 			Assert::AreEqual(std::uint8_t(0xFF), object[raw_offset + 4]);
+		}
+
+		TEST_METHOD(CoffEmitterRejectsUnsupportedAbsoluteRelocationWidthsAtomically)
+		{
+			for (const auto bitness : { std::uint8_t(32), std::uint8_t(64) })
+			{
+				ObjectModule module;
+				module.bitness = bitness;
+				module.sections.push_back({ ".data", {}, { 0, 0 }, 2 });
+				Symbol target{ "TARGET", SymbolKind::External, {}, 0, 0, {} };
+				target.binding = SymbolBinding::External;
+				target.defined = false;
+				module.symbol_records.push_back(target);
+				module.relocations.push_back({ 0, 0, RelocationKind::Absolute16, 2, 0, "TARGET", 0, {} });
+				DiagnosticEngine diagnostics;
+				std::vector<std::uint8_t> output{ 0xAA };
+
+				Assert::IsFalse(emit_coff(module, output, diagnostics));
+				Assert::IsTrue(diagnostics.has_errors());
+				Assert::AreEqual(std::size_t(1), output.size());
+				Assert::AreEqual(std::uint8_t(0xAA), output[0]);
+			}
 		}
 
 		TEST_METHOD(CoffEmitterSelectsAmd64AndRejectsUnsupportedRelocationsAtomically)
@@ -602,6 +908,7 @@ namespace JWasm2Test
 					diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct;
 			};
 
+			Assert::IsFalse(is_rejected("ENTRY:\nDW ENTRY+1+2-1\nDW 0\n"));
 			Assert::IsTrue(is_rejected("ENTRY:\nDW ENTRY+OTHER\nOTHER:\nDW 0\n"));
 		}
 
@@ -2215,7 +2522,7 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes[2].kind == AstKind::Data);
 			Assert::IsTrue(result.nodes[3].kind == AstKind::Directive);
 			Assert::IsTrue(result.nodes[4].kind == AstKind::Procedure);
-			Assert::AreEqual(std::size_t(1), result.nodes[4].children.size());
+			Assert::AreEqual(std::size_t(2), result.nodes[4].children.size());
 		}
 
 		TEST_METHOD(PreprocessorHandlesEquatesAndConditionals)

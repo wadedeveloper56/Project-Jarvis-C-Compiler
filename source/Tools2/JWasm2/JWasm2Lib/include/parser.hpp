@@ -16,6 +16,8 @@ namespace jwasm2lib
 		Segment,
 		Group,
 		Procedure,
+		ProcedureEnd,
+		UnwindDirective,
 		Prototype,
 		Invoke,
 		Structure,

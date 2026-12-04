@@ -3,6 +3,8 @@
 
 #include "lexer.hpp"
 
+#include <sstream>
+
 namespace jwasm2lib
 {
 	namespace
@@ -160,6 +162,8 @@ namespace jwasm2lib
 			if (directive == "GROUP") { name = first; operands = rest; return AstKind::Group; }
 			if (directive == "PROC") { name = first; operands = rest; return AstKind::Procedure; }
 			if (directive == "ENDP") { name = first; operands = rest; return AstKind::Directive; }
+			if (directive == ".PUSHREG" || directive == ".ALLOCSTACK" || directive == ".SETFRAME" ||
+				directive == ".ENDPROLOG") { operands = rest; return AstKind::UnwindDirective; }
 			if (directive == "PROTO") { name = first; operands = rest; return AstKind::Prototype; }
 			if (directive == "INVOKE") { operands = rest; const auto args = split_top_level(rest); if (!args.empty()) name = args.front(); return AstKind::Invoke; }
 			if (directive == "STRUCT") { name = first; operands = rest; return AstKind::Structure; }
@@ -238,6 +242,8 @@ namespace jwasm2lib
 							"; expected " + expected_closers.back(), source_line.location);
 						continue;
 					}
+						if (closing_word == "ENDP" && parents.back()->kind == AstKind::Procedure)
+							parents.back()->children.push_back({ AstKind::ProcedureEnd, parents.back()->name, "ENDP", {}, {}, {}, source_line.location });
 						parents.pop_back();
 						expected_closers.pop_back();
 					}
@@ -256,7 +262,9 @@ namespace jwasm2lib
 				AstNode node{ kind, std::move(name), directive, std::move(operands), {}, {}, source_line.location };
 				if (kind == AstKind::Procedure)
 				{
-					for (const auto& attribute : split_top_level(node.operands)) node.attributes.push_back(upper(attribute));
+					std::istringstream attributes(node.operands);
+					for (std::string attribute; attributes >> attribute;)
+						node.attributes.push_back(upper(attribute));
 				}
 				if (kind == AstKind::Invoke)
 					node.attributes = split_top_level(node.operands);
