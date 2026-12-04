@@ -53,7 +53,7 @@ applyTo: "jwcc2/**"
 
 ## Target MASM Output Requirements
 - Support three distinct MASM output modes selectable via `TargetArch` (`Masm16`, `Masm32`, `Masm64`):
-  1. **16-bit MASM (`-m16`)**: `.8086`/`.386`, `.MODEL SMALL` (or configurable memory model), `SEGMENT`/`ENDS`, 16-bit registers (`AX`, `BX`, `CX`, `DX`, `SI`, `DI`, `BP`, `SP`), `cdecl`/`pascal` calling conventions, 16-bit `int` (2 bytes) and pointer sizing.
+  1. **16-bit MASM (`-m16`)**: `.8086`/`.186`/`.286`/`.386`, `.MODEL SMALL` (or configurable memory model), `SEGMENT`/`ENDS`, 16-bit registers (`AX`, `BX`, `CX`, `DX`, `SI`, `DI`, `BP`, `SP`), `cdecl`/`pascal` calling conventions, 16-bit `int` (2 bytes) and pointer sizing.
   2. **32-bit MASM (`-m32`)**: `.686P`, `.MODEL FLAT, C`, `EXTERN`/`PUBLIC`, 32-bit registers (`EAX`, `EBX`, `ECX`, `EDX`, `ESI`, `EDI`, `EBP`, `ESP`), standard `cdecl` stack cleanup, 32-bit `int` and pointer sizing.
   3. **64-bit MASM (`-m64`)**: `ml64`-compatible syntax (no `.MODEL` directive), Windows x64 ABI (32-byte shadow space `sub rsp, 20h`, `RCX`/`RDX`/`R8`/`R9` and `XMM0`-`XMM3` arg registers, 16-byte stack alignment, `.ALLOCSTACK`/`.PUSHREG`/`.ENDPROLOG` SEH directives, 32-bit `int`, 64-bit `long long` and pointers).
 - Emit clean, readable MASM assembly with source-line comments.

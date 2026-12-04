@@ -22,6 +22,7 @@
     <Project Path="JWasm2/JWasm2Test/JWasm2Test.vcxproj" Id="d147c447-dc8c-475c-b995-88701975dc4e" />
   </Folder>
   <Folder Name="/C Compiler/">
+    <File Path="../../.copilot/plans/jwcc2-architecture.md" />
     <File Path=".github/instructions/jwcc2.instructions.md" />
     <File Path="JWcc2/agent mode prompts.md" />
     <File Path="JWcc2/copilot-instructions.md" />

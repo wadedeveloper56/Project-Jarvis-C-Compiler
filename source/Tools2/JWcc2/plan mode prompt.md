@@ -18,4 +18,4 @@ Break the plan into self-contained milestones:
 5. `MASM Code Generation backends` (Masm16Emitter, Masm32Emitter, Masm64Emitter).
 6. `End-to-End integration tests` across all three bitness targets.
 
-For each milestone, List the exact file tree under jwcc2/, jwcc2lib/, and jwcc2test/ and define the core C++20 structs and DiagnosticEngine catalog. Do not write files yet.
+List the exact file tree under jwcc2/, jwcc2lib/, and jwcc2test/ and define the core C++20 structs and DiagnosticEngine catalog.
