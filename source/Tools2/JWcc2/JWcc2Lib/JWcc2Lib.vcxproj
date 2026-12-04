@@ -175,11 +175,17 @@
     <ClInclude Include="include\jwcc2\CompilerOptions.h" />
     <ClInclude Include="include\jwcc2\Diagnostic.h" />
     <ClInclude Include="include\jwcc2\DiagnosticEngine.h" />
+    <ClInclude Include="include\jwcc2\Lexer.h" />
+    <ClInclude Include="include\jwcc2\Macro.h" />
+    <ClInclude Include="include\jwcc2\Preprocessor.h" />
     <ClInclude Include="include\jwcc2\SourceManager.h" />
+    <ClInclude Include="include\jwcc2\Token.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Compiler.cpp" />
     <ClCompile Include="src\DiagnosticEngine.cpp" />
+    <ClCompile Include="src\Lexer.cpp" />
+    <ClCompile Include="src\Preprocessor.cpp" />
     <ClCompile Include="src\SourceManager.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

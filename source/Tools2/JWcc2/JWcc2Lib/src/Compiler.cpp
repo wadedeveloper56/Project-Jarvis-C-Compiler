@@ -1,6 +1,8 @@
 #include "jwcc2/Compiler.h"
 
 #include "jwcc2/DiagnosticEngine.h"
+#include "jwcc2/Lexer.h"
+#include "jwcc2/Preprocessor.h"
 #include "jwcc2/SourceManager.h"
 
 #include <iostream>
@@ -36,10 +38,18 @@ namespace jwcc2
 			{
 				break;
 			}
-			if (!sources.loadFile(input))
+			const auto file = sources.loadFile(input);
+			if (!file)
 			{
 				static_cast<void>(diagnostics.report(DiagId::InputFileNotFound, {}, input.generic_string()));
+				continue;
 			}
+
+			Preprocessor preprocessor(sources, diagnostics, options);
+			const auto preprocessed = preprocessor.preprocess(*file);
+			Lexer lexer(preprocessed, diagnostics);
+			const auto tokens = lexer.lex();
+			static_cast<void>(tokens);
 		}
 
 		if (!diagnostics.diagnostics().empty())
