@@ -941,8 +941,11 @@ namespace jwcc2
 							if (member.declarator.name == expression.text && member.declarator.resolvedType != nullptr)
 							{
 								value.type = *member.declarator.resolvedType;
-								if (expression.operation == TokenKind::Dot &&
-									expression.operands.front()->resolvedType->isConst)
+								const auto& baseType = *expression.operands.front()->resolvedType;
+								const bool hasConstAggregate = expression.operation == TokenKind::Arrow &&
+									baseType.kind == SemanticTypeKind::Pointer && baseType.elementType != nullptr &&
+									baseType.elementType->isConst;
+								if ((expression.operation == TokenKind::Dot && baseType.isConst) || hasConstAggregate)
 								{
 									value.type.isConst = true;
 								}
@@ -1073,14 +1076,33 @@ namespace jwcc2
 				}
 			}
 			if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
-				expression.operands[0] != nullptr && expression.operands[0]->resolvedType != nullptr)
+				expression.operands[0] != nullptr && expression.operands[1] != nullptr &&
+				expression.operands[0]->resolvedType != nullptr && expression.operands[1]->resolvedType != nullptr)
 			{
-				const auto& baseType = *expression.operands[0]->resolvedType;
-				if ((baseType.kind == SemanticTypeKind::Array || baseType.kind == SemanticTypeKind::Pointer) &&
-					baseType.elementType != nullptr)
+				const auto& leftType = *expression.operands[0]->resolvedType;
+				const auto& rightType = *expression.operands[1]->resolvedType;
+				const auto isSubscriptBase = [](const SemanticType& type)
 				{
-					value.type = *baseType.elementType;
+					return (type.kind == SemanticTypeKind::Array || type.kind == SemanticTypeKind::Pointer) &&
+						type.elementType != nullptr;
+				};
+				const SemanticType* baseType = nullptr;
+				if (isSubscriptBase(leftType) && isIntegerType(rightType))
+				{
+					baseType = &leftType;
+				}
+				else if (isIntegerType(leftType) && isSubscriptBase(rightType))
+				{
+					baseType = &rightType;
+				}
+				if (baseType != nullptr && isCompleteObjectType(*baseType->elementType))
+				{
+					value.type = *baseType->elementType;
 					value.isLValue = true;
+				}
+				else
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, expression.location, "[]"));
 				}
 			}
 			else if (expression.kind == ExpressionKind::Call && !expression.operands.empty() &&
@@ -1230,7 +1252,32 @@ namespace jwcc2
 				else if (trueType.kind == SemanticTypeKind::Pointer && falseType.kind == SemanticTypeKind::Pointer &&
 					compatiblePointerPointees(trueType, falseType))
 				{
+					const auto& truePointee = *trueType.elementType;
+					const auto& falsePointee = *falseType.elementType;
+					if (truePointee.kind == SemanticTypeKind::Void)
+					{
+						value.type = trueType;
+					}
+					else if (falsePointee.kind == SemanticTypeKind::Void)
+					{
+						value.type = falseType;
+					}
+					else
+					{
+						value.type = trueType;
+					}
+					value.type.elementType = std::make_shared<SemanticType>(*value.type.elementType);
+					value.type.elementType->isConst = truePointee.isConst || falsePointee.isConst;
+				}
+				else if (trueType.kind == SemanticTypeKind::Pointer && isIntegerType(falseType) &&
+					evaluateConstant(*expression.operands[2]) == 0)
+				{
 					value.type = trueType;
+				}
+				else if (isIntegerType(trueType) && falseType.kind == SemanticTypeKind::Pointer &&
+					evaluateConstant(*expression.operands[1]) == 0)
+				{
+					value.type = falseType;
 				}
 				else if (trueType.kind == SemanticTypeKind::Aggregate && falseType.kind == SemanticTypeKind::Aggregate &&
 					sameType(trueType, falseType))
@@ -1890,6 +1937,11 @@ namespace jwcc2
 
 	void SemanticAnalyzer::analyzeStatement(Statement& statement, bool createScope)
 	{
+		const bool isSwitch = statement.kind == StatementKind::Switch;
+		if (isSwitch)
+		{
+			switchContexts_.emplace_back();
+		}
 		const bool ownsScope = createScope &&
 			(statement.kind == StatementKind::Compound || statement.kind == StatementKind::For ||
 				statement.kind == StatementKind::Case || statement.kind == StatementKind::Default ||
@@ -1922,8 +1974,46 @@ namespace jwcc2
 		{
 			if (expression != nullptr && statement.kind != StatementKind::Return)
 			{
-				static_cast<void>(analyzeExpression(*expression));
+				const auto analyzed = analyzeExpression(*expression, statement.kind == StatementKind::Case);
+				if (statement.kind == StatementKind::Case &&
+					(!isIntegerType(analyzed.type) || !analyzed.constant.has_value()))
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression, statement.location));
+				}
 			}
+		}
+		if (statement.kind == StatementKind::Case || statement.kind == StatementKind::Default)
+		{
+			if (switchContexts_.empty())
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidCaseLabel, statement.location));
+			}
+			else if (statement.kind == StatementKind::Default)
+			{
+				if (switchContexts_.back().hasDefault)
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidCaseLabel, statement.location));
+				}
+				switchContexts_.back().hasDefault = true;
+			}
+			else if (statement.expression != nullptr && statement.expression->constantValue.has_value())
+			{
+				const auto caseValue = *statement.expression->constantValue;
+				auto& caseValues = switchContexts_.back().caseValues;
+				if (std::find(caseValues.begin(), caseValues.end(), caseValue) != caseValues.end())
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidCaseLabel, statement.location));
+				}
+				else
+				{
+					caseValues.push_back(caseValue);
+				}
+			}
+		}
+		if (statement.kind == StatementKind::Switch && statement.expression != nullptr &&
+			statement.expression->resolvedType != nullptr && !isIntegerType(*statement.expression->resolvedType))
+		{
+			static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, statement.location, "switch"));
 		}
 		for (auto& declaration : statement.declarations)
 		{
@@ -1940,6 +2030,10 @@ namespace jwcc2
 		{
 			scopes_.pop_back();
 			tagScopes_.pop_back();
+		}
+		if (isSwitch)
+		{
+			switchContexts_.pop_back();
 		}
 	}
 

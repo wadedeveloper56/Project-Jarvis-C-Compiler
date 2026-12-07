@@ -79,7 +79,7 @@ namespace
 		};
 		const auto supportedStatus = runWithSource("int supported(void) { return 1; }\n");
 		const auto incompleteStatus = runWithSource(
-			"int incomplete(int selector) { switch (selector) { case selector: return 1; } return 0; }\n");
+			"int incomplete(void) { ; return 0; }\n");
 		std::cerr.rdbuf(previousErrorStream);
 		std::error_code error;
 		std::filesystem::remove(input, error);
@@ -972,6 +972,84 @@ namespace
 			});
 	}
 
+	bool TestSemanticCaseLabelsRequireIntegerConstants()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-case-labels.c",
+			"int valid_case_labels(int selector) { switch (selector) { case 1 + 2: return 1; "
+			"case 'a': return 2; } return 0; }\n"
+			"int invalid_variable_case(int selector, int label) { switch (selector) { case label: return 1; } return 0; }\n"
+			"int invalid_floating_case(int selector) { switch (selector) { case 1.5: return 1; } return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression;
+			});
+	}
+
+	bool TestSemanticSwitchRequiresIntegerControl()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-switch-control.c",
+			"int valid_switch(int selector) { switch (selector) { case 1: return 1; } return 0; }\n"
+			"int invalid_floating_switch(double selector) { switch (selector) { case 1: return 1; } return 0; }\n"
+			"int invalid_pointer_switch(int *selector) { switch (selector) { case 1: return 1; } return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
+			});
+	}
+
+	bool TestSemanticCaseLabelScopeAndUniqueness()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-case-label-scope.c",
+			"int valid_nested_switches(int outer, int inner) { switch (outer) { case 1: "
+			"switch (inner) { case 1: return 1; default: return 2; } break; default: return 0; } }\n"
+			"int invalid_case_outside_switch(void) { case 1: return 1; }\n"
+			"int invalid_default_outside_switch(void) { default: return 1; }\n"
+			"int duplicate_cases(int selector) { switch (selector) { case 1: return 1; "
+			"case 1 + 0: return 2; } return 0; }\n"
+			"int duplicate_defaults(int selector) { switch (selector) { default: return 1; "
+			"default: return 2; } }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidCaseLabel;
+			});
+	}
+
 	bool TestSemanticSizeofRequiresCompleteObjectType()
 	{
 		const std::array architectures{ jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32,
@@ -1263,7 +1341,33 @@ namespace
 			});
 	}
 
-	// Insertion point reserved for a dedicated conditional-expression regression test.
+	bool TestSemanticSubscriptConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-subscript.c",
+			"struct Index { int value; };\n"
+			"struct Incomplete;\n"
+			"int valid_subscripts(int values[2], int *pointer, int index) { return values[index] + pointer[index] + index[pointer]; }\n"
+			"int invalid_floating_index(int values[2], double index) { return values[index]; }\n"
+			"int invalid_aggregate_index(int values[2], struct Index index) { return values[index]; }\n"
+			"int invalid_incomplete_element(struct Incomplete *pointer, int index) { return pointer[index].member; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
+			});
+	}
+
 	bool TestSemanticBinaryExpressionTypes()
 	{
 		jwcc2::SourceManager sources;
@@ -1391,11 +1495,19 @@ namespace
 		const auto file = sources.addSource("semantic-conditional.c",
 			"struct Pair { int value; }; struct Other { int value; };\n"
 			"long arithmetic_conditional(int condition, char small, long wide) { return condition ? small : wide; }\n"
-			"int *pointer_conditional(int condition, int *object, void *generic) { return condition ? object : generic; }\n"
+			"void *pointer_conditional(int condition, int *object, void *generic) { return condition ? object : generic; }\n"
+			"int *pointer_null_conditional(int condition, int *object) { return condition ? object : 0; }\n"
+			"int *null_pointer_conditional(int condition, int *object) { return condition ? 0 : object; }\n"
 			"int invalid_condition(struct Pair pair) { return pair ? 1 : 2; }\n"
 			"int invalid_pointer_alternatives(int condition, int *left, double *right) { return condition ? left : right; }\n"
+			"int invalid_pointer_nonzero(int condition, int *object) { return condition ? object : 1; }\n"
 			"struct Pair invalid_aggregate_alternatives(int condition, struct Pair left, struct Other right) { "
-			"return condition ? left : right; }\n");
+			"return condition ? left : right; }\n"
+			"const int *mutable_then_const(int condition, int *mutable_value, const int *qualified_value) { "
+			"return condition ? mutable_value : qualified_value; }\n"
+			"const int *const_then_mutable(int condition, int *mutable_value, const int *qualified_value) { "
+			"return condition ? qualified_value : mutable_value; }\n"
+			"void *generic_then_object(int condition, void *generic, int *object) { return condition ? generic : object; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -1406,7 +1518,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		if (reported.size() != 3 || !std::all_of(reported.begin(), reported.end(),
+		if (reported.size() != 4 || !std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{ return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands; }))
 		{
@@ -1414,16 +1526,41 @@ namespace
 		}
 		const auto& arithmeticFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[2]);
 		const auto& pointerFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[3]);
+		const auto& pointerNullFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[4]);
+		const auto& nullPointerFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[5]);
+		const auto& mutableThenConstFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[10]);
+		const auto& constThenMutableFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[11]);
+		const auto& genericThenObjectFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[12]);
 		const auto& arithmeticExpression = arithmeticFunction.body->statements.front()->expression;
 		const auto& pointerExpression = pointerFunction.body->statements.front()->expression;
+		const auto& pointerNullExpression = pointerNullFunction.body->statements.front()->expression;
+		const auto& nullPointerExpression = nullPointerFunction.body->statements.front()->expression;
+		const auto& mutableThenConstExpression = mutableThenConstFunction.body->statements.front()->expression;
+		const auto& constThenMutableExpression = constThenMutableFunction.body->statements.front()->expression;
+		const auto& genericThenObjectExpression = genericThenObjectFunction.body->statements.front()->expression;
 		return arithmeticExpression != nullptr && arithmeticExpression->resolvedType != nullptr &&
 			arithmeticExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Integer &&
 			arithmeticExpression->resolvedType->scalar == jwcc2::ScalarType::Long &&
 			pointerExpression != nullptr && pointerExpression->resolvedType != nullptr &&
 			pointerExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
 			pointerExpression->resolvedType->elementType != nullptr &&
-			pointerExpression->resolvedType->elementType->kind == jwcc2::SemanticTypeKind::Integer &&
-			pointerExpression->resolvedType->elementType->scalar == jwcc2::ScalarType::Int;
+			pointerExpression->resolvedType->elementType->kind == jwcc2::SemanticTypeKind::Void &&
+			pointerNullExpression != nullptr && pointerNullExpression->resolvedType != nullptr &&
+			pointerNullExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			nullPointerExpression != nullptr && nullPointerExpression->resolvedType != nullptr &&
+			nullPointerExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			mutableThenConstExpression != nullptr && mutableThenConstExpression->resolvedType != nullptr &&
+			mutableThenConstExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			mutableThenConstExpression->resolvedType->elementType != nullptr &&
+			mutableThenConstExpression->resolvedType->elementType->isConst &&
+			constThenMutableExpression != nullptr && constThenMutableExpression->resolvedType != nullptr &&
+			constThenMutableExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			constThenMutableExpression->resolvedType->elementType != nullptr &&
+			constThenMutableExpression->resolvedType->elementType->isConst &&
+			genericThenObjectExpression != nullptr && genericThenObjectExpression->resolvedType != nullptr &&
+			genericThenObjectExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			genericThenObjectExpression->resolvedType->elementType != nullptr &&
+			genericThenObjectExpression->resolvedType->elementType->kind == jwcc2::SemanticTypeKind::Void;
 	}
 
 	bool TestSemanticShiftCountConstraints()
@@ -1551,6 +1688,9 @@ namespace
 			"int invalid_const(void) { const int value = 1; value = 2; return 0; }\n"
 			"int invalid_typedef_const(void) { const Value value = 1; ++value; return 0; }\n"
 			"int invalid_const_member(void) { const struct Pair pair = { 1 }; pair.member = 2; return 0; }\n"
+			"int invalid_const_arrow_assignment(const struct Pair *pair) { pair->member = 2; return 0; }\n"
+			"int invalid_const_arrow_increment(const struct Pair *pair) { ++pair->member; return 0; }\n"
+			"int valid_mutable_arrow(struct Pair *pair) { pair->member = 2; return 0; }\n"
 			"int valid_mutable(void) { int value = 1; struct Pair pair = { 1 }; value++; pair.member = value; return pair.member; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
@@ -1562,7 +1702,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 5 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentTarget ||
@@ -2096,6 +2236,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticPointerIncrementConstraints());
 		}
 
+		TEST_METHOD(SemanticSubscriptConstraints)
+		{
+			Assert::IsTrue(TestSemanticSubscriptConstraints());
+		}
+
 		TEST_METHOD(SemanticBinaryExpressionTypes)
 		{
 			Assert::IsTrue(TestSemanticBinaryExpressionTypes());
@@ -2114,6 +2259,21 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticShiftCountConstraints)
 		{
 			Assert::IsTrue(TestSemanticShiftCountConstraints());
+		}
+
+		TEST_METHOD(SemanticCaseLabelsRequireIntegerConstants)
+		{
+			Assert::IsTrue(TestSemanticCaseLabelsRequireIntegerConstants());
+		}
+
+		TEST_METHOD(SemanticSwitchRequiresIntegerControl)
+		{
+			Assert::IsTrue(TestSemanticSwitchRequiresIntegerControl());
+		}
+
+		TEST_METHOD(SemanticCaseLabelScopeAndUniqueness)
+		{
+			Assert::IsTrue(TestSemanticCaseLabelScopeAndUniqueness());
 		}
 
 		TEST_METHOD(SemanticPointerBinaryOperations)

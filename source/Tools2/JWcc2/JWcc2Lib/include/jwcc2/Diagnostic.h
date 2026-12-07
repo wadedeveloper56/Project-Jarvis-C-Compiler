@@ -43,6 +43,7 @@ namespace jwcc2
 		InvalidReturnValue = 2414,
 		IncompleteTacLowering = 2415,
 		InvalidSizeofOperand = 2416,
+		InvalidCaseLabel = 2417,
 		IncludeNotFound = 2101,
 		InvalidPreprocessorDirective = 2103,
 		ConditionalDirectiveMismatch = 2104,

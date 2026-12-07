@@ -91,6 +91,11 @@ namespace jwcc2
 	private:
 		using Scope = std::unordered_map<std::string, SemanticSymbol>;
 		using TagScope = std::unordered_map<std::string, SemanticTag>;
+		struct SwitchContext
+		{
+			std::vector<std::int64_t> caseValues;
+			bool hasDefault{};
+		};
 
 		[[nodiscard]] SemanticType resolveType(const DeclarationSpecifiers& specifiers, SourceLocation location);
 		[[nodiscard]] SemanticType composeDeclaratorType(SemanticType base, Declarator& declarator);
@@ -111,6 +116,7 @@ namespace jwcc2
 		DiagnosticEngine& diagnostics_;
 		std::vector<Scope> scopes_;
 		std::vector<TagScope> tagScopes_;
+		std::vector<SwitchContext> switchContexts_;
 		std::vector<SemanticSymbol> globalSymbols_;
 		SemanticTypePtr currentFunctionReturnType_;
 	};
