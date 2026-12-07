@@ -1021,6 +1021,90 @@ namespace
 			});
 	}
 
+	bool TestSemanticControlFlowConditionsRequireScalar()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-control-flow-conditions.c",
+			"struct Condition { int value; };\n"
+			"int valid_conditions(int value, double real, int *pointer) { "
+			"if (value) value++; while (real) break; do { value--; } while (pointer); "
+			"for (; value; value--) {} for (;;) break; return value; }\n"
+			"int invalid_if(struct Condition condition) { if (condition) return 1; return 0; }\n"
+			"int invalid_while(struct Condition condition) { while (condition) return 1; return 0; }\n"
+			"int invalid_do_while(struct Condition condition) { do { return 1; } while (condition); return 0; }\n"
+			"int invalid_for(struct Condition condition) { for (; condition; ) return 1; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidUnaryOperand;
+			});
+	}
+
+	bool TestSemanticBreakContinueContext()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-break-continue.c",
+			"int valid_loop_control(int selector) { while (selector) { if (selector) continue; break; } "
+			"for (;;) { switch (selector) { case 1: continue; default: break; } break; } return 0; }\n"
+			"int invalid_break(void) { break; return 0; }\n"
+			"int invalid_continue(void) { continue; return 0; }\n"
+			"int invalid_switch_continue(int selector) { switch (selector) { case 1: continue; } return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidJumpStatement;
+			});
+	}
+
+	bool TestSemanticGotoLabelResolution()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-goto-labels.c",
+			"int valid_forward_goto(int value) { goto target; value++; target: return value; }\n"
+			"int valid_backward_goto(int value) { target: value++; if (value < 2) goto target; return value; }\n"
+			"int invalid_goto_target(void) { goto missing; return 0; }\n"
+			"int duplicate_label(void) { target: ; target: return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 &&
+			std::count_if(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidGotoTarget;
+			}) == 1 &&
+			std::count_if(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::ConflictingDeclaration;
+			}) == 1;
+	}
+
 	bool TestSemanticCaseLabelScopeAndUniqueness()
 	{
 		jwcc2::SourceManager sources;
@@ -1175,6 +1259,30 @@ namespace
 		return reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidConstantExpression &&
 			message != analyzer.globalSymbols().end() && message->type.arrayCount == 4 &&
 			message->type.layout == jwcc2::TypeLayout{ 4, 1 };
+	}
+
+	bool TestSemanticArrayBoundsMustBePositive()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-array-bounds.c",
+			"int valid_fixed[2];\n"
+			"int invalid_file_zero[0];\n"
+			"int arrays(int count) { int valid_variable[count]; int invalid_local_zero[0]; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression;
+			});
 	}
 
 	bool TestSemanticStringArrayInitializers()
@@ -1715,11 +1823,14 @@ namespace
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-assignment-conversions.c",
 			"struct Pair { int member; }; struct Other { int member; };\n"
+			"int callback(int value) { return value; } double other_callback(int value) { return value; }\n"
+			"int (*return_callback(void))(int) { return callback; }\n"
 			"int valid_conversions(void) { int value = 0; double real = 1.0; int *pointer = 0; const int *const_pointer = pointer; "
 			"void *generic = pointer; pointer = 0; pointer = generic; generic = pointer; value = real; "
 			"struct Pair first, second; first = second; "
-			"int (*typed)(int); int (*same_typed)(int); int (*unprototyped)(); "
-			"typed = same_typed; typed = unprototyped; unprototyped = typed; return value; }\n"
+			"int (*typed)(int); int (*same_typed)(int); int (*unprototyped)(); int (*initialized)(int) = callback; "
+			"typed = same_typed; typed = unprototyped; unprototyped = typed; typed = callback; return value; }\n"
+			"int invalid_function_designator_conversion(void) { int (*destination)(int); destination = other_callback; return 0; }\n"
 			"int invalid_pointer(void) { int *pointer; double *other; pointer = other; return 0; }\n"
 			"int invalid_nonzero_integer_pointer(void) { int *pointer; pointer = 1; return 0; }\n"
 			"int invalid_const_discard(void) { const int *source; int *destination; destination = source; return 0; }\n"
@@ -1736,7 +1847,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 7 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
@@ -2271,6 +2382,21 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticSwitchRequiresIntegerControl());
 		}
 
+		TEST_METHOD(SemanticControlFlowConditionsRequireScalar)
+		{
+			Assert::IsTrue(TestSemanticControlFlowConditionsRequireScalar());
+		}
+
+		TEST_METHOD(SemanticBreakContinueContext)
+		{
+			Assert::IsTrue(TestSemanticBreakContinueContext());
+		}
+
+		TEST_METHOD(SemanticGotoLabelResolution)
+		{
+			Assert::IsTrue(TestSemanticGotoLabelResolution());
+		}
+
 		TEST_METHOD(SemanticCaseLabelScopeAndUniqueness)
 		{
 			Assert::IsTrue(TestSemanticCaseLabelScopeAndUniqueness());
@@ -2344,6 +2470,11 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticFileScopeStringArrayInference)
 		{
 			Assert::IsTrue(TestSemanticFileScopeStringArrayInference());
+		}
+
+		TEST_METHOD(SemanticArrayBoundsMustBePositive)
+		{
+			Assert::IsTrue(TestSemanticArrayBoundsMustBePositive());
 		}
 
 		TEST_METHOD(SemanticReturnAndCallConversions)

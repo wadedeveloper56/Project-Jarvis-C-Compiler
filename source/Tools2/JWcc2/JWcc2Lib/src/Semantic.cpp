@@ -222,6 +222,11 @@ namespace jwcc2
 		[[nodiscard]] bool isAssignmentCompatible(const SemanticType& destination, const SemanticType& source,
 			const std::optional<std::int64_t>& sourceConstant)
 		{
+			if (destination.kind == SemanticTypeKind::Pointer && destination.elementType != nullptr &&
+				destination.elementType->kind == SemanticTypeKind::Function && source.kind == SemanticTypeKind::Function)
+			{
+				return compatibleFunctionDeclarations(*destination.elementType, source);
+			}
 			if (isArithmeticType(destination) && isArithmeticType(source)) return true;
 			if (destination.kind == SemanticTypeKind::Aggregate && source.kind == SemanticTypeKind::Aggregate)
 			{
@@ -1679,7 +1684,7 @@ namespace jwcc2
 				if (suffix.arrayBound != nullptr)
 				{
 					const auto bound = evaluateConstant(*suffix.arrayBound);
-					if (bound.has_value() && *bound < 0)
+					if (bound.has_value() && *bound <= 0)
 					{
 						static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
 							suffix.arrayBound->location));
@@ -1886,6 +1891,7 @@ namespace jwcc2
 		currentFunctionReturnType_ = functionSymbol.type.kind == SemanticTypeKind::Function ?
 			functionSymbol.type.returnType : nullptr;
 		declareSymbol(std::move(functionSymbol), true);
+		labelContexts_.emplace_back();
 
 		scopes_.emplace_back();
 		tagScopes_.emplace_back();
@@ -1930,6 +1936,15 @@ namespace jwcc2
 		{
 			analyzeStatement(*function.body, false);
 		}
+		for (const auto& [label, location] : labelContexts_.back().references)
+		{
+			if (std::find(labelContexts_.back().definitions.begin(), labelContexts_.back().definitions.end(), label) ==
+				labelContexts_.back().definitions.end())
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidGotoTarget, location, label));
+			}
+		}
+		labelContexts_.pop_back();
 		scopes_.pop_back();
 		tagScopes_.pop_back();
 		currentFunctionReturnType_ = previousReturnType;
@@ -1938,9 +1953,17 @@ namespace jwcc2
 	void SemanticAnalyzer::analyzeStatement(Statement& statement, bool createScope)
 	{
 		const bool isSwitch = statement.kind == StatementKind::Switch;
+		const bool isLoop = statement.kind == StatementKind::While || statement.kind == StatementKind::DoWhile ||
+			statement.kind == StatementKind::For;
 		if (isSwitch)
 		{
 			switchContexts_.emplace_back();
+			++breakableDepth_;
+		}
+		if (isLoop)
+		{
+			++loopDepth_;
+			++breakableDepth_;
 		}
 		const bool ownsScope = createScope &&
 			(statement.kind == StatementKind::Compound || statement.kind == StatementKind::For ||
@@ -2015,6 +2038,47 @@ namespace jwcc2
 		{
 			static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, statement.location, "switch"));
 		}
+		if ((statement.kind == StatementKind::Break && breakableDepth_ == 0) ||
+			(statement.kind == StatementKind::Continue && loopDepth_ == 0))
+		{
+			static_cast<void>(diagnostics_.report(DiagId::InvalidJumpStatement, statement.location));
+		}
+		if (statement.kind == StatementKind::Label && !labelContexts_.empty())
+		{
+			auto& definitions = labelContexts_.back().definitions;
+			if (std::find(definitions.begin(), definitions.end(), statement.label) != definitions.end())
+			{
+				static_cast<void>(diagnostics_.report(DiagId::ConflictingDeclaration, statement.location, statement.label));
+			}
+			else
+			{
+				definitions.push_back(statement.label);
+			}
+		}
+		else if (statement.kind == StatementKind::Goto && !labelContexts_.empty())
+		{
+			labelContexts_.back().references.emplace_back(statement.label, statement.location);
+		}
+		const Expression* condition = nullptr;
+		switch (statement.kind)
+		{
+		case StatementKind::If:
+		case StatementKind::While:
+		case StatementKind::DoWhile:
+			condition = statement.expression.get();
+			break;
+		case StatementKind::For:
+			condition = statement.secondExpression.get();
+			break;
+		default:
+			break;
+		}
+		if (condition != nullptr && condition->resolvedType != nullptr &&
+			!isArithmeticType(*condition->resolvedType) &&
+			condition->resolvedType->kind != SemanticTypeKind::Pointer)
+		{
+			static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, condition->location, "condition"));
+		}
 		for (auto& declaration : statement.declarations)
 		{
 			analyzeDeclaration(declaration, false);
@@ -2034,6 +2098,12 @@ namespace jwcc2
 		if (isSwitch)
 		{
 			switchContexts_.pop_back();
+			--breakableDepth_;
+		}
+		if (isLoop)
+		{
+			--loopDepth_;
+			--breakableDepth_;
 		}
 	}
 

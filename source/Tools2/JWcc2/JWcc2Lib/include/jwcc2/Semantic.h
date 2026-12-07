@@ -96,6 +96,11 @@ namespace jwcc2
 			std::vector<std::int64_t> caseValues;
 			bool hasDefault{};
 		};
+		struct LabelContext
+		{
+			std::vector<std::string> definitions;
+			std::vector<std::pair<std::string, SourceLocation>> references;
+		};
 
 		[[nodiscard]] SemanticType resolveType(const DeclarationSpecifiers& specifiers, SourceLocation location);
 		[[nodiscard]] SemanticType composeDeclaratorType(SemanticType base, Declarator& declarator);
@@ -117,6 +122,9 @@ namespace jwcc2
 		std::vector<Scope> scopes_;
 		std::vector<TagScope> tagScopes_;
 		std::vector<SwitchContext> switchContexts_;
+		std::vector<LabelContext> labelContexts_;
+		std::size_t loopDepth_{};
+		std::size_t breakableDepth_{};
 		std::vector<SemanticSymbol> globalSymbols_;
 		SemanticTypePtr currentFunctionReturnType_;
 	};
