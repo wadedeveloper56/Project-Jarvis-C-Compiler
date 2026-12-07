@@ -42,6 +42,7 @@ namespace jwcc2
 		SemanticTypeKind kind{ SemanticTypeKind::Unknown };
 		std::optional<ScalarType> scalar;
 		bool isUnsigned{};
+		bool isConst{};
 		std::optional<TypeLayout> layout;
 		std::string alias;
 		SemanticTypePtr elementType;
@@ -50,6 +51,7 @@ namespace jwcc2
 		std::optional<std::size_t> arrayCount;
 		const AggregateSpecifier* aggregate{};
 		bool variadic{};
+		bool hasPrototype{};
 	};
 
 	struct SemanticSymbol
@@ -110,5 +112,6 @@ namespace jwcc2
 		std::vector<Scope> scopes_;
 		std::vector<TagScope> tagScopes_;
 		std::vector<SemanticSymbol> globalSymbols_;
+		SemanticTypePtr currentFunctionReturnType_;
 	};
 }

@@ -881,6 +881,132 @@ namespace
 			});
 	}
 
+	bool TestSemanticNestedDesignatorCursor()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-nested-designator-cursor.c",
+			"struct Inner { int value; }; struct Nested { struct Inner inner; int *pointer; double tail; }; "
+			"struct ArrayNested { int values[2]; int *pointer; double tail; };\n"
+			"int invalid_member_path_cursor(void) { struct Nested value = { .inner.value = 1, 1, 2.0 }; return 0; }\n"
+			"int invalid_array_path_cursor(void) { struct ArrayNested value = { .values[1] = 1, 1, 2.0 }; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticMixedAggregateInitializers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-mixed-aggregate-initializers.c",
+			"struct Mixed { int first; int *second; double third; };\n"
+			"int valid_mixed(void) { struct Mixed value = { .first = 1, 0, 2.0 }; "
+			"return value.first + (int)value.third; }\n"
+			"int invalid_mixed_conversion(void) { struct Mixed value = { .first = 1, 2, 2.0 }; return 0; }\n"
+			"int invalid_mixed_excess(void) { struct Mixed value = { .third = 1.0, 2 }; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer ||
+					diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticFileScopeStringArrayInference()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-file-scope-string-array.c",
+			"char message[] = \"abc\"; char incomplete[];\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		const auto message = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "message"; });
+		return reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidConstantExpression &&
+			message != analyzer.globalSymbols().end() && message->type.arrayCount == 4 &&
+			message->type.layout == jwcc2::TypeLayout{ 4, 1 };
+	}
+
+	bool TestSemanticStringArrayInitializers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-string-array-initializers.c",
+			"int valid_string_arrays(void) { char exact[3] = \"ab\"; char inferred[] = \"xy\"; "
+			"char larger[5] = \"z\"; return exact[0] + inferred[0] + larger[0]; }\n"
+			"int invalid_short_string_array(void) { char text[1] = \"ab\"; return 0; }\n"
+			"int invalid_noncharacter_string_array(void) { int values[4] = \"abc\"; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer;
+			});
+	}
+
+	bool TestSemanticNestedAggregateInitializers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-nested-aggregate-initializers.c",
+			"struct Inner { int value; int *pointer; }; struct Outer { struct Inner inner; int values[2]; };\n"
+			"int valid_nested(void) { struct Outer outer = { { 1, 0 }, { 2, 3 } }; "
+			"return outer.inner.value + outer.values[0] + outer.values[1]; }\n"
+			"int invalid_nested_conversion(void) { struct Outer outer = { { (int*)0, 0 }, { 2, 3 } }; return 0; }\n"
+			"int invalid_nested_array_excess(void) { struct Outer outer = { { 1, 0 }, { 2, 3, 4 } }; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer ||
+					diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
 	bool TestSemanticUnaryOperators()
 	{
 		jwcc2::SourceManager sources;
@@ -931,7 +1057,12 @@ namespace
 			"int comparison(int left, double right) { return left < right; }\n"
 			"int logical(int *pointer) { return pointer && 1; }\n"
 			"int bitwise(unsigned char left, int right) { return left & right; }\n"
-			"unsigned int unsigned_result(unsigned int left, int right) { return left + right; }\n");
+			"unsigned int unsigned_result(unsigned int left, int right) { return left + right; }\n"
+			"int narrow_shift(unsigned char left, long right) { return left << right; }\n"
+			"int narrow_signed(unsigned char left, int right) { return left + right; }\n"
+			"unsigned int narrow_unsigned(unsigned char left, unsigned int right) { return left + right; }\n"
+			"int signed_wide(signed long long left, unsigned int right) { return left + right; }\n"
+			"enum Number { NumberValue = 1 }; int enum_arithmetic(enum Number value) { return value + 1; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -967,6 +1098,11 @@ namespace
 		const auto* logical = findReturnType("logical");
 		const auto* bitwise = findReturnType("bitwise");
 		const auto* unsignedResult = findReturnType("unsigned_result");
+		const auto* narrowShift = findReturnType("narrow_shift");
+		const auto* narrowSigned = findReturnType("narrow_signed");
+		const auto* narrowUnsigned = findReturnType("narrow_unsigned");
+		const auto* signedWide = findReturnType("signed_wide");
+		const auto* enumArithmetic = findReturnType("enum_arithmetic");
 		return arithmetic != nullptr && arithmetic->kind == jwcc2::SemanticTypeKind::Integer &&
 			arithmetic->scalar == jwcc2::ScalarType::Long &&
 			comparison != nullptr && comparison->kind == jwcc2::SemanticTypeKind::Integer &&
@@ -976,7 +1112,17 @@ namespace
 			bitwise != nullptr && bitwise->kind == jwcc2::SemanticTypeKind::Integer &&
 			bitwise->scalar == jwcc2::ScalarType::Int &&
 			unsignedResult != nullptr && unsignedResult->kind == jwcc2::SemanticTypeKind::Integer &&
-			unsignedResult->scalar == jwcc2::ScalarType::Int && unsignedResult->isUnsigned;
+			unsignedResult->scalar == jwcc2::ScalarType::Int && unsignedResult->isUnsigned &&
+			narrowShift != nullptr && narrowShift->kind == jwcc2::SemanticTypeKind::Integer &&
+			narrowShift->scalar == jwcc2::ScalarType::Int &&
+			narrowSigned != nullptr && narrowSigned->kind == jwcc2::SemanticTypeKind::Integer &&
+			narrowSigned->scalar == jwcc2::ScalarType::Int && !narrowSigned->isUnsigned &&
+			narrowUnsigned != nullptr && narrowUnsigned->kind == jwcc2::SemanticTypeKind::Integer &&
+			narrowUnsigned->scalar == jwcc2::ScalarType::Int && narrowUnsigned->isUnsigned &&
+			signedWide != nullptr && signedWide->kind == jwcc2::SemanticTypeKind::Integer &&
+			signedWide->scalar == jwcc2::ScalarType::LongLong && !signedWide->isUnsigned &&
+			enumArithmetic != nullptr && enumArithmetic->kind == jwcc2::SemanticTypeKind::Integer &&
+			enumArithmetic->scalar == jwcc2::ScalarType::Int;
 	}
 
 	bool TestSemanticInvalidBinaryOperands()
@@ -998,6 +1144,315 @@ namespace
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
 		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
+			});
+	}
+
+	bool TestSemanticPointerBinaryOperations()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-pointer-binary.c",
+			"struct Node { int value; };\n"
+			"int *valid_add(int *pointer, int offset) { return pointer + offset; }\n"
+			"int *valid_add_reversed(int offset, int *pointer) { return offset + pointer; }\n"
+			"int *valid_subtract_offset(int *pointer, int offset) { return pointer - offset; }\n"
+			"long long valid_subtract_pointers(int *left, int *right) { return left - right; }\n"
+			"int valid_pointer_comparisons(int *left, const int *right, void *generic) { return left == right || left < right || left == generic; }\n"
+			"void *invalid_void_arithmetic(void *pointer) { return pointer + 1; }\n"
+			"int invalid_pointer_comparison(int *left, double *right) { return left == right; }\n"
+			"int invalid_pointer_subtraction(int *left, double *right) { return (int)(left - right); }\n"
+			"int invalid_function_pointer_arithmetic(int (*function)(int), int offset) { return (int)(function + offset); }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
+			});
+	}
+
+	bool TestSemanticAssignmentLvalues()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-assignment-lvalues.c",
+			"struct Pair { int value; };\n"
+			"int update(int value, int *pointer, struct Pair pair, int values[2]) { "
+			"value = 2; *pointer = value; pair.value = 3; values[0] = pair.value; "
+			"value += 1; ++value; value++; return value; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		return !diagnostics.hasErrors() && analyzer.analyze(unit) && !diagnostics.hasErrors();
+	}
+
+	bool TestSemanticInvalidAssignmentLvalues()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-invalid-assignment-lvalues.c",
+			"int value(void) { return 1; }\n"
+			"int invalid_literal(void) { return (1 = 2); }\n"
+			"int invalid_call(void) { return (value() = 2); }\n"
+			"int invalid_increment(void) { return ++1; }\n"
+			"int invalid_compound(void) { return (1 += 2); }\n"
+			"int invalid_array(void) { int values[2]; values = values; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 5 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentTarget ||
+					diagnostic.id == jwcc2::DiagId::InvalidUnaryOperand;
+			});
+	}
+
+	bool TestSemanticConstLvalues()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-const-lvalues.c",
+			"typedef int Value;\n"
+			"struct Pair { int member; };\n"
+			"int invalid_const(void) { const int value = 1; value = 2; return 0; }\n"
+			"int invalid_typedef_const(void) { const Value value = 1; ++value; return 0; }\n"
+			"int invalid_const_member(void) { const struct Pair pair = { 1 }; pair.member = 2; return 0; }\n"
+			"int valid_mutable(void) { int value = 1; struct Pair pair = { 1 }; value++; pair.member = value; return pair.member; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentTarget ||
+					diagnostic.id == jwcc2::DiagId::InvalidUnaryOperand;
+			});
+	}
+
+	bool TestSemanticAssignmentConversions()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-assignment-conversions.c",
+			"struct Pair { int member; }; struct Other { int member; };\n"
+			"int valid_conversions(void) { int value = 0; double real = 1.0; int *pointer = 0; const int *const_pointer = pointer; "
+			"void *generic = pointer; pointer = 0; pointer = generic; generic = pointer; value = real; "
+			"struct Pair first, second; first = second; return value; }\n"
+			"int invalid_pointer(void) { int *pointer; double *other; pointer = other; return 0; }\n"
+			"int invalid_nonzero_integer_pointer(void) { int *pointer; pointer = 1; return 0; }\n"
+			"int invalid_const_discard(void) { const int *source; int *destination; destination = source; return 0; }\n"
+			"int invalid_aggregate(void) { struct Pair first; struct Other second; first = second; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticInitializerConversions()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-initializer-conversions.c",
+			"int valid_initializers(void) { double real = 1; int *pointer = 0; void *generic = pointer; "
+			"int *from_generic = generic; int values[2] = { 1, 2 }; return (int)real + values[0] + (pointer == from_generic); }\n"
+			"int invalid_nonzero_pointer_initializer(void) { int *pointer = 1; return 0; }\n"
+			"int invalid_pointer_initializer(void) { int *pointer; double *other = pointer; return 0; }\n"
+			"int invalid_pointer_to_scalar_initializer(void) { int *pointer; int value = pointer; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticDesignatedInitializers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-designated-initializers.c",
+			"struct Pair { int first; int second; }; union Value { int integer; double real; };\n"
+			"int valid_designators(void) { struct Pair pair = { .second = 2, .first = 1 }; "
+			"union Value value = { .real = 1.0 }; int values[3] = { [2] = 4, [0] = 1 }; "
+			"return pair.first + pair.second + (int)value.real + values[0] + values[2]; }\n"
+			"int invalid_multiple_union_designators(void) { union Value value = { .integer = 1, .real = 2.0 }; return 0; }\n"
+			"int invalid_mixed_union_entries(void) { union Value value = { .integer = 1, 2 }; return 0; }\n"
+			"int invalid_member_designator(void) { struct Pair pair = { .missing = 1 }; return 0; }\n"
+			"int invalid_array_designator(void) { int values[2] = { [2] = 1 }; return 0; }\n"
+			"int invalid_designated_value(void) { int *pointer = 0; struct Pair pair = { .first = pointer }; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 5 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer ||
+					diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticPositionalAggregateInitializers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-positional-aggregate-initializers.c",
+			"struct Pair { int first; double second; }; union Value { int integer; double real; };\n"
+			"int valid_positional(void) { struct Pair pair = { 1, 2.0 }; union Value value = { 3 }; return pair.first + value.integer; }\n"
+			"int invalid_excess_struct(void) { struct Pair pair = { 1, 2.0, 3 }; return 0; }\n"
+			"int invalid_excess_union(void) { union Value value = { 1, 2.0 }; return 0; }\n"
+			"int invalid_member_conversion(void) { struct Pair pair = { 1, (int*)0 }; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer ||
+					diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
+			});
+	}
+
+	bool TestSemanticReturnAndCallConversions()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-return-call-conversions.c",
+			"int take_int(int value) { return value; } int take_pointer(int *value) { return 1; }\n"
+			"int valid_returns(void) { double value = 2.0; return value; }\n"
+			"int valid_calls(void) { int value = 1; int *pointer = 0; return take_int(value) + take_pointer(pointer); }\n"
+			"int invalid_return_conversion(void) { int *pointer = 0; return pointer; }\n"
+			"int invalid_missing_return(void) { return; }\n"
+			"void invalid_value_return(void) { return 1; }\n"
+			"int invalid_argument_conversion(void) { double *pointer = 0; return take_int(pointer); }\n"
+			"int invalid_argument_count(void) { return take_int(); }\n"
+			"int zero_parameters(void) { return 0; } int invalid_zero_parameter_count(void) { return zero_parameters(1); }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidReturnValue ||
+					diagnostic.id == jwcc2::DiagId::InvalidCallArguments;
+			});
+	}
+
+	bool TestSemanticCompoundAssignments()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-compound-assignments.c",
+			"int valid_compound(int value, int *pointer) { char small = 0; long wide = 1; small += wide; "
+			"float real = 0.0f; double precise = 1.0; real += precise; value += 2; value *= 3; "
+			"value %= 2; value <<= 1; pointer += 1; pointer -= 1; return value + small + (int)real; }\n"
+			"int invalid_float_remainder(void) { double value = 2.0; value %= 1; return 0; }\n"
+			"int invalid_float_bitwise(void) { double value = 2.0; value &= 1; return 0; }\n"
+			"int invalid_pointer_addition(int *left, int *right) { left += right; return 0; }\n"
+			"int invalid_void_pointer_addition(void *pointer) { pointer += 1; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		const auto function = std::find_if(unit.declarations.begin(), unit.declarations.end(),
+			[](const jwcc2::ExternalDeclaration& declaration)
+			{
+				const auto* definition = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+				return definition != nullptr && definition->declarator.name == "valid_compound";
+			});
+		if (function == unit.declarations.end()) return false;
+		const auto* definition = std::get_if<jwcc2::FunctionDefinition>(&*function);
+		std::size_t narrowingResults = 0;
+		for (const auto& statement : definition->body->statements)
+		{
+			if (statement->kind != jwcc2::StatementKind::Expression || statement->expression == nullptr ||
+				statement->expression->kind != jwcc2::ExpressionKind::Binary ||
+				(statement->expression->operation != jwcc2::TokenKind::AddAssign))
+			{
+				continue;
+			}
+			const auto& expression = *statement->expression;
+			if (expression.operands.size() == 2 && expression.operands[0] != nullptr &&
+				expression.operands[0]->text == "small" && expression.resolvedType != nullptr &&
+				expression.resolvedType->scalar == jwcc2::ScalarType::Char)
+			{
+				++narrowingResults;
+			}
+			if (expression.operands.size() == 2 && expression.operands[0] != nullptr &&
+				expression.operands[0]->text == "real" && expression.resolvedType != nullptr &&
+				expression.resolvedType->scalar == jwcc2::ScalarType::Float)
+			{
+				++narrowingResults;
+			}
+		}
+		return narrowingResults == 2 && reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
@@ -1215,6 +1670,81 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticInvalidBinaryOperands)
 		{
 			Assert::IsTrue(TestSemanticInvalidBinaryOperands());
+		}
+
+		TEST_METHOD(SemanticPointerBinaryOperations)
+		{
+			Assert::IsTrue(TestSemanticPointerBinaryOperations());
+		}
+
+		TEST_METHOD(SemanticAssignmentLvalues)
+		{
+			Assert::IsTrue(TestSemanticAssignmentLvalues());
+		}
+
+		TEST_METHOD(SemanticInvalidAssignmentLvalues)
+		{
+			Assert::IsTrue(TestSemanticInvalidAssignmentLvalues());
+		}
+
+		TEST_METHOD(SemanticConstLvalues)
+		{
+			Assert::IsTrue(TestSemanticConstLvalues());
+		}
+
+		TEST_METHOD(SemanticAssignmentConversions)
+		{
+			Assert::IsTrue(TestSemanticAssignmentConversions());
+		}
+
+		TEST_METHOD(SemanticInitializerConversions)
+		{
+			Assert::IsTrue(TestSemanticInitializerConversions());
+		}
+
+		TEST_METHOD(SemanticDesignatedInitializers)
+		{
+			Assert::IsTrue(TestSemanticDesignatedInitializers());
+		}
+
+		TEST_METHOD(SemanticMixedAggregateInitializers)
+		{
+			Assert::IsTrue(TestSemanticMixedAggregateInitializers());
+		}
+
+		TEST_METHOD(SemanticNestedDesignatorCursor)
+		{
+			Assert::IsTrue(TestSemanticNestedDesignatorCursor());
+		}
+
+		TEST_METHOD(SemanticPositionalAggregateInitializers)
+		{
+			Assert::IsTrue(TestSemanticPositionalAggregateInitializers());
+		}
+
+		TEST_METHOD(SemanticNestedAggregateInitializers)
+		{
+			Assert::IsTrue(TestSemanticNestedAggregateInitializers());
+		}
+
+		TEST_METHOD(SemanticStringArrayInitializers)
+		{
+			Assert::IsTrue(TestSemanticStringArrayInitializers());
+		}
+
+		TEST_METHOD(SemanticFileScopeStringArrayInference)
+		{
+			Assert::IsTrue(TestSemanticFileScopeStringArrayInference());
+		}
+
+		TEST_METHOD(SemanticReturnAndCallConversions)
+		{
+			Assert::IsTrue(TestSemanticReturnAndCallConversions());
+		}
+
+		TEST_METHOD(SemanticCompoundAssignments)
+		{
+			Assert::IsTrue(TestSemanticCompoundAssignments());
 		}
 
 		TEST_METHOD(SemanticAggregateLayoutAndNameDiagnostics)
