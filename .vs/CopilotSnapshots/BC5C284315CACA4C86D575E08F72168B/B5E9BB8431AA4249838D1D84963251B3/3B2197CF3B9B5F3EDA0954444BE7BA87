@@ -1,0 +1,75 @@
+﻿#pragma once
+
+#include "Ast.h"
+#include "DiagnosticEngine.h"
+#include "TargetInfo.h"
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace jwcc2
+{
+	enum class SemanticTypeKind
+	{
+		Void,
+		Boolean,
+		Integer,
+		Floating,
+		Aggregate,
+		Unknown
+	};
+
+	enum class SemanticSymbolKind
+	{
+		Object,
+		Function,
+		Typedef,
+		Enumerator
+	};
+
+	struct SemanticType
+	{
+		SemanticTypeKind kind{ SemanticTypeKind::Unknown };
+		std::optional<ScalarType> scalar;
+		bool isUnsigned{};
+		std::optional<TypeLayout> layout;
+		std::string alias;
+	};
+
+	struct SemanticSymbol
+	{
+		std::string name;
+		SemanticSymbolKind kind{ SemanticSymbolKind::Object };
+		SemanticType type;
+		SourceLocation location;
+		bool isDefinition{};
+	};
+
+	class SemanticAnalyzer
+	{
+	public:
+		SemanticAnalyzer(const TargetInfo& target, DiagnosticEngine& diagnostics);
+
+		[[nodiscard]] bool analyze(const TranslationUnit& unit);
+		[[nodiscard]] const std::vector<SemanticSymbol>& globalSymbols() const noexcept;
+
+	private:
+		using Scope = std::unordered_map<std::string, SemanticSymbol>;
+
+		[[nodiscard]] SemanticType resolveType(const DeclarationSpecifiers& specifiers, SourceLocation location);
+		void analyzeDeclaration(const Declaration& declaration, bool fileScope, bool registerSymbols = true);
+		void analyzeFunction(const FunctionDefinition& function);
+		void analyzeStatement(const Statement& statement, bool createScope = true);
+		void analyzeAggregate(const AggregateSpecifier& aggregate);
+		void declareSymbol(SemanticSymbol symbol, bool fileScope);
+		[[nodiscard]] const SemanticSymbol* findSymbol(std::string_view name) const noexcept;
+
+		const TargetInfo& target_;
+		DiagnosticEngine& diagnostics_;
+		std::vector<Scope> scopes_;
+		std::vector<SemanticSymbol> globalSymbols_;
+	};
+}

@@ -1,0 +1,134 @@
+﻿#include "jwcc2/Tac.h"
+
+#include <utility>
+
+namespace jwcc2
+{
+	std::string TacLowerer::newTemporary()
+	{
+		return "%t" + std::to_string(nextTemporary_++);
+	}
+
+	void TacLowerer::emit(TacFunction& function, TacOpcode opcode, std::string result, std::string first,
+		std::string second, std::string operation, const SemanticType& type, SourceLocation location)
+	{
+		function.instructions.push_back({ opcode, std::move(result), std::move(first), std::move(second),
+			std::move(operation), type, location });
+	}
+
+	std::string TacLowerer::lowerExpression(const Expression& expression, TacFunction& function)
+	{
+		const SemanticType type = expression.resolvedType != nullptr ? *expression.resolvedType : SemanticType{};
+		if (expression.kind == ExpressionKind::NumberLiteral || expression.kind == ExpressionKind::CharacterLiteral)
+		{
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Constant, result, expression.text, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Identifier)
+		{
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Address, address, expression.resolvedSymbol.empty() ? expression.text :
+				expression.resolvedSymbol, {}, {}, type, expression.location);
+			if (type.kind == SemanticTypeKind::Function || type.kind == SemanticTypeKind::Array)
+			{
+				return address;
+			}
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Binary && expression.operands.size() == 2 &&
+			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
+		{
+			const auto left = lowerExpression(*expression.operands[0], function);
+			const auto right = lowerExpression(*expression.operands[1], function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Binary, result, left, right, std::to_string(static_cast<int>(expression.operation)),
+				type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Unary && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			const auto operand = lowerExpression(*expression.operands[0], function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Unary, result, operand, {}, std::to_string(static_cast<int>(expression.operation)),
+				type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Call && !expression.operands.empty() && expression.operands.front() != nullptr)
+		{
+			const auto callee = lowerExpression(*expression.operands.front(), function);
+			std::string arguments;
+			for (std::size_t index = 1; index < expression.operands.size(); ++index)
+			{
+				if (expression.operands[index] != nullptr)
+				{
+					if (!arguments.empty()) arguments += ",";
+					arguments += lowerExpression(*expression.operands[index], function);
+				}
+			}
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Call, result, callee, arguments, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Sizeof && expression.constantValue.has_value())
+		{
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Constant, result, std::to_string(*expression.constantValue), {}, {}, type,
+				expression.location);
+			return result;
+		}
+		function.complete = false;
+		return {};
+	}
+
+	void TacLowerer::lowerStatement(const Statement& statement, TacFunction& function)
+	{
+		if (statement.kind == StatementKind::Compound)
+		{
+			for (const auto& child : statement.statements)
+			{
+				if (child != nullptr) lowerStatement(*child, function);
+			}
+			return;
+		}
+		if (statement.kind == StatementKind::Expression && statement.expression != nullptr)
+		{
+			static_cast<void>(lowerExpression(*statement.expression, function));
+			return;
+		}
+		if (statement.kind == StatementKind::Return)
+		{
+			const auto value = statement.expression != nullptr ? lowerExpression(*statement.expression, function) : std::string{};
+			const SemanticType type = statement.expression != nullptr && statement.expression->resolvedType != nullptr ?
+				*statement.expression->resolvedType : SemanticType{};
+			emit(function, TacOpcode::Return, {}, value, {}, {}, type, statement.location);
+			return;
+		}
+		function.complete = false;
+	}
+
+	TacModule TacLowerer::lower(const TranslationUnit& unit)
+	{
+		TacModule module;
+		for (const auto& declaration : unit.declarations)
+		{
+			const auto* definition = std::get_if<FunctionDefinition>(&declaration);
+			if (definition == nullptr || definition->body == nullptr)
+			{
+				continue;
+			}
+			TacFunction function;
+			function.name = definition->declarator.name;
+			function.type = definition->declarator.resolvedType != nullptr ?
+				*definition->declarator.resolvedType : SemanticType{};
+			nextTemporary_ = 0;
+			lowerStatement(*definition->body, function);
+			module.complete = module.complete && function.complete;
+			module.functions.push_back(std::move(function));
+		}
+		return module;
+	}
+}

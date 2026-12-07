@@ -4,7 +4,9 @@
 #include "jwcc2/Lexer.h"
 #include "jwcc2/Parser.h"
 #include "jwcc2/Preprocessor.h"
+#include "jwcc2/Semantic.h"
 #include "jwcc2/SourceManager.h"
+#include "jwcc2/Tac.h"
 
 #include <iostream>
 #include <string_view>
@@ -51,7 +53,17 @@ namespace jwcc2
 			Lexer lexer(preprocessed, diagnostics);
 			const auto tokens = lexer.lex();
 			Parser parser(tokens, diagnostics);
-			static_cast<void>(parser.parseTranslationUnit());
+			auto unit = parser.parseTranslationUnit();
+			if (!diagnostics.hasErrors())
+			{
+				const TargetInfo target(options.target);
+				SemanticAnalyzer analyzer(target, diagnostics);
+				if (analyzer.analyze(unit) && !diagnostics.hasErrors())
+				{
+					TacLowerer lowerer;
+					static_cast<void>(lowerer.lower(unit));
+				}
+			}
 		}
 
 		if (!diagnostics.diagnostics().empty())

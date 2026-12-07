@@ -2,7 +2,9 @@
 
 #include "Token.h"
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -31,6 +33,8 @@ namespace jwcc2
 	using ExpressionPtr = std::unique_ptr<Expression>;
 	struct Initializer;
 	struct TypeName;
+	struct SemanticType;
+	struct SemanticSymbol;
 
 	struct Expression
 	{
@@ -41,6 +45,9 @@ namespace jwcc2
 		std::vector<ExpressionPtr> operands;
 		std::unique_ptr<Initializer> initializer;
 		std::shared_ptr<TypeName> typeName;
+		std::shared_ptr<SemanticType> resolvedType;
+		std::string resolvedSymbol;
+		std::optional<std::int64_t> constantValue;
 	};
 
 	enum class DesignatorKind
@@ -65,10 +72,12 @@ namespace jwcc2
 	};
 
 	struct AggregateSpecifier;
+	struct Declarator;
 
 	struct DeclarationSpecifiers
 	{
 		std::vector<TokenKind> tokens;
+		std::string typedefName;
 		std::vector<std::shared_ptr<AggregateSpecifier>> aggregates;
 	};
 
@@ -79,8 +88,11 @@ namespace jwcc2
 		DeclarationSpecifiers specifiers;
 		std::string name;
 		std::size_t pointerDepth{};
+		std::size_t directPointerDepth{};
 		std::vector<TokenKind> pointerQualifiers;
 		std::vector<DeclaratorSuffix> suffixes;
+		std::shared_ptr<Declarator> nested;
+		std::shared_ptr<SemanticType> resolvedType;
 	};
 
 	struct DeclaratorSuffix
@@ -107,8 +119,11 @@ namespace jwcc2
 		SourceLocation location;
 		std::string name;
 		std::size_t pointerDepth{};
+		std::size_t directPointerDepth{};
 		std::vector<TokenKind> pointerQualifiers;
 		std::vector<DeclaratorSuffix> suffixes;
+		std::shared_ptr<Declarator> nested;
+		std::shared_ptr<SemanticType> resolvedType;
 	};
 
 	struct TypeName
@@ -155,6 +170,9 @@ namespace jwcc2
 		bool isDefinition{};
 		std::vector<Declaration> members;
 		std::vector<Enumerator> enumerators;
+		std::optional<std::size_t> size;
+		std::size_t alignment{};
+		std::vector<std::size_t> memberOffsets;
 	};
 
 	enum class StatementKind

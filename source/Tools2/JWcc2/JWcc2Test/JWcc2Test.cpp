@@ -1,6 +1,9 @@
 #include "jwcc2/Lexer.h"
 #include "jwcc2/Parser.h"
 #include "jwcc2/Preprocessor.h"
+#include "jwcc2/Semantic.h"
+#include "jwcc2/Tac.h"
+#include "jwcc2/TargetInfo.h"
 #include "CppUnitTest.h"
 
 #include <array>
@@ -102,6 +105,84 @@ namespace
 		return true;
 	}
 
+	bool TestTypedTacLowering()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("typed-tac.c",
+			"int add(int left, int right) { return left + right; }\n"
+			"int call_add(void) { return add(2, 3); }\n"
+			"int loop(int n) { int i = 0; for (; i < n; i++) { if (i == 2) break; } return i; }\n"
+			"int control(int x) { int y = 0; if (x && (y = 2)) y += x; "
+			"switch (x) { case 1: y++; break; case 2: y--; default: y = 0; } "
+			"do { y--; } while (y > 0); return x ? y : 3; }\n"
+			"int jumps(int x) { again: if (x) { x--; goto again; } "
+			"while (x > 0) { x--; continue; } return x; }\n"
+			"int old_style(a, b) int a; int b; { return a + b; }\n"
+			"struct Pair { int left; int right; }; "
+			"int aggregate(void) { struct Pair p = { .right = 4, .left = 2 }; "
+			"int values[3] = { [2] = p.right, [0] = p.left }; "
+			"return values[0]; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (!analyzer.analyze(unit) || diagnostics.hasErrors())
+		{
+			return false;
+		}
+		jwcc2::TacLowerer lowerer;
+		const auto module = lowerer.lower(unit);
+		if (!module.complete || module.functions.size() != 7)
+		{
+			return false;
+		}
+		bool hasPrototypeParameters = false;
+		bool hasOldStyleParameters = false;
+		for (const auto& function : module.functions)
+		{
+			if (function.name == "add")
+			{
+				hasPrototypeParameters = function.parameters.size() == 2 &&
+					function.parameters[0].first == "left" &&
+					function.parameters[1].first == "right" &&
+					function.parameters[0].second.kind == jwcc2::SemanticTypeKind::Integer &&
+					function.parameters[1].second.kind == jwcc2::SemanticTypeKind::Integer;
+			}
+			else if (function.name == "old_style")
+			{
+				hasOldStyleParameters = function.parameters.size() == 2 &&
+					function.parameters[0].first == "a" && function.parameters[1].first == "b" &&
+					function.parameters[0].second.kind == jwcc2::SemanticTypeKind::Integer &&
+					function.parameters[1].second.kind == jwcc2::SemanticTypeKind::Integer;
+			}
+		}
+		bool hasTypedBinary = false;
+		bool hasCall = false;
+		bool hasReturn = false;
+		bool hasBranch = false;
+		bool hasJump = false;
+		bool hasLabel = false;
+		for (const auto& function : module.functions)
+		{
+			for (const auto& instruction : function.instructions)
+			{
+				hasTypedBinary = hasTypedBinary ||
+					(instruction.opcode == jwcc2::TacOpcode::Binary && instruction.type.kind == jwcc2::SemanticTypeKind::Integer);
+				hasCall = hasCall || instruction.opcode == jwcc2::TacOpcode::Call;
+				hasReturn = hasReturn || instruction.opcode == jwcc2::TacOpcode::Return;
+				hasBranch = hasBranch || instruction.opcode == jwcc2::TacOpcode::Branch;
+				hasJump = hasJump || instruction.opcode == jwcc2::TacOpcode::Jump;
+				hasLabel = hasLabel || instruction.opcode == jwcc2::TacOpcode::Label;
+			}
+		}
+		return hasPrototypeParameters && hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn &&
+			hasBranch && hasJump && hasLabel;
+	}
+
 	bool TestIncludeAndCommandLineDefines()
 	{
 		jwcc2::SourceManager sources;
@@ -155,7 +236,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 2 ||
 			!std::holds_alternative<jwcc2::FunctionDefinition>(unit.declarations.back()))
 		{
@@ -191,7 +272,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		return diagnostics.errorCount() == 1 && unit.declarations.size() == 2 &&
 			std::holds_alternative<jwcc2::Declaration>(unit.declarations[1]) &&
 			std::get<jwcc2::Declaration>(unit.declarations[1]).declarators.front().declarator.name == "second";
@@ -211,7 +292,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 1 ||
 			!std::holds_alternative<jwcc2::FunctionDefinition>(unit.declarations.front()))
 		{
@@ -252,7 +333,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 4)
 		{
 			return false;
@@ -307,7 +388,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 1)
 		{
 			return false;
@@ -341,7 +422,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.errorCount() != 1 || unit.declarations.size() != 2)
 		{
 			return false;
@@ -362,7 +443,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.errorCount() != 1 || unit.declarations.size() != 2)
 		{
 			return false;
@@ -386,7 +467,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 2 ||
 			!std::holds_alternative<jwcc2::FunctionDefinition>(unit.declarations.front()))
 		{
@@ -531,7 +612,7 @@ namespace
 		jwcc2::Lexer lexer(mapped, diagnostics);
 		const auto tokens = lexer.lex();
 		jwcc2::Parser parser(tokens, diagnostics);
-		const auto unit = parser.parseTranslationUnit();
+		auto unit = parser.parseTranslationUnit();
 		if (diagnostics.hasErrors() || unit.declarations.size() != 1 ||
 			!std::holds_alternative<jwcc2::FunctionDefinition>(unit.declarations.front()))
 		{
@@ -543,6 +624,229 @@ namespace
 			definition.declarator.suffixes.front().kind == jwcc2::DeclaratorSuffix::Kind::Function &&
 			definition.declarator.suffixes.back().kind == jwcc2::DeclaratorSuffix::Kind::Array &&
 			definition.body != nullptr;
+	}
+
+	bool TestTargetScalarLayouts()
+	{
+		const jwcc2::TargetInfo target16(jwcc2::TargetArch::Masm16);
+		const jwcc2::TargetInfo target32(jwcc2::TargetArch::Masm32);
+		const jwcc2::TargetInfo target64(jwcc2::TargetArch::Masm64);
+		const auto get = [](const jwcc2::TargetInfo& target, jwcc2::ScalarType type)
+		{
+			return target.layoutOf(type).value_or(jwcc2::TypeLayout{});
+		};
+
+		return get(target16, jwcc2::ScalarType::Bool) == jwcc2::TypeLayout{ 1, 1 } &&
+			get(target16, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 2, 2 } &&
+			get(target16, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 2 } &&
+			get(target16, jwcc2::ScalarType::LongLong) == jwcc2::TypeLayout{ 8, 2 } &&
+			get(target16, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 2, 2 } &&
+			get(target16, jwcc2::ScalarType::LongDouble) == jwcc2::TypeLayout{ 10, 2 } &&
+			target16.stackAlignment() == 2 &&
+			get(target32, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 4, 4 } &&
+			get(target32, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 4 } &&
+			get(target32, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 4, 4 } &&
+			target32.stackAlignment() == 4 &&
+			get(target64, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 4, 4 } &&
+			get(target64, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 4 } &&
+			get(target64, jwcc2::ScalarType::LongLong) == jwcc2::TypeLayout{ 8, 8 } &&
+			get(target64, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 8, 8 } &&
+			target64.stackAlignment() == 16;
+	}
+
+	bool TestSemanticPrimitiveTypesAndSymbols()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-types.c",
+			"typedef unsigned long Count;\n"
+			"enum Kind { One };\n"
+			"Count total;\n"
+			"int compute(int parameter) { int local; { long inner; } return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || analyzer.globalSymbols().size() != 4)
+		{
+			return false;
+		}
+
+		const auto find = [&analyzer](std::string_view name) -> const jwcc2::SemanticSymbol*
+		{
+			for (const auto& symbol : analyzer.globalSymbols())
+			{
+				if (symbol.name == name)
+				{
+					return &symbol;
+				}
+			}
+			return nullptr;
+		};
+		const auto* count = find("Count");
+		const auto* enumerator = find("One");
+		const auto* total = find("total");
+		const auto* function = find("compute");
+		return count != nullptr && count->kind == jwcc2::SemanticSymbolKind::Typedef &&
+			count->type.kind == jwcc2::SemanticTypeKind::Integer && count->type.scalar == jwcc2::ScalarType::Long &&
+			count->type.isUnsigned && count->type.layout == jwcc2::TypeLayout{ 4, 4 } &&
+			enumerator != nullptr && enumerator->kind == jwcc2::SemanticSymbolKind::Enumerator &&
+			enumerator->type.scalar == jwcc2::ScalarType::Int && total != nullptr &&
+			total->type.alias == "Count" && function != nullptr &&
+			function->kind == jwcc2::SemanticSymbolKind::Function;
+	}
+
+	bool TestSemanticDiagnostics()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-errors.c",
+			"int value; int value = 2; int value = 3;\n"
+			"int float invalid;\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const auto parserDiagnosticCount = diagnostics.diagnostics().size();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm32);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		const bool succeeded = analyzer.analyze(unit);
+		const auto reported = diagnostics.diagnostics();
+		Assert::IsFalse(succeeded);
+		Assert::AreEqual(std::size_t{ 0 }, parserDiagnosticCount);
+		Assert::AreEqual(std::size_t{ 2 }, reported.size());
+		if (reported.size() != 2)
+		{
+			return false;
+		}
+		Assert::AreEqual(static_cast<int>(jwcc2::DiagId::ConflictingDeclaration),
+			static_cast<int>(reported[0].id));
+		Assert::AreEqual(static_cast<int>(jwcc2::DiagId::InvalidTypeSpecifierCombination),
+			static_cast<int>(reported[1].id));
+		const auto duplicatePosition = sources.position(reported[0].location);
+		const auto invalidPosition = sources.position(reported[1].location);
+		Assert::AreEqual(std::uint32_t{ 1 }, duplicatePosition.line);
+		Assert::AreEqual(std::uint32_t{ 31 }, duplicatePosition.column);
+		Assert::AreEqual(std::uint32_t{ 2 }, invalidPosition.line);
+		Assert::AreEqual(std::uint32_t{ 11 }, invalidPosition.column);
+		return true;
+	}
+
+	bool TestSemanticDeclaratorCompositionAndConstants()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-composition.c",
+			"enum Values { First = 2, Second = First + 3 };\n"
+			"int *arrayOfPointers[3];\n"
+			"int (*pointerToArray)[3];\n"
+			"int (*functionPointer)(int);\n"
+			"int values[2 + 3];\n"
+			"int read_value(int input) { return input + Second; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors())
+		{
+			return false;
+		}
+		const auto find = [&analyzer](std::string_view name) -> const jwcc2::SemanticSymbol*
+		{
+			for (const auto& symbol : analyzer.globalSymbols())
+			{
+				if (symbol.name == name)
+				{
+					return &symbol;
+				}
+			}
+			return nullptr;
+		};
+		const auto* arrayOfPointers = find("arrayOfPointers");
+		const auto* pointerToArray = find("pointerToArray");
+		const auto* functionPointer = find("functionPointer");
+		const auto* values = find("values");
+		const auto* second = find("Second");
+		return arrayOfPointers != nullptr && arrayOfPointers->type.kind == jwcc2::SemanticTypeKind::Array &&
+			arrayOfPointers->type.elementType != nullptr &&
+			arrayOfPointers->type.elementType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			pointerToArray != nullptr && pointerToArray->type.kind == jwcc2::SemanticTypeKind::Pointer &&
+			pointerToArray->type.elementType != nullptr &&
+			pointerToArray->type.elementType->kind == jwcc2::SemanticTypeKind::Array &&
+			functionPointer != nullptr && functionPointer->type.kind == jwcc2::SemanticTypeKind::Pointer &&
+			functionPointer->type.elementType != nullptr &&
+			functionPointer->type.elementType->kind == jwcc2::SemanticTypeKind::Function &&
+			values != nullptr && values->type.kind == jwcc2::SemanticTypeKind::Array &&
+			values->type.arrayCount == 5 && second != nullptr && second->constantValue == 5;
+	}
+
+	bool TestSemanticAggregateLayoutAndNameDiagnostics()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-layout.c",
+			"struct Pair { char first; int second; };\n"
+			"union Value { char byte; int word; };\n"
+			"struct Pair pair; union Value value;\n"
+			"int read_pair(void) { return pair.second; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors())
+		{
+			return false;
+		}
+		const auto find = [&analyzer](std::string_view name) -> const jwcc2::SemanticSymbol*
+		{
+			for (const auto& symbol : analyzer.globalSymbols())
+			{
+				if (symbol.name == name)
+				{
+					return &symbol;
+				}
+			}
+			return nullptr;
+		};
+		const auto* pair = find("pair");
+		const auto* value = find("value");
+		if (pair == nullptr || value == nullptr || pair->type.aggregate == nullptr || value->type.aggregate == nullptr)
+		{
+			return false;
+		}
+		const auto& pairAggregate = *pair->type.aggregate;
+		const auto& valueAggregate = *value->type.aggregate;
+		return pair->type.layout == jwcc2::TypeLayout{ 8, 4 } &&
+			value->type.layout == jwcc2::TypeLayout{ 4, 4 } &&
+			pairAggregate.memberOffsets == std::vector<std::size_t>{ 0, 4 } &&
+			valueAggregate.memberOffsets == std::vector<std::size_t>{ 0, 0 };
+	}
+
+	bool TestSemanticUndeclaredIdentifierDiagnostic()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-name.c", "int f(void) { return missing; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		return diagnostics.diagnostics().size() == 1 &&
+			diagnostics.diagnostics().front().id == jwcc2::DiagId::UndeclaredIdentifier;
 	}
 }
 
@@ -644,6 +948,41 @@ namespace JWcc2Test
 		TEST_METHOD(ParserNestedFunctionDefinitionDeclarator)
 		{
 			Assert::IsTrue(TestParserNestedFunctionDefinitionDeclarator());
+		}
+
+		TEST_METHOD(TargetScalarLayouts)
+		{
+			Assert::IsTrue(TestTargetScalarLayouts());
+		}
+
+		TEST_METHOD(SemanticPrimitiveTypesAndSymbols)
+		{
+			Assert::IsTrue(TestSemanticPrimitiveTypesAndSymbols());
+		}
+
+		TEST_METHOD(SemanticDiagnostics)
+		{
+			Assert::IsTrue(TestSemanticDiagnostics());
+		}
+
+		TEST_METHOD(SemanticDeclaratorCompositionAndConstants)
+		{
+			Assert::IsTrue(TestSemanticDeclaratorCompositionAndConstants());
+		}
+
+		TEST_METHOD(SemanticAggregateLayoutAndNameDiagnostics)
+		{
+			Assert::IsTrue(TestSemanticAggregateLayoutAndNameDiagnostics());
+		}
+
+		TEST_METHOD(SemanticUndeclaredIdentifierDiagnostic)
+		{
+			Assert::IsTrue(TestSemanticUndeclaredIdentifierDiagnostic());
+		}
+
+		TEST_METHOD(TypedTacLowering)
+		{
+			Assert::IsTrue(TestTypedTacLowering());
 		}
 	};
 }

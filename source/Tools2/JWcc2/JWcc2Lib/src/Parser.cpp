@@ -298,6 +298,7 @@ namespace jwcc2
 			}
 			else if (!foundType && at(TokenKind::Identifier) && isTypedefName(current().text))
 			{
+				specifiers.typedefName = std::string(current().text);
 				specifiers.tokens.push_back(consume().kind);
 				foundType = true;
 			}
@@ -390,6 +391,7 @@ namespace jwcc2
 		declarator.location = current().location;
 		while (match(TokenKind::Star))
 		{
+			++declarator.directPointerDepth;
 			++declarator.pointerDepth;
 			while (isTypeQualifier(current().kind))
 			{
@@ -420,6 +422,7 @@ namespace jwcc2
 			declarator.pointerQualifiers.insert(declarator.pointerQualifiers.end(),
 				nested.pointerQualifiers.begin(), nested.pointerQualifiers.end());
 			declarator.suffixes = std::move(nested.suffixes);
+			declarator.nested = std::make_shared<Declarator>(std::move(nested));
 		}
 		else if (!allowAbstract)
 		{
@@ -523,8 +526,10 @@ namespace jwcc2
 		}
 		parameter.name = std::move(declarator.name);
 		parameter.pointerDepth = declarator.pointerDepth;
+		parameter.directPointerDepth = declarator.directPointerDepth;
 		parameter.pointerQualifiers = std::move(declarator.pointerQualifiers);
 		parameter.suffixes = std::move(declarator.suffixes);
+		parameter.nested = std::move(declarator.nested);
 		return true;
 	}
 
@@ -711,21 +716,27 @@ namespace jwcc2
 			{
 				if (!at(TokenKind::Semicolon))
 				{
-					statement->expression = parseExpression();
+					auto initializer = parseExpression();
+					statement->expression = std::move(initializer);
 				}
 				static_cast<void>(expect(TokenKind::Semicolon, "';'"));
 			}
+			ExpressionPtr condition;
 			if (!at(TokenKind::Semicolon))
 			{
-				statement->secondExpression = parseExpression();
+				condition = parseExpression();
 			}
+			statement->secondExpression = std::move(condition);
 			static_cast<void>(expect(TokenKind::Semicolon, "';'"));
+			ExpressionPtr increment;
 			if (!at(TokenKind::RParen))
 			{
-				statement->thirdExpression = parseExpression();
+				increment = parseExpression();
 			}
+			statement->thirdExpression = std::move(increment);
 			static_cast<void>(expect(TokenKind::RParen, "')'"));
-			statement->statements.push_back(parseStatement());
+			auto body = parseStatement();
+			statement->statements.push_back(std::move(body));
 			nameScopes_.pop_back();
 			return statement;
 		}

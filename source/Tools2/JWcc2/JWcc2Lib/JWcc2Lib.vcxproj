@@ -181,6 +181,9 @@
     <ClInclude Include="include\jwcc2\Parser.h" />
     <ClInclude Include="include\jwcc2\Preprocessor.h" />
     <ClInclude Include="include\jwcc2\SourceManager.h" />
+    <ClInclude Include="include\jwcc2\Semantic.h" />
+    <ClInclude Include="include\jwcc2\Tac.h" />
+    <ClInclude Include="include\jwcc2\TargetInfo.h" />
     <ClInclude Include="include\jwcc2\Token.h" />
   </ItemGroup>
   <ItemGroup>
@@ -190,6 +193,9 @@
     <ClCompile Include="src\Preprocessor.cpp" />
     <ClCompile Include="src\Parser.cpp" />
     <ClCompile Include="src\SourceManager.cpp" />
+    <ClCompile Include="src\Semantic.cpp" />
+    <ClCompile Include="src\Tac.cpp" />
+    <ClCompile Include="src\TargetInfo.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
