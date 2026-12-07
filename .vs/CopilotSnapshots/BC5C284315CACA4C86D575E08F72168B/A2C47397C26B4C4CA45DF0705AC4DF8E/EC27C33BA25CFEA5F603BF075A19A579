@@ -1,0 +1,53 @@
+﻿#pragma once
+
+#include "Ast.h"
+#include "DiagnosticEngine.h"
+
+#include <span>
+#include <string_view>
+#include <unordered_set>
+#include <vector>
+
+namespace jwcc2
+{
+	class Parser
+	{
+	public:
+		Parser(std::span<const Token> tokens, DiagnosticEngine& diagnostics);
+
+		[[nodiscard]] TranslationUnit parseTranslationUnit();
+
+	private:
+		[[nodiscard]] const Token& current() const noexcept;
+		[[nodiscard]] const Token& peek(std::size_t lookahead) const noexcept;
+		[[nodiscard]] bool at(TokenKind kind) const noexcept;
+		[[nodiscard]] Token consume() noexcept;
+		[[nodiscard]] bool match(TokenKind kind) noexcept;
+		[[nodiscard]] bool expect(TokenKind kind, std::string_view expected);
+		[[nodiscard]] bool isDeclarationStart() const noexcept;
+		[[nodiscard]] bool isTypeNameStart() const noexcept;
+		[[nodiscard]] bool parseDeclarationSpecifiers(std::vector<TokenKind>& specifiers, bool& isTypedef);
+		[[nodiscard]] bool parseDeclarator(Declarator& declarator, bool allowAbstract = false);
+		[[nodiscard]] bool parseParameter(ParameterDeclaration& parameter);
+		[[nodiscard]] Declaration parseDeclaration(bool consumeSemicolon = true);
+		[[nodiscard]] std::unique_ptr<Initializer> parseInitializer();
+		[[nodiscard]] StatementPtr parseStatement();
+		[[nodiscard]] StatementPtr parseCompoundStatement();
+		[[nodiscard]] ExpressionPtr parseExpression(int minimumPrecedence = 1);
+		[[nodiscard]] ExpressionPtr parseUnaryExpression();
+		[[nodiscard]] ExpressionPtr parsePostfixExpression();
+		[[nodiscard]] ExpressionPtr parsePrimaryExpression();
+		[[nodiscard]] bool parseTypeName();
+		void consumeBalancedBraces();
+		void synchronizeExternal();
+		void synchronizeStatement();
+		[[nodiscard]] int precedence(TokenKind kind) const noexcept;
+		[[nodiscard]] bool isRightAssociative(TokenKind kind) const noexcept;
+		void reportExpected(std::string_view expected);
+
+		std::span<const Token> tokens_;
+		DiagnosticEngine& diagnostics_;
+		std::unordered_set<std::string> typedefNames_;
+		std::size_t index_{};
+	};
+}

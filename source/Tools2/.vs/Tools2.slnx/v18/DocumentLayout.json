@@ -3,8 +3,8 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWcc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\agent mode prompts.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|C Compiler{37BCD279-93F6-6368-C4CD-A01D69C9D1F1}|solutionrelative:JWcc2\\agent mode prompts.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     }
   ],
   "DocumentGroupContainers": [
@@ -55,14 +55,14 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "missing-pieces.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\missing-pieces.md",
-              "RelativeDocumentMoniker": "JWcc2\\missing-pieces.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\missing-pieces.md",
-              "RelativeToolTip": "JWcc2\\missing-pieces.md",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAA==",
+              "Title": "agent mode prompts.md",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\agent mode prompts.md",
+              "RelativeDocumentMoniker": "JWcc2\\agent mode prompts.md",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\agent mode prompts.md",
+              "RelativeToolTip": "JWcc2\\agent mode prompts.md",
+              "ViewState": "AgIAACEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-04T23:00:44.192Z",
+              "WhenOpened": "2026-12-07T12:35:51.249Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }

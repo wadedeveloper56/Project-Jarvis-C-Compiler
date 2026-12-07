@@ -2,6 +2,7 @@
 
 #include "jwcc2/DiagnosticEngine.h"
 #include "jwcc2/Lexer.h"
+#include "jwcc2/Parser.h"
 #include "jwcc2/Preprocessor.h"
 #include "jwcc2/SourceManager.h"
 
@@ -49,7 +50,8 @@ namespace jwcc2
 			const auto preprocessed = preprocessor.preprocess(*file);
 			Lexer lexer(preprocessed, diagnostics);
 			const auto tokens = lexer.lex();
-			static_cast<void>(tokens);
+			Parser parser(tokens, diagnostics);
+			static_cast<void>(parser.parseTranslationUnit());
 		}
 
 		if (!diagnostics.diagnostics().empty())
