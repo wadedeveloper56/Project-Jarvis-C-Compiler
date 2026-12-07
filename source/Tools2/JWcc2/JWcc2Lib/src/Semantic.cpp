@@ -404,6 +404,70 @@ namespace jwcc2
 					expression.operation == TokenKind::AndAssign || expression.operation == TokenKind::OrAssign ||
 					expression.operation == TokenKind::XorAssign || expression.operation == TokenKind::ShiftLeftAssign ||
 					expression.operation == TokenKind::ShiftRightAssign);
+			const auto isBinaryArithmeticType = [](const SemanticType& type)
+			{
+				return type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+					type.kind == SemanticTypeKind::Floating ||
+					(type.kind == SemanticTypeKind::Aggregate && type.scalar == ScalarType::Int);
+			};
+			const auto isBinaryIntegerType = [&isBinaryArithmeticType](const SemanticType& type)
+			{
+				return type.kind == SemanticTypeKind::Integer || type.kind == SemanticTypeKind::Boolean ||
+					(type.kind == SemanticTypeKind::Aggregate && type.scalar == ScalarType::Int);
+			};
+			const auto isBinaryScalarType = [&isBinaryArithmeticType](const SemanticType& type)
+			{
+				return isBinaryArithmeticType(type) || type.kind == SemanticTypeKind::Pointer;
+			};
+			const auto arithmeticCommonType = [this](const SemanticType& left, const SemanticType& right) -> SemanticType
+			{
+				if (left.kind == SemanticTypeKind::Floating || right.kind == SemanticTypeKind::Floating)
+				{
+					const auto floatingRank = [](const SemanticType& type)
+					{
+						if (type.kind != SemanticTypeKind::Floating || !type.scalar.has_value()) return -1;
+						switch (*type.scalar)
+						{
+						case ScalarType::Float: return 0;
+						case ScalarType::Double: return 1;
+					case ScalarType::LongDouble: return 2;
+					default: return -1;
+						}
+					};
+					const auto& selected = floatingRank(left) >= floatingRank(right) ? left : right;
+					return selected;
+				}
+				const auto integerRank = [](const SemanticType& type)
+				{
+					if (type.kind == SemanticTypeKind::Boolean ||
+						(type.kind == SemanticTypeKind::Aggregate && type.scalar == ScalarType::Int)) return 0;
+					if (!type.scalar.has_value()) return -1;
+					switch (*type.scalar)
+					{
+					case ScalarType::Bool: return 0;
+					case ScalarType::Char: return 1;
+					case ScalarType::Short: return 2;
+					case ScalarType::Int: return 3;
+					case ScalarType::Long: return 4;
+				case ScalarType::LongLong: return 5;
+				default: return -1;
+					}
+				};
+				const auto leftRank = integerRank(left);
+				const auto rightRank = integerRank(right);
+				const auto& selected = leftRank >= rightRank ? left : right;
+				if (leftRank == rightRank && leftRank >= 0 && left.isUnsigned != right.isUnsigned)
+				{
+					const auto& unsignedType = left.isUnsigned ? left : right;
+					if (unsignedType.kind != SemanticTypeKind::Aggregate) return unsignedType;
+				}
+				if (selected.kind != SemanticTypeKind::Boolean && selected.kind != SemanticTypeKind::Aggregate) return selected;
+				SemanticType promoted;
+				promoted.kind = SemanticTypeKind::Integer;
+				promoted.scalar = ScalarType::Int;
+				promoted.layout = target_.layoutOf(ScalarType::Int);
+				return promoted;
+			};
 			for (auto& operand : expression.operands)
 			{
 				if (operand != nullptr)
@@ -424,6 +488,31 @@ namespace jwcc2
 				}
 				value.isLValue = true;
 				expression.resolvedType = std::make_shared<SemanticType>(value.type);
+			}
+			else if (expression.kind == ExpressionKind::Cast && expression.typeName != nullptr)
+			{
+				value.type = resolveType(expression.typeName->specifiers, expression.location);
+				if (expression.typeName->hasAbstractDeclarator)
+				{
+					value.type = composeDeclaratorType(std::move(value.type), expression.typeName->abstractDeclarator);
+				}
+				const auto isCastScalarType = [](const SemanticType& type)
+				{
+					return type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+						type.kind == SemanticTypeKind::Floating || type.kind == SemanticTypeKind::Pointer;
+				};
+				const bool hasOperandType = expression.operands.size() == 1 && expression.operands.front() != nullptr &&
+					expression.operands.front()->resolvedType != nullptr;
+				const bool targetKnown = value.type.kind != SemanticTypeKind::Unknown;
+				const bool validTarget = value.type.kind == SemanticTypeKind::Void || isCastScalarType(value.type);
+				const bool validOperand = hasOperandType && (value.type.kind == SemanticTypeKind::Void ||
+					isCastScalarType(*expression.operands.front()->resolvedType) ||
+					expression.operands.front()->resolvedType->kind == SemanticTypeKind::Array ||
+					expression.operands.front()->resolvedType->kind == SemanticTypeKind::Function);
+				if (targetKnown && (!validTarget || (hasOperandType && !validOperand)))
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidCast, expression.location));
+				}
 			}
 			value.constant = evaluateConstant(expression);
 			if (expression.kind == ExpressionKind::Member && expression.operands.size() == 1 &&
@@ -453,9 +542,37 @@ namespace jwcc2
 			else if (expression.kind == ExpressionKind::Unary && expression.operands.size() == 1 &&
 				expression.operands.front() != nullptr && expression.operands.front()->resolvedType != nullptr)
 			{
+				const auto& operand = *expression.operands.front();
 				const auto& operandType = *expression.operands.front()->resolvedType;
+				const auto isUnaryArithmeticType = [](const SemanticType& type)
+				{
+					return type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+						type.kind == SemanticTypeKind::Floating;
+				};
+				const auto isUnaryScalarType = [&isUnaryArithmeticType](const SemanticType& type)
+				{
+					return isUnaryArithmeticType(type) || type.kind == SemanticTypeKind::Pointer;
+				};
+				const auto isLvalueCandidate = [this](const Expression& candidate)
+				{
+					if (candidate.kind == ExpressionKind::Identifier)
+					{
+						const auto* symbol = findSymbol(candidate.resolvedSymbol.empty() ? candidate.text : candidate.resolvedSymbol);
+						return symbol != nullptr &&
+							(symbol->kind == SemanticSymbolKind::Object || symbol->kind == SemanticSymbolKind::Function);
+					}
+					return candidate.kind == ExpressionKind::Member || candidate.kind == ExpressionKind::Subscript ||
+						(candidate.kind == ExpressionKind::Unary && candidate.operation == TokenKind::Star);
+				};
+				bool validOperand = true;
 				if (expression.operation == TokenKind::Ampersand)
 				{
+					validOperand = isLvalueCandidate(operand) || operand.typeName != nullptr ||
+						operand.kind == ExpressionKind::CompoundLiteral;
+					if (!validOperand)
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location, "&"));
+					}
 					SemanticType pointer;
 					pointer.kind = SemanticTypeKind::Pointer;
 					pointer.scalar = ScalarType::Pointer;
@@ -463,11 +580,85 @@ namespace jwcc2
 					pointer.elementType = std::make_shared<SemanticType>(operandType);
 					value.type = std::move(pointer);
 				}
-				else if (expression.operation == TokenKind::Star && operandType.kind == SemanticTypeKind::Pointer &&
-					operandType.elementType != nullptr)
+				else if (expression.operation == TokenKind::Star)
 				{
-					value.type = *operandType.elementType;
-					value.isLValue = true;
+					validOperand = operandType.kind == SemanticTypeKind::Pointer && operandType.elementType != nullptr &&
+						operandType.elementType->kind != SemanticTypeKind::Void;
+					if (validOperand)
+					{
+						value.type = *operandType.elementType;
+						value.isLValue = value.type.kind != SemanticTypeKind::Function;
+					}
+					else
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location, "*"));
+					}
+				}
+				else if (expression.operation == TokenKind::Plus || expression.operation == TokenKind::Minus)
+				{
+					validOperand = isUnaryArithmeticType(operandType);
+					if (validOperand) value.type = operandType;
+					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location,
+						expression.operation == TokenKind::Plus ? "+" : "-"));
+				}
+				else if (expression.operation == TokenKind::Tilde)
+				{
+					validOperand = operandType.kind == SemanticTypeKind::Integer ||
+						operandType.kind == SemanticTypeKind::Boolean;
+					if (validOperand) value.type = operandType;
+					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location, "~"));
+				}
+				else if (expression.operation == TokenKind::Bang)
+				{
+					validOperand = isUnaryScalarType(operandType);
+					value.type.kind = SemanticTypeKind::Integer;
+					value.type.scalar = ScalarType::Int;
+					value.type.layout = target_.layoutOf(ScalarType::Int);
+					if (!validOperand)
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location, "!"));
+					}
+				}
+				else if (expression.operation == TokenKind::Increment || expression.operation == TokenKind::Decrement)
+				{
+					validOperand = isLvalueCandidate(operand) &&
+						(isUnaryArithmeticType(operandType) || operandType.kind == SemanticTypeKind::Pointer);
+					if (validOperand) value.type = operandType;
+					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location,
+						expression.operation == TokenKind::Increment ? "++" : "--"));
+				}
+			}
+			else if (expression.kind == ExpressionKind::Postfix && expression.operands.size() == 1 &&
+				expression.operands.front() != nullptr && expression.operands.front()->resolvedType != nullptr)
+			{
+				const auto& operand = *expression.operands.front();
+				const auto& operandType = *expression.operands.front()->resolvedType;
+				const auto isPostfixArithmeticType = [](const SemanticType& type)
+				{
+					return type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+						type.kind == SemanticTypeKind::Floating;
+				};
+				const auto isLvalueCandidate = [this](const Expression& candidate)
+				{
+					if (candidate.kind == ExpressionKind::Identifier)
+					{
+						const auto* symbol = findSymbol(candidate.resolvedSymbol.empty() ? candidate.text : candidate.resolvedSymbol);
+						return symbol != nullptr &&
+							(symbol->kind == SemanticSymbolKind::Object || symbol->kind == SemanticSymbolKind::Function);
+					}
+					return candidate.kind == ExpressionKind::Member || candidate.kind == ExpressionKind::Subscript ||
+						(candidate.kind == ExpressionKind::Unary && candidate.operation == TokenKind::Star);
+				};
+				const bool validOperand = isLvalueCandidate(operand) &&
+					(isPostfixArithmeticType(operandType) || operandType.kind == SemanticTypeKind::Pointer);
+				if (validOperand)
+				{
+					value.type = operandType;
+				}
+				else
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location,
+						expression.operation == TokenKind::Increment ? "++" : "--"));
 				}
 			}
 			if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
@@ -493,6 +684,77 @@ namespace jwcc2
 					callee.elementType->kind == SemanticTypeKind::Function && callee.elementType->returnType != nullptr)
 				{
 					value.type = *callee.elementType->returnType;
+				}
+			}
+			else if (expression.kind == ExpressionKind::Binary && !isAssignment && expression.operands.size() == 2 &&
+				expression.operands[0] != nullptr && expression.operands[1] != nullptr &&
+				expression.operands[0]->resolvedType != nullptr && expression.operands[1]->resolvedType != nullptr)
+			{
+				const auto& leftType = *expression.operands[0]->resolvedType;
+				const auto& rightType = *expression.operands[1]->resolvedType;
+				bool validOperands = true;
+				switch (expression.operation)
+				{
+				case TokenKind::Plus:
+				case TokenKind::Minus:
+				case TokenKind::Star:
+				case TokenKind::Slash:
+					validOperands = isBinaryArithmeticType(leftType) && isBinaryArithmeticType(rightType);
+					if (validOperands) value.type = arithmeticCommonType(leftType, rightType);
+					break;
+				case TokenKind::Percent:
+				case TokenKind::Ampersand:
+				case TokenKind::Pipe:
+				case TokenKind::Caret:
+				case TokenKind::ShiftLeft:
+				case TokenKind::ShiftRight:
+					validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(rightType);
+					if (validOperands) value.type = arithmeticCommonType(leftType, rightType);
+					break;
+				case TokenKind::Less:
+				case TokenKind::Greater:
+				case TokenKind::LessEqual:
+				case TokenKind::GreaterEqual:
+					validOperands = isBinaryArithmeticType(leftType) && isBinaryArithmeticType(rightType);
+					if (validOperands)
+					{
+						value.type.kind = SemanticTypeKind::Integer;
+						value.type.scalar = ScalarType::Int;
+						value.type.layout = target_.layoutOf(ScalarType::Int);
+					}
+					break;
+				case TokenKind::EqualEqual:
+				case TokenKind::NotEqual:
+					validOperands = (isBinaryArithmeticType(leftType) && isBinaryArithmeticType(rightType)) ||
+						(leftType.kind == SemanticTypeKind::Pointer && rightType.kind == SemanticTypeKind::Pointer &&
+							sameType(leftType, rightType));
+					if (validOperands)
+					{
+						value.type.kind = SemanticTypeKind::Integer;
+						value.type.scalar = ScalarType::Int;
+						value.type.layout = target_.layoutOf(ScalarType::Int);
+					}
+					break;
+				case TokenKind::LogicalAnd:
+				case TokenKind::LogicalOr:
+					validOperands = isBinaryScalarType(leftType) && isBinaryScalarType(rightType);
+					if (validOperands)
+					{
+						value.type.kind = SemanticTypeKind::Integer;
+						value.type.scalar = ScalarType::Int;
+						value.type.layout = target_.layoutOf(ScalarType::Int);
+					}
+					break;
+				case TokenKind::Comma:
+					value.type = rightType;
+					break;
+				default:
+					break;
+				}
+				if (!validOperands)
+				{
+					const auto operation = std::to_string(static_cast<int>(expression.operation));
+					static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, expression.location, operation));
 				}
 			}
 			else if (isAssignment && expression.operands.size() >= 1 && expression.operands.front() != nullptr &&

@@ -7,6 +7,7 @@
 #include "CppUnitTest.h"
 
 #include <array>
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -787,6 +788,222 @@ namespace
 			values->type.arrayCount == 5 && second != nullptr && second->constantValue == 5;
 	}
 
+	bool TestSemanticCastTargetTypes()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-casts.c",
+			"long scalar_cast(void) { return (long)1; }\n"
+			"int *pointer_cast(void) { return (int*)0; }\n"
+			"double floating_cast(void) { return (double)1; }\n"
+			"void discard_cast(int value) { (void)value; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors() ||
+			unit.declarations.size() != 4)
+		{
+			return false;
+		}
+
+		const auto findReturnCast = [&unit](std::string_view functionName) -> const jwcc2::Expression*
+		{
+			for (const auto& declaration : unit.declarations)
+			{
+				const auto* function = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+				if (function == nullptr || function->declarator.name != functionName || function->body == nullptr ||
+					function->body->statements.empty() || function->body->statements.front() == nullptr)
+				{
+					continue;
+				}
+				const auto& returnStatement = *function->body->statements.front();
+				if (returnStatement.kind == jwcc2::StatementKind::Return && returnStatement.expression != nullptr &&
+					returnStatement.expression->kind == jwcc2::ExpressionKind::Cast)
+				{
+					return returnStatement.expression.get();
+				}
+			}
+			return nullptr;
+		};
+		const auto* scalarCast = findReturnCast("scalar_cast");
+		const auto* pointerCast = findReturnCast("pointer_cast");
+		const auto* floatingCast = findReturnCast("floating_cast");
+		jwcc2::TacLowerer lowerer;
+		const auto module = lowerer.lower(unit);
+		bool hasTypedCast = false;
+		for (const auto& function : module.functions)
+		{
+			for (const auto& instruction : function.instructions)
+			{
+				hasTypedCast = hasTypedCast || (instruction.opcode == jwcc2::TacOpcode::Unary &&
+					instruction.operation == "cast" && instruction.type.kind == jwcc2::SemanticTypeKind::Floating);
+			}
+		}
+		return module.complete && hasTypedCast && scalarCast != nullptr && scalarCast->resolvedType != nullptr &&
+			scalarCast->resolvedType->kind == jwcc2::SemanticTypeKind::Integer &&
+			scalarCast->resolvedType->scalar == jwcc2::ScalarType::Long &&
+			pointerCast != nullptr && pointerCast->resolvedType != nullptr &&
+			pointerCast->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			pointerCast->resolvedType->elementType != nullptr &&
+			pointerCast->resolvedType->elementType->kind == jwcc2::SemanticTypeKind::Integer &&
+			pointerCast->resolvedType->elementType->scalar == jwcc2::ScalarType::Int &&
+			floatingCast != nullptr && floatingCast->resolvedType != nullptr &&
+			floatingCast->resolvedType->kind == jwcc2::SemanticTypeKind::Floating &&
+			floatingCast->resolvedType->scalar == jwcc2::ScalarType::Double;
+	}
+
+	bool TestSemanticInvalidCastConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-invalid-casts.c",
+			"struct Pair { int value; };\n"
+			"int invalid_aggregate(struct Pair pair) { return (int)pair; }\n"
+			"struct Pair invalid_target(int value) { return (struct Pair)value; }\n"
+			"int invalid_array_target(void) { return (int[2])1; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidCast;
+			});
+	}
+
+	bool TestSemanticUnaryOperators()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-unary.c",
+			"int unary(int value, int *pointer) { int result = +value + -value + ~value + !pointer; "
+			"++value; value--; return *&value + *pointer + result; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		return !diagnostics.hasErrors() && analyzer.analyze(unit) && !diagnostics.hasErrors();
+	}
+
+	bool TestSemanticInvalidUnaryOperands()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-invalid-unary.c",
+			"struct Pair { int value; };\n"
+			"int invalid(struct Pair pair) { return +pair; }\n"
+			"int invalid_increment(void) { return ++1; }\n"
+			"int invalid_not(struct Pair pair) { return !pair; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidUnaryOperand;
+			});
+	}
+
+	bool TestSemanticBinaryExpressionTypes()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-binary.c",
+			"long arithmetic(long left, int right) { return left + right; }\n"
+			"int comparison(int left, double right) { return left < right; }\n"
+			"int logical(int *pointer) { return pointer && 1; }\n"
+			"int bitwise(unsigned char left, int right) { return left & right; }\n"
+			"unsigned int unsigned_result(unsigned int left, int right) { return left + right; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors())
+		{
+			return false;
+		}
+		const auto findReturnType = [&unit](std::string_view functionName) -> const jwcc2::SemanticType*
+		{
+			for (const auto& declaration : unit.declarations)
+			{
+				const auto* function = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+				if (function != nullptr && function->declarator.name == functionName && function->body != nullptr &&
+					!function->body->statements.empty() && function->body->statements.front() != nullptr)
+				{
+					const auto& statement = *function->body->statements.front();
+					if (statement.kind == jwcc2::StatementKind::Return && statement.expression != nullptr &&
+						statement.expression->resolvedType != nullptr)
+					{
+						return statement.expression->resolvedType.get();
+					}
+				}
+			}
+			return nullptr;
+		};
+		const auto* arithmetic = findReturnType("arithmetic");
+		const auto* comparison = findReturnType("comparison");
+		const auto* logical = findReturnType("logical");
+		const auto* bitwise = findReturnType("bitwise");
+		const auto* unsignedResult = findReturnType("unsigned_result");
+		return arithmetic != nullptr && arithmetic->kind == jwcc2::SemanticTypeKind::Integer &&
+			arithmetic->scalar == jwcc2::ScalarType::Long &&
+			comparison != nullptr && comparison->kind == jwcc2::SemanticTypeKind::Integer &&
+			comparison->scalar == jwcc2::ScalarType::Int &&
+			logical != nullptr && logical->kind == jwcc2::SemanticTypeKind::Integer &&
+			logical->scalar == jwcc2::ScalarType::Int &&
+			bitwise != nullptr && bitwise->kind == jwcc2::SemanticTypeKind::Integer &&
+			bitwise->scalar == jwcc2::ScalarType::Int &&
+			unsignedResult != nullptr && unsignedResult->kind == jwcc2::SemanticTypeKind::Integer &&
+			unsignedResult->scalar == jwcc2::ScalarType::Int && unsignedResult->isUnsigned;
+	}
+
+	bool TestSemanticInvalidBinaryOperands()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-invalid-binary.c",
+			"struct Pair { int value; };\n"
+			"int invalid_arithmetic(struct Pair pair) { return pair + 1; }\n"
+			"int invalid_bitwise(int left, double right) { return left & right; }\n"
+			"int invalid_logical(struct Pair left, int right) { return left && right; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
+			});
+	}
+
 	bool TestSemanticAggregateLayoutAndNameDiagnostics()
 	{
 		jwcc2::SourceManager sources;
@@ -968,6 +1185,36 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticDeclaratorCompositionAndConstants)
 		{
 			Assert::IsTrue(TestSemanticDeclaratorCompositionAndConstants());
+		}
+
+		TEST_METHOD(SemanticCastTargetTypes)
+		{
+			Assert::IsTrue(TestSemanticCastTargetTypes());
+		}
+
+		TEST_METHOD(SemanticInvalidCastConstraints)
+		{
+			Assert::IsTrue(TestSemanticInvalidCastConstraints());
+		}
+
+		TEST_METHOD(SemanticUnaryOperators)
+		{
+			Assert::IsTrue(TestSemanticUnaryOperators());
+		}
+
+		TEST_METHOD(SemanticInvalidUnaryOperands)
+		{
+			Assert::IsTrue(TestSemanticInvalidUnaryOperands());
+		}
+
+		TEST_METHOD(SemanticBinaryExpressionTypes)
+		{
+			Assert::IsTrue(TestSemanticBinaryExpressionTypes());
+		}
+
+		TEST_METHOD(SemanticInvalidBinaryOperands)
+		{
+			Assert::IsTrue(TestSemanticInvalidBinaryOperands());
 		}
 
 		TEST_METHOD(SemanticAggregateLayoutAndNameDiagnostics)
