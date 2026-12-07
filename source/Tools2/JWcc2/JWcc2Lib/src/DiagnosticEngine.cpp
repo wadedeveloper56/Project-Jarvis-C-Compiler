@@ -32,6 +32,8 @@ namespace jwcc2
 			DiagDescriptor{ DiagId::InvalidAssignmentConversion, Severity::Error, "E2412", "", "incompatible types in assignment" },
 			DiagDescriptor{ DiagId::InvalidCallArguments, Severity::Error, "E2413", "", "invalid function call arguments" },
 			DiagDescriptor{ DiagId::InvalidReturnValue, Severity::Error, "E2414", "", "invalid return value" },
+			DiagDescriptor{ DiagId::IncompleteTacLowering, Severity::Error, "E2415", "", "cannot lower translation unit completely to TAC" },
+			DiagDescriptor{ DiagId::InvalidSizeofOperand, Severity::Error, "E2416", "", "sizeof requires a complete object type" },
 			DiagDescriptor{ DiagId::InputFileNotFound, Severity::Error, "E2601", "", "unable to open input file '{}'" },
 			DiagDescriptor{ DiagId::IncludeNotFound, Severity::Error, "E2101", "", "include file not found '{}'" },
 			DiagDescriptor{ DiagId::InvalidPreprocessorDirective, Severity::Error, "E2103", "", "invalid preprocessor directive '{}'" },

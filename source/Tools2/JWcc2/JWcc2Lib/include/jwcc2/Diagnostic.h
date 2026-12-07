@@ -41,6 +41,8 @@ namespace jwcc2
 		InvalidAssignmentConversion = 2412,
 		InvalidCallArguments = 2413,
 		InvalidReturnValue = 2414,
+		IncompleteTacLowering = 2415,
+		InvalidSizeofOperand = 2416,
 		IncludeNotFound = 2101,
 		InvalidPreprocessorDirective = 2103,
 		ConditionalDirectiveMismatch = 2104,

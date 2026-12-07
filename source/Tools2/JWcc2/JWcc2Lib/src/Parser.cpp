@@ -463,6 +463,7 @@ namespace jwcc2
 			{
 				DeclaratorSuffix suffix;
 				suffix.kind = DeclaratorSuffix::Kind::Function;
+				suffix.hasParameterTypeList = !at(TokenKind::RParen);
 				if (allowOldStyleIdentifierList && isOldStyleIdentifierList())
 				{
 					suffix.oldStyleIdentifierList = true;

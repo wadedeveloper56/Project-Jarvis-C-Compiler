@@ -10,12 +10,67 @@ namespace jwcc2
 {
 	namespace
 	{
+		[[nodiscard]] std::size_t stringLiteralCharacterCount(std::string_view text)
+		{
+			if (text.size() < 2) return 0;
+			std::size_t count = 0;
+			for (std::size_t index = 1; index + 1 < text.size(); ++index)
+			{
+				if (text[index] == '\\' && index + 2 < text.size() - 1)
+				{
+					const auto escaped = text[++index];
+					if (escaped == 'x')
+					{
+						while (index + 1 < text.size() - 1 &&
+							((text[index + 1] >= '0' && text[index + 1] <= '9') ||
+								(text[index + 1] >= 'a' && text[index + 1] <= 'f') ||
+								(text[index + 1] >= 'A' && text[index + 1] <= 'F')))
+						{
+							++index;
+						}
+					}
+					else if (escaped >= '0' && escaped <= '7')
+					{
+						for (unsigned digit = 1; digit < 3 && index + 1 < text.size() - 1 &&
+							text[index + 1] >= '0' && text[index + 1] <= '7'; ++digit)
+						{
+							++index;
+						}
+					}
+				}
+				++count;
+			}
+			return count;
+		}
+
 		[[nodiscard]] bool hasSpecifier(const DeclarationSpecifiers& specifiers, TokenKind kind)
 		{
 			return std::find(specifiers.tokens.begin(), specifiers.tokens.end(), kind) != specifiers.tokens.end();
 		}
 
 		[[nodiscard]] bool sameType(const SemanticType& left, const SemanticType& right);
+		[[nodiscard]] bool sameFunctionPrototypeType(const SemanticType& left, const SemanticType& right);
+		[[nodiscard]] bool sameQualifiedType(const SemanticType& left, const SemanticType& right)
+		{
+			if (left.kind != right.kind || left.scalar != right.scalar || left.isUnsigned != right.isUnsigned ||
+				left.isConst != right.isConst)
+			{
+				return false;
+			}
+			if (left.kind == SemanticTypeKind::Pointer || left.kind == SemanticTypeKind::Array)
+			{
+				return left.elementType != nullptr && right.elementType != nullptr &&
+					sameQualifiedType(*left.elementType, *right.elementType) &&
+					(left.kind != SemanticTypeKind::Array || !left.arrayCount.has_value() || !right.arrayCount.has_value() ||
+						left.arrayCount == right.arrayCount);
+			}
+			if (left.kind == SemanticTypeKind::Function)
+			{
+				return sameFunctionPrototypeType(left, right);
+			}
+			return left.kind != SemanticTypeKind::Aggregate || left.aggregate == right.aggregate;
+		}
+		[[nodiscard]] bool sameFunctionPrototypeType(const SemanticType& left, const SemanticType& right);
 
 		[[nodiscard]] bool isCompleteObjectType(const SemanticType& type)
 		{
@@ -53,6 +108,75 @@ namespace jwcc2
 			return left.kind != SemanticTypeKind::Aggregate || left.aggregate == right.aggregate;
 		}
 
+		[[nodiscard]] bool sameFunctionPrototypeType(const SemanticType& left, const SemanticType& right)
+		{
+			if (left.kind != SemanticTypeKind::Function || right.kind != SemanticTypeKind::Function ||
+				!left.hasPrototype || !right.hasPrototype || left.returnType == nullptr || right.returnType == nullptr ||
+				!sameType(*left.returnType, *right.returnType) || left.parameterTypes.size() != right.parameterTypes.size() ||
+				left.variadic != right.variadic)
+			{
+				return false;
+			}
+			for (std::size_t index = 0; index < left.parameterTypes.size(); ++index)
+			{
+				if (left.parameterTypes[index] == nullptr || right.parameterTypes[index] == nullptr) return false;
+				const auto& leftParameter = *left.parameterTypes[index];
+				const auto& rightParameter = *right.parameterTypes[index];
+				if (leftParameter.kind == SemanticTypeKind::Pointer && rightParameter.kind == SemanticTypeKind::Pointer &&
+					leftParameter.elementType != nullptr && rightParameter.elementType != nullptr)
+				{
+					if (!sameQualifiedType(*leftParameter.elementType, *rightParameter.elementType)) return false;
+				}
+				else if (leftParameter.kind == SemanticTypeKind::Array || rightParameter.kind == SemanticTypeKind::Array ||
+					!sameType(leftParameter, rightParameter))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		[[nodiscard]] bool compatibleFunctionDeclarations(const SemanticType& left, const SemanticType& right)
+		{
+			if (left.kind != SemanticTypeKind::Function || right.kind != SemanticTypeKind::Function)
+			{
+				return sameType(left, right);
+			}
+			if (left.hasPrototype && right.hasPrototype)
+			{
+				return sameFunctionPrototypeType(left, right);
+			}
+			if (!left.hasPrototype && !right.hasPrototype)
+			{
+				return sameType(left, right);
+			}
+			if (left.returnType == nullptr || right.returnType == nullptr ||
+				!sameType(*left.returnType, *right.returnType)) return false;
+
+			const auto& prototype = left.hasPrototype ? left : right;
+			const auto& noPrototype = left.hasPrototype ? right : left;
+			if (prototype.variadic || !noPrototype.parameterTypes.empty()) return false;
+			const bool hasVoidParameter = prototype.parameterTypes.size() == 1 &&
+				prototype.parameterTypes.front() != nullptr &&
+				prototype.parameterTypes.front()->kind == SemanticTypeKind::Void;
+			const auto parameterCount = hasVoidParameter ? 0 : prototype.parameterTypes.size();
+			for (std::size_t index = 0; index < parameterCount; ++index)
+			{
+				if (prototype.parameterTypes[index] == nullptr) return false;
+				const auto& parameter = *prototype.parameterTypes[index];
+				if (parameter.kind == SemanticTypeKind::Boolean || parameter.kind == SemanticTypeKind::Array ||
+					parameter.kind == SemanticTypeKind::Function ||
+					(parameter.kind == SemanticTypeKind::Integer && parameter.scalar.has_value() &&
+						(*parameter.scalar == ScalarType::Char || *parameter.scalar == ScalarType::Short)) ||
+					(parameter.kind == SemanticTypeKind::Floating && parameter.scalar == ScalarType::Float) ||
+					(parameter.kind == SemanticTypeKind::Aggregate && parameter.scalar == ScalarType::Int))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		[[nodiscard]] bool compatiblePointerPointees(const SemanticType& left, const SemanticType& right)
 		{
 			if (left.kind != SemanticTypeKind::Pointer || right.kind != SemanticTypeKind::Pointer ||
@@ -62,6 +186,12 @@ namespace jwcc2
 			}
 			const auto& leftPointee = *left.elementType;
 			const auto& rightPointee = *right.elementType;
+			if (leftPointee.kind == SemanticTypeKind::Function || rightPointee.kind == SemanticTypeKind::Function)
+			{
+				return leftPointee.kind == SemanticTypeKind::Function &&
+					rightPointee.kind == SemanticTypeKind::Function &&
+					compatibleFunctionDeclarations(leftPointee, rightPointee);
+			}
 			if (leftPointee.kind == SemanticTypeKind::Void || rightPointee.kind == SemanticTypeKind::Void)
 			{
 				const auto& objectPointee = leftPointee.kind == SemanticTypeKind::Void ? rightPointee : leftPointee;
@@ -116,6 +246,10 @@ namespace jwcc2
 			{
 				return destinationPointee.aggregate != nullptr &&
 					destinationPointee.aggregate == sourcePointee.aggregate;
+			}
+			if (destinationPointee.kind == SemanticTypeKind::Function)
+			{
+				return compatibleFunctionDeclarations(destinationPointee, sourcePointee);
 			}
 			return destinationPointee.kind == SemanticTypeKind::Integer ||
 				destinationPointee.kind == SemanticTypeKind::Boolean ||
@@ -447,10 +581,9 @@ namespace jwcc2
 					const auto* elementType = currentType.elementType.get();
 					const bool isCharacterArray = elementType != nullptr &&
 						elementType->kind == SemanticTypeKind::Integer && elementType->scalar == ScalarType::Char;
-					const auto stringSize = current.expression->text.size() >= 2 ?
-						current.expression->text.size() - 1 : 0;
+					const auto stringSize = stringLiteralCharacterCount(current.expression->text) + 1;
 					if (!isCharacterArray || (currentType.arrayCount.has_value() &&
-						*currentType.arrayCount < stringSize - (stringSize != 0 ? 1 : 0)))
+						*currentType.arrayCount < stringSize - 1))
 					{
 						static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer, current.location,
 							"string array"));
@@ -465,6 +598,10 @@ namespace jwcc2
 				{
 					static_cast<void>(diagnostics_.report(DiagId::InvalidAssignmentConversion, current.location));
 				}
+			}
+			if (current.expression == nullptr && current.elements.empty())
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer, current.location, "empty list"));
 			}
 			if (currentType.kind == SemanticTypeKind::Array && currentType.arrayCount.has_value() &&
 				current.elements.size() > *currentType.arrayCount)
@@ -591,15 +728,21 @@ namespace jwcc2
 			{
 				operandType = analyzeExpression(*expression.operands.front()).type;
 			}
-			if (operandType.layout.has_value())
+			if (isCompleteObjectType(operandType))
 			{
 				expression.constantValue = static_cast<std::int64_t>(operandType.layout->size);
 				value.constant = expression.constantValue;
 			}
+			else
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidSizeofOperand, expression.location));
+			}
 			value.type = SemanticType{};
 			value.type.kind = SemanticTypeKind::Integer;
-			value.type.scalar = ScalarType::Int;
-			value.type.layout = target_.layoutOf(ScalarType::Int);
+			value.type.scalar = target_.architecture() == TargetArch::Masm64 ?
+				ScalarType::LongLong : ScalarType::Int;
+			value.type.isUnsigned = true;
+			value.type.layout = target_.layoutOf(*value.type.scalar);
 			expression.resolvedType = std::make_shared<SemanticType>(value.type);
 		}
 		else if (expression.kind == ExpressionKind::NumberLiteral ||
@@ -620,7 +763,7 @@ namespace jwcc2
 			SemanticType stringType;
 			stringType.kind = SemanticTypeKind::Array;
 			stringType.elementType = std::make_shared<SemanticType>(std::move(character));
-			stringType.arrayCount = expression.text.size() >= 2 ? expression.text.size() - 1 : 0;
+			stringType.arrayCount = stringLiteralCharacterCount(expression.text) + 1;
 			stringType.layout = TypeLayout{ *stringType.arrayCount, 1 };
 			value.type = stringType;
 			value.isLValue = true;
@@ -935,29 +1078,118 @@ namespace jwcc2
 			else if (expression.kind == ExpressionKind::Call && !expression.operands.empty() &&
 				expression.operands.front() != nullptr && expression.operands.front()->resolvedType != nullptr)
 			{
+				expression.callArgumentTypes.clear();
+				expression.callArgumentTypes.resize(expression.operands.size() - 1);
 				const auto& callee = *expression.operands.front()->resolvedType;
 				const SemanticType* functionType = callee.kind == SemanticTypeKind::Function ? &callee :
 					callee.kind == SemanticTypeKind::Pointer && callee.elementType != nullptr &&
 					callee.elementType->kind == SemanticTypeKind::Function ? callee.elementType.get() : nullptr;
-				if (functionType != nullptr && functionType->hasPrototype)
+				if (functionType != nullptr)
 				{
 					const auto argumentCount = expression.operands.size() - 1;
+					const bool hasPrototype = functionType->hasPrototype;
 					const bool hasVoidParameter = functionType->parameterTypes.size() == 1 &&
 						functionType->parameterTypes.front() != nullptr &&
 						functionType->parameterTypes.front()->kind == SemanticTypeKind::Void;
-					const auto parameterCount = hasVoidParameter ? 0 : functionType->parameterTypes.size();
-					bool validArguments = functionType->variadic ?
-						argumentCount >= parameterCount : argumentCount == parameterCount;
-					const auto checkedCount = std::min(argumentCount, parameterCount);
+					const auto parameterCount = hasPrototype ?
+						(hasVoidParameter ? 0 : functionType->parameterTypes.size()) : 0;
+					bool validArguments = !hasPrototype || (functionType->variadic ?
+						argumentCount >= parameterCount : argumentCount == parameterCount);
+					const auto checkedCount = hasPrototype ? std::min(argumentCount, parameterCount) : 0;
 					for (std::size_t index = 0; index < checkedCount; ++index)
 					{
 						const auto& argument = expression.operands[index + 1];
 						if (argument == nullptr || argument->resolvedType == nullptr ||
-							functionType->parameterTypes[index] == nullptr ||
-							!isAssignmentCompatible(*functionType->parameterTypes[index], *argument->resolvedType,
-								evaluateConstant(*argument)))
+							functionType->parameterTypes[index] == nullptr)
 						{
 							validArguments = false;
+							continue;
+						}
+						const auto argumentConstant = evaluateConstant(*argument);
+						const SemanticType* argumentType = argument->resolvedType.get();
+						SemanticType decayedType;
+						if (argumentType->kind == SemanticTypeKind::Array && argumentType->elementType != nullptr)
+						{
+							decayedType.kind = SemanticTypeKind::Pointer;
+							decayedType.scalar = ScalarType::Pointer;
+							decayedType.layout = target_.layoutOf(ScalarType::Pointer);
+							decayedType.elementType = argumentType->elementType;
+							argumentType = &decayedType;
+						}
+						else if (argumentType->kind == SemanticTypeKind::Function)
+						{
+							decayedType.kind = SemanticTypeKind::Pointer;
+							decayedType.scalar = ScalarType::Pointer;
+							decayedType.layout = target_.layoutOf(ScalarType::Pointer);
+							decayedType.elementType = argument->resolvedType;
+							argumentType = &decayedType;
+						}
+						if (!isAssignmentCompatible(*functionType->parameterTypes[index], *argumentType,
+							argumentConstant))
+						{
+							validArguments = false;
+						}
+					}
+					if (functionType->variadic || !hasPrototype)
+					{
+						const auto firstPromotedArgument = hasPrototype ? parameterCount : 0;
+						for (std::size_t index = firstPromotedArgument; index < argumentCount; ++index)
+						{
+							const auto& argument = expression.operands[index + 1];
+							if (argument == nullptr || argument->resolvedType == nullptr ||
+								argument->resolvedType->kind == SemanticTypeKind::Void)
+							{
+								validArguments = false;
+								continue;
+							}
+							SemanticType promotedType = *argument->resolvedType;
+							bool needsPromotion = false;
+							if (promotedType.kind == SemanticTypeKind::Array && promotedType.elementType != nullptr)
+							{
+								needsPromotion = true;
+								SemanticType pointer;
+								pointer.kind = SemanticTypeKind::Pointer;
+								pointer.scalar = ScalarType::Pointer;
+								pointer.layout = target_.layoutOf(ScalarType::Pointer);
+								pointer.elementType = promotedType.elementType;
+								promotedType = std::move(pointer);
+							}
+							else if (promotedType.kind == SemanticTypeKind::Function)
+							{
+								needsPromotion = true;
+								SemanticType pointer;
+								pointer.kind = SemanticTypeKind::Pointer;
+								pointer.scalar = ScalarType::Pointer;
+								pointer.layout = target_.layoutOf(ScalarType::Pointer);
+								pointer.elementType = argument->resolvedType;
+								promotedType = std::move(pointer);
+							}
+							else if (promotedType.kind == SemanticTypeKind::Floating &&
+								promotedType.scalar == ScalarType::Float)
+							{
+								needsPromotion = true;
+								promotedType.scalar = ScalarType::Double;
+								promotedType.layout = target_.layoutOf(ScalarType::Double);
+							}
+							else if (promotedType.kind == SemanticTypeKind::Boolean ||
+								(promotedType.kind == SemanticTypeKind::Integer && promotedType.scalar.has_value() &&
+									(*promotedType.scalar == ScalarType::Char || *promotedType.scalar == ScalarType::Short)) ||
+								(promotedType.kind == SemanticTypeKind::Aggregate && promotedType.scalar == ScalarType::Int))
+							{
+								needsPromotion = true;
+								const auto sourceLayout = promotedType.layout;
+								const auto intLayout = target_.layoutOf(ScalarType::Int);
+								promotedType.kind = SemanticTypeKind::Integer;
+								promotedType.scalar = ScalarType::Int;
+								promotedType.layout = intLayout;
+								promotedType.isUnsigned = promotedType.isUnsigned && sourceLayout.has_value() &&
+									intLayout.has_value() && sourceLayout->size >= intLayout->size;
+							}
+							if (needsPromotion)
+							{
+								expression.callArgumentTypes[index] =
+									std::make_shared<SemanticType>(std::move(promotedType));
+							}
 						}
 					}
 					if (!validArguments)
@@ -1032,6 +1264,9 @@ namespace jwcc2
 				case TokenKind::Ampersand:
 				case TokenKind::Pipe:
 				case TokenKind::Caret:
+					validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(rightType);
+					if (validOperands) value.type = arithmeticCommonType(leftType, rightType);
+					break;
 				case TokenKind::ShiftLeft:
 				case TokenKind::ShiftRight:
 					validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(rightType);
@@ -1365,7 +1600,7 @@ namespace jwcc2
 				function.kind = SemanticTypeKind::Function;
 				function.returnType = std::make_shared<SemanticType>(std::move(result));
 				function.variadic = suffix.variadic;
-				function.hasPrototype = !suffix.oldStyleIdentifierList;
+				function.hasPrototype = suffix.hasParameterTypeList && !suffix.oldStyleIdentifierList;
 				for (auto& parameter : suffix.parameters)
 				{
 					function.parameterTypes.push_back(std::make_shared<SemanticType>(composeParameterType(parameter)));
@@ -1386,9 +1621,19 @@ namespace jwcc2
 		declarator.nested = std::move(parameter.nested);
 		parameter.resolvedType = std::make_shared<SemanticType>(
 			composeDeclaratorType(resolveType(parameter.specifiers, {}), declarator));
+		auto parameterType = *parameter.resolvedType;
+		if (parameterType.kind == SemanticTypeKind::Array && parameterType.elementType != nullptr)
+		{
+			SemanticType pointer;
+			pointer.kind = SemanticTypeKind::Pointer;
+			pointer.scalar = ScalarType::Pointer;
+			pointer.layout = target_.layoutOf(ScalarType::Pointer);
+			pointer.elementType = parameterType.elementType;
+			parameterType = std::move(pointer);
+		}
 		parameter.suffixes = std::move(declarator.suffixes);
 		parameter.nested = std::move(declarator.nested);
-		return *parameter.resolvedType;
+		return parameterType;
 	}
 
 	void SemanticAnalyzer::analyzeDeclaration(Declaration& declaration, bool fileScope, bool registerSymbols)
@@ -1463,7 +1708,7 @@ namespace jwcc2
 			if (inferStringArrayBound)
 			{
 				const auto& text = item.initializer->expression->text;
-				itemType.arrayCount = text.size() >= 2 ? text.size() - 1 : 0;
+				itemType.arrayCount = stringLiteralCharacterCount(text) + 1;
 				if (itemType.elementType->layout.has_value())
 				{
 					itemType.layout = TypeLayout{ *itemType.arrayCount * itemType.elementType->layout->size,
@@ -1742,10 +1987,15 @@ namespace jwcc2
 		{
 			if (found->second.kind != symbol.kind ||
 				(found->second.isDefinition && symbol.isDefinition) ||
-				!sameType(found->second.type, symbol.type))
+				!compatibleFunctionDeclarations(found->second.type, symbol.type))
 			{
 				static_cast<void>(diagnostics_.report(DiagId::ConflictingDeclaration, symbol.location, symbol.name));
 				return;
+			}
+			if (found->second.type.kind == SemanticTypeKind::Function && !found->second.type.hasPrototype &&
+				symbol.type.kind == SemanticTypeKind::Function && symbol.type.hasPrototype)
+			{
+				found->second.type = symbol.type;
 			}
 			if (symbol.isDefinition)
 			{

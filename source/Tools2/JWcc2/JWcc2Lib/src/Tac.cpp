@@ -422,7 +422,18 @@ namespace jwcc2
 				if (expression.operands[index] != nullptr)
 				{
 					if (!arguments.empty()) arguments += ",";
-					arguments += lowerExpression(*expression.operands[index], function);
+					auto argument = lowerExpression(*expression.operands[index], function);
+					const auto argumentIndex = index - 1;
+					if (argumentIndex < expression.callArgumentTypes.size() &&
+						expression.callArgumentTypes[argumentIndex] != nullptr)
+					{
+						const auto& promotedType = *expression.callArgumentTypes[argumentIndex];
+						const auto result = newTemporary();
+						emit(function, TacOpcode::Unary, result, argument, {}, "default-argument-promotion",
+							promotedType, expression.operands[index]->location);
+						argument = result;
+					}
+					arguments += argument;
 				}
 			}
 			const auto result = newTemporary();

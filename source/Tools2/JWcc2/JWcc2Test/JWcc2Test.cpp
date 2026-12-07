@@ -1,4 +1,5 @@
 #include "jwcc2/Lexer.h"
+#include "jwcc2/Compiler.h"
 #include "jwcc2/Parser.h"
 #include "jwcc2/Preprocessor.h"
 #include "jwcc2/Semantic.h"
@@ -9,7 +10,9 @@
 #include <array>
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -34,6 +37,54 @@ namespace
 			tokens[8].kind == jwcc2::TokenKind::KwBool &&
 			tokens.back().kind == jwcc2::TokenKind::EndOfFile &&
 			!diagnostics.hasErrors();
+	}
+
+	bool TestSemanticEscapedStringArrayLengths()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-escaped-string-array.c",
+			"char inferred[] = \"a\\n\\101\\x42\"; char exact[4] = \"a\\n\\101\"; "
+			"char omit_null[3] = \"abc\"; char too_short[2] = \"a\\n\\101\";\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		const auto inferred = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "inferred"; });
+		return inferred != analyzer.globalSymbols().end() && inferred->type.arrayCount == 5 &&
+			reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidInitializer;
+	}
+
+	bool TestCompilerRequiresCompleteTac()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-tac-pipeline-test.c";
+		std::ostringstream diagnostics;
+		auto* previousErrorStream = std::cerr.rdbuf(diagnostics.rdbuf());
+		const auto runWithSource = [&input](std::string_view source)
+		{
+			{
+				std::ofstream file(input, std::ios::binary | std::ios::trunc);
+				if (!file) return -1;
+				file << source;
+			}
+			jwcc2::CompilerOptions options;
+			options.inputs.push_back(input);
+			return jwcc2::runCompiler(options);
+		};
+		const auto supportedStatus = runWithSource("int supported(void) { return 1; }\n");
+		const auto incompleteStatus = runWithSource(
+			"int incomplete(int selector) { switch (selector) { case selector: return 1; } return 0; }\n");
+		std::cerr.rdbuf(previousErrorStream);
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		return supportedStatus == 0 && incompleteStatus != 0 &&
+			diagnostics.str().find("E2415: cannot lower translation unit completely to TAC") != std::string::npos;
 	}
 
 	bool TestLexerLocationsAndErrors()
@@ -119,6 +170,7 @@ namespace
 			"int jumps(int x) { again: if (x) { x--; goto again; } "
 			"while (x > 0) { x--; continue; } return x; }\n"
 			"int old_style(a, b) int a; int b; { return a + b; }\n"
+			"int variadic(int fixed, ...); int promoted_call(char small, float real) { return variadic(1, small, real); }\n"
 			"struct Pair { int left; int right; }; "
 			"int aggregate(void) { struct Pair p = { .right = 4, .left = 2 }; "
 			"int values[3] = { [2] = p.right, [0] = p.left }; "
@@ -131,13 +183,14 @@ namespace
 		auto unit = parser.parseTranslationUnit();
 		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
-		if (!analyzer.analyze(unit) || diagnostics.hasErrors())
+		const auto analyzed = analyzer.analyze(unit);
+		if (!analyzed || diagnostics.hasErrors())
 		{
 			return false;
 		}
 		jwcc2::TacLowerer lowerer;
 		const auto module = lowerer.lower(unit);
-		if (!module.complete || module.functions.size() != 7)
+		if (!module.complete || module.functions.size() != 8)
 		{
 			return false;
 		}
@@ -167,6 +220,8 @@ namespace
 		bool hasBranch = false;
 		bool hasJump = false;
 		bool hasLabel = false;
+		bool hasIntegerArgumentPromotion = false;
+		bool hasFloatingArgumentPromotion = false;
 		for (const auto& function : module.functions)
 		{
 			for (const auto& instruction : function.instructions)
@@ -178,10 +233,20 @@ namespace
 				hasBranch = hasBranch || instruction.opcode == jwcc2::TacOpcode::Branch;
 				hasJump = hasJump || instruction.opcode == jwcc2::TacOpcode::Jump;
 				hasLabel = hasLabel || instruction.opcode == jwcc2::TacOpcode::Label;
+				if (instruction.opcode == jwcc2::TacOpcode::Unary &&
+					instruction.operation == "default-argument-promotion")
+				{
+					hasIntegerArgumentPromotion = hasIntegerArgumentPromotion ||
+						(instruction.type.kind == jwcc2::SemanticTypeKind::Integer &&
+							instruction.type.scalar == jwcc2::ScalarType::Int);
+					hasFloatingArgumentPromotion = hasFloatingArgumentPromotion ||
+						(instruction.type.kind == jwcc2::SemanticTypeKind::Floating &&
+							instruction.type.scalar == jwcc2::ScalarType::Double);
+				}
 			}
 		}
 		return hasPrototypeParameters && hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn &&
-			hasBranch && hasJump && hasLabel;
+			hasBranch && hasJump && hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion;
 	}
 
 	bool TestIncludeAndCommandLineDefines()
@@ -737,6 +802,32 @@ namespace
 		return true;
 	}
 
+	bool TestSemanticFunctionRedeclarations()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-function-redeclarations.c",
+			"int compatible_first(); int compatible_first(int);\n"
+			"int compatible_second(int); int compatible_second();\n"
+			"int invalid_float_parameter(); int invalid_float_parameter(float);\n"
+			"int invalid_narrow_parameter(); int invalid_narrow_parameter(char);\n"
+			"int invalid_variadic(); int invalid_variadic(int, ...);\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::ConflictingDeclaration;
+			});
+	}
+
 	bool TestSemanticDeclaratorCompositionAndConstants()
 	{
 		jwcc2::SourceManager sources;
@@ -881,6 +972,59 @@ namespace
 			});
 	}
 
+	bool TestSemanticSizeofRequiresCompleteObjectType()
+	{
+		const std::array architectures{ jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32,
+			jwcc2::TargetArch::Masm64 };
+		for (const auto architecture : architectures)
+		{
+			jwcc2::SourceManager sources;
+			const auto file = sources.addSource("semantic-sizeof.c",
+				"int complete_function(void) { return 0; }\n"
+				"int valid_sizes(void) { int values[4]; int *pointer; (void)sizeof(int); "
+				"(void)sizeof(values); return sizeof(pointer); }\n"
+				"int invalid_void_size(void) { return (int)sizeof(void); }\n"
+				"int invalid_function_size(void) { return (int)sizeof(complete_function); }\n"
+				"struct Incomplete; int invalid_incomplete_size(void) { return (int)sizeof(struct Incomplete); }\n");
+			const auto mapped = sources.makeMappedSource(file);
+			jwcc2::DiagnosticEngine diagnostics(sources);
+			jwcc2::Lexer lexer(mapped, diagnostics);
+			const auto tokens = lexer.lex();
+			jwcc2::Parser parser(tokens, diagnostics);
+			auto unit = parser.parseTranslationUnit();
+			const jwcc2::TargetInfo target(architecture);
+			jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+			static_cast<void>(analyzer.analyze(unit));
+			const auto reported = diagnostics.diagnostics();
+			const auto renderedDiagnostics = diagnostics.renderAll();
+			const std::wstring diagnosticMessage(renderedDiagnostics.begin(), renderedDiagnostics.end());
+			Assert::IsTrue(reported.size() == 3, diagnosticMessage.c_str());
+			if (!std::all_of(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+				{ return diagnostic.id == jwcc2::DiagId::InvalidSizeofOperand; }))
+			{
+				return false;
+			}
+			const auto& validFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[1]);
+			const auto& sizeExpression = validFunction.body->statements.back()->expression;
+			const auto expectedSizeType = architecture == jwcc2::TargetArch::Masm64 ?
+				jwcc2::ScalarType::LongLong : jwcc2::ScalarType::Int;
+			const auto expectedSize = target.layoutOf(jwcc2::ScalarType::Pointer)->size;
+			if (sizeExpression == nullptr || sizeExpression->resolvedType == nullptr ||
+				sizeExpression->resolvedType->kind != jwcc2::SemanticTypeKind::Integer ||
+				!sizeExpression->resolvedType->scalar.has_value() ||
+				*sizeExpression->resolvedType->scalar != expectedSizeType ||
+				!sizeExpression->resolvedType->isUnsigned ||
+				!sizeExpression->resolvedType->layout.has_value() ||
+				sizeExpression->resolvedType->layout->size != expectedSize ||
+				!sizeExpression->constantValue.has_value() ||
+				static_cast<std::size_t>(*sizeExpression->constantValue) != expectedSize)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool TestSemanticNestedDesignatorCursor()
 	{
 		jwcc2::SourceManager sources;
@@ -987,8 +1131,12 @@ namespace
 			"struct Inner { int value; int *pointer; }; struct Outer { struct Inner inner; int values[2]; };\n"
 			"int valid_nested(void) { struct Outer outer = { { 1, 0 }, { 2, 3 } }; "
 			"return outer.inner.value + outer.values[0] + outer.values[1]; }\n"
+			"int valid_scalar_braces(void) { int value = { 1 }; return value; }\n"
 			"int invalid_nested_conversion(void) { struct Outer outer = { { (int*)0, 0 }, { 2, 3 } }; return 0; }\n"
-			"int invalid_nested_array_excess(void) { struct Outer outer = { { 1, 0 }, { 2, 3, 4 } }; return 0; }\n");
+			"int invalid_nested_array_excess(void) { struct Outer outer = { { 1, 0 }, { 2, 3, 4 } }; return 0; }\n"
+			"int invalid_empty_scalar(void) { int value = {}; return value; }\n"
+			"int invalid_empty_aggregate(void) { struct Inner inner = {}; return 0; }\n"
+			"int invalid_empty_nested_array(void) { struct Outer outer = { { 1, 0 }, {} }; return 0; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -999,7 +1147,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 5 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidInitializer ||
@@ -1057,8 +1205,13 @@ namespace
 			"int comparison(int left, double right) { return left < right; }\n"
 			"int logical(int *pointer) { return pointer && 1; }\n"
 			"int bitwise(unsigned char left, int right) { return left & right; }\n"
+			"unsigned long remainder_common(int left, unsigned long right) { return left % right; }\n"
+			"unsigned long bitwise_and_common(int left, unsigned long right) { return left & right; }\n"
+			"unsigned long bitwise_or_common(int left, unsigned long right) { return left | right; }\n"
+			"unsigned long bitwise_xor_common(int left, unsigned long right) { return left ^ right; }\n"
 			"unsigned int unsigned_result(unsigned int left, int right) { return left + right; }\n"
 			"int narrow_shift(unsigned char left, long right) { return left << right; }\n"
+			"int shift_ignores_right_type(int left, unsigned long right) { return left << right; }\n"
 			"int narrow_signed(unsigned char left, int right) { return left + right; }\n"
 			"unsigned int narrow_unsigned(unsigned char left, unsigned int right) { return left + right; }\n"
 			"int signed_wide(signed long long left, unsigned int right) { return left + right; }\n"
@@ -1097,8 +1250,13 @@ namespace
 		const auto* comparison = findReturnType("comparison");
 		const auto* logical = findReturnType("logical");
 		const auto* bitwise = findReturnType("bitwise");
+		const auto* remainderCommon = findReturnType("remainder_common");
+		const auto* bitwiseAndCommon = findReturnType("bitwise_and_common");
+		const auto* bitwiseOrCommon = findReturnType("bitwise_or_common");
+		const auto* bitwiseXorCommon = findReturnType("bitwise_xor_common");
 		const auto* unsignedResult = findReturnType("unsigned_result");
 		const auto* narrowShift = findReturnType("narrow_shift");
+		const auto* shiftIgnoresRightType = findReturnType("shift_ignores_right_type");
 		const auto* narrowSigned = findReturnType("narrow_signed");
 		const auto* narrowUnsigned = findReturnType("narrow_unsigned");
 		const auto* signedWide = findReturnType("signed_wide");
@@ -1111,10 +1269,20 @@ namespace
 			logical->scalar == jwcc2::ScalarType::Int &&
 			bitwise != nullptr && bitwise->kind == jwcc2::SemanticTypeKind::Integer &&
 			bitwise->scalar == jwcc2::ScalarType::Int &&
+			remainderCommon != nullptr && remainderCommon->kind == jwcc2::SemanticTypeKind::Integer &&
+			remainderCommon->scalar == jwcc2::ScalarType::Long && remainderCommon->isUnsigned &&
+			bitwiseAndCommon != nullptr && bitwiseAndCommon->kind == jwcc2::SemanticTypeKind::Integer &&
+			bitwiseAndCommon->scalar == jwcc2::ScalarType::Long && bitwiseAndCommon->isUnsigned &&
+			bitwiseOrCommon != nullptr && bitwiseOrCommon->kind == jwcc2::SemanticTypeKind::Integer &&
+			bitwiseOrCommon->scalar == jwcc2::ScalarType::Long && bitwiseOrCommon->isUnsigned &&
+			bitwiseXorCommon != nullptr && bitwiseXorCommon->kind == jwcc2::SemanticTypeKind::Integer &&
+			bitwiseXorCommon->scalar == jwcc2::ScalarType::Long && bitwiseXorCommon->isUnsigned &&
 			unsignedResult != nullptr && unsignedResult->kind == jwcc2::SemanticTypeKind::Integer &&
 			unsignedResult->scalar == jwcc2::ScalarType::Int && unsignedResult->isUnsigned &&
 			narrowShift != nullptr && narrowShift->kind == jwcc2::SemanticTypeKind::Integer &&
 			narrowShift->scalar == jwcc2::ScalarType::Int &&
+			shiftIgnoresRightType != nullptr && shiftIgnoresRightType->kind == jwcc2::SemanticTypeKind::Integer &&
+			shiftIgnoresRightType->scalar == jwcc2::ScalarType::Int && !shiftIgnoresRightType->isUnsigned &&
 			narrowSigned != nullptr && narrowSigned->kind == jwcc2::SemanticTypeKind::Integer &&
 			narrowSigned->scalar == jwcc2::ScalarType::Int && !narrowSigned->isUnsigned &&
 			narrowUnsigned != nullptr && narrowUnsigned->kind == jwcc2::SemanticTypeKind::Integer &&
@@ -1155,6 +1323,8 @@ namespace
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-pointer-binary.c",
 			"struct Node { int value; };\n"
+			"int (*compatible_function_equality(int (*left)(int), int (*right)(int)))(int) { return left == right ? left : right; }\n"
+			"int compatible_mixed_function_equality(int (*typed)(int), int (*unprototyped)()) { return typed != unprototyped; }\n"
 			"int *valid_add(int *pointer, int offset) { return pointer + offset; }\n"
 			"int *valid_add_reversed(int offset, int *pointer) { return offset + pointer; }\n"
 			"int *valid_subtract_offset(int *pointer, int offset) { return pointer - offset; }\n"
@@ -1162,6 +1332,8 @@ namespace
 			"int valid_pointer_comparisons(int *left, const int *right, void *generic) { return left == right || left < right || left == generic; }\n"
 			"void *invalid_void_arithmetic(void *pointer) { return pointer + 1; }\n"
 			"int invalid_pointer_comparison(int *left, double *right) { return left == right; }\n"
+			"int invalid_function_pointer_comparison(int (*left)(int), double (*right)(int)) { return left == right; }\n"
+			"int invalid_function_pointer_relational(int (*left)(int), int (*right)(int)) { return left < right; }\n"
 			"int invalid_pointer_subtraction(int *left, double *right) { return (int)(left - right); }\n"
 			"int invalid_function_pointer_arithmetic(int (*function)(int), int offset) { return (int)(function + offset); }\n");
 		const auto mapped = sources.makeMappedSource(file);
@@ -1174,7 +1346,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
@@ -1263,10 +1435,14 @@ namespace
 			"struct Pair { int member; }; struct Other { int member; };\n"
 			"int valid_conversions(void) { int value = 0; double real = 1.0; int *pointer = 0; const int *const_pointer = pointer; "
 			"void *generic = pointer; pointer = 0; pointer = generic; generic = pointer; value = real; "
-			"struct Pair first, second; first = second; return value; }\n"
+			"struct Pair first, second; first = second; "
+			"int (*typed)(int); int (*same_typed)(int); int (*unprototyped)(); "
+			"typed = same_typed; typed = unprototyped; unprototyped = typed; return value; }\n"
 			"int invalid_pointer(void) { int *pointer; double *other; pointer = other; return 0; }\n"
 			"int invalid_nonzero_integer_pointer(void) { int *pointer; pointer = 1; return 0; }\n"
 			"int invalid_const_discard(void) { const int *source; int *destination; destination = source; return 0; }\n"
+			"int invalid_function_pointer_parameter(void) { int (*source)(double); int (*destination)(int); destination = source; return 0; }\n"
+			"int invalid_function_pointer_return(void) { int (*source)(int); double (*destination)(int); destination = source; return 0; }\n"
 			"int invalid_aggregate(void) { struct Pair first; struct Other second; first = second; return 0; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
@@ -1278,7 +1454,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidAssignmentConversion;
@@ -1373,14 +1549,29 @@ namespace
 	{
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-return-call-conversions.c",
-			"int take_int(int value) { return value; } int take_pointer(int *value) { return 1; }\n"
+			"int take_int(int value) { return value; } int take_pointer(int *value) { return 1; } "
+			"int take_callback(int (*callback)(int), int value); int callback_target(int value) { return value; } "
+			"int take_const_callback(int (*callback)(const int *)); "
+			"int callback_const_target(const int *value) { return *value; } "
+			"int callback_mutable_target(int *value) { return *value; }\n"
+			"int variadic(int fixed, ...); int old_call(); int (*old_call_pointer)(); void no_value(void);\n"
 			"int valid_returns(void) { double value = 2.0; return value; }\n"
 			"int valid_calls(void) { int value = 1; int *pointer = 0; return take_int(value) + take_pointer(pointer); }\n"
+			"int valid_decay_calls(void) { int values[2]; return take_pointer(values) + take_callback(callback_target, 1) + take_const_callback(callback_const_target); }\n"
+			"int valid_variadic_calls(void) { return variadic(1) + variadic(1, 2, 3.0); }\n"
+			"int variadic_promotions(void) { char small = 1; float real = 2.0f; return variadic(1, small, real); }\n"
+			"int no_prototype_promotions(void) { char small = 1; float real = 2.0f; return old_call(small, real, 1); }\n"
+			"int no_prototype_pointer_call(void) { char small = 1; return old_call_pointer(small); }\n"
 			"int invalid_return_conversion(void) { int *pointer = 0; return pointer; }\n"
 			"int invalid_missing_return(void) { return; }\n"
 			"void invalid_value_return(void) { return 1; }\n"
 			"int invalid_argument_conversion(void) { double *pointer = 0; return take_int(pointer); }\n"
+			"int invalid_callback_conversion(void) { return take_const_callback(callback_mutable_target); }\n"
+			"int invalid_array_argument(void) { double values[2]; return take_pointer(values); }\n"
 			"int invalid_argument_count(void) { return take_int(); }\n"
+			"int invalid_variadic_fixed_count(void) { return variadic(); }\n"
+			"int invalid_variadic_void_extra(void) { return variadic(1, no_value()); }\n"
+			"int invalid_no_prototype_void(void) { return old_call(no_value()); }\n"
 			"int zero_parameters(void) { return 0; } int invalid_zero_parameter_count(void) { return zero_parameters(1); }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
@@ -1392,12 +1583,93 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
+		if (reported.size() != 11 || !std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidReturnValue ||
 					diagnostic.id == jwcc2::DiagId::InvalidCallArguments;
-			});
+			}))
+		{
+			return false;
+		}
+		const jwcc2::Statement* callStatement = nullptr;
+		const jwcc2::FunctionDefinition* promotionFunction = nullptr;
+		for (const auto& declaration : unit.declarations)
+		{
+			const auto* function = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+			if (function != nullptr && function->declarator.name == "variadic_promotions" &&
+				function->body != nullptr)
+			{
+				promotionFunction = function;
+				break;
+			}
+		}
+		if (promotionFunction != nullptr && promotionFunction->body != nullptr)
+		{
+			for (const auto& statement : promotionFunction->body->statements)
+			{
+				if (statement != nullptr && statement->kind == jwcc2::StatementKind::Return)
+				{
+					callStatement = statement.get();
+					break;
+				}
+			}
+		}
+		if (callStatement == nullptr || callStatement->kind != jwcc2::StatementKind::Return ||
+			callStatement->expression == nullptr || callStatement->expression->kind != jwcc2::ExpressionKind::Call ||
+			callStatement->expression->callArgumentTypes.size() != 3)
+		{
+			return false;
+		}
+		const auto& callTypes = callStatement->expression->callArgumentTypes;
+		if (callTypes[0] != nullptr || callTypes[1] == nullptr ||
+			callTypes[1]->kind != jwcc2::SemanticTypeKind::Integer || callTypes[1]->scalar != jwcc2::ScalarType::Int ||
+			callTypes[2] == nullptr || callTypes[2]->kind != jwcc2::SemanticTypeKind::Floating ||
+			callTypes[2]->scalar != jwcc2::ScalarType::Double)
+		{
+			return false;
+		}
+		const jwcc2::Expression* noPrototypeCall = nullptr;
+		const jwcc2::Expression* noPrototypePointerCall = nullptr;
+		for (const auto& declaration : unit.declarations)
+		{
+			const auto* function = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+			if (function == nullptr || function->body == nullptr ||
+				(function->declarator.name != "no_prototype_promotions" &&
+					function->declarator.name != "no_prototype_pointer_call"))
+			{
+				continue;
+			}
+			for (const auto& statement : function->body->statements)
+			{
+				if (statement != nullptr && statement->kind == jwcc2::StatementKind::Return &&
+					statement->expression != nullptr)
+				{
+					if (function->declarator.name == "no_prototype_promotions")
+					{
+						noPrototypeCall = statement->expression.get();
+					}
+					else
+					{
+						noPrototypePointerCall = statement->expression.get();
+					}
+				}
+			}
+		}
+		return noPrototypeCall != nullptr && noPrototypeCall->kind == jwcc2::ExpressionKind::Call &&
+			noPrototypeCall->callArgumentTypes.size() == 3 && noPrototypeCall->callArgumentTypes[0] != nullptr &&
+			noPrototypeCall->callArgumentTypes[0]->scalar == jwcc2::ScalarType::Int &&
+			noPrototypeCall->callArgumentTypes[1] != nullptr &&
+			noPrototypeCall->callArgumentTypes[1]->scalar == jwcc2::ScalarType::Double &&
+			noPrototypeCall->callArgumentTypes[2] == nullptr &&
+			noPrototypePointerCall != nullptr && noPrototypePointerCall->kind == jwcc2::ExpressionKind::Call &&
+			noPrototypePointerCall->callArgumentTypes.size() == 1 &&
+			noPrototypePointerCall->callArgumentTypes[0] != nullptr &&
+			noPrototypePointerCall->callArgumentTypes[0]->scalar == jwcc2::ScalarType::Int &&
+			callTypes[0] == nullptr && callTypes[1] != nullptr &&
+			callTypes[1]->kind == jwcc2::SemanticTypeKind::Integer && callTypes[1]->scalar == jwcc2::ScalarType::Int &&
+			callTypes[2] != nullptr && callTypes[2]->kind == jwcc2::SemanticTypeKind::Floating &&
+			callTypes[2]->scalar == jwcc2::ScalarType::Double;
 	}
 
 	bool TestSemanticCompoundAssignments()
@@ -1637,6 +1909,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticDiagnostics());
 		}
 
+		TEST_METHOD(SemanticFunctionRedeclarations)
+		{
+			Assert::IsTrue(TestSemanticFunctionRedeclarations());
+		}
+
 		TEST_METHOD(SemanticDeclaratorCompositionAndConstants)
 		{
 			Assert::IsTrue(TestSemanticDeclaratorCompositionAndConstants());
@@ -1645,6 +1922,11 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticCastTargetTypes)
 		{
 			Assert::IsTrue(TestSemanticCastTargetTypes());
+		}
+
+		TEST_METHOD(SemanticSizeofRequiresCompleteObjectType)
+		{
+			Assert::IsTrue(TestSemanticSizeofRequiresCompleteObjectType());
 		}
 
 		TEST_METHOD(SemanticInvalidCastConstraints)
@@ -1732,6 +2014,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticStringArrayInitializers());
 		}
 
+		TEST_METHOD(SemanticEscapedStringArrayLengths)
+		{
+			Assert::IsTrue(TestSemanticEscapedStringArrayLengths());
+		}
+
 		TEST_METHOD(SemanticFileScopeStringArrayInference)
 		{
 			Assert::IsTrue(TestSemanticFileScopeStringArrayInference());
@@ -1760,6 +2047,11 @@ namespace JWcc2Test
 		TEST_METHOD(TypedTacLowering)
 		{
 			Assert::IsTrue(TestTypedTacLowering());
+		}
+
+		TEST_METHOD(CompilerRequiresCompleteTac)
+		{
+			Assert::IsTrue(TestCompilerRequiresCompleteTac());
 		}
 	};
 }

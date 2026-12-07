@@ -61,7 +61,12 @@ namespace jwcc2
 				if (analyzer.analyze(unit) && !diagnostics.hasErrors())
 				{
 					TacLowerer lowerer;
-					static_cast<void>(lowerer.lower(unit));
+					const auto module = lowerer.lower(unit);
+					if (!module.complete || std::any_of(module.functions.begin(), module.functions.end(),
+						[](const TacFunction& function) { return !function.complete; }))
+					{
+						static_cast<void>(diagnostics.report(DiagId::IncompleteTacLowering, {}));
+					}
 				}
 			}
 		}
