@@ -1172,6 +1172,45 @@ namespace
 		return !diagnostics.hasErrors() && analyzer.analyze(unit) && !diagnostics.hasErrors();
 	}
 
+	bool TestSemanticUnaryIntegerPromotions()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-unary-promotions.c",
+			"int unary_plus(char value) { return +value; }\n"
+			"int unary_minus(char value) { return -value; }\n"
+			"int unary_complement(char value) { return ~value; }\n"
+			"enum Number { NumberValue = 1 }; int unary_enum(enum Number value) { return -value; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors())
+		{
+			return false;
+		}
+		for (const auto& declaration : unit.declarations)
+		{
+			const auto* function = std::get_if<jwcc2::FunctionDefinition>(&declaration);
+			if (function == nullptr || function->body == nullptr || function->body->statements.empty()) continue;
+			const auto& returned = function->body->statements.front()->expression;
+			const bool isPromotedInteger = returned != nullptr && returned->resolvedType != nullptr &&
+				returned->resolvedType->kind == jwcc2::SemanticTypeKind::Integer &&
+				returned->resolvedType->scalar == jwcc2::ScalarType::Int;
+			const std::wstring functionName(function->declarator.name.begin(), function->declarator.name.end());
+			Assert::IsTrue(isPromotedInteger, functionName.c_str());
+			if (!isPromotedInteger ||
+				returned == nullptr)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool TestSemanticInvalidUnaryOperands()
 	{
 		jwcc2::SourceManager sources;
@@ -1197,6 +1236,34 @@ namespace
 			});
 	}
 
+	bool TestSemanticPointerIncrementConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-pointer-increment.c",
+			"int function_target(void) { return 0; }\n"
+			"int valid_object_pointer_increment(int *pointer) { ++pointer; pointer--; return 0; }\n"
+			"int invalid_void_pointer_increment(void *pointer) { ++pointer; return 0; }\n"
+			"int invalid_void_pointer_decrement(void *pointer) { pointer--; return 0; }\n"
+			"int invalid_function_pointer_increment(int (*pointer)(void)) { ++pointer; return 0; }\n"
+			"int invalid_function_pointer_decrement(int (*pointer)(void)) { pointer--; return 0; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 4 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidUnaryOperand;
+			});
+	}
+
+	// Insertion point reserved for a dedicated conditional-expression regression test.
 	bool TestSemanticBinaryExpressionTypes()
 	{
 		jwcc2::SourceManager sources;
@@ -1316,6 +1383,81 @@ namespace
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands;
 			});
+	}
+
+	bool TestSemanticConditionalExpressionTypes()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-conditional.c",
+			"struct Pair { int value; }; struct Other { int value; };\n"
+			"long arithmetic_conditional(int condition, char small, long wide) { return condition ? small : wide; }\n"
+			"int *pointer_conditional(int condition, int *object, void *generic) { return condition ? object : generic; }\n"
+			"int invalid_condition(struct Pair pair) { return pair ? 1 : 2; }\n"
+			"int invalid_pointer_alternatives(int condition, int *left, double *right) { return condition ? left : right; }\n"
+			"struct Pair invalid_aggregate_alternatives(int condition, struct Pair left, struct Other right) { "
+			"return condition ? left : right; }\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		if (reported.size() != 3 || !std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{ return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands; }))
+		{
+			return false;
+		}
+		const auto& arithmeticFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[2]);
+		const auto& pointerFunction = std::get<jwcc2::FunctionDefinition>(unit.declarations[3]);
+		const auto& arithmeticExpression = arithmeticFunction.body->statements.front()->expression;
+		const auto& pointerExpression = pointerFunction.body->statements.front()->expression;
+		return arithmeticExpression != nullptr && arithmeticExpression->resolvedType != nullptr &&
+			arithmeticExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Integer &&
+			arithmeticExpression->resolvedType->scalar == jwcc2::ScalarType::Long &&
+			pointerExpression != nullptr && pointerExpression->resolvedType != nullptr &&
+			pointerExpression->resolvedType->kind == jwcc2::SemanticTypeKind::Pointer &&
+			pointerExpression->resolvedType->elementType != nullptr &&
+			pointerExpression->resolvedType->elementType->kind == jwcc2::SemanticTypeKind::Integer &&
+			pointerExpression->resolvedType->elementType->scalar == jwcc2::ScalarType::Int;
+	}
+
+	bool TestSemanticShiftCountConstraints()
+	{
+		const std::array architectures{ jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32,
+			jwcc2::TargetArch::Masm64 };
+		for (const auto architecture : architectures)
+		{
+			const jwcc2::TargetInfo target(architecture);
+			const auto width = target.layoutOf(jwcc2::ScalarType::Int)->size * 8;
+			const auto widthText = std::to_string(width);
+			jwcc2::SourceManager sources;
+			const auto file = sources.addSource("semantic-shift-count.c",
+				"int valid_boundary(int value) { return value << " + std::to_string(width - 1) + "; }\n" +
+				"int invalid_equal_width(int value) { return value << " + widthText + "; }\n"
+				"int invalid_negative(int value) { return value << -1; }\n"
+				"int variable_count(int value, int count) { return value << count; }\n");
+			const auto mapped = sources.makeMappedSource(file);
+			jwcc2::DiagnosticEngine diagnostics(sources);
+			jwcc2::Lexer lexer(mapped, diagnostics);
+			const auto tokens = lexer.lex();
+			jwcc2::Parser parser(tokens, diagnostics);
+			auto unit = parser.parseTranslationUnit();
+			jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+			static_cast<void>(analyzer.analyze(unit));
+			const auto reported = diagnostics.diagnostics();
+			if (reported.size() != 2 || !std::all_of(reported.begin(), reported.end(),
+				[](const jwcc2::Diagnostic& diagnostic)
+				{ return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands; }))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	bool TestSemanticPointerBinaryOperations()
@@ -1939,9 +2081,19 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticUnaryOperators());
 		}
 
+		TEST_METHOD(SemanticUnaryIntegerPromotions)
+		{
+			Assert::IsTrue(TestSemanticUnaryIntegerPromotions());
+		}
+
 		TEST_METHOD(SemanticInvalidUnaryOperands)
 		{
 			Assert::IsTrue(TestSemanticInvalidUnaryOperands());
+		}
+
+		TEST_METHOD(SemanticPointerIncrementConstraints)
+		{
+			Assert::IsTrue(TestSemanticPointerIncrementConstraints());
 		}
 
 		TEST_METHOD(SemanticBinaryExpressionTypes)
@@ -1952,6 +2104,16 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticInvalidBinaryOperands)
 		{
 			Assert::IsTrue(TestSemanticInvalidBinaryOperands());
+		}
+
+		TEST_METHOD(SemanticConditionalExpressionTypes)
+		{
+			Assert::IsTrue(TestSemanticConditionalExpressionTypes());
+		}
+
+		TEST_METHOD(SemanticShiftCountConstraints)
+		{
+			Assert::IsTrue(TestSemanticShiftCountConstraints());
 		}
 
 		TEST_METHOD(SemanticPointerBinaryOperations)

@@ -960,7 +960,8 @@ namespace jwcc2
 				const auto isUnaryArithmeticType = [](const SemanticType& type)
 				{
 					return type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
-						type.kind == SemanticTypeKind::Floating;
+						type.kind == SemanticTypeKind::Floating ||
+						(type.kind == SemanticTypeKind::Aggregate && type.scalar == ScalarType::Int);
 				};
 				const auto isUnaryScalarType = [&isUnaryArithmeticType](const SemanticType& type)
 				{
@@ -1011,15 +1012,22 @@ namespace jwcc2
 				else if (expression.operation == TokenKind::Plus || expression.operation == TokenKind::Minus)
 				{
 					validOperand = isUnaryArithmeticType(operandType);
-					if (validOperand) value.type = operandType;
+					if (validOperand)
+					{
+						value.type = operandType.kind == SemanticTypeKind::Boolean ||
+							operandType.kind == SemanticTypeKind::Integer ||
+							(operandType.kind == SemanticTypeKind::Aggregate && operandType.scalar == ScalarType::Int) ?
+							promoteIntegerType(operandType) : operandType;
+					}
 					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location,
 						expression.operation == TokenKind::Plus ? "+" : "-"));
 				}
 				else if (expression.operation == TokenKind::Tilde)
 				{
 					validOperand = operandType.kind == SemanticTypeKind::Integer ||
-						operandType.kind == SemanticTypeKind::Boolean;
-					if (validOperand) value.type = operandType;
+						operandType.kind == SemanticTypeKind::Boolean ||
+						(operandType.kind == SemanticTypeKind::Aggregate && operandType.scalar == ScalarType::Int);
+					if (validOperand) value.type = promoteIntegerType(operandType);
 					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location, "~"));
 				}
 				else if (expression.operation == TokenKind::Bang)
@@ -1036,7 +1044,7 @@ namespace jwcc2
 				else if (expression.operation == TokenKind::Increment || expression.operation == TokenKind::Decrement)
 				{
 					validOperand = isModifiableLvalue(operand) &&
-						(isUnaryArithmeticType(operandType) || operandType.kind == SemanticTypeKind::Pointer);
+						(isUnaryArithmeticType(operandType) || isCompleteObjectPointer(operandType));
 					if (validOperand) value.type = operandType;
 					else static_cast<void>(diagnostics_.report(DiagId::InvalidUnaryOperand, expression.location,
 						expression.operation == TokenKind::Increment ? "++" : "--"));
@@ -1053,7 +1061,7 @@ namespace jwcc2
 						type.kind == SemanticTypeKind::Floating;
 				};
 				const bool validOperand = isModifiableLvalue(operand) &&
-					(isPostfixArithmeticType(operandType) || operandType.kind == SemanticTypeKind::Pointer);
+					(isPostfixArithmeticType(operandType) || isCompleteObjectPointer(operandType));
 				if (validOperand)
 				{
 					value.type = operandType;
@@ -1202,6 +1210,42 @@ namespace jwcc2
 					value.type = *functionType->returnType;
 				}
 			}
+			else if (expression.kind == ExpressionKind::Conditional && expression.operands.size() == 3 &&
+				std::all_of(expression.operands.begin(), expression.operands.end(),
+					[](const ExpressionPtr& operand) { return operand != nullptr && operand->resolvedType != nullptr; }))
+			{
+				const auto& conditionType = *expression.operands[0]->resolvedType;
+				const auto& trueType = *expression.operands[1]->resolvedType;
+				const auto& falseType = *expression.operands[2]->resolvedType;
+				const bool validCondition = isBinaryScalarType(conditionType);
+				bool validAlternatives = true;
+				if (isArithmeticType(trueType) && isArithmeticType(falseType))
+				{
+					value.type = arithmeticCommonType(trueType, falseType);
+				}
+				else if (trueType.kind == SemanticTypeKind::Void && falseType.kind == SemanticTypeKind::Void)
+				{
+					value.type = trueType;
+				}
+				else if (trueType.kind == SemanticTypeKind::Pointer && falseType.kind == SemanticTypeKind::Pointer &&
+					compatiblePointerPointees(trueType, falseType))
+				{
+					value.type = trueType;
+				}
+				else if (trueType.kind == SemanticTypeKind::Aggregate && falseType.kind == SemanticTypeKind::Aggregate &&
+					sameType(trueType, falseType))
+				{
+					value.type = trueType;
+				}
+				else
+				{
+					validAlternatives = false;
+				}
+				if (!validCondition || !validAlternatives)
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, expression.location, "?:"));
+				}
+			}
 			else if (expression.kind == ExpressionKind::Binary && !isAssignment && expression.operands.size() == 2 &&
 				expression.operands[0] != nullptr && expression.operands[1] != nullptr &&
 				expression.operands[0]->resolvedType != nullptr && expression.operands[1]->resolvedType != nullptr)
@@ -1270,7 +1314,24 @@ namespace jwcc2
 				case TokenKind::ShiftLeft:
 				case TokenKind::ShiftRight:
 					validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(rightType);
-					if (validOperands) value.type = promoteIntegerType(leftType);
+					if (validOperands)
+					{
+						value.type = promoteIntegerType(leftType);
+						const auto shiftCount = evaluateConstant(*expression.operands[1]);
+						if (shiftCount.has_value() && value.type.layout.has_value() && *shiftCount >= 0)
+						{
+							const auto widthInBytes = value.type.layout->size;
+						if (widthInBytes <= static_cast<std::size_t>(std::numeric_limits<std::int64_t>::max() / 8) &&
+							static_cast<std::uint64_t>(*shiftCount) >= widthInBytes * 8)
+						{
+							validOperands = false;
+						}
+						}
+						else if (shiftCount.has_value() && *shiftCount < 0)
+						{
+							validOperands = false;
+						}
+					}
 					break;
 				case TokenKind::Less:
 				case TokenKind::Greater:
