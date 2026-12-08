@@ -53,8 +53,23 @@ namespace jwcc2
 		if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
 			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
 		{
-			const auto base = lowerExpression(*expression.operands[0], function);
-			const auto index = lowerExpression(*expression.operands[1], function);
+			const auto& left = *expression.operands[0];
+			const auto& right = *expression.operands[1];
+			const auto isPointerOrArray = [](const Expression& operand)
+			{
+				return operand.resolvedType != nullptr &&
+					(operand.resolvedType->kind == SemanticTypeKind::Pointer ||
+						operand.resolvedType->kind == SemanticTypeKind::Array);
+			};
+			const Expression* baseExpression = &left;
+			const Expression* indexExpression = &right;
+			if (!isPointerOrArray(left) && isPointerOrArray(right))
+			{
+				baseExpression = &right;
+				indexExpression = &left;
+			}
+			const auto base = lowerExpression(*baseExpression, function);
+			const auto index = lowerExpression(*indexExpression, function);
 			const auto address = newTemporary();
 			emit(function, TacOpcode::Binary, address, base, index, "index-address", type, expression.location);
 			return address;
@@ -234,6 +249,13 @@ namespace jwcc2
 			const auto address = newTemporary();
 			emit(function, TacOpcode::Address, address, "compound-literal", {}, {}, type, expression.location);
 			lowerInitializer(*expression.initializer, address, type, function);
+			if (type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+				type.kind == SemanticTypeKind::Floating || type.kind == SemanticTypeKind::Pointer)
+			{
+				const auto result = newTemporary();
+				emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+				return result;
+			}
 			return address;
 		}
 		if (expression.kind == ExpressionKind::Binary && expression.operands.size() == 2 &&

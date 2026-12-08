@@ -171,6 +171,8 @@ namespace
 			"while (x > 0) { x--; continue; } return x; }\n"
 			"int old_style(a, b) int a; int b; { return a + b; }\n"
 			"int variadic(int fixed, ...); int promoted_call(char small, float real) { return variadic(1, small, real); }\n"
+			"int scalar_compound_literal(void) { return (int){ 7 }; }\n"
+			"int reversed_subscript(int *pointer, int index) { return index[pointer]; }\n"
 			"struct Pair { int left; int right; }; "
 			"int aggregate(void) { struct Pair p = { .right = 4, .left = 2 }; "
 			"int values[3] = { [2] = p.right, [0] = p.left }; "
@@ -190,7 +192,7 @@ namespace
 		}
 		jwcc2::TacLowerer lowerer;
 		const auto module = lowerer.lower(unit);
-		if (!module.complete || module.functions.size() != 8)
+		if (!module.complete || module.functions.size() != 10)
 		{
 			return false;
 		}
@@ -222,8 +224,54 @@ namespace
 		bool hasLabel = false;
 		bool hasIntegerArgumentPromotion = false;
 		bool hasFloatingArgumentPromotion = false;
+		bool hasScalarCompoundLiteralValue = false;
+		bool hasReversedSubscriptOperands = false;
 		for (const auto& function : module.functions)
 		{
+			if (function.name == "reversed_subscript")
+			{
+				const auto address = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Binary &&
+							instruction.operation == "index-address";
+					});
+				if (address != function.instructions.end())
+				{
+					const auto pointerValue = std::find_if(function.instructions.begin(), function.instructions.end(),
+						[&address](const jwcc2::TacInstruction& instruction)
+						{
+							return instruction.opcode == jwcc2::TacOpcode::Load &&
+								instruction.result == address->firstOperand &&
+								instruction.type.kind == jwcc2::SemanticTypeKind::Pointer;
+						});
+					const auto indexValue = std::find_if(function.instructions.begin(), function.instructions.end(),
+						[&address](const jwcc2::TacInstruction& instruction)
+						{
+							return instruction.opcode == jwcc2::TacOpcode::Load &&
+								instruction.result == address->secondOperand &&
+								instruction.type.kind == jwcc2::SemanticTypeKind::Integer;
+						});
+					hasReversedSubscriptOperands = pointerValue != function.instructions.end() &&
+						indexValue != function.instructions.end();
+				}
+			}
+			if (function.name == "scalar_compound_literal")
+			{
+				const auto load = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Load &&
+							instruction.type.kind == jwcc2::SemanticTypeKind::Integer;
+					});
+				const auto returned = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Return;
+					});
+				hasScalarCompoundLiteralValue = load != function.instructions.end() &&
+					returned != function.instructions.end() && returned->firstOperand == load->result;
+			}
 			for (const auto& instruction : function.instructions)
 			{
 				hasTypedBinary = hasTypedBinary ||
@@ -246,7 +294,8 @@ namespace
 			}
 		}
 		return hasPrototypeParameters && hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn &&
-			hasBranch && hasJump && hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion;
+			hasBranch && hasJump && hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion &&
+			hasScalarCompoundLiteralValue && hasReversedSubscriptOperands;
 	}
 
 	bool TestIncludeAndCommandLineDefines()
