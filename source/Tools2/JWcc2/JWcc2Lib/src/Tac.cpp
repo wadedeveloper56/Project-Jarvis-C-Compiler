@@ -198,12 +198,55 @@ namespace jwcc2
 
 			if (type.elementType->kind != SemanticTypeKind::Array) return false;
 			values.resize(start + *type.arrayCount * *scalarCount, 0);
+			const bool hasChainedDesignator = std::any_of(initializer.elements.begin(), initializer.elements.end(),
+				[](const Initializer& element) { return element.designators.size() > 1; });
+			if (hasChainedDesignator && std::any_of(initializer.elements.begin(), initializer.elements.end(),
+				[](const Initializer& element) { return element.designators.size() <= 1; }))
+			{
+				return false;
+			}
 			std::size_t nextIndex = 0;
 			for (const auto& element : initializer.elements)
 			{
 				std::size_t index = nextIndex;
 				if (!element.designators.empty())
 				{
+					if (element.designators.size() > 1)
+					{
+						const SemanticType* designatedType = &type;
+						std::size_t designatedOffset = start;
+						for (const auto& designator : element.designators)
+						{
+							if (designator.kind != DesignatorKind::Array || designatedType->kind != SemanticTypeKind::Array ||
+								designator.index == nullptr || !designator.index->constantValue.has_value() ||
+								*designator.index->constantValue < 0 || !designatedType->arrayCount.has_value() ||
+								static_cast<std::uint64_t>(*designator.index->constantValue) >=
+									static_cast<std::uint64_t>(*designatedType->arrayCount) || designatedType->elementType == nullptr)
+							{
+								return false;
+							}
+							const auto subobjectCount = scalarElementCount(*designatedType->elementType);
+							if (!subobjectCount.has_value() ||
+								(*subobjectCount != 0 && static_cast<std::size_t>(*designator.index->constantValue) >
+									(std::numeric_limits<std::size_t>::max() - designatedOffset) / *subobjectCount))
+							{
+								return false;
+							}
+							designatedOffset += static_cast<std::size_t>(*designator.index->constantValue) * *subobjectCount;
+							designatedType = designatedType->elementType.get();
+						}
+						if (designatedType->kind != SemanticTypeKind::Boolean &&
+							designatedType->kind != SemanticTypeKind::Integer &&
+							designatedType->kind != SemanticTypeKind::Floating &&
+							designatedType->kind != SemanticTypeKind::Pointer)
+						{
+							return false;
+						}
+						const auto value = constantInitializerValue(element);
+						if (!value.has_value() || designatedOffset >= values.size()) return false;
+						values[designatedOffset] = *value;
+						continue;
+					}
 					if (element.designators.size() != 1 ||
 						element.designators.front().kind != DesignatorKind::Array ||
 						element.designators.front().index == nullptr ||

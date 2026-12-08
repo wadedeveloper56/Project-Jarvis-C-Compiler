@@ -173,6 +173,7 @@ namespace
 			"int global_designated_values[5] = { [2] = 9, 4 }; "
 			"int global_matrix[2][3] = { { 1, 2 }, { 3 + 1 } }; "
 			"int global_designated_matrix[3][2] = { [1] = { 5 }, { 7, 8 } }; "
+			"int global_deep_designated_matrix[2][3] = { [1][2] = 9, [0][1] = 4 }; "
 			"char global_text[6] = \"a\\n\\101\"; char global_exact[3] = \"abc\";\n"
 			"int add(int left, int right) { return left + right; }\n"
 			"static int internal_function(void) { return 1; }\n"
@@ -231,6 +232,8 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_matrix"; });
 		const auto designatedMatrixGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_designated_matrix"; });
+		const auto deepDesignatedMatrixGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_deep_designated_matrix"; });
 		const auto externalGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_external"; });
 		const auto internalGlobal = std::find_if(module.globals.begin(), module.globals.end(),
@@ -247,7 +250,7 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_text"; });
 		const auto exactGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_exact"; });
-		const bool hasGlobalCount = module.globals.size() == 15;
+		const bool hasGlobalCount = module.globals.size() == 16;
 		const bool hasFunctionCount = module.functions.size() == 17;
 		const bool hasZeroGlobal = zeroGlobal != module.globals.end() &&
 			zeroGlobal->type.kind == jwcc2::SemanticTypeKind::Integer && zeroGlobal->isZeroInitialized;
@@ -268,6 +271,9 @@ namespace
 		const bool hasDesignatedMatrixGlobal = designatedMatrixGlobal != module.globals.end() &&
 			designatedMatrixGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 5, 0, 7, 8 } &&
 			!designatedMatrixGlobal->isZeroInitialized;
+		const bool hasDeepDesignatedMatrixGlobal = deepDesignatedMatrixGlobal != module.globals.end() &&
+			deepDesignatedMatrixGlobal->initializerElements == std::vector<std::int64_t>{ 0, 4, 0, 0, 0, 9 } &&
+			!deepDesignatedMatrixGlobal->isZeroInitialized;
 		const bool hasExternalGlobal = externalGlobal != module.globals.end() && externalGlobal->isExternalDeclaration;
 		const bool hasInternalGlobal = internalGlobal != module.globals.end() &&
 			internalGlobal->hasInternalLinkage && internalGlobal->initializerValue == 6;
@@ -515,7 +521,8 @@ namespace
 		}
 		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal &&
 			hasBracedValueGlobal && hasValuesGlobal &&
-			hasDesignatedValuesGlobal && hasMatrixGlobal && hasDesignatedMatrixGlobal && hasPairGlobal &&
+			hasDesignatedValuesGlobal && hasMatrixGlobal && hasDesignatedMatrixGlobal &&
+			hasDeepDesignatedMatrixGlobal && hasPairGlobal &&
 			hasDesignatedPairGlobal && hasPairArrayGlobal && hasDesignatedPairArrayGlobal && hasExternalGlobal &&
 			hasInternalGlobal && hasInternalFunction &&
 			hasPaddedTextGlobal && hasExactGlobal && hasPrototypeParameters &&
