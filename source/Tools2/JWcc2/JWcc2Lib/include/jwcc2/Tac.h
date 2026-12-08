@@ -36,14 +36,30 @@ namespace jwcc2
 		std::string operation;
 		SemanticType type;
 		SourceLocation location;
+		struct MemberAccess
+		{
+			std::size_t byteOffset{};
+			std::size_t bitOffset{};
+			std::size_t bitWidth{};
+			std::size_t storageSize{};
+			bool isBitField{};
+		};
+		std::optional<MemberAccess> memberAccess;
 	};
 
 	struct TacFunction
 	{
+		struct StringLiteral
+		{
+			std::string name;
+			std::vector<std::uint8_t> bytes;
+		};
+
 		std::string name;
 		SemanticType type;
 		bool hasInternalLinkage{};
 		std::vector<std::pair<std::string, SemanticType>> parameters;
+		std::vector<StringLiteral> stringLiterals;
 		std::vector<TacInstruction> instructions;
 		bool complete{ true };
 	};
@@ -55,6 +71,7 @@ namespace jwcc2
 		std::optional<std::int64_t> initializerValue;
 		std::vector<std::int64_t> initializerElements;
 		std::vector<std::int64_t> initializerBytes;
+		std::vector<std::uint8_t> initializerData;
 		bool isZeroInitialized{};
 		bool isExternalDeclaration{};
 		bool hasInternalLinkage{};

@@ -2,13 +2,17 @@
 
 #include "jwcc2/DiagnosticEngine.h"
 #include "jwcc2/Lexer.h"
+#include "jwcc2/MasmEmitter.h"
 #include "jwcc2/Parser.h"
 #include "jwcc2/Preprocessor.h"
 #include "jwcc2/Semantic.h"
 #include "jwcc2/SourceManager.h"
 #include "jwcc2/Tac.h"
 
+#include <algorithm>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string_view>
 #include <vector>
 
@@ -35,6 +39,7 @@ namespace jwcc2
 			static_cast<void>(diagnostics.report(DiagId::InvalidCommandLine, {}, "no input files"));
 		}
 
+		TacModule combinedModule;
 		for (const auto& input : options.inputs)
 		{
 			if (diagnostics.shouldHalt())
@@ -67,6 +72,34 @@ namespace jwcc2
 					{
 						static_cast<void>(diagnostics.report(DiagId::IncompleteTacLowering, {}));
 					}
+					combinedModule.complete = combinedModule.complete && module.complete;
+					combinedModule.globals.insert(combinedModule.globals.end(),
+						std::make_move_iterator(module.globals.begin()), std::make_move_iterator(module.globals.end()));
+					combinedModule.functions.insert(combinedModule.functions.end(),
+						std::make_move_iterator(module.functions.begin()), std::make_move_iterator(module.functions.end()));
+				}
+			}
+		}
+
+		if (!diagnostics.hasErrors() && (!combinedModule.functions.empty() || !combinedModule.globals.empty()))
+		{
+			auto emitter = createMasmEmitter(options.target);
+			std::string assembly;
+			std::string error;
+			if (emitter == nullptr || !emitter->emit(combinedModule, assembly, error))
+			{
+				static_cast<void>(diagnostics.report(DiagId::UnsupportedMasmCodeGeneration, {}, error));
+			}
+			else if (options.output.empty())
+			{
+				std::cout << assembly;
+			}
+			else
+			{
+				std::ofstream output(options.output, std::ios::binary | std::ios::trunc);
+				if (!output || !(output << assembly))
+				{
+					static_cast<void>(diagnostics.report(DiagId::OutputFileWriteFailure, {}, options.output.generic_string()));
 				}
 			}
 		}

@@ -47,6 +47,7 @@ namespace jwcc2
 		InvalidJumpStatement = 2418,
 		InvalidGotoTarget = 2419,
 		InvalidObjectType = 2420,
+		UnsupportedMasmCodeGeneration = 2421,
 		IncludeNotFound = 2101,
 		InvalidPreprocessorDirective = 2103,
 		ConditionalDirectiveMismatch = 2104,
@@ -56,6 +57,7 @@ namespace jwcc2
 		InputFileNotFound = 2601,
 		InvalidCommandLine = 2602,
 		TooManyErrors = 2603,
+		OutputFileWriteFailure = 2604,
 		FatalDiagnostic = 9001
 	};
 

@@ -440,6 +440,313 @@ namespace jwcc2
 			}
 			return true;
 		}
+
+		[[nodiscard]] std::optional<TacInstruction::MemberAccess> memberAccessAt(
+			const SemanticType& type, std::size_t requestedIndex)
+		{
+			const auto* aggregateType = &type;
+			if (aggregateType->kind == SemanticTypeKind::Pointer && aggregateType->elementType != nullptr)
+			{
+				aggregateType = aggregateType->elementType.get();
+			}
+			if (aggregateType->kind != SemanticTypeKind::Aggregate || aggregateType->aggregate == nullptr ||
+				requestedIndex >= aggregateType->aggregate->memberOffsets.size() ||
+				requestedIndex >= aggregateType->aggregate->memberBitOffsets.size())
+			{
+				return std::nullopt;
+			}
+
+			std::size_t memberIndex = 0;
+			for (const auto& declaration : aggregateType->aggregate->members)
+			{
+				for (const auto& item : declaration.declarators)
+				{
+					if (memberIndex == requestedIndex)
+					{
+						TacInstruction::MemberAccess access;
+						access.byteOffset = aggregateType->aggregate->memberOffsets[memberIndex];
+						access.bitOffset = aggregateType->aggregate->memberBitOffsets[memberIndex];
+						access.isBitField = item.bitFieldWidth != nullptr;
+						if (access.isBitField)
+						{
+							if (item.declarator.resolvedType == nullptr ||
+								!item.declarator.resolvedType->layout.has_value()) return std::nullopt;
+							access.storageSize = item.declarator.resolvedType->layout->size;
+							if (item.bitFieldWidth->constantValue == std::nullopt ||
+								*item.bitFieldWidth->constantValue < 0)
+							{
+								return std::nullopt;
+							}
+							access.bitWidth = static_cast<std::size_t>(*item.bitFieldWidth->constantValue);
+						}
+						return access;
+					}
+					++memberIndex;
+				}
+			}
+			return std::nullopt;
+		}
+
+		[[nodiscard]] std::optional<TacInstruction::MemberAccess> memberAccessByName(
+			const SemanticType& type, std::string_view name)
+		{
+			const auto* aggregateType = &type;
+			if (aggregateType->kind == SemanticTypeKind::Pointer && aggregateType->elementType != nullptr)
+			{
+				aggregateType = aggregateType->elementType.get();
+			}
+			if (aggregateType->kind != SemanticTypeKind::Aggregate || aggregateType->aggregate == nullptr)
+			{
+				return std::nullopt;
+			}
+
+			std::size_t memberIndex = 0;
+			for (const auto& declaration : aggregateType->aggregate->members)
+			{
+				for (const auto& item : declaration.declarators)
+				{
+					if (item.declarator.name == name)
+					{
+						return memberAccessAt(*aggregateType, memberIndex);
+					}
+					++memberIndex;
+				}
+			}
+			return std::nullopt;
+		}
+
+		[[nodiscard]] const InitDeclarator* aggregateMemberAt(const SemanticType& type, std::size_t requestedIndex)
+		{
+			if (type.kind != SemanticTypeKind::Aggregate || type.aggregate == nullptr) return nullptr;
+			std::size_t memberIndex = 0;
+			for (const auto& declaration : type.aggregate->members)
+			{
+				for (const auto& item : declaration.declarators)
+				{
+					if (memberIndex++ == requestedIndex) return &item;
+				}
+			}
+			return nullptr;
+		}
+
+		[[nodiscard]] bool storeIntegerBytes(std::int64_t value, const SemanticType& type,
+			std::vector<std::uint8_t>& data, std::size_t offset)
+		{
+			if (!type.layout.has_value() || type.layout->size > sizeof(std::uint64_t) ||
+				offset > data.size() || type.layout->size > data.size() - offset)
+			{
+				return false;
+			}
+			const auto bits = static_cast<std::uint64_t>(value);
+			for (std::size_t index = 0; index < type.layout->size; ++index)
+			{
+				data[offset + index] = static_cast<std::uint8_t>(bits >> (index * 8));
+			}
+			return true;
+		}
+
+		[[nodiscard]] bool storeBitFieldBytes(std::int64_t value, const SemanticType& type,
+			const TacInstruction::MemberAccess& access, std::vector<std::uint8_t>& data, std::size_t offset)
+		{
+			if (!type.layout.has_value() || type.layout->size > sizeof(std::uint64_t) ||
+				offset > data.size() || type.layout->size > data.size() - offset || access.bitWidth == 0)
+			{
+				return false;
+			}
+			const auto unitBits = type.layout->size * 8;
+			if (access.bitOffset > unitBits || access.bitWidth > unitBits - access.bitOffset)
+			{
+				return false;
+			}
+			std::uint64_t unit = 0;
+			for (std::size_t index = 0; index < type.layout->size; ++index)
+			{
+				unit |= static_cast<std::uint64_t>(data[offset + index]) << (index * 8);
+			}
+			const auto fieldMask = access.bitWidth == 64 ? std::numeric_limits<std::uint64_t>::max() :
+				(std::uint64_t{ 1 } << access.bitWidth) - 1;
+			const auto shiftedMask = fieldMask << access.bitOffset;
+			unit = (unit & ~shiftedMask) |
+				((static_cast<std::uint64_t>(value) & fieldMask) << access.bitOffset);
+			for (std::size_t index = 0; index < type.layout->size; ++index)
+			{
+				data[offset + index] = static_cast<std::uint8_t>(unit >> (index * 8));
+			}
+			return true;
+		}
+
+		[[nodiscard]] bool serializeInitializerBody(const Initializer& initializer, const SemanticType& type,
+			std::vector<std::uint8_t>& data, std::size_t offset);
+
+		[[nodiscard]] bool serializeInitializerItem(const Initializer& initializer, const SemanticType& containerType,
+			std::vector<std::uint8_t>& data, std::size_t baseOffset, std::size_t positionalIndex)
+		{
+			const SemanticType* selectedType = &containerType;
+			std::size_t selectedOffset = baseOffset;
+			std::optional<TacInstruction::MemberAccess> selectedMember;
+			if (initializer.designators.empty())
+			{
+				if (containerType.kind == SemanticTypeKind::Array && containerType.elementType != nullptr &&
+					containerType.arrayCount.has_value() && positionalIndex < *containerType.arrayCount &&
+					containerType.elementType->layout.has_value())
+				{
+					selectedType = containerType.elementType.get();
+					selectedOffset += positionalIndex * selectedType->layout->size;
+				}
+				else if (containerType.kind == SemanticTypeKind::Aggregate)
+				{
+					const auto* item = aggregateMemberAt(containerType, positionalIndex);
+					selectedMember = memberAccessAt(containerType, positionalIndex);
+					if (item == nullptr || item->declarator.resolvedType == nullptr || !selectedMember.has_value()) return false;
+					selectedType = item->declarator.resolvedType.get();
+					selectedOffset += selectedMember->byteOffset;
+				}
+			}
+			else
+			{
+				for (const auto& designator : initializer.designators)
+				{
+					if (designator.kind == DesignatorKind::Array && selectedType->kind == SemanticTypeKind::Array &&
+						selectedType->elementType != nullptr && selectedType->elementType->layout.has_value() &&
+						selectedType->arrayCount.has_value() && designator.index != nullptr &&
+						designator.index->constantValue.has_value() && *designator.index->constantValue >= 0 &&
+						static_cast<std::uint64_t>(*designator.index->constantValue) <
+							static_cast<std::uint64_t>(*selectedType->arrayCount))
+					{
+						const auto index = static_cast<std::size_t>(*designator.index->constantValue);
+						selectedOffset += index * selectedType->elementType->layout->size;
+						selectedType = selectedType->elementType.get();
+						selectedMember.reset();
+					}
+					else if (designator.kind == DesignatorKind::Member &&
+						selectedType->kind == SemanticTypeKind::Aggregate && selectedType->aggregate != nullptr)
+					{
+						std::size_t memberIndex = 0;
+						const InitDeclarator* member = nullptr;
+						for (const auto& declaration : selectedType->aggregate->members)
+						{
+							for (const auto& candidate : declaration.declarators)
+							{
+								if (candidate.declarator.name == designator.member)
+								{
+									member = &candidate;
+									break;
+								}
+								++memberIndex;
+							}
+							if (member != nullptr) break;
+						}
+						selectedMember = memberAccessAt(*selectedType, memberIndex);
+						if (member == nullptr || member->declarator.resolvedType == nullptr || !selectedMember.has_value())
+						{
+							return false;
+						}
+						selectedOffset += selectedMember->byteOffset;
+						selectedType = member->declarator.resolvedType.get();
+					}
+					else
+					{
+						return false;
+					}
+
+				}
+			}
+
+			if (selectedMember.has_value() && selectedMember->isBitField)
+			{
+				const auto value = constantInitializerValue(initializer);
+				return value.has_value() && storeBitFieldBytes(*value, *selectedType, *selectedMember, data, selectedOffset);
+			}
+			return serializeInitializerBody(initializer, *selectedType, data, selectedOffset);
+		}
+
+		[[nodiscard]] bool serializeInitializerBody(const Initializer& initializer, const SemanticType& type,
+			std::vector<std::uint8_t>& data, std::size_t offset)
+		{
+			if (type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+				type.kind == SemanticTypeKind::Pointer)
+			{
+				if (initializer.expression == nullptr)
+				{
+					return initializer.elements.size() == 1 &&
+						serializeInitializerBody(initializer.elements.front(), type, data, offset);
+				}
+				return initializer.expression->constantValue.has_value() &&
+					storeIntegerBytes(*initializer.expression->constantValue, type, data, offset);
+			}
+			if (type.kind == SemanticTypeKind::Array && type.elementType != nullptr && type.arrayCount.has_value())
+			{
+				if (initializer.expression != nullptr && initializer.expression->kind == ExpressionKind::StringLiteral &&
+					type.elementType->kind == SemanticTypeKind::Integer && type.elementType->scalar == ScalarType::Char)
+				{
+					std::vector<std::int64_t> characters;
+					if (!decodeStringLiteral(initializer.expression->text, characters) ||
+						characters.size() > *type.arrayCount + 1 || offset > data.size() || *type.arrayCount > data.size() - offset)
+					{
+						return false;
+					}
+					const auto count = std::min(characters.size(), *type.arrayCount);
+					for (std::size_t index = 0; index < count; ++index)
+					{
+						data[offset + index] = static_cast<std::uint8_t>(characters[index]);
+					}
+					return true;
+				}
+				if (initializer.expression != nullptr || !type.elementType->layout.has_value()) return false;
+				std::size_t nextIndex = 0;
+				for (const auto& element : initializer.elements)
+				{
+					std::size_t index = nextIndex;
+					if (!element.designators.empty() && element.designators.front().kind == DesignatorKind::Array &&
+						element.designators.front().index != nullptr && element.designators.front().index->constantValue.has_value() &&
+						*element.designators.front().index->constantValue >= 0)
+					{
+						index = static_cast<std::size_t>(*element.designators.front().index->constantValue);
+					}
+					if (index >= *type.arrayCount) return false;
+					if (!serializeInitializerItem(element, type, data, offset, index)) return false;
+					nextIndex = index + 1;
+				}
+				return true;
+			}
+			if (type.kind == SemanticTypeKind::Aggregate && type.aggregate != nullptr)
+			{
+				if (initializer.expression != nullptr ||
+					(type.aggregate->kind == AggregateKind::Union && initializer.elements.size() > 1)) return false;
+				std::size_t nextIndex = 0;
+				for (const auto& element : initializer.elements)
+				{
+					std::size_t index = nextIndex;
+					if (!element.designators.empty() && element.designators.front().kind == DesignatorKind::Member)
+					{
+						const auto access = memberAccessByName(type, element.designators.front().member);
+						if (!access.has_value()) return false;
+						for (std::size_t candidateIndex = 0;
+							candidateIndex < type.aggregate->memberOffsets.size(); ++candidateIndex)
+						{
+							const auto* candidate = aggregateMemberAt(type, candidateIndex);
+							if (candidate != nullptr && candidate->declarator.name == element.designators.front().member)
+							{
+								index = candidateIndex;
+								break;
+							}
+						}
+					}
+					if (index >= type.aggregate->memberOffsets.size() ||
+						!serializeInitializerItem(element, type, data, offset, index)) return false;
+					nextIndex = index + 1;
+				}
+				return true;
+			}
+			return false;
+		}
+
+		[[nodiscard]] bool containsAggregate(const SemanticType& type)
+		{
+			if (type.kind == SemanticTypeKind::Aggregate) return true;
+			return type.kind == SemanticTypeKind::Array && type.elementType != nullptr &&
+				containsAggregate(*type.elementType);
+		}
 	}
 
 	void TacLowerer::lowerGlobalDeclaration(const Declaration& declaration, TacModule& module)
@@ -458,13 +765,29 @@ namespace jwcc2
 			global.isZeroInitialized = !global.isExternalDeclaration && item.initializer == nullptr;
 			if (item.initializer != nullptr)
 			{
+				if (containsAggregate(*type))
+				{
+					if (!type->layout.has_value())
+					{
+						module.complete = false;
+					}
+					else
+					{
+						global.initializerData.resize(type->layout->size, 0);
+						if (!serializeInitializerBody(*item.initializer, *type, global.initializerData, 0))
+						{
+							module.complete = false;
+							global.initializerData.clear();
+						}
+					}
+				}
 				if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
 					type->elementType->kind == SemanticTypeKind::Array &&
 					item.initializer->expression == nullptr && !item.initializer->elements.empty())
 				{
 					if (!flattenArrayInitializer(*item.initializer, *type, global.initializerElements))
 					{
-						module.complete = false;
+						if (global.initializerData.empty()) module.complete = false;
 						global.initializerElements.clear();
 					}
 				}
@@ -474,7 +797,7 @@ namespace jwcc2
 				{
 					if (!flattenArrayInitializer(*item.initializer, *type, global.initializerElements))
 					{
-						module.complete = false;
+						if (global.initializerData.empty()) module.complete = false;
 						global.initializerElements.clear();
 					}
 				}
@@ -483,7 +806,7 @@ namespace jwcc2
 				{
 					if (!flattenAggregateInitializer(*item.initializer, *type, global.initializerElements))
 					{
-						module.complete = false;
+						if (global.initializerData.empty()) module.complete = false;
 						global.initializerElements.clear();
 					}
 				}
@@ -619,19 +942,30 @@ namespace jwcc2
 			expression.resolvedType != nullptr)
 		{
 			const auto address = newTemporary();
-			emit(function, TacOpcode::Address, address, "compound-literal", {}, {}, type, expression.location);
+			emit(function, TacOpcode::Address, address, "compound-literal-" + address.substr(2), {}, {}, type, expression.location);
 			lowerInitializer(*expression.initializer, address, *expression.resolvedType, function);
 			return address;
 		}
 		if (expression.kind == ExpressionKind::Member && expression.operands.size() == 1 &&
 			expression.operands[0] != nullptr)
 		{
+			const auto& baseType = expression.operands[0]->resolvedType != nullptr ?
+				*expression.operands[0]->resolvedType : type;
+			const auto memberAccess = memberAccessByName(baseType, expression.text);
 			const auto base = expression.operation == TokenKind::Arrow ?
 				lowerExpression(*expression.operands[0], function) :
 				lowerAddress(*expression.operands[0], function);
 			const auto address = newTemporary();
 			emit(function, TacOpcode::Binary, address, base, expression.text, "member-address", type,
 				expression.location);
+			if (memberAccess.has_value())
+			{
+				function.instructions.back().memberAccess = *memberAccess;
+			}
+			else
+			{
+				function.complete = false;
+			}
 			return address;
 		}
 		if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
@@ -720,6 +1054,7 @@ namespace jwcc2
 					const SemanticType* selectedType = nullptr;
 					std::string operand;
 					std::string operation;
+					std::optional<TacInstruction::MemberAccess> selectedMemberAccess;
 					if (designator.kind == DesignatorKind::Member &&
 						designatedType->kind == SemanticTypeKind::Aggregate && designatedType->aggregate != nullptr)
 					{
@@ -738,6 +1073,12 @@ namespace jwcc2
 						}
 						operand = designator.member;
 						operation = "member-address";
+						selectedMemberAccess = memberAccessByName(*designatedType, designator.member);
+						if (!selectedMemberAccess.has_value())
+						{
+							validPath = false;
+							break;
+						}
 					}
 					else if (designator.kind == DesignatorKind::Array &&
 						designatedType->kind == SemanticTypeKind::Array && designatedType->elementType != nullptr &&
@@ -755,6 +1096,10 @@ namespace jwcc2
 					const auto nextAddress = newTemporary();
 					emit(function, TacOpcode::Binary, nextAddress, designatedAddress, operand, operation,
 						*selectedType, element.location);
+					if (selectedMemberAccess.has_value())
+					{
+						function.instructions.back().memberAccess = *selectedMemberAccess;
+					}
 					designatedAddress = nextAddress;
 					designatedType = selectedType;
 				}
@@ -853,8 +1198,15 @@ namespace jwcc2
 					continue;
 				}
 				const auto elementAddress = newTemporary();
-				emit(function, TacOpcode::Binary, elementAddress, address, std::to_string(index++),
-					"initializer-address", *selectedType, element.location);
+				const auto access = memberAccessAt(type, index++);
+				if (!access.has_value())
+				{
+					function.complete = false;
+					continue;
+				}
+				emit(function, TacOpcode::Binary, elementAddress, address, std::to_string(index - 1),
+					"member-address", *selectedType, element.location);
+				function.instructions.back().memberAccess = *access;
 				lowerInitializer(element, elementAddress, *selectedType, function);
 				continue;
 			}
@@ -872,6 +1224,16 @@ namespace jwcc2
 			emit(function, TacOpcode::Binary, elementAddress, address,
 				member.empty() ? std::to_string(index++) : member,
 				member.empty() ? "initializer-address" : "member-address", *selectedType, element.location);
+			if (!member.empty())
+			{
+				const auto access = memberAccessByName(type, member);
+				if (!access.has_value())
+				{
+					function.complete = false;
+					continue;
+				}
+				function.instructions.back().memberAccess = *access;
+			}
 			lowerInitializer(element, elementAddress, *selectedType, function);
 		}
 	}
@@ -897,7 +1259,18 @@ namespace jwcc2
 		if (expression.kind == ExpressionKind::StringLiteral)
 		{
 			const auto result = newTemporary();
-			emit(function, TacOpcode::Constant, result, expression.text, {}, "string", type, expression.location);
+			std::vector<std::int64_t> decoded;
+			if (!decodeStringLiteral(expression.text, decoded))
+			{
+				function.complete = false;
+				return result;
+			}
+			TacFunction::StringLiteral literal;
+			literal.name = function.name + "_str_" + result.substr(2);
+			literal.bytes.reserve(decoded.size());
+			for (const auto value : decoded) literal.bytes.push_back(static_cast<std::uint8_t>(value));
+			function.stringLiterals.push_back(std::move(literal));
+			emit(function, TacOpcode::Constant, result, function.stringLiterals.back().name, {}, "string", type, expression.location);
 			return result;
 		}
 		if (expression.kind == ExpressionKind::Identifier)
@@ -923,7 +1296,7 @@ namespace jwcc2
 			expression.typeName != nullptr)
 		{
 			const auto address = newTemporary();
-			emit(function, TacOpcode::Address, address, "compound-literal", {}, {}, type, expression.location);
+			emit(function, TacOpcode::Address, address, "compound-literal-" + address.substr(2), {}, {}, type, expression.location);
 			lowerInitializer(*expression.initializer, address, type, function);
 			if (type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
 				type.kind == SemanticTypeKind::Floating || type.kind == SemanticTypeKind::Pointer)

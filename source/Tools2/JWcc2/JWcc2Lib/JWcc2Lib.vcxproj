@@ -176,6 +176,7 @@
     <ClInclude Include="include\jwcc2\Diagnostic.h" />
     <ClInclude Include="include\jwcc2\DiagnosticEngine.h" />
     <ClInclude Include="include\jwcc2\Lexer.h" />
+    <ClInclude Include="include\jwcc2\MasmEmitter.h" />
     <ClInclude Include="include\jwcc2\Macro.h" />
     <ClInclude Include="include\jwcc2\Ast.h" />
     <ClInclude Include="include\jwcc2\Parser.h" />
@@ -190,6 +191,7 @@
     <ClCompile Include="src\Compiler.cpp" />
     <ClCompile Include="src\DiagnosticEngine.cpp" />
     <ClCompile Include="src\Lexer.cpp" />
+    <ClCompile Include="src\MasmEmitter.cpp" />
     <ClCompile Include="src\Preprocessor.cpp" />
     <ClCompile Include="src\Parser.cpp" />
     <ClCompile Include="src\SourceManager.cpp" />

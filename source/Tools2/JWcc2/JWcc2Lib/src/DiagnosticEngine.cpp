@@ -38,6 +38,7 @@ namespace jwcc2
 			DiagDescriptor{ DiagId::InvalidJumpStatement, Severity::Error, "E2418", "", "break/continue statement is outside a valid loop or switch" },
 			DiagDescriptor{ DiagId::InvalidGotoTarget, Severity::Error, "E2419", "", "goto target label '{}' is not defined in this function" },
 			DiagDescriptor{ DiagId::InvalidObjectType, Severity::Error, "E2420", "", "object '{}' has an incomplete type" },
+			DiagDescriptor{ DiagId::UnsupportedMasmCodeGeneration, Severity::Error, "E2421", "", "cannot generate MASM: {}" },
 			DiagDescriptor{ DiagId::InputFileNotFound, Severity::Error, "E2601", "", "unable to open input file '{}'" },
 			DiagDescriptor{ DiagId::IncludeNotFound, Severity::Error, "E2101", "", "include file not found '{}'" },
 			DiagDescriptor{ DiagId::InvalidPreprocessorDirective, Severity::Error, "E2103", "", "invalid preprocessor directive '{}'" },
@@ -47,6 +48,7 @@ namespace jwcc2
 			DiagDescriptor{ DiagId::PreprocessorError, Severity::Error, "E2107", "", "#error {}" },
 			DiagDescriptor{ DiagId::InvalidCommandLine, Severity::Error, "E2602", "", "invalid command-line option '{}'" },
 			DiagDescriptor{ DiagId::TooManyErrors, Severity::Error, "E2603", "", "maximum error count reached" },
+			DiagDescriptor{ DiagId::OutputFileWriteFailure, Severity::Error, "E2604", "", "unable to write output file '{}'" },
 			DiagDescriptor{ DiagId::FatalDiagnostic, Severity::Fatal, "F9001", "", "fatal error: {}" }
 		};
 
