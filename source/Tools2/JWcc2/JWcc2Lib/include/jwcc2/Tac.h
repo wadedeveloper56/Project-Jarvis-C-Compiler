@@ -42,6 +42,7 @@ namespace jwcc2
 	{
 		std::string name;
 		SemanticType type;
+		bool hasInternalLinkage{};
 		std::vector<std::pair<std::string, SemanticType>> parameters;
 		std::vector<TacInstruction> instructions;
 		bool complete{ true };
@@ -56,6 +57,7 @@ namespace jwcc2
 		std::vector<std::int64_t> initializerBytes;
 		bool isZeroInitialized{};
 		bool isExternalDeclaration{};
+		bool hasInternalLinkage{};
 	};
 
 	struct TacModule

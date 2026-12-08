@@ -75,7 +75,7 @@ namespace jwcc2
 
 		[[nodiscard]] std::optional<std::int64_t> constantInitializerValue(const Initializer& initializer)
 		{
-			if (initializer.designators.empty() && initializer.expression != nullptr && initializer.elements.empty())
+			if (initializer.expression != nullptr && initializer.elements.empty())
 			{
 				return initializer.expression->constantValue;
 			}
@@ -97,6 +97,7 @@ namespace jwcc2
 			TacGlobal global;
 			global.name = item.declarator.name;
 			global.type = *type;
+			global.hasInternalLinkage = hasSpecifier(declaration.specifiers, TokenKind::KwStatic);
 			global.isExternalDeclaration = hasSpecifier(declaration.specifiers, TokenKind::KwExtern) &&
 				item.initializer == nullptr;
 			global.isZeroInitialized = !global.isExternalDeclaration && item.initializer == nullptr;
@@ -117,9 +118,34 @@ namespace jwcc2
 					else
 					{
 						global.initializerElements.resize(*type->arrayCount, 0);
-						for (std::size_t index = 0; index < item.initializer->elements.size(); ++index)
+						std::size_t nextIndex = 0;
+						for (const auto& element : item.initializer->elements)
 						{
-							const auto value = constantInitializerValue(item.initializer->elements[index]);
+							std::size_t index = nextIndex;
+							if (!element.designators.empty())
+							{
+								if (element.designators.size() != 1 ||
+									element.designators.front().kind != DesignatorKind::Array ||
+									element.designators.front().index == nullptr ||
+									!element.designators.front().index->constantValue.has_value() ||
+									*element.designators.front().index->constantValue < 0 ||
+									static_cast<std::uint64_t>(*element.designators.front().index->constantValue) >=
+										static_cast<std::uint64_t>(*type->arrayCount))
+								{
+									module.complete = false;
+									global.initializerElements.clear();
+									break;
+								}
+								index = static_cast<std::size_t>(
+									*element.designators.front().index->constantValue);
+							}
+							if (index >= *type->arrayCount)
+							{
+								module.complete = false;
+								global.initializerElements.clear();
+								break;
+							}
+							const auto value = constantInitializerValue(element);
 							if (!value.has_value())
 							{
 								module.complete = false;
@@ -127,6 +153,7 @@ namespace jwcc2
 								break;
 							}
 							global.initializerElements[index] = *value;
+							nextIndex = index + 1;
 						}
 					}
 				}
@@ -154,11 +181,10 @@ namespace jwcc2
 				}
 				else
 				{
-					if (item.initializer->expression != nullptr &&
-						(type->kind == SemanticTypeKind::Boolean || type->kind == SemanticTypeKind::Integer ||
-							type->kind == SemanticTypeKind::Floating || type->kind == SemanticTypeKind::Pointer))
+					if (type->kind == SemanticTypeKind::Boolean || type->kind == SemanticTypeKind::Integer ||
+						type->kind == SemanticTypeKind::Floating || type->kind == SemanticTypeKind::Pointer)
 					{
-						global.initializerValue = item.initializer->expression->constantValue;
+						global.initializerValue = constantInitializerValue(*item.initializer);
 					}
 					if (!global.initializerValue.has_value()) module.complete = false;
 				}
@@ -1020,6 +1046,7 @@ namespace jwcc2
 			function.name = definition->declarator.name;
 			function.type = definition->declarator.resolvedType != nullptr ?
 				*definition->declarator.resolvedType : SemanticType{};
+			function.hasInternalLinkage = hasSpecifier(definition->specifiers, TokenKind::KwStatic);
 			if (!definition->declarator.suffixes.empty() &&
 				definition->declarator.suffixes.front().kind == DeclaratorSuffix::Kind::Function)
 			{

@@ -161,10 +161,14 @@ namespace
 	{
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("typed-tac.c",
-			"extern int global_external; int global_zero; int global_zero; int global_value = 2 + 3; "
+			"extern int global_external; static int global_internal = 6; "
+			"int global_zero; int global_zero; int global_value = 2 + 3; "
+			"int global_braced_value = { 7 }; "
 			"int global_values[4] = { 2, 3 + 4 }; "
+			"int global_designated_values[5] = { [2] = 9, 4 }; "
 			"char global_text[6] = \"a\\n\\101\"; char global_exact[3] = \"abc\";\n"
 			"int add(int left, int right) { return left + right; }\n"
+			"static int internal_function(void) { return 1; }\n"
 			"int call_add(void) { return add(2, 3); }\n"
 			"int loop(int n) { int i = 0; for (; i < n; i++) { if (i == 2) break; } return i; }\n"
 			"int control(int x) { int y = 0; if (x && (y = 2)) y += x; "
@@ -202,7 +206,7 @@ namespace
 		}
 		jwcc2::TacLowerer lowerer;
 		const auto module = lowerer.lower(unit);
-		if (!module.complete || module.functions.size() != 16)
+		if (!module.complete || module.functions.size() != 17)
 		{
 			return false;
 		}
@@ -210,25 +214,42 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_zero"; });
 		const auto valueGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_value"; });
+		const auto bracedValueGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_braced_value"; });
 		const auto valuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_values"; });
+		const auto designatedValuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_designated_values"; });
 		const auto externalGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_external"; });
+		const auto internalGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_internal"; });
 		const auto textGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_text"; });
 		const auto exactGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_exact"; });
-		const bool hasGlobalCount = module.globals.size() == 6;
-		const bool hasFunctionCount = module.functions.size() == 16;
+		const bool hasGlobalCount = module.globals.size() == 9;
+		const bool hasFunctionCount = module.functions.size() == 17;
 		const bool hasZeroGlobal = zeroGlobal != module.globals.end() &&
 			zeroGlobal->type.kind == jwcc2::SemanticTypeKind::Integer && zeroGlobal->isZeroInitialized;
 		const bool hasValueGlobal = valueGlobal != module.globals.end() &&
 			valueGlobal->type.kind == jwcc2::SemanticTypeKind::Integer &&
 			valueGlobal->initializerValue == 5 && !valueGlobal->isZeroInitialized;
+		const bool hasBracedValueGlobal = bracedValueGlobal != module.globals.end() &&
+			bracedValueGlobal->initializerValue == 7 && !bracedValueGlobal->isZeroInitialized;
 		const bool hasValuesGlobal = valuesGlobal != module.globals.end() &&
 			valuesGlobal->initializerElements == std::vector<std::int64_t>{ 2, 7, 0, 0 } &&
 			!valuesGlobal->isZeroInitialized;
+		const bool hasDesignatedValuesGlobal = designatedValuesGlobal != module.globals.end() &&
+			designatedValuesGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 9, 4, 0 } &&
+			!designatedValuesGlobal->isZeroInitialized;
 		const bool hasExternalGlobal = externalGlobal != module.globals.end() && externalGlobal->isExternalDeclaration;
+		const bool hasInternalGlobal = internalGlobal != module.globals.end() &&
+			internalGlobal->hasInternalLinkage && internalGlobal->initializerValue == 6;
+		const auto internalFunction = std::find_if(module.functions.begin(), module.functions.end(),
+			[](const jwcc2::TacFunction& function) { return function.name == "internal_function"; });
+		const bool hasInternalFunction = internalFunction != module.functions.end() &&
+			internalFunction->hasInternalLinkage;
 		const bool hasPaddedTextGlobal = textGlobal != module.globals.end() &&
 			textGlobal->initializerBytes == std::vector<std::int64_t>{ 97, 10, 65, 0, 0, 0 };
 		const bool hasExactGlobal = exactGlobal != module.globals.end() &&
@@ -455,8 +476,10 @@ namespace
 				}
 			}
 		}
-		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal && hasValuesGlobal &&
-			hasExternalGlobal && hasPaddedTextGlobal && hasExactGlobal && hasPrototypeParameters &&
+		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal &&
+			hasBracedValueGlobal && hasValuesGlobal &&
+			hasDesignatedValuesGlobal && hasExternalGlobal && hasInternalGlobal && hasInternalFunction &&
+			hasPaddedTextGlobal && hasExactGlobal && hasPrototypeParameters &&
 			hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn && hasBranch && hasJump &&
 			hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion &&
 			hasScalarCompoundLiteralValue && hasReversedSubscriptOperands && hasNestedDesignatorStore &&
