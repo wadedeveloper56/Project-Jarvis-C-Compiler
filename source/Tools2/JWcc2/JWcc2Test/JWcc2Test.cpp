@@ -166,6 +166,7 @@ namespace
 			"struct GlobalPair global_pair = { 3 }; "
 			"struct GlobalPair global_designated_pair = { .first = 4, 6 }; "
 			"struct GlobalPair global_pair_array[2] = { { 1, 2 }, { 3 } }; "
+			"struct GlobalPair global_designated_pair_array[3] = { [1] = { 5, 6 }, { 7 } }; "
 			"int global_zero; int global_zero; int global_value = 2 + 3; "
 			"int global_braced_value = { 7 }; "
 			"int global_values[4] = { 2, 3 + 4 }; "
@@ -240,11 +241,13 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_designated_pair"; });
 		const auto pairArrayGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_pair_array"; });
+		const auto designatedPairArrayGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_designated_pair_array"; });
 		const auto textGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_text"; });
 		const auto exactGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_exact"; });
-		const bool hasGlobalCount = module.globals.size() == 14;
+		const bool hasGlobalCount = module.globals.size() == 15;
 		const bool hasFunctionCount = module.functions.size() == 17;
 		const bool hasZeroGlobal = zeroGlobal != module.globals.end() &&
 			zeroGlobal->type.kind == jwcc2::SemanticTypeKind::Integer && zeroGlobal->isZeroInitialized;
@@ -277,6 +280,9 @@ namespace
 		const bool hasPairArrayGlobal = pairArrayGlobal != module.globals.end() &&
 			pairArrayGlobal->initializerElements == std::vector<std::int64_t>{ 1, 2, 0, 3, 0, 0 } &&
 			!pairArrayGlobal->isZeroInitialized;
+		const bool hasDesignatedPairArrayGlobal = designatedPairArrayGlobal != module.globals.end() &&
+			designatedPairArrayGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 0, 5, 6, 0, 7, 0, 0 } &&
+			!designatedPairArrayGlobal->isZeroInitialized;
 		const auto internalFunction = std::find_if(module.functions.begin(), module.functions.end(),
 			[](const jwcc2::TacFunction& function) { return function.name == "internal_function"; });
 		const bool hasInternalFunction = internalFunction != module.functions.end() &&
@@ -510,7 +516,7 @@ namespace
 		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal &&
 			hasBracedValueGlobal && hasValuesGlobal &&
 			hasDesignatedValuesGlobal && hasMatrixGlobal && hasDesignatedMatrixGlobal && hasPairGlobal &&
-			hasDesignatedPairGlobal && hasPairArrayGlobal && hasExternalGlobal &&
+			hasDesignatedPairGlobal && hasPairArrayGlobal && hasDesignatedPairArrayGlobal && hasExternalGlobal &&
 			hasInternalGlobal && hasInternalFunction &&
 			hasPaddedTextGlobal && hasExactGlobal && hasPrototypeParameters &&
 			hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn && hasBranch && hasJump &&

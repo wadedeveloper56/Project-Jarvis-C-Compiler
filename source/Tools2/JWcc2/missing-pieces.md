@@ -2,6 +2,8 @@
 
 Track milestone completion and remaining work here. Update this file after each milestone implementation or validation change.
 
+Latest update: Milestone 4 TAC validation now includes file-scope fixed struct-array initializers using a top-level constant array-index designator with positional continuation, with omitted elements and members zero-filled.
+
 | Milestone | Status | Missing work |
 |---|---|---|
 | 1. C++20 project scaffolding and diagnostics | Complete | None identified for the milestone acceptance criteria. The three projects build; diagnostic formatting/caret, warning suppression, `-Werror`, multi-error collection, and fatal halting tests pass. |

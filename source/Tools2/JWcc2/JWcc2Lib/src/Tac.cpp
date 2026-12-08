@@ -129,7 +129,7 @@ namespace jwcc2
 		}
 
 		[[nodiscard]] bool flattenAggregateInitializer(const Initializer& initializer, const SemanticType& type,
-			std::vector<std::int64_t>& values);
+			std::vector<std::int64_t>& values, bool allowArrayDesignator = false);
 
 		[[nodiscard]] bool flattenArrayInitializer(const Initializer& initializer, const SemanticType& type,
 			std::vector<std::int64_t>& values)
@@ -165,16 +165,33 @@ namespace jwcc2
 			if (type.elementType->kind == SemanticTypeKind::Aggregate)
 			{
 				values.resize(start + *type.arrayCount * *scalarCount, 0);
-				for (std::size_t index = 0; index < initializer.elements.size(); ++index)
+				std::size_t nextIndex = 0;
+				for (const auto& element : initializer.elements)
 				{
+					std::size_t index = nextIndex;
+					if (!element.designators.empty())
+					{
+						if (element.designators.size() != 1 ||
+							element.designators.front().kind != DesignatorKind::Array ||
+							element.designators.front().index == nullptr ||
+							!element.designators.front().index->constantValue.has_value() ||
+							*element.designators.front().index->constantValue < 0 ||
+							static_cast<std::uint64_t>(*element.designators.front().index->constantValue) >=
+								static_cast<std::uint64_t>(*type.arrayCount))
+						{
+							return false;
+						}
+						index = static_cast<std::size_t>(*element.designators.front().index->constantValue);
+					}
 					std::vector<std::int64_t> elementValues;
-					if (!flattenAggregateInitializer(initializer.elements[index], *type.elementType, elementValues) ||
+					if (!flattenAggregateInitializer(element, *type.elementType, elementValues, true) ||
 						elementValues.size() > *scalarCount)
 					{
 						return false;
 					}
 					std::copy(elementValues.begin(), elementValues.end(),
 						values.begin() + start + index * *scalarCount);
+					nextIndex = index + 1;
 				}
 				return true;
 			}
@@ -214,10 +231,12 @@ namespace jwcc2
 		}
 
 		[[nodiscard]] bool flattenAggregateInitializer(const Initializer& initializer, const SemanticType& type,
-			std::vector<std::int64_t>& values)
+			std::vector<std::int64_t>& values, bool allowArrayDesignator)
 		{
 			if (initializer.expression != nullptr || type.kind != SemanticTypeKind::Aggregate || type.aggregate == nullptr ||
-				type.aggregate->kind != AggregateKind::Struct)
+				type.aggregate->kind != AggregateKind::Struct ||
+				(!initializer.designators.empty() && (!allowArrayDesignator || initializer.designators.size() != 1 ||
+					initializer.designators.front().kind != DesignatorKind::Array)))
 			{
 				return false;
 			}
