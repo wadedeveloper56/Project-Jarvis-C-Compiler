@@ -828,6 +828,31 @@ namespace
 			});
 	}
 
+	bool TestSemanticStorageClassSpecifiers()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-storage-classes.c",
+			"static int valid_static; typedef int ValidType; extern int valid_extern;\n"
+			"static extern int invalid_static_extern;\n"
+			"typedef static int InvalidType;\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const auto parserDiagnosticCount = diagnostics.diagnostics().size();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return parserDiagnosticCount == 0 && reported.size() == 2 &&
+			std::all_of(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidTypeSpecifierCombination;
+			});
+	}
+
 	bool TestSemanticDeclaratorCompositionAndConstants()
 	{
 		jwcc2::SourceManager sources;
@@ -1267,7 +1292,8 @@ namespace
 		const auto file = sources.addSource("semantic-array-bounds.c",
 			"int valid_fixed[2];\n"
 			"int invalid_file_zero[0];\n"
-			"int arrays(int count) { int valid_variable[count]; int invalid_local_zero[0]; return 0; }\n");
+			"int arrays(int count) { int valid_variable[count]; int invalid_local_zero[0]; "
+			"double real_count; int invalid_floating_variable[real_count]; return 0; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -1278,7 +1304,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression;
@@ -1710,12 +1736,14 @@ namespace
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-pointer-binary.c",
 			"struct Node { int value; };\n"
+			"struct Incomplete;\n"
 			"int (*compatible_function_equality(int (*left)(int), int (*right)(int)))(int) { return left == right ? left : right; }\n"
 			"int compatible_mixed_function_equality(int (*typed)(int), int (*unprototyped)()) { return typed != unprototyped; }\n"
 			"int *valid_add(int *pointer, int offset) { return pointer + offset; }\n"
 			"int *valid_add_reversed(int offset, int *pointer) { return offset + pointer; }\n"
 			"int *valid_subtract_offset(int *pointer, int offset) { return pointer - offset; }\n"
 			"long long valid_subtract_pointers(int *left, int *right) { return left - right; }\n"
+			"int valid_incomplete_pointer_relational(void) { struct Incomplete *left, *right; return left < right; }\n"
 			"int valid_pointer_comparisons(int *left, const int *right, void *generic) { return left == right || left < right || left == generic; }\n"
 			"void *invalid_void_arithmetic(void *pointer) { return pointer + 1; }\n"
 			"int invalid_pointer_comparison(int *left, double *right) { return left == right; }\n"
@@ -2305,6 +2333,11 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticFunctionRedeclarations)
 		{
 			Assert::IsTrue(TestSemanticFunctionRedeclarations());
+		}
+
+		TEST_METHOD(SemanticStorageClassSpecifiers)
+		{
+			Assert::IsTrue(TestSemanticStorageClassSpecifiers());
 		}
 
 		TEST_METHOD(SemanticDeclaratorCompositionAndConstants)

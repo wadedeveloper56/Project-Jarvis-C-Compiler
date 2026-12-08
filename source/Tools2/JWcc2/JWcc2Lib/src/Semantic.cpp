@@ -1392,7 +1392,14 @@ namespace jwcc2
 					validOperands = isBinaryArithmeticType(leftType) && isBinaryArithmeticType(rightType);
 					if (!validOperands)
 					{
-						validOperands = isCompleteObjectPointer(leftType) && isCompleteObjectPointer(rightType) &&
+						validOperands = leftType.kind == SemanticTypeKind::Pointer && rightType.kind == SemanticTypeKind::Pointer &&
+							leftType.elementType != nullptr && rightType.elementType != nullptr &&
+							leftType.elementType->kind != SemanticTypeKind::Void &&
+							leftType.elementType->kind != SemanticTypeKind::Function &&
+							leftType.elementType->kind != SemanticTypeKind::Unknown &&
+							rightType.elementType->kind != SemanticTypeKind::Void &&
+							rightType.elementType->kind != SemanticTypeKind::Function &&
+							rightType.elementType->kind != SemanticTypeKind::Unknown &&
 							compatiblePointerPointees(leftType, rightType);
 					}
 					if (validOperands)
@@ -1751,6 +1758,16 @@ namespace jwcc2
 
 	void SemanticAnalyzer::analyzeDeclaration(Declaration& declaration, bool fileScope, bool registerSymbols)
 	{
+		const auto storageClassCount = std::count_if(declaration.specifiers.tokens.begin(),
+			declaration.specifiers.tokens.end(), [](TokenKind kind)
+			{
+				return kind == TokenKind::KwAuto || kind == TokenKind::KwExtern || kind == TokenKind::KwRegister ||
+					kind == TokenKind::KwStatic || kind == TokenKind::KwTypedef;
+			});
+		if (storageClassCount > 1)
+		{
+			static_cast<void>(diagnostics_.report(DiagId::InvalidTypeSpecifierCombination, declaration.location));
+		}
 		for (const auto& aggregate : declaration.specifiers.aggregates)
 		{
 			if (aggregate != nullptr)
@@ -1794,7 +1811,8 @@ namespace jwcc2
 					if (suffix.arrayBound != nullptr)
 					{
 						const auto bound = evaluateConstant(*suffix.arrayBound);
-						if ((fileScope || !registerSymbols) && !bound.has_value())
+						const auto boundType = analyzeExpression(*suffix.arrayBound).type;
+						if (!isIntegerType(boundType) || ((fileScope || !registerSymbols) && !bound.has_value()))
 						{
 							static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
 								suffix.arrayBound->location));
@@ -1847,7 +1865,7 @@ namespace jwcc2
 				(fileScope || hasSpecifier(declaration.specifiers, TokenKind::KwExtern) || isFunction);
 			const bool hasInternalLinkage = !isTypedef && fileScope &&
 				hasSpecifier(declaration.specifiers, TokenKind::KwStatic);
-			if (hasSpecifier(declaration.specifiers, TokenKind::KwStatic) && !fileScope &&
+			if (storageClassCount <= 1 && hasSpecifier(declaration.specifiers, TokenKind::KwStatic) && !fileScope &&
 				hasSpecifier(declaration.specifiers, TokenKind::KwExtern))
 			{
 				static_cast<void>(diagnostics_.report(DiagId::ConflictingDeclaration,
