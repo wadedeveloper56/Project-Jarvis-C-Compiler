@@ -1827,7 +1827,57 @@ namespace jwcc2
 				itemType.elementType->scalar == ScalarType::Char && item.initializer != nullptr &&
 				item.initializer->expression != nullptr &&
 				item.initializer->expression->kind == ExpressionKind::StringLiteral;
-			const auto validateArrayBounds = [this, fileScope, registerSymbols, inferStringArrayBound](const auto& self,
+			std::optional<std::size_t> inferredScalarArrayCount;
+			const bool scalarArrayCanInferBound = item.declarator.nested == nullptr &&
+				item.declarator.suffixes.size() == 1 && itemType.kind == SemanticTypeKind::Array &&
+				!itemType.arrayCount.has_value() && itemType.elementType != nullptr &&
+				(itemType.elementType->kind == SemanticTypeKind::Boolean ||
+					itemType.elementType->kind == SemanticTypeKind::Integer ||
+					itemType.elementType->kind == SemanticTypeKind::Floating ||
+					itemType.elementType->kind == SemanticTypeKind::Pointer) &&
+				item.initializer != nullptr && item.initializer->expression == nullptr &&
+				!item.initializer->elements.empty();
+			if (scalarArrayCanInferBound)
+			{
+				std::size_t nextIndex = 0;
+				std::size_t inferredCount = 0;
+				bool validEntries = true;
+				for (auto& element : item.initializer->elements)
+				{
+					if (!element.designators.empty())
+					{
+						if (element.designators.size() != 1 ||
+							element.designators.front().kind != DesignatorKind::Array ||
+							element.designators.front().index == nullptr)
+						{
+							validEntries = false;
+							break;
+						}
+						const auto index = evaluateConstant(*element.designators.front().index);
+						if (!index.has_value() || *index < 0 ||
+							static_cast<std::uint64_t>(*index) >= std::numeric_limits<std::size_t>::max())
+						{
+							validEntries = false;
+							break;
+						}
+						nextIndex = static_cast<std::size_t>(*index) + 1;
+					}
+					else
+					{
+						if (nextIndex == std::numeric_limits<std::size_t>::max())
+						{
+							validEntries = false;
+							break;
+						}
+						++nextIndex;
+					}
+					inferredCount = std::max(inferredCount, nextIndex);
+				}
+				if (validEntries) inferredScalarArrayCount = inferredCount;
+			}
+			const bool inferScalarArrayBound = inferredScalarArrayCount.has_value();
+			const auto validateArrayBounds = [this, fileScope, registerSymbols, inferStringArrayBound,
+				inferScalarArrayBound](const auto& self,
 				Declarator& declarator) -> void
 			{
 				for (auto& suffix : declarator.suffixes)
@@ -1852,7 +1902,7 @@ namespace jwcc2
 						}
 					}
 					else if (!suffix.variableLengthUnspecified && (fileScope || !registerSymbols) &&
-						!inferStringArrayBound)
+						!inferStringArrayBound && !inferScalarArrayBound)
 					{
 						static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
 							declarator.location));
@@ -1871,6 +1921,17 @@ namespace jwcc2
 				if (itemType.elementType->layout.has_value())
 				{
 					itemType.layout = TypeLayout{ *itemType.arrayCount * itemType.elementType->layout->size,
+						itemType.elementType->layout->alignment };
+				}
+			}
+			else if (inferScalarArrayBound)
+			{
+				itemType.arrayCount = inferredScalarArrayCount;
+				if (itemType.elementType->layout.has_value() &&
+					itemType.arrayCount.value() <= std::numeric_limits<std::size_t>::max() /
+						itemType.elementType->layout->size)
+				{
+					itemType.layout = TypeLayout{ itemType.arrayCount.value() * itemType.elementType->layout->size,
 						itemType.elementType->layout->alignment };
 				}
 			}

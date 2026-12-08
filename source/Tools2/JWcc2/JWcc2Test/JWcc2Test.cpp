@@ -170,6 +170,8 @@ namespace
 			"int global_zero; int global_zero; int global_value = 2 + 3; "
 			"int global_braced_value = { 7 }; "
 			"int global_values[4] = { 2, 3 + 4 }; "
+			"int global_inferred_values[] = { 6, 8, 10 }; "
+			"int global_inferred_designated_values[] = { [2] = 9, 4 }; "
 			"int global_designated_values[5] = { [2] = 9, 4 }; "
 			"int global_matrix[2][3] = { { 1, 2 }, { 3 + 1 } }; "
 			"int global_designated_matrix[3][2] = { [1] = { 5 }, { 7, 8 } }; "
@@ -227,6 +229,10 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_braced_value"; });
 		const auto valuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_values"; });
+		const auto inferredValuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_inferred_values"; });
+		const auto inferredDesignatedValuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_inferred_designated_values"; });
 		const auto designatedValuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_designated_values"; });
 		const auto matrixGlobal = std::find_if(module.globals.begin(), module.globals.end(),
@@ -253,7 +259,7 @@ namespace
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_text"; });
 		const auto exactGlobal = std::find_if(module.globals.begin(), module.globals.end(),
 			[](const jwcc2::TacGlobal& global) { return global.name == "global_exact"; });
-		const bool hasGlobalCount = module.globals.size() == 17;
+		const bool hasGlobalCount = module.globals.size() == 19;
 		const bool hasFunctionCount = module.functions.size() == 17;
 		const bool hasZeroGlobal = zeroGlobal != module.globals.end() &&
 			zeroGlobal->type.kind == jwcc2::SemanticTypeKind::Integer && zeroGlobal->isZeroInitialized;
@@ -265,6 +271,15 @@ namespace
 		const bool hasValuesGlobal = valuesGlobal != module.globals.end() &&
 			valuesGlobal->initializerElements == std::vector<std::int64_t>{ 2, 7, 0, 0 } &&
 			!valuesGlobal->isZeroInitialized;
+		const bool hasInferredValuesGlobal = inferredValuesGlobal != module.globals.end() &&
+			inferredValuesGlobal->type.arrayCount == 3 && inferredValuesGlobal->type.layout == jwcc2::TypeLayout{ 12, 4 } &&
+			inferredValuesGlobal->initializerElements == std::vector<std::int64_t>{ 6, 8, 10 } &&
+			!inferredValuesGlobal->isZeroInitialized;
+		const bool hasInferredDesignatedValuesGlobal = inferredDesignatedValuesGlobal != module.globals.end() &&
+			inferredDesignatedValuesGlobal->type.arrayCount == 4 &&
+			inferredDesignatedValuesGlobal->type.layout == jwcc2::TypeLayout{ 16, 4 } &&
+			inferredDesignatedValuesGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 9, 4 } &&
+			!inferredDesignatedValuesGlobal->isZeroInitialized;
 		const bool hasDesignatedValuesGlobal = designatedValuesGlobal != module.globals.end() &&
 			designatedValuesGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 9, 4, 0 } &&
 			!designatedValuesGlobal->isZeroInitialized;
@@ -526,7 +541,8 @@ namespace
 			}
 		}
 		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal &&
-			hasBracedValueGlobal && hasValuesGlobal &&
+			hasBracedValueGlobal && hasValuesGlobal && hasInferredValuesGlobal &&
+			hasInferredDesignatedValuesGlobal &&
 			hasDesignatedValuesGlobal && hasMatrixGlobal && hasDesignatedMatrixGlobal &&
 			hasDeepDesignatedMatrixGlobal && hasMixedDesignatedMatrixGlobal && hasPairGlobal &&
 			hasDesignatedPairGlobal && hasPairArrayGlobal && hasDesignatedPairArrayGlobal && hasExternalGlobal &&
@@ -1558,7 +1574,8 @@ namespace
 	{
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-file-scope-string-array.c",
-			"char message[] = \"abc\"; char incomplete[];\n");
+			"char message[] = \"abc\"; int inferred_values[] = { 2, 4, 6 }; "
+			"int inferred_designated[] = { [2] = 9, 4 }; char incomplete[];\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -1571,9 +1588,17 @@ namespace
 		const auto reported = diagnostics.diagnostics();
 		const auto message = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
 			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "message"; });
+		const auto inferredValues = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "inferred_values"; });
+		const auto inferredDesignated = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "inferred_designated"; });
 		return reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidConstantExpression &&
 			message != analyzer.globalSymbols().end() && message->type.arrayCount == 4 &&
-			message->type.layout == jwcc2::TypeLayout{ 4, 1 };
+			message->type.layout == jwcc2::TypeLayout{ 4, 1 } &&
+			inferredValues != analyzer.globalSymbols().end() && inferredValues->type.arrayCount == 3 &&
+			inferredValues->type.layout == jwcc2::TypeLayout{ 12, 4 } &&
+			inferredDesignated != analyzer.globalSymbols().end() && inferredDesignated->type.arrayCount == 4 &&
+			inferredDesignated->type.layout == jwcc2::TypeLayout{ 16, 4 };
 	}
 
 	bool TestSemanticArrayBoundsMustBePositive()

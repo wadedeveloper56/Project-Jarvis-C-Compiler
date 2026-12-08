@@ -408,7 +408,10 @@ namespace jwcc2
 						type->elementType->kind == SemanticTypeKind::Pointer) &&
 					item.initializer->expression == nullptr && !item.initializer->elements.empty())
 				{
-					if (!type->arrayCount.has_value() || item.initializer->elements.size() > *type->arrayCount)
+					if (!type->arrayCount.has_value() ||
+						(item.initializer->elements.size() > *type->arrayCount &&
+							std::all_of(item.initializer->elements.begin(), item.initializer->elements.end(),
+								[](const Initializer& element) { return element.designators.empty(); })))
 					{
 						module.complete = false;
 					}
