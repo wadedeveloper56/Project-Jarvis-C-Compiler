@@ -1827,6 +1827,76 @@ namespace jwcc2
 				itemType.elementType->scalar == ScalarType::Char && item.initializer != nullptr &&
 				item.initializer->expression != nullptr &&
 				item.initializer->expression->kind == ExpressionKind::StringLiteral;
+			const bool inferThreeDimensionalOuterArrayBound = item.declarator.nested == nullptr &&
+				item.declarator.suffixes.size() == 3 && itemType.kind == SemanticTypeKind::Array &&
+				!itemType.arrayCount.has_value() && itemType.elementType != nullptr &&
+				itemType.elementType->kind == SemanticTypeKind::Array &&
+				itemType.elementType->arrayCount.has_value() && itemType.elementType->elementType != nullptr &&
+				itemType.elementType->elementType->kind == SemanticTypeKind::Array &&
+				itemType.elementType->elementType->arrayCount.has_value() && item.initializer != nullptr &&
+				item.initializer->expression == nullptr && !item.initializer->elements.empty() &&
+				std::all_of(item.initializer->elements.begin(), item.initializer->elements.end(),
+					[](const Initializer& outerElement)
+					{
+						return outerElement.designators.empty() && outerElement.expression == nullptr &&
+							!outerElement.elements.empty() &&
+							std::all_of(outerElement.elements.begin(), outerElement.elements.end(),
+								[](const Initializer& innerElement)
+								{
+									return innerElement.designators.empty() && innerElement.expression == nullptr &&
+										!innerElement.elements.empty();
+								});
+					});
+			std::optional<std::size_t> inferredOuterArrayCount;
+			const bool outerArrayCanInferBound = item.declarator.nested == nullptr &&
+				item.declarator.suffixes.size() == 2 && itemType.kind == SemanticTypeKind::Array &&
+				!itemType.arrayCount.has_value() && itemType.elementType != nullptr &&
+				itemType.elementType->kind == SemanticTypeKind::Array &&
+				itemType.elementType->arrayCount.has_value() && item.initializer != nullptr &&
+				item.initializer->expression == nullptr && !item.initializer->elements.empty();
+			if (outerArrayCanInferBound)
+			{
+				std::size_t nextIndex = 0;
+				std::size_t inferredCount = 0;
+				bool validRows = true;
+				for (const auto& row : item.initializer->elements)
+				{
+					if (row.expression != nullptr || row.elements.empty())
+					{
+						validRows = false;
+						break;
+					}
+					if (!row.designators.empty())
+					{
+						if (row.designators.size() != 1 || row.designators.front().kind != DesignatorKind::Array ||
+							row.designators.front().index == nullptr)
+						{
+							validRows = false;
+							break;
+						}
+						const auto index = evaluateConstant(*row.designators.front().index);
+						if (!index.has_value() || *index < 0 ||
+							static_cast<std::uint64_t>(*index) >= std::numeric_limits<std::size_t>::max())
+						{
+							validRows = false;
+							break;
+						}
+						nextIndex = static_cast<std::size_t>(*index) + 1;
+					}
+					else
+					{
+						if (nextIndex == std::numeric_limits<std::size_t>::max())
+						{
+							validRows = false;
+							break;
+						}
+						++nextIndex;
+					}
+					inferredCount = std::max(inferredCount, nextIndex);
+				}
+				if (validRows) inferredOuterArrayCount = inferredCount;
+			}
+			const bool inferOuterArrayBound = inferredOuterArrayCount.has_value();
 			std::optional<std::size_t> inferredScalarArrayCount;
 			const bool scalarArrayCanInferBound = item.declarator.nested == nullptr &&
 				item.declarator.suffixes.size() == 1 && itemType.kind == SemanticTypeKind::Array &&
@@ -1877,7 +1947,7 @@ namespace jwcc2
 			}
 			const bool inferScalarArrayBound = inferredScalarArrayCount.has_value();
 			const auto validateArrayBounds = [this, fileScope, registerSymbols, inferStringArrayBound,
-				inferScalarArrayBound](const auto& self,
+				inferScalarArrayBound, inferOuterArrayBound, inferThreeDimensionalOuterArrayBound](const auto& self,
 				Declarator& declarator) -> void
 			{
 				for (auto& suffix : declarator.suffixes)
@@ -1902,7 +1972,8 @@ namespace jwcc2
 						}
 					}
 					else if (!suffix.variableLengthUnspecified && (fileScope || !registerSymbols) &&
-						!inferStringArrayBound && !inferScalarArrayBound)
+						!inferStringArrayBound && !inferScalarArrayBound && !inferOuterArrayBound &&
+						!inferThreeDimensionalOuterArrayBound)
 					{
 						static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
 							declarator.location));
@@ -1935,12 +2006,48 @@ namespace jwcc2
 						itemType.elementType->layout->alignment };
 				}
 			}
+			else if (inferOuterArrayBound)
+			{
+				itemType.arrayCount = inferredOuterArrayCount;
+				if (itemType.elementType->layout.has_value() && itemType.elementType->layout->size != 0 &&
+					itemType.arrayCount.value() <= std::numeric_limits<std::size_t>::max() /
+						itemType.elementType->layout->size)
+				{
+					itemType.layout = TypeLayout{ itemType.arrayCount.value() * itemType.elementType->layout->size,
+						itemType.elementType->layout->alignment };
+				}
+			}
+			else if (inferThreeDimensionalOuterArrayBound)
+			{
+				itemType.arrayCount = item.initializer->elements.size();
+				if (itemType.elementType->layout.has_value() && itemType.elementType->layout->size != 0 &&
+					itemType.arrayCount.value() <= std::numeric_limits<std::size_t>::max() /
+						itemType.elementType->layout->size)
+				{
+					itemType.layout = TypeLayout{ itemType.arrayCount.value() * itemType.elementType->layout->size,
+						itemType.elementType->layout->alignment };
+				}
+			}
 			item.declarator.resolvedType = std::make_shared<SemanticType>(itemType);
 			if (!registerSymbols)
 			{
 				if (item.bitFieldWidth != nullptr)
 				{
-					static_cast<void>(evaluateConstant(*item.bitFieldWidth));
+					const auto widthType = analyzeExpression(*item.bitFieldWidth).type;
+					const auto width = evaluateConstant(*item.bitFieldWidth);
+					if (!isIntegerType(widthType) || !width.has_value())
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
+							item.bitFieldWidth->location));
+					}
+					else if (!isIntegerType(itemType) || *width < 0 || !itemType.layout.has_value() ||
+						itemType.layout->size > std::numeric_limits<std::size_t>::max() / 8 ||
+						static_cast<std::uint64_t>(*width) > itemType.layout->size * 8 ||
+						(*width == 0 && !item.declarator.name.empty()))
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer,
+							item.bitFieldWidth->location, "bit-field width"));
+					}
 				}
 				continue;
 			}

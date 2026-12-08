@@ -207,7 +207,93 @@ namespace jwcc2
 				[](const Initializer& element) { return element.designators.empty(); });
 			if (hasChainedDesignator && hasPositionalElement)
 			{
-				return false;
+				std::size_t nextScalarOffset = 0;
+				for (const auto& element : initializer.elements)
+				{
+					if (element.designators.empty())
+					{
+						if (element.expression == nullptr && !element.elements.empty())
+						{
+							if (nextScalarOffset % *scalarCount != 0 ||
+								nextScalarOffset > *type.arrayCount * *scalarCount - *scalarCount)
+							{
+								return false;
+							}
+							std::vector<std::int64_t> rowValues;
+							if (!flattenArrayInitializer(element, *type.elementType, rowValues) ||
+								rowValues.size() > *scalarCount)
+							{
+								return false;
+							}
+							std::copy(rowValues.begin(), rowValues.end(), values.begin() + start + nextScalarOffset);
+							nextScalarOffset += *scalarCount;
+							continue;
+						}
+						const auto value = constantInitializerValue(element);
+						if (!value.has_value() || nextScalarOffset >= *type.arrayCount * *scalarCount) return false;
+						values[start + nextScalarOffset++] = *value;
+						continue;
+					}
+					if (element.designators.size() == 1)
+					{
+						const auto& designator = element.designators.front();
+						if (designator.kind != DesignatorKind::Array || designator.index == nullptr ||
+							!designator.index->constantValue.has_value() || *designator.index->constantValue < 0 ||
+							static_cast<std::uint64_t>(*designator.index->constantValue) >=
+								static_cast<std::uint64_t>(*type.arrayCount))
+						{
+							return false;
+						}
+						const auto rowIndex = static_cast<std::size_t>(*designator.index->constantValue);
+						std::vector<std::int64_t> rowValues;
+						if (!flattenArrayInitializer(element, *type.elementType, rowValues) ||
+							rowValues.size() > *scalarCount)
+						{
+							return false;
+						}
+						std::copy(rowValues.begin(), rowValues.end(),
+							values.begin() + start + rowIndex * *scalarCount);
+						nextScalarOffset = (rowIndex + 1) * *scalarCount;
+						continue;
+					}
+					if (element.designators.size() < 2) return false;
+					const SemanticType* designatedType = &type;
+					std::size_t designatedOffset = start;
+					for (const auto& designator : element.designators)
+					{
+						if (designator.kind != DesignatorKind::Array || designatedType->kind != SemanticTypeKind::Array ||
+							designator.index == nullptr || !designator.index->constantValue.has_value() ||
+							*designator.index->constantValue < 0 || !designatedType->arrayCount.has_value() ||
+							static_cast<std::uint64_t>(*designator.index->constantValue) >=
+								static_cast<std::uint64_t>(*designatedType->arrayCount) || designatedType->elementType == nullptr)
+						{
+							return false;
+						}
+						const auto subobjectCount = scalarElementCount(*designatedType->elementType);
+						if (!subobjectCount.has_value() ||
+							(*subobjectCount != 0 && static_cast<std::size_t>(*designator.index->constantValue) >
+								(std::numeric_limits<std::size_t>::max() - designatedOffset) / *subobjectCount))
+						{
+							return false;
+						}
+						designatedOffset += static_cast<std::size_t>(*designator.index->constantValue) * *subobjectCount;
+						designatedType = designatedType->elementType.get();
+					}
+					if ((designatedType->kind != SemanticTypeKind::Boolean &&
+						designatedType->kind != SemanticTypeKind::Integer &&
+						designatedType->kind != SemanticTypeKind::Floating &&
+						designatedType->kind != SemanticTypeKind::Pointer) ||
+						designatedOffset < start ||
+						designatedOffset >= start + *type.arrayCount * *scalarCount)
+					{
+						return false;
+					}
+					const auto value = constantInitializerValue(element);
+					if (!value.has_value()) return false;
+					values[designatedOffset] = *value;
+					nextScalarOffset = designatedOffset - start + 1;
+				}
+				return true;
 			}
 			std::size_t nextIndex = 0;
 			for (const auto& element : initializer.elements)
