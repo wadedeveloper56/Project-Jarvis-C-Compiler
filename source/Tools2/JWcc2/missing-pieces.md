@@ -2,7 +2,7 @@
 
 Track milestone completion and remaining work here. Update this file after each milestone implementation or validation change.
 
-Latest update: Milestone 4 semantic analysis now validates integral bit-field declarations and widths, including integer-constant, nonnegative, storage-width, and unnamed-zero-width constraints.
+Latest update: Milestone 4 semantic analysis rejects non-`extern` object declarations that require incomplete struct or union types, while allowing incomplete `extern` declarations and pointers.
 
 | Milestone | Status | Missing work |
 |---|---|---|
@@ -17,4 +17,16 @@ Multiple independent chained constant array-index designators ending at scalars 
 
 Bit-field semantic validation now requires an integer constant-expression width, an integral declared member type, a nonnegative width no greater than the declared type's storage width, and an unnamed member for zero-width fields. Positive layout and negative diagnostic coverage verify these constraints.
 
-Latest Milestone 4 validation: Debug|x64 workspace build succeeded; all 65 JWcc2 tests passed. Milestone 4 remains in progress; the tracker does not yet enumerate or verify completion of the full bounded semantic-analysis and typed-TAC acceptance criteria. More general mixed designator/nested-subaggregate cursor patterns remain unsupported, and full target-specific bit-field packing/layout is not implemented.
+Enumerator values are now checked against each target's signed int range. Implicit enumerator progression uses checked optional state so an implicit successor after the maximum representable value is diagnosed without signed overflow; boundary and overflow tests run under Masm16, Masm32, and Masm64.
+
+Flexible array members are accepted only as the final member of a struct with a preceding named member and a complete element type. Layout records the correctly aligned member offset without adding flexible element storage to the containing struct size. Tests reject union members, non-final or sole members, incomplete element types, and by-value embedding of a flexible-member struct (directly or through a fixed array); pointers to such structs remain valid. This does not imply support for allocating or indexing flexible member storage in TAC.
+
+Object declaration analysis now diagnoses direct `void` objects and arrays whose element type is `void`. Tests retain valid `void*`, void-returning function, and typedef-to-void-pointer controls.
+
+Object declarations with incomplete struct/union element types now report `InvalidObjectType` unless they are uninitialized `extern` declarations. Regression coverage verifies rejected file-scope objects and fixed arrays, alongside accepted incomplete extern object/array declarations and pointers.
+
+Uninitialized automatic block-scope arrays with omitted bounds now report `InvalidObjectType`; valid VLAs, initialized arrays with inferred bounds, and incomplete `extern` declarations remain accepted. Regression coverage is included in `SemanticArrayBoundsMustBePositive`.
+
+Aggregate layout now allocates adjacent bit-fields in declared-type storage units, records each member's bit offset as well as byte offset, flushes units at zero-width fields/type changes/non-bit-field members, and uses target scalar size/alignment for Masm16/32/64. Per-target regression tests cover unit reuse, zero-width alignment, byte/bit offsets, and aggregate size/alignment. This is the documented declared-type-unit policy, not a claim of exhaustive MSVC ABI compatibility.
+
+Latest Milestone 4 validation: Debug|x64 workspace build succeeded; all 72 JWcc2 tests passed, including separate Masm16, Masm32, and Masm64 bit-field layout tests. Milestone 4 remains in progress; the tracker does not yet enumerate or verify completion of the full bounded semantic-analysis and typed-TAC acceptance criteria. More general mixed designator/nested-subaggregate cursor patterns remain unsupported. Additional ABI compatibility cases remain to be verified.

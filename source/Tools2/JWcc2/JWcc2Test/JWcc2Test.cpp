@@ -1367,6 +1367,40 @@ namespace
 			});
 	}
 
+	bool TestSemanticEnumeratorRangeConstraints()
+	{
+		const std::array architectures{ jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32,
+			jwcc2::TargetArch::Masm64 };
+		for (const auto architecture : architectures)
+		{
+			const jwcc2::TargetInfo target(architecture);
+			const auto intBits = target.layoutOf(jwcc2::ScalarType::Int)->size * 8;
+			const auto maxValue = (std::uint64_t{ 1 } << (intBits - 1)) - 1;
+			const auto overflowValue = std::to_string(maxValue + 1);
+			jwcc2::SourceManager sources;
+			const auto file = sources.addSource("semantic-enumerator-range.c",
+				"enum Valid { Minimum = -1, Maximum = " + std::to_string(maxValue) + " };\n"
+				"enum InvalidExplicit { TooLarge = " + overflowValue + " };\n"
+				"enum InvalidImplicit { Last = " + std::to_string(maxValue) + ", Next };\n");
+			const auto mapped = sources.makeMappedSource(file);
+			jwcc2::DiagnosticEngine diagnostics(sources);
+			jwcc2::Lexer lexer(mapped, diagnostics);
+			const auto tokens = lexer.lex();
+			jwcc2::Parser parser(tokens, diagnostics);
+			auto unit = parser.parseTranslationUnit();
+			jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+			static_cast<void>(analyzer.analyze(unit));
+			const auto reported = diagnostics.diagnostics();
+			if (reported.size() != 2 || !std::all_of(reported.begin(), reported.end(),
+				[](const jwcc2::Diagnostic& diagnostic)
+				{ return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression; }))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool TestSemanticSwitchRequiresIntegerControl()
 	{
 		jwcc2::SourceManager sources;
@@ -1662,7 +1696,7 @@ namespace
 		const auto file = sources.addSource("semantic-array-bounds.c",
 			"int valid_fixed[2];\n"
 			"int invalid_file_zero[0];\n"
-			"int arrays(int count) { int valid_variable[count]; int invalid_local_zero[0]; "
+			"int arrays(int count) { int valid_variable[count]; int invalid_local_incomplete[]; int invalid_local_zero[0]; "
 			"double real_count; int invalid_floating_variable[real_count]; return 0; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
@@ -1674,11 +1708,13 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return reported.size() == 3 && std::all_of(reported.begin(), reported.end(),
+		const auto invalidObjectType = std::count_if(reported.begin(), reported.end(),
 			[](const jwcc2::Diagnostic& diagnostic)
-			{
-				return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression;
-			});
+			{ return diagnostic.id == jwcc2::DiagId::InvalidObjectType; });
+		const auto invalidBounds = std::count_if(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{ return diagnostic.id == jwcc2::DiagId::InvalidConstantExpression; });
+		return reported.size() == 4 && invalidObjectType == 1 && invalidBounds == 3;
 	}
 
 	bool TestSemanticStringArrayInitializers()
@@ -2545,7 +2581,8 @@ namespace
 			"struct Pair { char first; int second; };\n"
 			"union Value { char byte; int word; };\n"
 			"struct Bits { unsigned int first : 1; };\n"
-			"struct Pair pair; union Value value; struct Bits bits;\n"
+			"struct Flexible { char tag; int values[]; };\n"
+			"struct Pair pair; union Value value; struct Bits bits; struct Flexible flexible;\n"
 			"int read_pair(void) { return pair.second; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
@@ -2573,19 +2610,148 @@ namespace
 		const auto* pair = find("pair");
 		const auto* value = find("value");
 		const auto* bits = find("bits");
-		if (pair == nullptr || value == nullptr || bits == nullptr || pair->type.aggregate == nullptr ||
-			value->type.aggregate == nullptr || bits->type.aggregate == nullptr)
+		const auto* flexible = find("flexible");
+		if (pair == nullptr || value == nullptr || bits == nullptr || flexible == nullptr ||
+			pair->type.aggregate == nullptr || value->type.aggregate == nullptr || bits->type.aggregate == nullptr ||
+			flexible->type.aggregate == nullptr)
 		{
 			return false;
 		}
 		const auto& pairAggregate = *pair->type.aggregate;
 		const auto& valueAggregate = *value->type.aggregate;
+		const auto& flexibleAggregate = *flexible->type.aggregate;
 		return pair->type.layout == jwcc2::TypeLayout{ 8, 4 } &&
 			value->type.layout == jwcc2::TypeLayout{ 4, 4 } &&
 			bits->type.layout == jwcc2::TypeLayout{ 4, 4 } &&
+			flexible->type.layout == jwcc2::TypeLayout{ 4, 4 } &&
 			pairAggregate.memberOffsets == std::vector<std::size_t>{ 0, 4 } &&
 			valueAggregate.memberOffsets == std::vector<std::size_t>{ 0, 0 } &&
-			bits->type.aggregate->memberOffsets == std::vector<std::size_t>{ 0 };
+			bits->type.aggregate->memberOffsets == std::vector<std::size_t>{ 0 } &&
+			flexibleAggregate.memberOffsets == std::vector<std::size_t>{ 0, 4 };
+	}
+
+	bool TestSemanticBitFieldLayoutForTarget(jwcc2::TargetArch architecture, std::size_t expectedSize,
+		std::size_t expectedAlignment)
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-bit-field-layout.c",
+			"struct Bits { unsigned int first : 3; unsigned int second : 5; unsigned int third : 9; "
+			"unsigned short other : 2; unsigned int : 0; unsigned int last : 1; "
+			"unsigned long long wide : 1; } bits;\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(architecture);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		if (diagnostics.hasErrors() || !analyzer.analyze(unit) || diagnostics.hasErrors() ||
+			analyzer.globalSymbols().empty()) return false;
+		const auto& symbol = analyzer.globalSymbols().front();
+		if (symbol.type.aggregate == nullptr || !symbol.type.layout.has_value() ||
+			symbol.type.layout->size != expectedSize || symbol.type.layout->alignment != expectedAlignment) return false;
+		const auto& aggregate = *symbol.type.aggregate;
+		if (architecture == jwcc2::TargetArch::Masm16)
+		{
+			return aggregate.memberOffsets == std::vector<std::size_t>{ 0, 0, 2, 4, 6, 6, 8 } &&
+				aggregate.memberBitOffsets == std::vector<std::size_t>{ 0, 3, 0, 0, 0, 0, 0 };
+		}
+		return aggregate.memberOffsets == std::vector<std::size_t>{ 0, 0, 0, 4, 8, 8, 16 } &&
+			aggregate.memberBitOffsets == std::vector<std::size_t>{ 0, 3, 8, 0, 0, 0, 0 };
+	}
+
+	bool TestSemanticFlexibleArrayMemberConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-flexible-array-members.c",
+			"struct Valid { int count; char data[]; };\n"
+			"struct ContainsFlexible { struct Valid nested; };\n"
+			"struct ContainsFlexibleArray { struct Valid nested[2]; };\n"
+			"struct Valid *valid_pointer;\n"
+			"union InvalidUnion { int count; char data[]; };\n"
+			"struct InvalidFirst { char data[]; int count; };\n"
+			"struct InvalidOnly { char data[]; };\n"
+			"struct Incomplete; struct InvalidElement { int count; struct Incomplete data[]; };\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 6 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer;
+			});
+	}
+
+	bool TestSemanticVoidObjectConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-void-objects.c",
+			"void *pointer; void function(void); typedef void VoidType; VoidType *typedef_pointer;\n"
+			"void invalid_object; void invalid_array[2];\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		const auto pointer = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "pointer"; });
+		const auto function = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "function"; });
+		const auto typedefPointer = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "typedef_pointer"; });
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{ return diagnostic.id == jwcc2::DiagId::InvalidTypeSpecifierCombination; }) &&
+			pointer != analyzer.globalSymbols().end() && pointer->type.kind == jwcc2::SemanticTypeKind::Pointer &&
+			function != analyzer.globalSymbols().end() && function->kind == jwcc2::SemanticSymbolKind::Function &&
+			typedefPointer != analyzer.globalSymbols().end() &&
+			typedefPointer->type.kind == jwcc2::SemanticTypeKind::Pointer;
+	}
+
+	bool TestSemanticIncompleteObjectConstraints()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-incomplete-objects.c",
+			"struct Incomplete; extern struct Incomplete external_object; extern int external_array[]; "
+			"struct Incomplete *valid_pointer;\n"
+			"struct Incomplete invalid_object; struct Incomplete invalid_array[2];\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		const auto find = [&analyzer](std::string_view name)
+		{
+			return std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
+				[name](const jwcc2::SemanticSymbol& symbol) { return symbol.name == name; });
+		};
+		const auto externalObject = find("external_object");
+		const auto externalArray = find("external_array");
+		const auto pointer = find("valid_pointer");
+		return reported.size() == 2 && std::all_of(reported.begin(), reported.end(),
+			[](const jwcc2::Diagnostic& diagnostic)
+			{ return diagnostic.id == jwcc2::DiagId::InvalidObjectType; }) &&
+			externalObject != analyzer.globalSymbols().end() &&
+			externalArray != analyzer.globalSymbols().end() && pointer != analyzer.globalSymbols().end() &&
+			pointer->type.kind == jwcc2::SemanticTypeKind::Pointer;
 	}
 
 	bool TestSemanticBitFieldWidthConstraints()
@@ -2825,6 +2991,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestSemanticCaseLabelsRequireIntegerConstants());
 		}
 
+		TEST_METHOD(SemanticEnumeratorRangeConstraints)
+		{
+			Assert::IsTrue(TestSemanticEnumeratorRangeConstraints());
+		}
+
 		TEST_METHOD(SemanticSwitchRequiresIntegerControl)
 		{
 			Assert::IsTrue(TestSemanticSwitchRequiresIntegerControl());
@@ -2943,6 +3114,36 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticBitFieldWidthConstraints)
 		{
 			Assert::IsTrue(TestSemanticBitFieldWidthConstraints());
+		}
+
+		TEST_METHOD(SemanticTargetBitFieldLayout16)
+		{
+			Assert::IsTrue(TestSemanticBitFieldLayoutForTarget(jwcc2::TargetArch::Masm16, 16, 2));
+		}
+
+		TEST_METHOD(SemanticTargetBitFieldLayout32)
+		{
+			Assert::IsTrue(TestSemanticBitFieldLayoutForTarget(jwcc2::TargetArch::Masm32, 24, 8));
+		}
+
+		TEST_METHOD(SemanticTargetBitFieldLayout64)
+		{
+			Assert::IsTrue(TestSemanticBitFieldLayoutForTarget(jwcc2::TargetArch::Masm64, 24, 8));
+		}
+
+		TEST_METHOD(SemanticFlexibleArrayMemberConstraints)
+		{
+			Assert::IsTrue(TestSemanticFlexibleArrayMemberConstraints());
+		}
+
+		TEST_METHOD(SemanticVoidObjectConstraints)
+		{
+			Assert::IsTrue(TestSemanticVoidObjectConstraints());
+		}
+
+		TEST_METHOD(SemanticIncompleteObjectConstraints)
+		{
+			Assert::IsTrue(TestSemanticIncompleteObjectConstraints());
 		}
 
 		TEST_METHOD(SemanticUndeclaredIdentifierDiagnostic)

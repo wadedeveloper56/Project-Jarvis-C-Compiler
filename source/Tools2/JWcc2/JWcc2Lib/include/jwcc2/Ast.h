@@ -175,6 +175,7 @@ namespace jwcc2
 		std::optional<std::size_t> size;
 		std::size_t alignment{};
 		std::vector<std::size_t> memberOffsets;
+		std::vector<std::size_t> memberBitOffsets;
 	};
 
 	enum class StatementKind

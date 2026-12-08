@@ -1820,6 +1820,20 @@ namespace jwcc2
 		for (auto& item : declaration.declarators)
 		{
 			auto itemType = composeDeclaratorType(type, item.declarator);
+			const bool isExternDeclaration = hasSpecifier(declaration.specifiers, TokenKind::KwExtern) &&
+				item.initializer == nullptr;
+			const SemanticType* arrayElementType = &itemType;
+			while (arrayElementType->kind == SemanticTypeKind::Array && arrayElementType->elementType != nullptr)
+			{
+				arrayElementType = arrayElementType->elementType.get();
+			}
+			if (!declaration.isTypedef && itemType.kind != SemanticTypeKind::Function &&
+				(arrayElementType->kind == SemanticTypeKind::Void ||
+					(itemType.kind == SemanticTypeKind::Array && arrayElementType->kind == SemanticTypeKind::Function)))
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidTypeSpecifierCombination,
+					item.declarator.location));
+			}
 			const bool inferStringArrayBound = item.declarator.nested == nullptr &&
 				item.declarator.suffixes.size() == 1 && itemType.kind == SemanticTypeKind::Array &&
 				!itemType.arrayCount.has_value() && itemType.elementType != nullptr &&
@@ -1946,8 +1960,10 @@ namespace jwcc2
 				if (validEntries) inferredScalarArrayCount = inferredCount;
 			}
 			const bool inferScalarArrayBound = inferredScalarArrayCount.has_value();
-			const auto validateArrayBounds = [this, fileScope, registerSymbols, inferStringArrayBound,
-				inferScalarArrayBound, inferOuterArrayBound, inferThreeDimensionalOuterArrayBound](const auto& self,
+			const auto validateArrayBounds = [this, fileScope, registerSymbols, isExternDeclaration,
+				itemHasInitializer = item.initializer != nullptr, itemName = item.declarator.name, inferStringArrayBound,
+				inferScalarArrayBound, inferOuterArrayBound, inferThreeDimensionalOuterArrayBound,
+				allowIncompleteArrayBound = !registerSymbols && !fileScope](const auto& self,
 				Declarator& declarator) -> void
 			{
 				for (auto& suffix : declarator.suffixes)
@@ -1971,12 +1987,15 @@ namespace jwcc2
 								suffix.arrayBound->location));
 						}
 					}
-					else if (!suffix.variableLengthUnspecified && (fileScope || !registerSymbols) &&
-						!inferStringArrayBound && !inferScalarArrayBound && !inferOuterArrayBound &&
-						!inferThreeDimensionalOuterArrayBound)
+					else if (!suffix.variableLengthUnspecified && !allowIncompleteArrayBound &&
+						!isExternDeclaration && !inferStringArrayBound && !inferScalarArrayBound &&
+						!inferOuterArrayBound && !inferThreeDimensionalOuterArrayBound &&
+						(fileScope || !registerSymbols || !itemHasInitializer))
 					{
-						static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
-							declarator.location));
+						const auto diagnostic = !fileScope && registerSymbols ? DiagId::InvalidObjectType :
+							DiagId::InvalidConstantExpression;
+						static_cast<void>(diagnostics_.report(diagnostic, declarator.location,
+							diagnostic == DiagId::InvalidObjectType ? itemName : std::string{}));
 					}
 				}
 				if (declarator.nested != nullptr)
@@ -2057,6 +2076,17 @@ namespace jwcc2
 			}
 			const bool isTypedef = declaration.isTypedef;
 			const bool isFunction = itemType.kind == SemanticTypeKind::Function;
+			const SemanticType* objectType = &itemType;
+			while (objectType->kind == SemanticTypeKind::Array && objectType->elementType != nullptr)
+			{
+				objectType = objectType->elementType.get();
+			}
+			if (!isTypedef && !isFunction && !isExternDeclaration &&
+				objectType->kind == SemanticTypeKind::Aggregate && !objectType->layout.has_value())
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidObjectType,
+					item.declarator.location, item.declarator.name));
+			}
 			const bool hasExternalLinkage = !isTypedef &&
 				(fileScope || hasSpecifier(declaration.specifiers, TokenKind::KwExtern) || isFunction);
 			const bool hasInternalLinkage = !isTypedef && fileScope &&
@@ -2327,9 +2357,18 @@ namespace jwcc2
 		std::size_t aggregateAlignment = 1;
 		bool layoutComplete = true;
 		aggregate.memberOffsets.clear();
-		std::int64_t nextEnumeratorValue = 0;
+		aggregate.memberBitOffsets.clear();
+		const auto intLayout = target_.layoutOf(ScalarType::Int);
+		const auto intBits = intLayout.has_value() ? intLayout->size * 8 : 0;
+		const auto maximumEnumeratorValue = intBits >= 64 ? std::numeric_limits<std::int64_t>::max() :
+			static_cast<std::int64_t>((std::uint64_t{ 1 } << (intBits - 1)) - 1);
+		const auto minimumEnumeratorValue = intBits >= 64 ? std::numeric_limits<std::int64_t>::min() :
+			-static_cast<std::int64_t>(std::uint64_t{ 1 } << (intBits - 1));
+		std::optional<std::int64_t> nextEnumeratorValue = 0;
 		for (auto& enumerator : aggregate.enumerators)
 		{
+			std::optional<std::int64_t> enumeratorValue = nextEnumeratorValue;
+			bool invalidEnumeratorValue = false;
 			SemanticSymbol symbol;
 			symbol.name = enumerator.name;
 			symbol.kind = SemanticSymbolKind::Enumerator;
@@ -2337,29 +2376,188 @@ namespace jwcc2
 			symbol.type.scalar = ScalarType::Int;
 			symbol.type.layout = target_.layoutOf(ScalarType::Int);
 			symbol.location = enumerator.location;
-			symbol.constantValue = nextEnumeratorValue;
 			if (enumerator.value != nullptr)
 			{
 				const auto explicitValue = evaluateConstant(*enumerator.value);
 				if (explicitValue.has_value())
 				{
-					nextEnumeratorValue = *explicitValue;
+					enumeratorValue = explicitValue;
 				}
 				else
 				{
 					static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression,
 						enumerator.location));
+					enumeratorValue.reset();
+					invalidEnumeratorValue = true;
 				}
 			}
-			symbol.constantValue = nextEnumeratorValue;
-			declareSymbol(std::move(symbol), scopes_.size() == 1);
-			++nextEnumeratorValue;
-		}
-		for (auto& member : aggregate.members)
-		{
-			analyzeDeclaration(member, false, false);
-			for (auto& item : member.declarators)
+			if (!enumeratorValue.has_value())
 			{
+				if (!invalidEnumeratorValue)
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression, enumerator.location));
+				}
+				symbol.constantValue = 0;
+			}
+			else
+			{
+				if (*enumeratorValue < minimumEnumeratorValue || *enumeratorValue > maximumEnumeratorValue)
+				{
+					static_cast<void>(diagnostics_.report(DiagId::InvalidConstantExpression, enumerator.location));
+				}
+				symbol.constantValue = *enumeratorValue;
+				nextEnumeratorValue = *enumeratorValue == std::numeric_limits<std::int64_t>::max() ?
+					std::nullopt : std::optional<std::int64_t>{ *enumeratorValue + 1 };
+			}
+			declareSymbol(std::move(symbol), scopes_.size() == 1);
+		}
+		bool hasPriorNamedMember = false;
+		std::optional<ScalarType> activeBitFieldType;
+		std::size_t activeBitFieldOffset = 0;
+		std::size_t activeBitFieldBits = 0;
+		std::size_t usedBitFieldBits = 0;
+		for (std::size_t memberIndex = 0; memberIndex < aggregate.members.size(); ++memberIndex)
+		{
+			auto& member = aggregate.members[memberIndex];
+			analyzeDeclaration(member, false, false);
+			for (std::size_t declaratorIndex = 0; declaratorIndex < member.declarators.size(); ++declaratorIndex)
+			{
+				auto& item = member.declarators[declaratorIndex];
+				const SemanticType* embeddedType = item.declarator.resolvedType.get();
+				while (embeddedType != nullptr && embeddedType->kind == SemanticTypeKind::Array)
+				{
+					embeddedType = embeddedType->elementType.get();
+				}
+			if (embeddedType != nullptr && embeddedType->kind == SemanticTypeKind::Aggregate &&
+				embeddedType->aggregate != nullptr && embeddedType->aggregate->kind == AggregateKind::Struct &&
+				std::any_of(embeddedType->aggregate->members.begin(), embeddedType->aggregate->members.end(),
+					[](const Declaration& nestedMember)
+					{
+						return std::any_of(nestedMember.declarators.begin(), nestedMember.declarators.end(),
+							[](const InitDeclarator& nestedItem)
+							{
+								return nestedItem.declarator.resolvedType != nullptr &&
+									nestedItem.declarator.resolvedType->kind == SemanticTypeKind::Array &&
+									!nestedItem.declarator.resolvedType->arrayCount.has_value();
+							});
+					}))
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer,
+					item.declarator.location, "flexible array containing aggregate"));
+				layoutComplete = false;
+				continue;
+			}
+				const bool hasFollowingMember = declaratorIndex + 1 < member.declarators.size() ||
+					std::any_of(aggregate.members.begin() + static_cast<std::ptrdiff_t>(memberIndex + 1),
+						aggregate.members.end(), [](const Declaration& following)
+						{
+							return !following.declarators.empty();
+						});
+				const auto* memberType = item.declarator.resolvedType.get();
+				const bool isIncompleteArrayMember = memberType != nullptr &&
+					memberType->kind == SemanticTypeKind::Array && !memberType->arrayCount.has_value();
+				if (isIncompleteArrayMember)
+				{
+					const bool validFlexibleArrayMember = aggregate.kind == AggregateKind::Struct &&
+						!hasFollowingMember && hasPriorNamedMember && memberType->elementType != nullptr &&
+						memberType->elementType->layout.has_value() && memberType->elementType->layout->size > 0;
+					if (!validFlexibleArrayMember)
+					{
+						static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer,
+							item.declarator.location, "flexible array member"));
+						layoutComplete = false;
+						continue;
+					}
+					const auto alignment = memberType->elementType->layout->alignment;
+					aggregateAlignment = std::max(aggregateAlignment, alignment);
+					const auto remainder = aggregateSize % alignment;
+					const auto padding = remainder == 0 ? 0 : alignment - remainder;
+					if (padding > std::numeric_limits<std::size_t>::max() - aggregateSize)
+					{
+						layoutComplete = false;
+						continue;
+					}
+					aggregate.memberOffsets.push_back(aggregateSize + padding);
+					aggregate.memberBitOffsets.push_back(0);
+					continue;
+				}
+				if (item.bitFieldWidth != nullptr)
+				{
+					if (memberType == nullptr || !memberType->scalar.has_value() || !memberType->layout.has_value())
+					{
+						layoutComplete = false;
+						continue;
+					}
+					const auto width = evaluateConstant(*item.bitFieldWidth);
+					const auto unitLayout = *memberType->layout;
+					if (!width.has_value() || *width < 0 || unitLayout.size >
+						std::numeric_limits<std::size_t>::max() / 8)
+					{
+						layoutComplete = false;
+						continue;
+					}
+					const auto unitBits = unitLayout.size * 8;
+					if (static_cast<std::uint64_t>(*width) > unitBits)
+					{
+						layoutComplete = false;
+						continue;
+					}
+					aggregateAlignment = std::max(aggregateAlignment, unitLayout.alignment);
+					if (*width == 0)
+					{
+						activeBitFieldType.reset();
+						const auto remainder = aggregateSize % unitLayout.alignment;
+						const auto padding = remainder == 0 ? 0 : unitLayout.alignment - remainder;
+						if (padding > std::numeric_limits<std::size_t>::max() - aggregateSize)
+						{
+							layoutComplete = false;
+							continue;
+						}
+						aggregateSize += padding;
+						aggregate.memberOffsets.push_back(aggregateSize);
+						aggregate.memberBitOffsets.push_back(0);
+						continue;
+					}
+					const bool canReuseUnit = aggregate.kind == AggregateKind::Struct &&
+						activeBitFieldType == memberType->scalar && usedBitFieldBits <= activeBitFieldBits &&
+						static_cast<std::size_t>(*width) <= activeBitFieldBits - usedBitFieldBits;
+					if (!canReuseUnit)
+					{
+						const auto remainder = aggregateSize % unitLayout.alignment;
+						const auto padding = remainder == 0 ? 0 : unitLayout.alignment - remainder;
+						if (padding > std::numeric_limits<std::size_t>::max() - aggregateSize)
+						{
+							layoutComplete = false;
+							continue;
+						}
+						activeBitFieldOffset = aggregate.kind == AggregateKind::Union ? 0 : aggregateSize + padding;
+						activeBitFieldBits = unitBits;
+						usedBitFieldBits = 0;
+						activeBitFieldType = memberType->scalar;
+						if (aggregate.kind == AggregateKind::Union)
+						{
+							aggregateSize = std::max(aggregateSize, unitLayout.size);
+						}
+						else if (unitLayout.size <= std::numeric_limits<std::size_t>::max() - activeBitFieldOffset)
+						{
+							aggregateSize = activeBitFieldOffset + unitLayout.size;
+						}
+						else
+						{
+							layoutComplete = false;
+							continue;
+						}
+					}
+					aggregate.memberOffsets.push_back(activeBitFieldOffset);
+					aggregate.memberBitOffsets.push_back(usedBitFieldBits);
+					usedBitFieldBits += static_cast<std::size_t>(*width);
+					if (usedBitFieldBits == activeBitFieldBits)
+					{
+						activeBitFieldType.reset();
+					}
+					continue;
+				}
+				activeBitFieldType.reset();
 				if (item.declarator.resolvedType == nullptr || !item.declarator.resolvedType->layout.has_value())
 				{
 					layoutComplete = false;
@@ -2376,6 +2574,7 @@ namespace jwcc2
 				}
 				const auto offset = aggregate.kind == AggregateKind::Union ? 0 : aggregateSize + padding;
 				aggregate.memberOffsets.push_back(offset);
+				aggregate.memberBitOffsets.push_back(0);
 				if (aggregate.kind == AggregateKind::Union)
 				{
 					aggregateSize = std::max(aggregateSize, layout.size);
@@ -2388,6 +2587,7 @@ namespace jwcc2
 				{
 					layoutComplete = false;
 				}
+				if (!item.declarator.name.empty()) hasPriorNamedMember = true;
 			}
 		}
 		if (layoutComplete)
