@@ -161,6 +161,9 @@ namespace
 	{
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("typed-tac.c",
+			"extern int global_external; int global_zero; int global_zero; int global_value = 2 + 3; "
+			"int global_values[4] = { 2, 3 + 4 }; "
+			"char global_text[6] = \"a\\n\\101\"; char global_exact[3] = \"abc\";\n"
 			"int add(int left, int right) { return left + right; }\n"
 			"int call_add(void) { return add(2, 3); }\n"
 			"int loop(int n) { int i = 0; for (; i < n; i++) { if (i == 2) break; } return i; }\n"
@@ -172,7 +175,14 @@ namespace
 			"int old_style(a, b) int a; int b; { return a + b; }\n"
 			"int variadic(int fixed, ...); int promoted_call(char small, float real) { return variadic(1, small, real); }\n"
 			"int scalar_compound_literal(void) { return (int){ 7 }; }\n"
+			"int omitted_initializer_elements(void) { int values[3] = { [2] = 9 }; return values[0]; }\n"
+			"int string_array_initializer(void) { char text[4] = \"a\\n\\101\"; return text[0]; }\n"
+			"int exact_string_array_initializer(void) { char text[3] = \"abc\"; return text[0]; }\n"
 			"int reversed_subscript(int *pointer, int index) { return index[pointer]; }\n"
+			"void explicit_void_return(void) { return; }\n"
+			"int postfix_old_value(int value) { return value++; }\n"
+			"struct InnerTac { int value; }; struct OuterTac { struct InnerTac inner; }; "
+			"int nested_designator(void) { struct OuterTac object = { .inner.value = 9 }; return object.inner.value; }\n"
 			"struct Pair { int left; int right; }; "
 			"int aggregate(void) { struct Pair p = { .right = 4, .left = 2 }; "
 			"int values[3] = { [2] = p.right, [0] = p.left }; "
@@ -192,10 +202,37 @@ namespace
 		}
 		jwcc2::TacLowerer lowerer;
 		const auto module = lowerer.lower(unit);
-		if (!module.complete || module.functions.size() != 10)
+		if (!module.complete || module.functions.size() != 16)
 		{
 			return false;
 		}
+		const auto zeroGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_zero"; });
+		const auto valueGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_value"; });
+		const auto valuesGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_values"; });
+		const auto externalGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_external"; });
+		const auto textGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_text"; });
+		const auto exactGlobal = std::find_if(module.globals.begin(), module.globals.end(),
+			[](const jwcc2::TacGlobal& global) { return global.name == "global_exact"; });
+		const bool hasGlobalCount = module.globals.size() == 6;
+		const bool hasFunctionCount = module.functions.size() == 16;
+		const bool hasZeroGlobal = zeroGlobal != module.globals.end() &&
+			zeroGlobal->type.kind == jwcc2::SemanticTypeKind::Integer && zeroGlobal->isZeroInitialized;
+		const bool hasValueGlobal = valueGlobal != module.globals.end() &&
+			valueGlobal->type.kind == jwcc2::SemanticTypeKind::Integer &&
+			valueGlobal->initializerValue == 5 && !valueGlobal->isZeroInitialized;
+		const bool hasValuesGlobal = valuesGlobal != module.globals.end() &&
+			valuesGlobal->initializerElements == std::vector<std::int64_t>{ 2, 7, 0, 0 } &&
+			!valuesGlobal->isZeroInitialized;
+		const bool hasExternalGlobal = externalGlobal != module.globals.end() && externalGlobal->isExternalDeclaration;
+		const bool hasPaddedTextGlobal = textGlobal != module.globals.end() &&
+			textGlobal->initializerBytes == std::vector<std::int64_t>{ 97, 10, 65, 0, 0, 0 };
+		const bool hasExactGlobal = exactGlobal != module.globals.end() &&
+			exactGlobal->initializerBytes == std::vector<std::int64_t>{ 97, 98, 99 };
 		bool hasPrototypeParameters = false;
 		bool hasOldStyleParameters = false;
 		for (const auto& function : module.functions)
@@ -226,8 +263,133 @@ namespace
 		bool hasFloatingArgumentPromotion = false;
 		bool hasScalarCompoundLiteralValue = false;
 		bool hasReversedSubscriptOperands = false;
+		bool hasNestedDesignatorStore = false;
+		bool hasTypedVoidReturn = false;
+		bool hasPostfixOldValue = false;
+		bool hasZeroInitializedLocalArray = false;
+		bool hasStringArrayElements = false;
+		bool hasExactFitStringArray = false;
 		for (const auto& function : module.functions)
 		{
+			if (function.name == "exact_string_array_initializer")
+			{
+				std::vector<std::string> values;
+				for (const auto& instruction : function.instructions)
+				{
+					if (instruction.opcode == jwcc2::TacOpcode::Constant &&
+						instruction.operation == "string-character")
+					{
+						values.push_back(instruction.firstOperand);
+					}
+				}
+				hasExactFitStringArray = values == std::vector<std::string>{ "97", "98", "99" };
+			}
+			if (function.name == "string_array_initializer")
+			{
+				const auto zeroInitialize = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::ZeroInitialize &&
+							instruction.type.kind == jwcc2::SemanticTypeKind::Array;
+					});
+				std::vector<std::string> values;
+				for (const auto& instruction : function.instructions)
+				{
+					if (instruction.opcode == jwcc2::TacOpcode::Constant &&
+						instruction.operation == "string-character" &&
+						instruction.type.kind == jwcc2::SemanticTypeKind::Integer)
+					{
+						values.push_back(instruction.firstOperand);
+					}
+				}
+				hasStringArrayElements = zeroInitialize != function.instructions.end() && values.size() == 4 &&
+					values[0] == "97" && values[1] == "10" && values[2] == "65" && values[3] == "0";
+			}
+			if (function.name == "omitted_initializer_elements")
+			{
+				const auto zeroInitialize = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::ZeroInitialize &&
+							instruction.type.kind == jwcc2::SemanticTypeKind::Array;
+					});
+				const auto constant = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Constant && instruction.firstOperand == "9";
+					});
+				hasZeroInitializedLocalArray = zeroInitialize != function.instructions.end() &&
+					constant != function.instructions.end() && zeroInitialize < constant;
+			}
+			if (function.name == "postfix_old_value")
+			{
+				const auto postfixLoad = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Load;
+					});
+				const auto postfixStore = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Store;
+					});
+				const auto returned = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Return;
+					});
+				hasPostfixOldValue = postfixLoad != function.instructions.end() &&
+					postfixStore != function.instructions.end() && returned != function.instructions.end() &&
+					postfixStore->firstOperand == postfixLoad->firstOperand &&
+					postfixStore->secondOperand != postfixLoad->result &&
+					returned->firstOperand == postfixLoad->result;
+			}
+			if (function.name == "explicit_void_return")
+			{
+				hasTypedVoidReturn = std::any_of(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Return &&
+							instruction.type.kind == jwcc2::SemanticTypeKind::Void;
+					});
+			}
+			if (function.name == "nested_designator")
+			{
+				const auto constant = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Constant && instruction.firstOperand == "9";
+					});
+				const auto store = std::find_if(function.instructions.begin(), function.instructions.end(),
+					[&constant, &function](const jwcc2::TacInstruction& instruction)
+					{
+						return instruction.opcode == jwcc2::TacOpcode::Store &&
+							constant != function.instructions.end() && instruction.secondOperand == constant->result &&
+							instruction.type.kind == jwcc2::SemanticTypeKind::Integer;
+					});
+				if (store != function.instructions.end())
+				{
+					const auto innerAddress = std::find_if(function.instructions.begin(), store,
+						[&store](const jwcc2::TacInstruction& instruction)
+						{
+							return instruction.opcode == jwcc2::TacOpcode::Binary &&
+								instruction.operation == "member-address" &&
+								instruction.secondOperand == "value" && instruction.result == store->firstOperand;
+						});
+					if (innerAddress != store)
+					{
+						const auto outerAddress = std::find_if(function.instructions.begin(), innerAddress,
+							[&innerAddress](const jwcc2::TacInstruction& instruction)
+							{
+								return instruction.opcode == jwcc2::TacOpcode::Binary &&
+									instruction.operation == "member-address" &&
+									instruction.secondOperand == "inner" &&
+									instruction.result == innerAddress->firstOperand;
+							});
+						hasNestedDesignatorStore = outerAddress != innerAddress;
+					}
+				}
+			}
 			if (function.name == "reversed_subscript")
 			{
 				const auto address = std::find_if(function.instructions.begin(), function.instructions.end(),
@@ -293,9 +455,13 @@ namespace
 				}
 			}
 		}
-		return hasPrototypeParameters && hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn &&
-			hasBranch && hasJump && hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion &&
-			hasScalarCompoundLiteralValue && hasReversedSubscriptOperands;
+		return module.complete && hasFunctionCount && hasGlobalCount && hasZeroGlobal && hasValueGlobal && hasValuesGlobal &&
+			hasExternalGlobal && hasPaddedTextGlobal && hasExactGlobal && hasPrototypeParameters &&
+			hasOldStyleParameters && hasTypedBinary && hasCall && hasReturn && hasBranch && hasJump &&
+			hasLabel && hasIntegerArgumentPromotion && hasFloatingArgumentPromotion &&
+			hasScalarCompoundLiteralValue && hasReversedSubscriptOperands && hasNestedDesignatorStore &&
+			hasTypedVoidReturn && hasPostfixOldValue && hasZeroInitializedLocalArray &&
+			hasStringArrayElements && hasExactFitStringArray;
 	}
 
 	bool TestIncludeAndCommandLineDefines()
@@ -1755,11 +1921,19 @@ namespace
 			const jwcc2::TargetInfo target(architecture);
 			const auto width = target.layoutOf(jwcc2::ScalarType::Int)->size * 8;
 			const auto widthText = std::to_string(width);
+			const auto signedMax = std::to_string((std::uint64_t{ 1 } << (width - 1)) - 1);
 			jwcc2::SourceManager sources;
 			const auto file = sources.addSource("semantic-shift-count.c",
 				"int valid_boundary(int value) { return value << " + std::to_string(width - 1) + "; }\n" +
+				"int valid_right_boundary(int value) { return value >> " + std::to_string(width - 1) + "; }\n" +
 				"int invalid_equal_width(int value) { return value << " + widthText + "; }\n"
+				"int invalid_right_equal_width(int value) { return value >> " + widthText + "; }\n" +
 				"int invalid_negative(int value) { return value << -1; }\n"
+				"int invalid_right_negative(int value) { return value >> -1; }\n"
+				"int invalid_negative_left(void) { return -1 << 1; }\n" +
+				"int invalid_signed_overflow(void) { return " + signedMax + " << 1; }\n" +
+				"int valid_signed_left(void) { return 1 << 1; }\n"
+				"int valid_negative_right(void) { return -1 >> 1; }\n"
 				"int variable_count(int value, int count) { return value << count; }\n");
 			const auto mapped = sources.makeMappedSource(file);
 			jwcc2::DiagnosticEngine diagnostics(sources);
@@ -1770,7 +1944,7 @@ namespace
 			jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 			static_cast<void>(analyzer.analyze(unit));
 			const auto reported = diagnostics.diagnostics();
-			if (reported.size() != 2 || !std::all_of(reported.begin(), reported.end(),
+			if (reported.size() != 6 || !std::all_of(reported.begin(), reported.end(),
 				[](const jwcc2::Diagnostic& diagnostic)
 				{ return diagnostic.id == jwcc2::DiagId::InvalidBinaryOperands; }))
 			{

@@ -1,0 +1,855 @@
+﻿#include "jwcc2/Tac.h"
+
+#include <algorithm>
+#include <utility>
+
+namespace jwcc2
+{
+	std::string TacLowerer::newTemporary()
+	{
+		return "%t" + std::to_string(nextTemporary_++);
+	}
+
+	std::string TacLowerer::newLabel()
+	{
+		return "%L" + std::to_string(nextLabel_++);
+	}
+
+	std::string TacLowerer::lowerAddress(const Expression& expression, TacFunction& function)
+	{
+		const SemanticType type = expression.resolvedType != nullptr ? *expression.resolvedType : SemanticType{};
+		if (expression.kind == ExpressionKind::Identifier)
+		{
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Address, address,
+				expression.resolvedSymbol.empty() ? expression.text : expression.resolvedSymbol,
+				{}, {}, type, expression.location);
+			return address;
+		}
+		if (expression.kind == ExpressionKind::Unary && expression.operation == TokenKind::Star &&
+			!expression.operands.empty() && expression.operands.front() != nullptr)
+		{
+			return lowerExpression(*expression.operands.front(), function);
+		}
+		if (expression.kind == ExpressionKind::CompoundLiteral && expression.initializer != nullptr &&
+			expression.resolvedType != nullptr)
+		{
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Address, address, "compound-literal", {}, {}, type, expression.location);
+			lowerInitializer(*expression.initializer, address, *expression.resolvedType, function);
+			return address;
+		}
+		if (expression.kind == ExpressionKind::Member && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			const auto base = expression.operation == TokenKind::Arrow ?
+				lowerExpression(*expression.operands[0], function) :
+				lowerAddress(*expression.operands[0], function);
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Binary, address, base, expression.text, "member-address", type,
+				expression.location);
+			return address;
+		}
+		if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
+			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
+		{
+			const auto& left = *expression.operands[0];
+			const auto& right = *expression.operands[1];
+			const auto isPointerOrArray = [](const Expression& operand)
+			{
+				return operand.resolvedType != nullptr &&
+					(operand.resolvedType->kind == SemanticTypeKind::Pointer ||
+						operand.resolvedType->kind == SemanticTypeKind::Array);
+			};
+			const Expression* baseExpression = &left;
+			const Expression* indexExpression = &right;
+			if (!isPointerOrArray(left) && isPointerOrArray(right))
+			{
+				baseExpression = &right;
+				indexExpression = &left;
+			}
+			const auto base = lowerExpression(*baseExpression, function);
+			const auto index = lowerExpression(*indexExpression, function);
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Binary, address, base, index, "index-address", type, expression.location);
+			return address;
+		}
+		function.complete = false;
+		return {};
+	}
+
+	void TacLowerer::lowerInitializer(const Initializer& initializer, const std::string& address,
+		const SemanticType& type, TacFunction& function)
+	{
+		if (initializer.expression != nullptr)
+		{
+			const auto value = lowerExpression(*initializer.expression, function);
+			emit(function, TacOpcode::Store, {}, address, value, {}, type, initializer.location);
+			return;
+		}
+		const bool isArray = type.kind == SemanticTypeKind::Array && type.elementType != nullptr;
+		const SemanticType* elementType = isArray ? type.elementType.get() : &type;
+		std::size_t index = 0;
+		for (const auto& element : initializer.elements)
+		{
+			if (element.designators.size() > 1)
+			{
+				std::string designatedAddress = address;
+				const SemanticType* designatedType = &type;
+				bool validPath = true;
+				for (const auto& designator : element.designators)
+				{
+					const SemanticType* selectedType = nullptr;
+					std::string operand;
+					std::string operation;
+					if (designator.kind == DesignatorKind::Member &&
+						designatedType->kind == SemanticTypeKind::Aggregate && designatedType->aggregate != nullptr)
+					{
+						for (const auto& declaration : designatedType->aggregate->members)
+						{
+							for (const auto& declarator : declaration.declarators)
+							{
+								if (declarator.declarator.name == designator.member &&
+									declarator.declarator.resolvedType != nullptr)
+								{
+									selectedType = declarator.declarator.resolvedType.get();
+									break;
+								}
+							}
+							if (selectedType != nullptr) break;
+						}
+						operand = designator.member;
+						operation = "member-address";
+					}
+					else if (designator.kind == DesignatorKind::Array &&
+						designatedType->kind == SemanticTypeKind::Array && designatedType->elementType != nullptr &&
+						designator.index != nullptr && designator.index->constantValue.has_value())
+					{
+						selectedType = designatedType->elementType.get();
+						operand = std::to_string(*designator.index->constantValue);
+						operation = "initializer-address";
+					}
+					if (selectedType == nullptr)
+					{
+						validPath = false;
+						break;
+					}
+					const auto nextAddress = newTemporary();
+					emit(function, TacOpcode::Binary, nextAddress, designatedAddress, operand, operation,
+						*selectedType, element.location);
+					designatedAddress = nextAddress;
+					designatedType = selectedType;
+				}
+				if (validPath)
+				{
+					lowerInitializer(element, designatedAddress, *designatedType, function);
+				}
+				else
+				{
+					function.complete = false;
+				}
+				continue;
+			}
+			std::string member;
+			const SemanticType* selectedType = elementType;
+			if (!element.designators.empty())
+			{
+				const auto& designator = element.designators.front();
+				if (designator.kind == DesignatorKind::Array && designator.index != nullptr &&
+					designator.index->constantValue.has_value())
+				{
+					index = static_cast<std::size_t>(*designator.index->constantValue);
+				}
+				else if (designator.kind == DesignatorKind::Member)
+				{
+					member = designator.member;
+					if (type.kind == SemanticTypeKind::Aggregate && type.aggregate != nullptr)
+					{
+						for (const auto& declaration : type.aggregate->members)
+						{
+							for (const auto& declarator : declaration.declarators)
+							{
+								if (declarator.declarator.name == member && declarator.declarator.resolvedType != nullptr)
+								{
+									selectedType = declarator.declarator.resolvedType.get();
+								}
+							}
+						}
+					}
+				}
+			}
+			if (!member.empty() && type.kind == SemanticTypeKind::Aggregate)
+			{
+				bool foundMember = false;
+				if (type.aggregate != nullptr)
+				{
+					for (const auto& declaration : type.aggregate->members)
+					{
+						for (const auto& declarator : declaration.declarators)
+						{
+							if (declarator.declarator.name == member && declarator.declarator.resolvedType != nullptr)
+							{
+								selectedType = declarator.declarator.resolvedType.get();
+								foundMember = true;
+							}
+						}
+					}
+				}
+				if (!foundMember)
+				{
+					function.complete = false;
+					continue;
+				}
+				const auto elementAddress = newTemporary();
+				emit(function, TacOpcode::Binary, elementAddress, address, member,
+					"member-address", *selectedType, element.location);
+				lowerInitializer(element, elementAddress, *selectedType, function);
+				continue;
+			}
+			if (member.empty() && !isArray && type.kind == SemanticTypeKind::Aggregate)
+			{
+				if (type.aggregate == nullptr)
+				{
+					function.complete = false;
+					continue;
+				}
+				std::size_t memberIndex = 0;
+				bool foundMember = false;
+				for (const auto& declaration : type.aggregate->members)
+				{
+					for (const auto& declarator : declaration.declarators)
+					{
+						if (declarator.declarator.resolvedType == nullptr) continue;
+						if (memberIndex++ == index)
+						{
+							selectedType = declarator.declarator.resolvedType.get();
+							foundMember = true;
+							break;
+						}
+					}
+					if (foundMember) break;
+				}
+				if (!foundMember)
+				{
+					function.complete = false;
+					continue;
+				}
+				const auto elementAddress = newTemporary();
+				emit(function, TacOpcode::Binary, elementAddress, address, std::to_string(index++),
+					"initializer-address", *selectedType, element.location);
+				lowerInitializer(element, elementAddress, *selectedType, function);
+				continue;
+			}
+			if (member.empty() && !isArray && type.kind != SemanticTypeKind::Aggregate)
+			{
+				if (index++ != 0)
+				{
+					function.complete = false;
+					continue;
+				}
+				lowerInitializer(element, address, *elementType, function);
+				continue;
+			}
+			const auto elementAddress = newTemporary();
+			emit(function, TacOpcode::Binary, elementAddress, address,
+				member.empty() ? std::to_string(index++) : member,
+				member.empty() ? "initializer-address" : "member-address", *selectedType, element.location);
+			lowerInitializer(element, elementAddress, *selectedType, function);
+		}
+	}
+
+	void TacLowerer::emit(TacFunction& function, TacOpcode opcode, std::string result, std::string first,
+		std::string second, std::string operation, const SemanticType& type, SourceLocation location)
+	{
+		function.instructions.push_back({ opcode, std::move(result), std::move(first), std::move(second),
+			std::move(operation), type, location });
+	}
+
+	std::string TacLowerer::lowerExpression(const Expression& expression, TacFunction& function)
+	{
+		const SemanticType type = expression.resolvedType != nullptr ? *expression.resolvedType : SemanticType{};
+		if (expression.kind == ExpressionKind::NumberLiteral || expression.kind == ExpressionKind::CharacterLiteral)
+		{
+			const auto result = newTemporary();
+			const auto value = expression.constantValue.has_value() ? std::to_string(*expression.constantValue) :
+				expression.text;
+			emit(function, TacOpcode::Constant, result, value, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::StringLiteral)
+		{
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Constant, result, expression.text, {}, "string", type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Identifier)
+		{
+			const auto address = lowerAddress(expression, function);
+			if (type.kind == SemanticTypeKind::Function || type.kind == SemanticTypeKind::Array)
+			{
+				return address;
+			}
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
+			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
+		{
+			const auto address = lowerAddress(expression, function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::CompoundLiteral && expression.initializer != nullptr &&
+			expression.typeName != nullptr)
+		{
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Address, address, "compound-literal", {}, {}, type, expression.location);
+			lowerInitializer(*expression.initializer, address, type, function);
+			if (type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+				type.kind == SemanticTypeKind::Floating || type.kind == SemanticTypeKind::Pointer)
+			{
+				const auto result = newTemporary();
+				emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+				return result;
+			}
+			return address;
+		}
+		if (expression.kind == ExpressionKind::Binary && expression.operands.size() == 2 &&
+			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
+		{
+			if (expression.operation == TokenKind::LogicalAnd || expression.operation == TokenKind::LogicalOr)
+			{
+				const auto result = newTemporary();
+				const auto rhsLabel = newLabel();
+				const auto shortLabel = newLabel();
+				const auto endLabel = newLabel();
+				const auto left = lowerExpression(*expression.operands[0], function);
+				const auto trueTarget = expression.operation == TokenKind::LogicalAnd ? rhsLabel : shortLabel;
+				const auto falseTarget = expression.operation == TokenKind::LogicalAnd ? shortLabel : rhsLabel;
+				emit(function, TacOpcode::Branch, {}, left, trueTarget, falseTarget, {}, expression.location);
+				emit(function, TacOpcode::Label, {}, shortLabel, {}, {}, {}, expression.location);
+				const auto shortValue = newTemporary();
+				emit(function, TacOpcode::Constant, shortValue,
+					expression.operation == TokenKind::LogicalAnd ? "0" : "1", {}, {}, type, expression.location);
+				emit(function, TacOpcode::Binary, result, shortValue, {}, "copy", type, expression.location);
+				emit(function, TacOpcode::Jump, {}, endLabel, {}, {}, {}, expression.location);
+				emit(function, TacOpcode::Label, {}, rhsLabel, {}, {}, {}, expression.location);
+				const auto right = lowerExpression(*expression.operands[1], function);
+				emit(function, TacOpcode::Unary, result, right, {}, "booleanize", type, expression.location);
+				emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, expression.location);
+				return result;
+			}
+			if (expression.operation == TokenKind::Comma)
+			{
+				static_cast<void>(lowerExpression(*expression.operands[0], function));
+				return lowerExpression(*expression.operands[1], function);
+			}
+			if (expression.operation == TokenKind::Assign || expression.operation == TokenKind::AddAssign ||
+				expression.operation == TokenKind::SubtractAssign || expression.operation == TokenKind::MultiplyAssign ||
+				expression.operation == TokenKind::DivideAssign || expression.operation == TokenKind::ModuloAssign ||
+				expression.operation == TokenKind::AndAssign || expression.operation == TokenKind::OrAssign ||
+				expression.operation == TokenKind::XorAssign || expression.operation == TokenKind::ShiftLeftAssign ||
+				expression.operation == TokenKind::ShiftRightAssign)
+			{
+				const auto address = lowerAddress(*expression.operands[0], function);
+				auto value = lowerExpression(*expression.operands[1], function);
+				if (expression.operation != TokenKind::Assign)
+				{
+					const auto previous = newTemporary();
+					emit(function, TacOpcode::Load, previous, address, {}, {}, type, expression.location);
+					const auto combined = newTemporary();
+					TokenKind operation = TokenKind::EndOfFile;
+					switch (expression.operation)
+					{
+					case TokenKind::AddAssign: operation = TokenKind::Plus; break;
+					case TokenKind::SubtractAssign: operation = TokenKind::Minus; break;
+					case TokenKind::MultiplyAssign: operation = TokenKind::Star; break;
+					case TokenKind::DivideAssign: operation = TokenKind::Slash; break;
+					case TokenKind::ModuloAssign: operation = TokenKind::Percent; break;
+					case TokenKind::AndAssign: operation = TokenKind::Ampersand; break;
+					case TokenKind::OrAssign: operation = TokenKind::Pipe; break;
+					case TokenKind::XorAssign: operation = TokenKind::Caret; break;
+					case TokenKind::ShiftLeftAssign: operation = TokenKind::ShiftLeft; break;
+					case TokenKind::ShiftRightAssign: operation = TokenKind::ShiftRight; break;
+				default: break;
+					}
+					emit(function, TacOpcode::Binary, combined, previous, value,
+						std::to_string(static_cast<int>(operation)), type, expression.location);
+					value = combined;
+				}
+				emit(function, TacOpcode::Store, {}, address, value, {}, type, expression.location);
+				return value;
+			}
+			const auto left = lowerExpression(*expression.operands[0], function);
+			const auto right = lowerExpression(*expression.operands[1], function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Binary, result, left, right, std::to_string(static_cast<int>(expression.operation)),
+				type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Unary && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			if (expression.operation == TokenKind::Ampersand)
+			{
+				return lowerAddress(*expression.operands[0], function);
+			}
+			if (expression.operation == TokenKind::Star)
+			{
+				const auto address = lowerAddress(expression, function);
+				const auto result = newTemporary();
+				emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+				return result;
+			}
+			if (expression.operation == TokenKind::Increment || expression.operation == TokenKind::Decrement)
+			{
+				const auto address = lowerAddress(*expression.operands[0], function);
+				const auto previous = newTemporary();
+				emit(function, TacOpcode::Load, previous, address, {}, {}, type, expression.location);
+				const auto one = newTemporary();
+				emit(function, TacOpcode::Constant, one, "1", {}, {}, type, expression.location);
+				const auto result = newTemporary();
+				emit(function, TacOpcode::Binary, result, previous, one,
+					std::to_string(static_cast<int>(expression.operation == TokenKind::Increment ?
+						TokenKind::Plus : TokenKind::Minus)), type, expression.location);
+				emit(function, TacOpcode::Store, {}, address, result, {}, type, expression.location);
+				return result;
+			}
+			const auto operand = lowerExpression(*expression.operands[0], function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Unary, result, operand, {}, std::to_string(static_cast<int>(expression.operation)),
+				type, expression.location);
+			return result;
+		}
+
+		if (expression.kind == ExpressionKind::Cast && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			const auto operand = lowerExpression(*expression.operands[0], function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Unary, result, operand, {}, "cast", type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Conditional && expression.operands.size() == 3 &&
+			std::all_of(expression.operands.begin(), expression.operands.end(),
+				[](const ExpressionPtr& operand) { return operand != nullptr; }))
+		{
+			const auto condition = lowerExpression(*expression.operands[0], function);
+			const auto trueLabel = newLabel();
+			const auto falseLabel = newLabel();
+			const auto endLabel = newLabel();
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Branch, {}, condition, trueLabel, falseLabel, {}, expression.location);
+			emit(function, TacOpcode::Label, {}, trueLabel, {}, {}, {}, expression.location);
+			const auto trueValue = lowerExpression(*expression.operands[1], function);
+			emit(function, TacOpcode::Binary, result, trueValue, {}, "copy", type, expression.location);
+			emit(function, TacOpcode::Jump, {}, endLabel, {}, {}, {}, expression.location);
+			emit(function, TacOpcode::Label, {}, falseLabel, {}, {}, {}, expression.location);
+			const auto falseValue = lowerExpression(*expression.operands[2], function);
+			emit(function, TacOpcode::Binary, result, falseValue, {}, "copy", type, expression.location);
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Postfix && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			const auto address = lowerAddress(*expression.operands[0], function);
+			const auto oldValue = newTemporary();
+			emit(function, TacOpcode::Load, oldValue, address, {}, {}, type, expression.location);
+			const auto one = newTemporary();
+			emit(function, TacOpcode::Constant, one, "1", {}, {}, type, expression.location);
+			const auto newValue = newTemporary();
+			emit(function, TacOpcode::Binary, newValue, oldValue, one,
+				std::to_string(static_cast<int>(expression.operation == TokenKind::Increment ?
+					TokenKind::Plus : TokenKind::Minus)), type, expression.location);
+			emit(function, TacOpcode::Store, {}, address, newValue, {}, type, expression.location);
+			return oldValue;
+		}
+		if (expression.kind == ExpressionKind::Member && expression.operands.size() == 1 &&
+			expression.operands[0] != nullptr)
+		{
+			if (expression.resolvedType == nullptr)
+			{
+				function.complete = false;
+				return {};
+			}
+			const auto base = expression.operation == TokenKind::Arrow ?
+				lowerExpression(*expression.operands[0], function) :
+				lowerAddress(*expression.operands[0], function);
+			const auto address = newTemporary();
+			emit(function, TacOpcode::Binary, address, base, expression.text, "member-address", type,
+				expression.location);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Subscript && expression.operands.size() == 2 &&
+			expression.operands[0] != nullptr && expression.operands[1] != nullptr)
+		{
+			const auto address = lowerAddress(expression, function);
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Load, result, address, {}, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Call && !expression.operands.empty() && expression.operands.front() != nullptr)
+		{
+			const auto callee = lowerExpression(*expression.operands.front(), function);
+			std::string arguments;
+			for (std::size_t index = 1; index < expression.operands.size(); ++index)
+			{
+				if (expression.operands[index] != nullptr)
+				{
+					if (!arguments.empty()) arguments += ",";
+					auto argument = lowerExpression(*expression.operands[index], function);
+					const auto argumentIndex = index - 1;
+					if (argumentIndex < expression.callArgumentTypes.size() &&
+						expression.callArgumentTypes[argumentIndex] != nullptr)
+					{
+						const auto& promotedType = *expression.callArgumentTypes[argumentIndex];
+						const auto result = newTemporary();
+						emit(function, TacOpcode::Unary, result, argument, {}, "default-argument-promotion",
+							promotedType, expression.operands[index]->location);
+						argument = result;
+					}
+					arguments += argument;
+				}
+			}
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Call, result, callee, arguments, {}, type, expression.location);
+			return result;
+		}
+		if (expression.kind == ExpressionKind::Sizeof && expression.constantValue.has_value())
+		{
+			const auto result = newTemporary();
+			emit(function, TacOpcode::Constant, result, std::to_string(*expression.constantValue), {}, {}, type,
+				expression.location);
+			return result;
+		}
+		function.complete = false;
+		return {};
+	}
+
+	void TacLowerer::lowerStatement(const Statement& statement, TacFunction& function)
+	{
+		if (statement.kind == StatementKind::Compound)
+		{
+			for (const auto& child : statement.statements)
+			{
+				if (child != nullptr) lowerStatement(*child, function);
+			}
+			return;
+		}
+		if (statement.kind == StatementKind::Declaration)
+		{
+			lowerDeclarations(statement.declarations, function);
+			return;
+		}
+		if (statement.kind == StatementKind::If && !statement.statements.empty() && statement.expression != nullptr)
+		{
+			const auto condition = lowerExpression(*statement.expression, function);
+			const auto thenLabel = newLabel();
+			const auto endLabel = newLabel();
+			const auto elseLabel = statement.statements.size() > 1 ? newLabel() : endLabel;
+			emit(function, TacOpcode::Branch, {}, condition, thenLabel, elseLabel, {}, statement.location);
+			emit(function, TacOpcode::Label, {}, thenLabel, {}, {}, {}, statement.location);
+			lowerStatement(*statement.statements.front(), function);
+			if (statement.statements.size() > 1)
+			{
+				emit(function, TacOpcode::Jump, {}, endLabel, {}, {}, {}, statement.location);
+				emit(function, TacOpcode::Label, {}, elseLabel, {}, {}, {}, statement.location);
+				lowerStatement(*statement.statements[1], function);
+			}
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::While && !statement.statements.empty() && statement.expression != nullptr)
+		{
+			const auto conditionLabel = newLabel();
+			const auto bodyLabel = newLabel();
+			const auto endLabel = newLabel();
+			emit(function, TacOpcode::Label, {}, conditionLabel, {}, {}, {}, statement.location);
+			const auto condition = lowerExpression(*statement.expression, function);
+			emit(function, TacOpcode::Branch, {}, condition, bodyLabel, endLabel, {}, statement.location);
+			emit(function, TacOpcode::Label, {}, bodyLabel, {}, {}, {}, statement.location);
+			breakTargets_.push_back(endLabel);
+			continueTargets_.push_back(conditionLabel);
+			lowerStatement(*statement.statements.front(), function);
+			continueTargets_.pop_back();
+			breakTargets_.pop_back();
+			emit(function, TacOpcode::Jump, {}, conditionLabel, {}, {}, {}, statement.location);
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::DoWhile && !statement.statements.empty() && statement.expression != nullptr)
+		{
+			const auto bodyLabel = newLabel();
+			const auto conditionLabel = newLabel();
+			const auto endLabel = newLabel();
+			emit(function, TacOpcode::Label, {}, bodyLabel, {}, {}, {}, statement.location);
+			breakTargets_.push_back(endLabel);
+			continueTargets_.push_back(conditionLabel);
+			lowerStatement(*statement.statements.front(), function);
+			continueTargets_.pop_back();
+			breakTargets_.pop_back();
+			emit(function, TacOpcode::Label, {}, conditionLabel, {}, {}, {}, statement.location);
+			const auto condition = lowerExpression(*statement.expression, function);
+			emit(function, TacOpcode::Branch, {}, condition, bodyLabel, endLabel, {}, statement.location);
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::For && !statement.statements.empty())
+		{
+			lowerDeclarations(statement.declarations, function);
+			if (statement.expression != nullptr)
+			{
+				static_cast<void>(lowerExpression(*statement.expression, function));
+			}
+			const auto conditionLabel = newLabel();
+			const auto bodyLabel = newLabel();
+			const auto incrementLabel = newLabel();
+			const auto endLabel = newLabel();
+			emit(function, TacOpcode::Label, {}, conditionLabel, {}, {}, {}, statement.location);
+			if (statement.secondExpression != nullptr)
+			{
+				const auto condition = lowerExpression(*statement.secondExpression, function);
+				emit(function, TacOpcode::Branch, {}, condition, bodyLabel, endLabel, {}, statement.location);
+			}
+			else
+			{
+				emit(function, TacOpcode::Jump, {}, bodyLabel, {}, {}, {}, statement.location);
+			}
+			emit(function, TacOpcode::Label, {}, bodyLabel, {}, {}, {}, statement.location);
+			breakTargets_.push_back(endLabel);
+			continueTargets_.push_back(incrementLabel);
+			lowerStatement(*statement.statements.front(), function);
+			continueTargets_.pop_back();
+			breakTargets_.pop_back();
+			emit(function, TacOpcode::Label, {}, incrementLabel, {}, {}, {}, statement.location);
+			if (statement.thirdExpression != nullptr)
+			{
+				static_cast<void>(lowerExpression(*statement.thirdExpression, function));
+			}
+			emit(function, TacOpcode::Jump, {}, conditionLabel, {}, {}, {}, statement.location);
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::Switch && statement.expression != nullptr &&
+			!statement.statements.empty())
+		{
+			struct SwitchCase
+			{
+				const Statement* statement{};
+				std::string label;
+				bool isDefault{};
+			};
+			std::vector<SwitchCase> cases;
+			const auto collectCases = [&cases, this](const auto& self,
+				const Statement& current) -> void
+			{
+				if (current.kind == StatementKind::Switch)
+				{
+					return;
+				}
+				if (current.kind == StatementKind::Case || current.kind == StatementKind::Default)
+				{
+					cases.push_back({ &current, newLabel(), current.kind == StatementKind::Default });
+				}
+				for (const auto& child : current.statements)
+				{
+					if (child != nullptr) self(self, *child);
+				}
+			};
+			collectCases(collectCases, *statement.statements.front());
+			const auto endLabel = newLabel();
+			const auto defaultItem = std::find_if(cases.begin(), cases.end(),
+				[](const SwitchCase& item) { return item.isDefault; });
+			const auto defaultLabel = defaultItem != cases.end() ? defaultItem->label : endLabel;
+			const auto value = lowerExpression(*statement.expression, function);
+			SemanticType comparisonType;
+			comparisonType.kind = SemanticTypeKind::Integer;
+			comparisonType.scalar = ScalarType::Int;
+			std::vector<const SwitchCase*> dispatchCases;
+			for (const auto& item : cases)
+			{
+				if (!item.isDefault) dispatchCases.push_back(&item);
+			}
+			for (std::size_t caseIndex = 0; caseIndex < dispatchCases.size(); ++caseIndex)
+			{
+				const auto& item = *dispatchCases[caseIndex];
+				if (item.statement->expression == nullptr || !item.statement->expression->constantValue.has_value())
+				{
+					function.complete = false;
+					continue;
+				}
+				const auto caseValue = newTemporary();
+				const auto caseText = std::to_string(*item.statement->expression->constantValue);
+				emit(function, TacOpcode::Constant, caseValue,
+					caseText, {}, {}, comparisonType, item.statement->location);
+				const auto equal = newTemporary();
+				emit(function, TacOpcode::Binary, equal, value, caseValue,
+					std::to_string(static_cast<int>(TokenKind::EqualEqual)), comparisonType, item.statement->location);
+				const auto nextCheck = caseIndex + 1 < dispatchCases.size() ? newLabel() : defaultLabel;
+				emit(function, TacOpcode::Branch, {}, equal, item.label, nextCheck, {}, item.statement->location);
+				if (caseIndex + 1 < dispatchCases.size())
+				{
+					emit(function, TacOpcode::Label, {}, nextCheck, {}, {}, {}, item.statement->location);
+				}
+			}
+			emit(function, TacOpcode::Jump, {}, defaultLabel, {}, {}, {}, statement.location);
+			auto& activeLabels = switchLabels_.emplace_back();
+			for (const auto& item : cases)
+			{
+				activeLabels.emplace_back(item.statement, item.label);
+			}
+			breakTargets_.push_back(endLabel);
+			lowerStatement(*statement.statements.front(), function);
+			breakTargets_.pop_back();
+			switchLabels_.pop_back();
+			emit(function, TacOpcode::Label, {}, endLabel, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::Case || statement.kind == StatementKind::Default)
+		{
+			for (auto labels = switchLabels_.rbegin(); labels != switchLabels_.rend(); ++labels)
+			{
+				const auto found = std::find_if(labels->begin(), labels->end(), [&statement](const auto& item)
+				{
+					return item.first == &statement;
+				});
+				if (found != labels->end())
+				{
+					emit(function, TacOpcode::Label, {}, found->second, {}, {}, {}, statement.location);
+					for (const auto& child : statement.statements)
+					{
+						if (child != nullptr) lowerStatement(*child, function);
+					}
+					return;
+				}
+			}
+			function.complete = false;
+			return;
+		}
+		if ((statement.kind == StatementKind::Break || statement.kind == StatementKind::Continue) &&
+			(statement.kind == StatementKind::Break ? !breakTargets_.empty() : !continueTargets_.empty()))
+		{
+			const auto& targets = statement.kind == StatementKind::Break ? breakTargets_ : continueTargets_;
+			const auto& target = targets.back();
+			emit(function, TacOpcode::Jump, {}, target, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::Label && !statement.statements.empty())
+		{
+			const auto label = "label:" + statement.label;
+			emit(function, TacOpcode::Label, {}, label, {}, {}, {}, statement.location);
+			lowerStatement(*statement.statements.front(), function);
+			return;
+		}
+		if (statement.kind == StatementKind::Goto)
+		{
+			emit(function, TacOpcode::Jump, {}, "label:" + statement.label, {}, {}, {}, statement.location);
+			return;
+		}
+		if (statement.kind == StatementKind::Expression && statement.expression != nullptr)
+		{
+			static_cast<void>(lowerExpression(*statement.expression, function));
+			return;
+		}
+		if (statement.kind == StatementKind::Return)
+		{
+			const auto value = statement.expression != nullptr ? lowerExpression(*statement.expression, function) : std::string{};
+			SemanticType type;
+			if (statement.expression != nullptr && statement.expression->resolvedType != nullptr)
+			{
+				type = *statement.expression->resolvedType;
+			}
+			else if (function.type.kind == SemanticTypeKind::Function && function.type.returnType != nullptr)
+			{
+				type = *function.type.returnType;
+			}
+			emit(function, TacOpcode::Return, {}, value, {}, {}, type, statement.location);
+			return;
+		}
+		function.complete = false;
+	}
+
+	void TacLowerer::lowerDeclarations(const std::vector<Declaration>& declarations, TacFunction& function)
+	{
+		for (const auto& declaration : declarations)
+		{
+			for (const auto& item : declaration.declarators)
+			{
+				if (item.initializer != nullptr && item.declarator.resolvedType != nullptr)
+				{
+					Expression name;
+					name.kind = ExpressionKind::Identifier;
+					name.text = item.declarator.name;
+					name.resolvedSymbol = item.declarator.name;
+					name.resolvedType = item.declarator.resolvedType;
+					name.location = item.declarator.location;
+					lowerInitializer(*item.initializer, lowerAddress(name, function),
+						*item.declarator.resolvedType, function);
+				}
+			}
+		}
+	}
+
+	TacModule TacLowerer::lower(const TranslationUnit& unit)
+	{
+		TacModule module;
+		for (const auto& declaration : unit.declarations)
+		{
+			const auto* definition = std::get_if<FunctionDefinition>(&declaration);
+			if (definition == nullptr || definition->body == nullptr)
+			{
+				continue;
+			}
+			TacFunction function;
+			function.name = definition->declarator.name;
+			function.type = definition->declarator.resolvedType != nullptr ?
+				*definition->declarator.resolvedType : SemanticType{};
+			if (!definition->declarator.suffixes.empty() &&
+				definition->declarator.suffixes.front().kind == DeclaratorSuffix::Kind::Function)
+			{
+				const auto& functionSuffix = definition->declarator.suffixes.front();
+				if (functionSuffix.oldStyleIdentifierList)
+				{
+					for (const auto& parameterName : functionSuffix.oldStyleParameterNames)
+					{
+						for (const auto& oldStyleDeclaration : definition->parameterDeclarations)
+						{
+							for (const auto& parameterItem : oldStyleDeclaration.declarators)
+							{
+								if (parameterItem.declarator.name == parameterName &&
+									parameterItem.declarator.resolvedType != nullptr)
+								{
+									function.parameters.emplace_back(parameterName, *parameterItem.declarator.resolvedType);
+								}
+							}
+						}
+					}
+				}
+				else
+				{
+					for (const auto& parameter : functionSuffix.parameters)
+					{
+						if (!parameter.name.empty() && parameter.resolvedType != nullptr)
+						{
+							function.parameters.emplace_back(parameter.name, *parameter.resolvedType);
+						}
+					}
+				}
+			}
+			nextTemporary_ = 0;
+			nextLabel_ = 0;
+			breakTargets_.clear();
+			continueTargets_.clear();
+			switchLabels_.clear();
+			lowerStatement(*definition->body, function);
+			module.complete = module.complete && function.complete;
+			module.functions.push_back(std::move(function));
+		}
+		return module;
+	}
+}

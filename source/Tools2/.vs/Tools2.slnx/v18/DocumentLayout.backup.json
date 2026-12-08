@@ -7,12 +7,16 @@
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWcc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|solutionrelative:JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\Tac.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|solutionrelative:JWcc2\\JWcc2Lib\\src\\Tac.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|solutionrelative:JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|solutionrelative:JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -22,7 +26,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": 11,
           "Children": [
             {
               "$type": "Bookmark",
@@ -62,43 +66,57 @@
             },
             {
               "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Tac.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\Tac.cpp",
+              "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\src\\Tac.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\Tac.cpp",
+              "RelativeToolTip": "JWcc2\\JWcc2Lib\\src\\Tac.cpp",
+              "ViewState": "AgIAAEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-08T08:47:37.772Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Tac.h",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h",
+              "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h",
+              "RelativeToolTip": "JWcc2\\JWcc2Lib\\include\\jwcc2\\Tac.h",
+              "ViewState": "AgIAACoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
+              "WhenOpened": "2026-12-08T08:47:37.675Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 0,
               "Title": "missing-pieces.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\missing-pieces.md",
               "RelativeDocumentMoniker": "JWcc2\\missing-pieces.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\missing-pieces.md",
               "RelativeToolTip": "JWcc2\\missing-pieces.md",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAkwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-08T01:45:31.574Z",
+              "WhenOpened": "2026-12-08T08:42:35.236Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "Tac.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\Tac.cpp",
-              "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\src\\Tac.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\Tac.cpp",
-              "RelativeToolTip": "JWcc2\\JWcc2Lib\\src\\Tac.cpp",
-              "ViewState": "AgIAADMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-08T01:44:52.591Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
               "Title": "JWcc2Test.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "RelativeDocumentMoniker": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "RelativeToolTip": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "ViewState": "AgIAAKIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAL0BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-08T01:44:41.158Z",
+              "WhenOpened": "2026-12-08T08:40:58.353Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }

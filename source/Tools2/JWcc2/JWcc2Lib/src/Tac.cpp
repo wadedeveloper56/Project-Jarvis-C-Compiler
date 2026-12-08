@@ -1,10 +1,182 @@
 #include "jwcc2/Tac.h"
 
 #include <algorithm>
+#include <charconv>
 #include <utility>
 
 namespace jwcc2
 {
+	namespace
+	{
+		[[nodiscard]] bool decodeStringLiteral(const std::string& text, std::vector<std::int64_t>& characters)
+		{
+			if (text.size() < 2 || text.front() != '"' || text.back() != '"') return false;
+			for (std::size_t index = 1; index + 1 < text.size(); ++index)
+			{
+				unsigned char value = static_cast<unsigned char>(text[index]);
+				if (value == '\\')
+				{
+					if (++index + 1 >= text.size()) return false;
+					const char escape = text[index];
+					switch (escape)
+					{
+					case '\\': value = '\\'; break;
+					case '\'': value = '\''; break;
+					case '"': value = '"'; break;
+					case '?': value = '?'; break;
+					case 'a': value = '\a'; break;
+					case 'b': value = '\b'; break;
+					case 'f': value = '\f'; break;
+					case 'n': value = '\n'; break;
+					case 'r': value = '\r'; break;
+					case 't': value = '\t'; break;
+				case 'v': value = '\v'; break;
+				case 'x':
+				{
+					const auto firstDigit = index + 1;
+					while (index + 1 < text.size() - 1 &&
+						((text[index + 1] >= '0' && text[index + 1] <= '9') ||
+							(text[index + 1] >= 'a' && text[index + 1] <= 'f') ||
+							(text[index + 1] >= 'A' && text[index + 1] <= 'F')))
+					{
+						++index;
+					}
+					if (index == firstDigit) return false;
+					unsigned int parsed{};
+					const auto result = std::from_chars(text.data() + firstDigit, text.data() + index + 1, parsed, 16);
+					if (result.ec != std::errc{} || parsed > 255) return false;
+					value = static_cast<unsigned char>(parsed);
+					break;
+				}
+				default:
+					if (escape < '0' || escape > '7') return false;
+				{
+					unsigned int parsed = static_cast<unsigned int>(escape - '0');
+					for (unsigned digit = 1; digit < 3 && index + 1 < text.size() - 1 &&
+						text[index + 1] >= '0' && text[index + 1] <= '7'; ++digit)
+					{
+						parsed = parsed * 8 + static_cast<unsigned int>(text[++index] - '0');
+					}
+					if (parsed > 255) return false;
+					value = static_cast<unsigned char>(parsed);
+				}
+				}
+				}
+				characters.push_back(value);
+			}
+			characters.push_back(0);
+			return true;
+		}
+
+		[[nodiscard]] bool hasSpecifier(const DeclarationSpecifiers& specifiers, TokenKind kind)
+		{
+			return std::find(specifiers.tokens.begin(), specifiers.tokens.end(), kind) != specifiers.tokens.end();
+		}
+
+		[[nodiscard]] std::optional<std::int64_t> constantInitializerValue(const Initializer& initializer)
+		{
+			if (initializer.designators.empty() && initializer.expression != nullptr && initializer.elements.empty())
+			{
+				return initializer.expression->constantValue;
+			}
+			if (initializer.designators.empty() && initializer.expression == nullptr && initializer.elements.size() == 1)
+			{
+				return constantInitializerValue(initializer.elements.front());
+			}
+			return std::nullopt;
+		}
+	}
+
+	void TacLowerer::lowerGlobalDeclaration(const Declaration& declaration, TacModule& module)
+	{
+		for (const auto& item : declaration.declarators)
+		{
+			const auto type = item.declarator.resolvedType;
+			if (type == nullptr || type->kind == SemanticTypeKind::Function || declaration.isTypedef ||
+				item.declarator.name.empty()) continue;
+			TacGlobal global;
+			global.name = item.declarator.name;
+			global.type = *type;
+			global.isExternalDeclaration = hasSpecifier(declaration.specifiers, TokenKind::KwExtern) &&
+				item.initializer == nullptr;
+			global.isZeroInitialized = !global.isExternalDeclaration && item.initializer == nullptr;
+			if (item.initializer != nullptr)
+			{
+				if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
+					type->elementType->kind != SemanticTypeKind::Array &&
+					(type->elementType->kind == SemanticTypeKind::Boolean ||
+						type->elementType->kind == SemanticTypeKind::Integer ||
+						type->elementType->kind == SemanticTypeKind::Floating ||
+						type->elementType->kind == SemanticTypeKind::Pointer) &&
+					item.initializer->expression == nullptr && !item.initializer->elements.empty())
+				{
+					if (!type->arrayCount.has_value() || item.initializer->elements.size() > *type->arrayCount)
+					{
+						module.complete = false;
+					}
+					else
+					{
+						global.initializerElements.resize(*type->arrayCount, 0);
+						for (std::size_t index = 0; index < item.initializer->elements.size(); ++index)
+						{
+							const auto value = constantInitializerValue(item.initializer->elements[index]);
+							if (!value.has_value())
+							{
+								module.complete = false;
+								global.initializerElements.clear();
+								break;
+							}
+							global.initializerElements[index] = *value;
+						}
+					}
+				}
+				else if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
+					type->elementType->kind == SemanticTypeKind::Integer &&
+					type->elementType->scalar == ScalarType::Char && item.initializer->expression != nullptr &&
+					item.initializer->expression->kind == ExpressionKind::StringLiteral)
+				{
+					if (!decodeStringLiteral(item.initializer->expression->text, global.initializerBytes) ||
+						(type->arrayCount.has_value() && global.initializerBytes.size() - 1 > *type->arrayCount))
+					{
+						module.complete = false;
+					}
+					else if (type->arrayCount.has_value())
+					{
+						// Preserve bounded char-array initializer behavior:
+						// if the decoded literal only exceeds the bound due to the implicit terminator,
+						// drop that trailing '\0' and then pad/truncate to the declared bound.
+						if (global.initializerBytes.size() > *type->arrayCount)
+						{
+							global.initializerBytes.pop_back();
+						}
+						global.initializerBytes.resize(*type->arrayCount, 0);
+					}
+				}
+				else
+				{
+					if (item.initializer->expression != nullptr &&
+						(type->kind == SemanticTypeKind::Boolean || type->kind == SemanticTypeKind::Integer ||
+							type->kind == SemanticTypeKind::Floating || type->kind == SemanticTypeKind::Pointer))
+					{
+						global.initializerValue = item.initializer->expression->constantValue;
+					}
+					if (!global.initializerValue.has_value()) module.complete = false;
+				}
+				global.isZeroInitialized = false;
+			}
+			const auto existing = std::find_if(module.globals.begin(), module.globals.end(),
+				[&global](const TacGlobal& candidate) { return candidate.name == global.name; });
+			if (existing == module.globals.end())
+			{
+				module.globals.push_back(std::move(global));
+			}
+			else if (existing->isExternalDeclaration || item.initializer != nullptr)
+			{
+				*existing = std::move(global);
+			}
+		}
+	}
+
 	std::string TacLowerer::newTemporary()
 	{
 		return "%t" + std::to_string(nextTemporary_++);
@@ -81,8 +253,42 @@ namespace jwcc2
 	void TacLowerer::lowerInitializer(const Initializer& initializer, const std::string& address,
 		const SemanticType& type, TacFunction& function)
 	{
+		if (initializer.expression == nullptr ||
+			(type.kind == SemanticTypeKind::Array && initializer.expression->kind == ExpressionKind::StringLiteral))
+		{
+			emit(function, TacOpcode::ZeroInitialize, {}, address, {}, {}, type, initializer.location);
+		}
 		if (initializer.expression != nullptr)
 		{
+			if (type.kind == SemanticTypeKind::Array &&
+				initializer.expression->kind == ExpressionKind::StringLiteral)
+			{
+				std::vector<std::int64_t> characters;
+				if (type.elementType == nullptr || type.elementType->kind != SemanticTypeKind::Integer ||
+					type.elementType->scalar != ScalarType::Char ||
+					!decodeStringLiteral(initializer.expression->text, characters) ||
+					(type.arrayCount.has_value() && characters.size() > *type.arrayCount + 1))
+				{
+					function.complete = false;
+					return;
+				}
+				if (type.arrayCount.has_value() && characters.size() == *type.arrayCount + 1)
+				{
+					characters.pop_back();
+				}
+				for (std::size_t index = 0; index < characters.size(); ++index)
+				{
+					const auto elementAddress = newTemporary();
+					emit(function, TacOpcode::Binary, elementAddress, address, std::to_string(index),
+						"initializer-address", *type.elementType, initializer.location);
+					const auto value = newTemporary();
+					emit(function, TacOpcode::Constant, value, std::to_string(characters[index]), {},
+						"string-character", *type.elementType, initializer.location);
+					emit(function, TacOpcode::Store, {}, elementAddress, value, {}, *type.elementType,
+						initializer.location);
+				}
+				return;
+			}
 			const auto value = lowerExpression(*initializer.expression, function);
 			emit(function, TacOpcode::Store, {}, address, value, {}, type, initializer.location);
 			return;
@@ -92,6 +298,64 @@ namespace jwcc2
 		std::size_t index = 0;
 		for (const auto& element : initializer.elements)
 		{
+			if (element.designators.size() > 1)
+			{
+				std::string designatedAddress = address;
+				const SemanticType* designatedType = &type;
+				bool validPath = true;
+				for (const auto& designator : element.designators)
+				{
+					const SemanticType* selectedType = nullptr;
+					std::string operand;
+					std::string operation;
+					if (designator.kind == DesignatorKind::Member &&
+						designatedType->kind == SemanticTypeKind::Aggregate && designatedType->aggregate != nullptr)
+					{
+						for (const auto& declaration : designatedType->aggregate->members)
+						{
+							for (const auto& declarator : declaration.declarators)
+							{
+								if (declarator.declarator.name == designator.member &&
+									declarator.declarator.resolvedType != nullptr)
+								{
+									selectedType = declarator.declarator.resolvedType.get();
+									break;
+								}
+							}
+							if (selectedType != nullptr) break;
+						}
+						operand = designator.member;
+						operation = "member-address";
+					}
+					else if (designator.kind == DesignatorKind::Array &&
+						designatedType->kind == SemanticTypeKind::Array && designatedType->elementType != nullptr &&
+						designator.index != nullptr && designator.index->constantValue.has_value())
+					{
+						selectedType = designatedType->elementType.get();
+						operand = std::to_string(*designator.index->constantValue);
+						operation = "initializer-address";
+					}
+					if (selectedType == nullptr)
+					{
+						validPath = false;
+						break;
+					}
+					const auto nextAddress = newTemporary();
+					emit(function, TacOpcode::Binary, nextAddress, designatedAddress, operand, operation,
+						*selectedType, element.location);
+					designatedAddress = nextAddress;
+					designatedType = selectedType;
+				}
+				if (validPath)
+				{
+					lowerInitializer(element, designatedAddress, *designatedType, function);
+				}
+				else
+				{
+					function.complete = false;
+				}
+				continue;
+			}
 			std::string member;
 			const SemanticType* selectedType = elementType;
 			if (!element.designators.empty())
@@ -701,8 +965,15 @@ namespace jwcc2
 		if (statement.kind == StatementKind::Return)
 		{
 			const auto value = statement.expression != nullptr ? lowerExpression(*statement.expression, function) : std::string{};
-			const SemanticType type = statement.expression != nullptr && statement.expression->resolvedType != nullptr ?
-				*statement.expression->resolvedType : SemanticType{};
+			SemanticType type;
+			if (statement.expression != nullptr && statement.expression->resolvedType != nullptr)
+			{
+				type = *statement.expression->resolvedType;
+			}
+			else if (function.type.kind == SemanticTypeKind::Function && function.type.returnType != nullptr)
+			{
+				type = *function.type.returnType;
+			}
 			emit(function, TacOpcode::Return, {}, value, {}, {}, type, statement.location);
 			return;
 		}
@@ -735,6 +1006,11 @@ namespace jwcc2
 		TacModule module;
 		for (const auto& declaration : unit.declarations)
 		{
+			if (const auto* objectDeclaration = std::get_if<Declaration>(&declaration))
+			{
+				lowerGlobalDeclaration(*objectDeclaration, module);
+				continue;
+			}
 			const auto* definition = std::get_if<FunctionDefinition>(&declaration);
 			if (definition == nullptr || definition->body == nullptr)
 			{

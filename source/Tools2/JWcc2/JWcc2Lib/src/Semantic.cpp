@@ -1383,6 +1383,32 @@ namespace jwcc2
 						{
 							validOperands = false;
 						}
+						if (validOperands && expression.operation == TokenKind::ShiftLeft &&
+							!value.type.isUnsigned)
+						{
+							const auto leftValue = evaluateConstant(*expression.operands[0]);
+						if (leftValue.has_value() && *leftValue < 0)
+							validOperands = false;
+						else if (leftValue.has_value() && shiftCount.has_value() &&
+							value.type.layout.has_value())
+						{
+							const auto resultBits = value.type.layout->size * 8;
+							if (resultBits == 0 || resultBits > 64)
+							{
+								validOperands = false;
+							}
+							else
+							{
+								const auto maxSigned = (std::uint64_t{ 1 } << (resultBits - 1)) - 1;
+								const auto count = static_cast<unsigned>(*shiftCount);
+								if (count >= resultBits ||
+									static_cast<std::uint64_t>(*leftValue) > (maxSigned >> count))
+								{
+									validOperands = false;
+								}
+							}
+						}
+					}
 					}
 					break;
 				case TokenKind::Less:

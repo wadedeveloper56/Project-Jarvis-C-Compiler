@@ -3,6 +3,8 @@
 #include "Ast.h"
 #include "Semantic.h"
 
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,6 +17,7 @@ namespace jwcc2
 		Address,
 		Load,
 		Store,
+		ZeroInitialize,
 		Unary,
 		Binary,
 		Call,
@@ -44,8 +47,20 @@ namespace jwcc2
 		bool complete{ true };
 	};
 
+	struct TacGlobal
+	{
+		std::string name;
+		SemanticType type;
+		std::optional<std::int64_t> initializerValue;
+		std::vector<std::int64_t> initializerElements;
+		std::vector<std::int64_t> initializerBytes;
+		bool isZeroInitialized{};
+		bool isExternalDeclaration{};
+	};
+
 	struct TacModule
 	{
+		std::vector<TacGlobal> globals;
 		std::vector<TacFunction> functions;
 		bool complete{ true };
 	};
@@ -60,6 +75,7 @@ namespace jwcc2
 		void lowerStatement(const Statement& statement, TacFunction& function);
 		[[nodiscard]] std::string lowerAddress(const Expression& expression, TacFunction& function);
 		void lowerDeclarations(const std::vector<Declaration>& declarations, TacFunction& function);
+		void lowerGlobalDeclaration(const Declaration& declaration, TacModule& module);
 		void lowerInitializer(const Initializer& initializer, const std::string& address,
 			const SemanticType& type, TacFunction& function);
 		[[nodiscard]] std::string newTemporary();
