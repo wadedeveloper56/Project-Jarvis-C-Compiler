@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <limits>
 #include <utility>
 
 namespace jwcc2
@@ -85,6 +86,208 @@ namespace jwcc2
 			}
 			return std::nullopt;
 		}
+
+		[[nodiscard]] std::optional<std::size_t> scalarElementCount(const SemanticType& type)
+		{
+			if (type.kind == SemanticTypeKind::Boolean || type.kind == SemanticTypeKind::Integer ||
+				type.kind == SemanticTypeKind::Floating || type.kind == SemanticTypeKind::Pointer)
+			{
+				return 1;
+			}
+			if (type.kind == SemanticTypeKind::Aggregate && type.aggregate != nullptr &&
+				type.aggregate->kind == AggregateKind::Struct)
+			{
+				std::size_t count = 0;
+				for (const auto& memberDeclaration : type.aggregate->members)
+				{
+					for (const auto& member : memberDeclaration.declarators)
+					{
+						if (member.declarator.resolvedType == nullptr) return std::nullopt;
+						const auto& memberType = *member.declarator.resolvedType;
+						if (memberType.kind != SemanticTypeKind::Boolean && memberType.kind != SemanticTypeKind::Integer &&
+							memberType.kind != SemanticTypeKind::Floating && memberType.kind != SemanticTypeKind::Pointer)
+						{
+							return std::nullopt;
+						}
+						if (count == std::numeric_limits<std::size_t>::max()) return std::nullopt;
+						++count;
+					}
+				}
+				return count;
+			}
+			if (type.kind != SemanticTypeKind::Array || type.elementType == nullptr || !type.arrayCount.has_value())
+			{
+				return std::nullopt;
+			}
+			const auto nestedCount = scalarElementCount(*type.elementType);
+			if (!nestedCount.has_value() ||
+				(*nestedCount != 0 && *type.arrayCount > std::numeric_limits<std::size_t>::max() / *nestedCount))
+			{
+				return std::nullopt;
+			}
+			return *type.arrayCount * *nestedCount;
+		}
+
+		[[nodiscard]] bool flattenAggregateInitializer(const Initializer& initializer, const SemanticType& type,
+			std::vector<std::int64_t>& values);
+
+		[[nodiscard]] bool flattenArrayInitializer(const Initializer& initializer, const SemanticType& type,
+			std::vector<std::int64_t>& values)
+		{
+			if (initializer.expression != nullptr || type.kind != SemanticTypeKind::Array || type.elementType == nullptr ||
+				!type.arrayCount.has_value() || initializer.elements.size() > *type.arrayCount)
+			{
+				return false;
+			}
+
+			const auto start = values.size();
+			const auto scalarCount = scalarElementCount(*type.elementType);
+			if (!scalarCount.has_value() ||
+				(*scalarCount != 0 && *type.arrayCount >
+					(std::numeric_limits<std::size_t>::max() - start) / *scalarCount))
+			{
+				return false;
+			}
+			if (type.elementType->kind == SemanticTypeKind::Boolean ||
+				type.elementType->kind == SemanticTypeKind::Integer ||
+				type.elementType->kind == SemanticTypeKind::Floating ||
+				type.elementType->kind == SemanticTypeKind::Pointer)
+			{
+				values.resize(start + *type.arrayCount, 0);
+				for (std::size_t index = 0; index < initializer.elements.size(); ++index)
+				{
+					const auto value = constantInitializerValue(initializer.elements[index]);
+					if (!value.has_value()) return false;
+					values[start + index] = *value;
+				}
+				return true;
+			}
+			if (type.elementType->kind == SemanticTypeKind::Aggregate)
+			{
+				values.resize(start + *type.arrayCount * *scalarCount, 0);
+				for (std::size_t index = 0; index < initializer.elements.size(); ++index)
+				{
+					std::vector<std::int64_t> elementValues;
+					if (!flattenAggregateInitializer(initializer.elements[index], *type.elementType, elementValues) ||
+						elementValues.size() > *scalarCount)
+					{
+						return false;
+					}
+					std::copy(elementValues.begin(), elementValues.end(),
+						values.begin() + start + index * *scalarCount);
+				}
+				return true;
+			}
+
+			if (type.elementType->kind != SemanticTypeKind::Array) return false;
+			values.resize(start + *type.arrayCount * *scalarCount, 0);
+			std::size_t nextIndex = 0;
+			for (const auto& element : initializer.elements)
+			{
+				std::size_t index = nextIndex;
+				if (!element.designators.empty())
+				{
+					if (element.designators.size() != 1 ||
+						element.designators.front().kind != DesignatorKind::Array ||
+						element.designators.front().index == nullptr ||
+						!element.designators.front().index->constantValue.has_value() ||
+						*element.designators.front().index->constantValue < 0 ||
+						static_cast<std::uint64_t>(*element.designators.front().index->constantValue) >=
+							static_cast<std::uint64_t>(*type.arrayCount))
+					{
+						return false;
+					}
+					index = static_cast<std::size_t>(*element.designators.front().index->constantValue);
+				}
+				const auto rowStart = start + index * *scalarCount;
+				std::vector<std::int64_t> rowValues;
+				if (!flattenArrayInitializer(element, *type.elementType, rowValues) ||
+					rowValues.size() > *scalarCount)
+				{
+					return false;
+				}
+				std::copy(rowValues.begin(), rowValues.end(), values.begin() + rowStart);
+				nextIndex = index + 1;
+			}
+			values.resize(start + *type.arrayCount * *scalarCount, 0);
+			return true;
+		}
+
+		[[nodiscard]] bool flattenAggregateInitializer(const Initializer& initializer, const SemanticType& type,
+			std::vector<std::int64_t>& values)
+		{
+			if (initializer.expression != nullptr || type.kind != SemanticTypeKind::Aggregate || type.aggregate == nullptr ||
+				type.aggregate->kind != AggregateKind::Struct)
+			{
+				return false;
+			}
+
+			std::vector<const SemanticType*> memberTypes;
+			for (const auto& memberDeclaration : type.aggregate->members)
+			{
+				for (const auto& member : memberDeclaration.declarators)
+				{
+					if (member.declarator.resolvedType == nullptr) return false;
+					const auto& memberType = *member.declarator.resolvedType;
+					if (memberType.kind != SemanticTypeKind::Boolean && memberType.kind != SemanticTypeKind::Integer &&
+						memberType.kind != SemanticTypeKind::Floating && memberType.kind != SemanticTypeKind::Pointer)
+					{
+						return false;
+					}
+					memberTypes.push_back(&memberType);
+				}
+			}
+			if (initializer.elements.size() > memberTypes.size()) return false;
+
+			const auto start = values.size();
+			values.resize(start + memberTypes.size(), 0);
+			std::size_t nextIndex = 0;
+			for (const auto& element : initializer.elements)
+			{
+				std::size_t index = nextIndex;
+				if (!element.designators.empty())
+				{
+					if (element.designators.size() != 1 ||
+						element.designators.front().kind != DesignatorKind::Member)
+					{
+						return false;
+					}
+					const auto member = std::find_if(type.aggregate->members.begin(), type.aggregate->members.end(),
+						[&element](const Declaration& memberDeclaration)
+						{
+							return std::any_of(memberDeclaration.declarators.begin(), memberDeclaration.declarators.end(),
+								[&element](const InitDeclarator& memberDeclarator)
+								{
+									return memberDeclarator.declarator.name == element.designators.front().member;
+								});
+						});
+					if (member == type.aggregate->members.end()) return false;
+					std::size_t memberIndex = 0;
+					bool foundMember = false;
+					for (const auto& memberDeclaration : type.aggregate->members)
+					{
+						for (const auto& memberDeclarator : memberDeclaration.declarators)
+						{
+							if (memberDeclarator.declarator.name == element.designators.front().member)
+							{
+								index = memberIndex;
+								foundMember = true;
+								break;
+							}
+							++memberIndex;
+						}
+						if (foundMember) break;
+					}
+					if (!foundMember) return false;
+				}
+				if (index >= memberTypes.size()) return false;
+				const auto value = constantInitializerValue(element);
+				if (!value.has_value()) return false;
+				values[start + index] = *value;
+				nextIndex = index + 1;
+			}
+			return true;
+		}
 	}
 
 	void TacLowerer::lowerGlobalDeclaration(const Declaration& declaration, TacModule& module)
@@ -104,7 +307,35 @@ namespace jwcc2
 			if (item.initializer != nullptr)
 			{
 				if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
-					type->elementType->kind != SemanticTypeKind::Array &&
+					type->elementType->kind == SemanticTypeKind::Array &&
+					item.initializer->expression == nullptr && !item.initializer->elements.empty())
+				{
+					if (!flattenArrayInitializer(*item.initializer, *type, global.initializerElements))
+					{
+						module.complete = false;
+						global.initializerElements.clear();
+					}
+				}
+				else if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
+					type->elementType->kind == SemanticTypeKind::Aggregate &&
+					item.initializer->expression == nullptr && !item.initializer->elements.empty())
+				{
+					if (!flattenArrayInitializer(*item.initializer, *type, global.initializerElements))
+					{
+						module.complete = false;
+						global.initializerElements.clear();
+					}
+				}
+				else if (type->kind == SemanticTypeKind::Aggregate &&
+					item.initializer->expression == nullptr && !item.initializer->elements.empty())
+				{
+					if (!flattenAggregateInitializer(*item.initializer, *type, global.initializerElements))
+					{
+						module.complete = false;
+						global.initializerElements.clear();
+					}
+				}
+				else if (type->kind == SemanticTypeKind::Array && type->elementType != nullptr &&
 					(type->elementType->kind == SemanticTypeKind::Boolean ||
 						type->elementType->kind == SemanticTypeKind::Integer ||
 						type->elementType->kind == SemanticTypeKind::Floating ||
