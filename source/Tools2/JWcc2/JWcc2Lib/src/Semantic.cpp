@@ -1796,6 +1796,11 @@ namespace jwcc2
 		{
 			static_cast<void>(diagnostics_.report(DiagId::InvalidTypeSpecifierCombination, declaration.location));
 		}
+		if (fileScope && (hasSpecifier(declaration.specifiers, TokenKind::KwAuto) ||
+			hasSpecifier(declaration.specifiers, TokenKind::KwRegister)))
+		{
+			static_cast<void>(diagnostics_.report(DiagId::InvalidTypeSpecifierCombination, declaration.location));
+		}
 		for (const auto& aggregate : declaration.specifiers.aggregates)
 		{
 			if (aggregate != nullptr)
@@ -1813,13 +1818,38 @@ namespace jwcc2
 			}
 		}
 		const auto type = resolveType(declaration.specifiers, declaration.location);
+		const auto containsVariableLengthArray = [this](const auto& self, const Declarator& declarator) -> bool
+		{
+			for (const auto& suffix : declarator.suffixes)
+			{
+				if (suffix.kind == DeclaratorSuffix::Kind::Array && suffix.arrayBound != nullptr &&
+					!evaluateConstant(*suffix.arrayBound).has_value()) return true;
+			}
+			return declarator.nested != nullptr && self(self, *declarator.nested);
+		};
 		if (declaration.declarators.empty() && declaration.specifiers.typedefName.empty())
 		{
 			return;
 		}
 		for (auto& item : declaration.declarators)
 		{
+			if (!fileScope && hasSpecifier(declaration.specifiers, TokenKind::KwExtern) &&
+				item.initializer != nullptr)
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer,
+					item.declarator.location, "block-scope extern declaration"));
+				continue;
+			}
 			auto itemType = composeDeclaratorType(type, item.declarator);
+			if (!fileScope && !declaration.isTypedef &&
+				containsVariableLengthArray(containsVariableLengthArray, item.declarator) &&
+				(hasSpecifier(declaration.specifiers, TokenKind::KwStatic) ||
+					hasSpecifier(declaration.specifiers, TokenKind::KwExtern)))
+			{
+				static_cast<void>(diagnostics_.report(DiagId::InvalidTypeSpecifierCombination,
+					item.declarator.location));
+				continue;
+			}
 			const bool isExternDeclaration = hasSpecifier(declaration.specifiers, TokenKind::KwExtern) &&
 				item.initializer == nullptr;
 			const SemanticType* arrayElementType = &itemType;
@@ -2110,6 +2140,25 @@ namespace jwcc2
 			symbol.hasLinkage = hasExternalLinkage || hasInternalLinkage;
 			symbol.isTentativeDefinition = fileScope && !isFunction && !isTypedef && item.initializer == nullptr;
 			symbol.isDefinition = !isFunction && !isTypedef && item.initializer != nullptr;
+			if (!fileScope && isExternDeclaration && !scopes_.empty())
+			{
+				const auto visibleExternal = scopes_.front().find(symbol.name);
+				const auto linked = linkedDeclarations_.find(symbol.name);
+				const SemanticSymbol* priorLinkedSymbol = visibleExternal != scopes_.front().end() &&
+					visibleExternal->second.hasLinkage ? &visibleExternal->second :
+					linked != linkedDeclarations_.end() ? &linked->second : nullptr;
+				if (priorLinkedSymbol != nullptr && (priorLinkedSymbol->kind != symbol.kind ||
+					!compatibleFunctionDeclarations(priorLinkedSymbol->type, symbol.type)))
+				{
+					static_cast<void>(diagnostics_.report(DiagId::ConflictingDeclaration,
+						item.declarator.location, symbol.name));
+					continue;
+				}
+				if (priorLinkedSymbol == nullptr)
+				{
+					linkedDeclarations_.emplace(symbol.name, symbol);
+				}
+			}
 			item.declarator.resolvedType = std::make_shared<SemanticType>(symbol.type);
 			if (item.initializer != nullptr)
 			{
@@ -2649,10 +2698,26 @@ namespace jwcc2
 			found->second.hasLinkage = found->second.hasLinkage || symbol.hasLinkage;
 			return;
 		}
+		if (fileScope && symbol.hasLinkage)
+		{
+			const auto linked = linkedDeclarations_.find(symbol.name);
+			if (linked != linkedDeclarations_.end() &&
+				(linked->second.kind != symbol.kind ||
+					!compatibleFunctionDeclarations(linked->second.type, symbol.type)))
+			{
+				static_cast<void>(diagnostics_.report(DiagId::ConflictingDeclaration,
+					symbol.location, symbol.name));
+				return;
+			}
+		}
 		const auto [inserted, wasInserted] = scope.emplace(symbol.name, symbol);
 		static_cast<void>(wasInserted);
 		if (fileScope)
 		{
+			if (symbol.hasLinkage)
+			{
+				linkedDeclarations_.insert_or_assign(symbol.name, inserted->second);
+			}
 			globalSymbols_.push_back(inserted->second);
 		}
 	}

@@ -1046,23 +1046,53 @@ namespace
 		{
 			return target.layoutOf(type).value_or(jwcc2::TypeLayout{});
 		};
+		const std::array layouts16{
+			std::pair{ jwcc2::ScalarType::Bool, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Char, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Short, jwcc2::TypeLayout{ 2, 2 } },
+			std::pair{ jwcc2::ScalarType::Int, jwcc2::TypeLayout{ 2, 2 } },
+			std::pair{ jwcc2::ScalarType::Long, jwcc2::TypeLayout{ 4, 2 } },
+			std::pair{ jwcc2::ScalarType::LongLong, jwcc2::TypeLayout{ 8, 2 } },
+			std::pair{ jwcc2::ScalarType::Float, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::Double, jwcc2::TypeLayout{ 8, 2 } },
+			std::pair{ jwcc2::ScalarType::LongDouble, jwcc2::TypeLayout{ 10, 2 } },
+			std::pair{ jwcc2::ScalarType::Pointer, jwcc2::TypeLayout{ 2, 2 } }
+		};
+		const std::array layouts32{
+			std::pair{ jwcc2::ScalarType::Bool, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Char, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Short, jwcc2::TypeLayout{ 2, 2 } },
+			std::pair{ jwcc2::ScalarType::Int, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::Long, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::LongLong, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::Float, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::Double, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::LongDouble, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::Pointer, jwcc2::TypeLayout{ 4, 4 } }
+		};
+		const std::array layouts64{
+			std::pair{ jwcc2::ScalarType::Bool, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Char, jwcc2::TypeLayout{ 1, 1 } },
+			std::pair{ jwcc2::ScalarType::Short, jwcc2::TypeLayout{ 2, 2 } },
+			std::pair{ jwcc2::ScalarType::Int, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::Long, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::LongLong, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::Float, jwcc2::TypeLayout{ 4, 4 } },
+			std::pair{ jwcc2::ScalarType::Double, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::LongDouble, jwcc2::TypeLayout{ 8, 8 } },
+			std::pair{ jwcc2::ScalarType::Pointer, jwcc2::TypeLayout{ 8, 8 } }
+		};
+		const auto matches = [&get](const jwcc2::TargetInfo& target, const auto& layouts)
+		{
+			return std::all_of(layouts.begin(), layouts.end(), [&target, &get](const auto& layout)
+			{
+				return get(target, layout.first) == layout.second;
+			});
+		};
 
-		return get(target16, jwcc2::ScalarType::Bool) == jwcc2::TypeLayout{ 1, 1 } &&
-			get(target16, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 2, 2 } &&
-			get(target16, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 2 } &&
-			get(target16, jwcc2::ScalarType::LongLong) == jwcc2::TypeLayout{ 8, 2 } &&
-			get(target16, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 2, 2 } &&
-			get(target16, jwcc2::ScalarType::LongDouble) == jwcc2::TypeLayout{ 10, 2 } &&
-			target16.stackAlignment() == 2 &&
-			get(target32, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 4, 4 } &&
-			get(target32, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 4 } &&
-			get(target32, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 4, 4 } &&
-			target32.stackAlignment() == 4 &&
-			get(target64, jwcc2::ScalarType::Int) == jwcc2::TypeLayout{ 4, 4 } &&
-			get(target64, jwcc2::ScalarType::Long) == jwcc2::TypeLayout{ 4, 4 } &&
-			get(target64, jwcc2::ScalarType::LongLong) == jwcc2::TypeLayout{ 8, 8 } &&
-			get(target64, jwcc2::ScalarType::Pointer) == jwcc2::TypeLayout{ 8, 8 } &&
-			target64.stackAlignment() == 16;
+		return matches(target16, layouts16) && target16.stackAlignment() == 2 &&
+			matches(target32, layouts32) && target32.stackAlignment() == 4 &&
+			matches(target64, layouts64) && target64.stackAlignment() == 16;
 	}
 
 	bool TestSemanticPrimitiveTypesAndSymbols()
@@ -1173,13 +1203,56 @@ namespace
 			});
 	}
 
+	bool TestSemanticBlockExternDeclarations()
+	{
+		jwcc2::SourceManager sources;
+		const auto file = sources.addSource("semantic-block-extern.c",
+			"int shared_object; int shared_function(int value);\n"
+			"int check(void) { extern int shared_object; extern int shared_function(int); "
+			"extern double shared_object; extern int shared_function(double); return 0; }\n"
+			"int first_local_linkage(void) { extern int isolated_name; return 0; }\n"
+			"int second_local_linkage(void) { extern double isolated_name; return 0; }\n"
+			"int prior_compatible(void) { extern int later_object; extern int later_function(int); return 0; }\n"
+			"int later_object; int later_function(int value);\n"
+			"int prior_conflict(void) { extern int reverse_object; extern int reverse_function(int); return 0; }\n"
+			"double reverse_object; int reverse_function(double);\n"
+			"int invalid_local_initializer(void) { extern int initialized = 1; return 0; }\n"
+			"extern int valid_file_initializer = 2;\n");
+		const auto mapped = sources.makeMappedSource(file);
+		jwcc2::DiagnosticEngine diagnostics(sources);
+		jwcc2::Lexer lexer(mapped, diagnostics);
+		const auto tokens = lexer.lex();
+		jwcc2::Parser parser(tokens, diagnostics);
+		auto unit = parser.parseTranslationUnit();
+		const jwcc2::TargetInfo target(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
+		static_cast<void>(analyzer.analyze(unit));
+		const auto reported = diagnostics.diagnostics();
+		return reported.size() == 6 &&
+			std::count_if(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::ConflictingDeclaration;
+			}) == 5 &&
+			std::count_if(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
+			{
+				return diagnostic.id == jwcc2::DiagId::InvalidInitializer;
+			}) == 1;
+	}
+
 	bool TestSemanticStorageClassSpecifiers()
 	{
 		jwcc2::SourceManager sources;
 		const auto file = sources.addSource("semantic-storage-classes.c",
 			"static int valid_static; typedef int ValidType; extern int valid_extern;\n"
 			"static extern int invalid_static_extern;\n"
-			"typedef static int InvalidType;\n");
+			"typedef static int InvalidType;\n"
+			"auto int invalid_file_auto; register int invalid_file_register;\n"
+			"int valid_block_storage(void) { auto int local_auto; register int local_register; "
+			"int count = 2; int valid_vla[count]; int (*valid_pointer_to_vla)[count]; "
+			"local_auto = 1; local_register = local_auto; return local_register + valid_vla[0] + (*valid_pointer_to_vla)[0]; }\n"
+			"int invalid_static_vla(int count) { static int values[count]; return 0; }\n"
+			"int invalid_extern_vla(int count) { extern int values[count]; return 0; }\n"
+			"int invalid_static_pointer_to_vla(int count) { static int (*pointer)[count]; return 0; }\n");
 		const auto mapped = sources.makeMappedSource(file);
 		jwcc2::DiagnosticEngine diagnostics(sources);
 		jwcc2::Lexer lexer(mapped, diagnostics);
@@ -1191,7 +1264,7 @@ namespace
 		jwcc2::SemanticAnalyzer analyzer(target, diagnostics);
 		static_cast<void>(analyzer.analyze(unit));
 		const auto reported = diagnostics.diagnostics();
-		return parserDiagnosticCount == 0 && reported.size() == 2 &&
+		return parserDiagnosticCount == 0 && reported.size() == 7 &&
 			std::all_of(reported.begin(), reported.end(), [](const jwcc2::Diagnostic& diagnostic)
 			{
 				return diagnostic.id == jwcc2::DiagId::InvalidTypeSpecifierCombination;
@@ -2914,6 +2987,11 @@ namespace JWcc2Test
 		TEST_METHOD(SemanticFunctionRedeclarations)
 		{
 			Assert::IsTrue(TestSemanticFunctionRedeclarations());
+		}
+
+		TEST_METHOD(SemanticBlockExternDeclarations)
+		{
+			Assert::IsTrue(TestSemanticBlockExternDeclarations());
 		}
 
 		TEST_METHOD(SemanticStorageClassSpecifiers)

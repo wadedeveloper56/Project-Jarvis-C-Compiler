@@ -126,6 +126,7 @@ namespace jwcc2
 		std::size_t loopDepth_{};
 		std::size_t breakableDepth_{};
 		std::vector<SemanticSymbol> globalSymbols_;
+		std::unordered_map<std::string, SemanticSymbol> linkedDeclarations_;
 		SemanticTypePtr currentFunctionReturnType_;
 	};
 }
