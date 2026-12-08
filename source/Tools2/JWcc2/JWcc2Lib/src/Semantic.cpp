@@ -1418,6 +1418,10 @@ namespace jwcc2
 				case TokenKind::LessEqual:
 				case TokenKind::GreaterEqual:
 					validOperands = isBinaryArithmeticType(leftType) && isBinaryArithmeticType(rightType);
+					if (validOperands)
+					{
+						expression.comparisonIsUnsigned = arithmeticCommonType(leftType, rightType).isUnsigned;
+					}
 					if (!validOperands)
 					{
 						validOperands = leftType.kind == SemanticTypeKind::Pointer && rightType.kind == SemanticTypeKind::Pointer &&
@@ -1429,6 +1433,7 @@ namespace jwcc2
 							rightType.elementType->kind != SemanticTypeKind::Function &&
 							rightType.elementType->kind != SemanticTypeKind::Unknown &&
 							compatiblePointerPointees(leftType, rightType);
+						if (validOperands) expression.comparisonIsUnsigned = true;
 					}
 					if (validOperands)
 					{

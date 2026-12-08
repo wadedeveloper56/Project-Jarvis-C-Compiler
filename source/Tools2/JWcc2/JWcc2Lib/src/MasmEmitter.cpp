@@ -996,10 +996,10 @@ namespace jwcc2
 					break;
 				case TokenKind::EqualEqual: compare("e"); break;
 				case TokenKind::NotEqual: compare("ne"); break;
-				case TokenKind::Less: compare(instruction.type.isUnsigned ? "b" : "l"); break;
-				case TokenKind::LessEqual: compare(instruction.type.isUnsigned ? "be" : "le"); break;
-				case TokenKind::Greater: compare(instruction.type.isUnsigned ? "a" : "g"); break;
-				case TokenKind::GreaterEqual: compare(instruction.type.isUnsigned ? "ae" : "ge"); break;
+				case TokenKind::Less: compare(instruction.comparisonIsUnsigned ? "b" : "l"); break;
+				case TokenKind::LessEqual: compare(instruction.comparisonIsUnsigned ? "be" : "le"); break;
+				case TokenKind::Greater: compare(instruction.comparisonIsUnsigned ? "a" : "g"); break;
+				case TokenKind::GreaterEqual: compare(instruction.comparisonIsUnsigned ? "ae" : "ge"); break;
 			default:
 				error = std::format("unsupported binary operator '{}'", instruction.operation);
 				return false;

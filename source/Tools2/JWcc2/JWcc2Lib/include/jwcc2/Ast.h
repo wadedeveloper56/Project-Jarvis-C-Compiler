@@ -46,6 +46,7 @@ namespace jwcc2
 		std::unique_ptr<Initializer> initializer;
 		std::shared_ptr<TypeName> typeName;
 		std::shared_ptr<SemanticType> resolvedType;
+		bool comparisonIsUnsigned{};
 		std::vector<std::shared_ptr<SemanticType>> callArgumentTypes;
 		std::string resolvedSymbol;
 		std::optional<std::int64_t> constantValue;

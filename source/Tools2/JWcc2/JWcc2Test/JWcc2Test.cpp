@@ -364,6 +364,46 @@ namespace
 		return passed;
 	}
 
+	bool TestMasmComparisonSignedness()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-comparison-signedness-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-comparison-signedness-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int signed_less(int left, int right) { return left < right; }\n"
+				"int unsigned_less(unsigned int left, unsigned int right) { return left < right; }\n"
+				"int pointer_less(int *left, int *right) { return left < right; }\n";
+		}
+		bool passed = true;
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			if (assembly.find("setl al") == std::string::npos ||
+				assembly.find("setb al") == std::string::npos ||
+				assembly.find("pointer_less PROC") == std::string::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
 	bool TestSemanticEscapedStringArrayLengths()
 	{
 		jwcc2::SourceManager sources;
@@ -3580,6 +3620,11 @@ namespace JWcc2Test
 		TEST_METHOD(MasmLocalFrameAlignment)
 		{
 			Assert::IsTrue(TestMasmLocalFrameAlignment());
+		}
+
+		TEST_METHOD(MasmComparisonSignedness)
+		{
+			Assert::IsTrue(TestMasmComparisonSignedness());
 		}
 
 		TEST_METHOD(MasmWideScalarBoundaries)

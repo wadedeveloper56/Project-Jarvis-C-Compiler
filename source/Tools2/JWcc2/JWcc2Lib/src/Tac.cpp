@@ -1378,6 +1378,7 @@ namespace jwcc2
 			const auto result = newTemporary();
 			emit(function, TacOpcode::Binary, result, left, right, std::to_string(static_cast<int>(expression.operation)),
 				type, expression.location);
+			function.instructions.back().comparisonIsUnsigned = expression.comparisonIsUnsigned;
 			return result;
 		}
 		if (expression.kind == ExpressionKind::Unary && expression.operands.size() == 1 &&

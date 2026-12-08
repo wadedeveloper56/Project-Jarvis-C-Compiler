@@ -45,6 +45,7 @@ namespace jwcc2
 			bool isBitField{};
 		};
 		std::optional<MemberAccess> memberAccess;
+		bool comparisonIsUnsigned{};
 	};
 
 	struct TacFunction
