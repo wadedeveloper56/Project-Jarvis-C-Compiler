@@ -135,7 +135,10 @@ namespace jwcc2
 			std::vector<std::int64_t>& values)
 		{
 			if (initializer.expression != nullptr || type.kind != SemanticTypeKind::Array || type.elementType == nullptr ||
-				!type.arrayCount.has_value() || initializer.elements.size() > *type.arrayCount)
+			!type.arrayCount.has_value() ||
+			(initializer.elements.size() > *type.arrayCount &&
+				std::all_of(initializer.elements.begin(), initializer.elements.end(),
+					[](const Initializer& element) { return element.designators.empty(); })))
 			{
 				return false;
 			}
@@ -200,8 +203,9 @@ namespace jwcc2
 			values.resize(start + *type.arrayCount * *scalarCount, 0);
 			const bool hasChainedDesignator = std::any_of(initializer.elements.begin(), initializer.elements.end(),
 				[](const Initializer& element) { return element.designators.size() > 1; });
-			if (hasChainedDesignator && std::any_of(initializer.elements.begin(), initializer.elements.end(),
-				[](const Initializer& element) { return element.designators.size() <= 1; }))
+			const bool hasPositionalElement = std::any_of(initializer.elements.begin(), initializer.elements.end(),
+				[](const Initializer& element) { return element.designators.empty(); });
+			if (hasChainedDesignator && hasPositionalElement)
 			{
 				return false;
 			}

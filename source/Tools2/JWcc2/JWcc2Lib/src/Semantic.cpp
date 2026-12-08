@@ -609,7 +609,9 @@ namespace jwcc2
 				static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer, current.location, "empty list"));
 			}
 			if (currentType.kind == SemanticTypeKind::Array && currentType.arrayCount.has_value() &&
-				current.elements.size() > *currentType.arrayCount)
+				current.elements.size() > *currentType.arrayCount &&
+				std::all_of(current.elements.begin(), current.elements.end(),
+					[](const Initializer& element) { return element.designators.empty(); }))
 			{
 				static_cast<void>(diagnostics_.report(DiagId::InvalidInitializer, current.location, "array"));
 			}

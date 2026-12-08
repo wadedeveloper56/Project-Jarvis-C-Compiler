@@ -2,7 +2,7 @@
 
 Track milestone completion and remaining work here. Update this file after each milestone implementation or validation change.
 
-Latest update: Milestone 4 TAC validation now includes multiple file-scope fixed multidimensional scalar-array entries using independent chained constant array-index designator paths to scalar elements, with omitted elements zero-filled.
+Latest update: Milestone 4 semantic analysis and TAC validation now accept multiple chained constant index designators in a fixed multidimensional scalar array even when their count exceeds the outer bound, validating each index against its own dimension and zero-filling omitted elements.
 
 | Milestone | Status | Missing work |
 |---|---|---|
@@ -13,4 +13,4 @@ Latest update: Milestone 4 TAC validation now includes multiple file-scope fixed
 
 Milestone 3 validation: Debug|x64 builds of `jwcc2lib`, `jwcc2`, and `jwcc2test` succeeded with zero warnings and errors. Test run: 19 passed, 0 failed. Parser/AST coverage includes declarations and declaration statements, scoped typedef-name recognition and shadowing, statements, precedence, syntax recovery, struct/union members, bit-fields, enum values, function-pointer and nested abstract/function declarators, C99 array parameter modifiers, `inline`, `restrict`, VLAs, compound literals with postfix member/subscript operations, structured designated initializers, and old-style function definitions with parameter declaration lists.
 
-Direct scalar-member designators with positional continuation are now covered for a single struct initializer. Multiple independent chained constant array-index designators ending at scalars in fixed multidimensional file-scope arrays are lowered with omitted elements zero-filled. Mixed chained and positional/single-level designator lists remain unsupported by this path. Internal linkage metadata is preserved for static TAC globals and functions.
+Multiple independent chained constant array-index designators ending at scalars in fixed multidimensional file-scope arrays are semantically validated per dimension and lowered with omitted elements zero-filled, including lists with more designators than the outer dimension's bound. These may be mixed with explicitly row-designated initializers. Mixed chained-designator lists containing positional entries remain unsupported by this path. Internal linkage metadata is preserved for static TAC globals and functions.
