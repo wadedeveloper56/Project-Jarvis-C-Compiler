@@ -103,9 +103,8 @@ namespace
 			auto emitter = jwcc2::createMasmEmitter(target);
 			std::string output;
 			std::string error;
-			if (emitter == nullptr || emitter->emit(globalModule, output, error) ||
-				error.find("wide_global") == std::string::npos ||
-				error.find("wider than the target register") == std::string::npos)
+			if (emitter == nullptr || !emitter->emit(globalModule, output, error) ||
+				output.find("wide_global DQ 4294967296") == std::string::npos)
 			{
 				return false;
 			}
@@ -113,13 +112,74 @@ namespace
 			jwcc2::TacFunction parameterFunction;
 			parameterFunction.name = "wide_parameter";
 			parameterFunction.type.kind = jwcc2::SemanticTypeKind::Function;
-			parameterFunction.type.returnType = std::make_shared<jwcc2::SemanticType>(wideType);
+			parameterFunction.type.returnType = std::make_shared<jwcc2::SemanticType>();
+			parameterFunction.type.returnType->kind = jwcc2::SemanticTypeKind::Void;
 			parameterFunction.parameters.emplace_back("value", wideType);
-			parameterFunction.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "0", {}, {}, wideType, {} });
+			if (target == jwcc2::TargetArch::Masm32)
+			{
+				parameterFunction.instructions.push_back({ jwcc2::TacOpcode::Address, "%t0", "value", {}, {}, wideType, {} });
+				parameterFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "4294967296", {}, {}, wideType, {} });
+				parameterFunction.instructions.push_back({ jwcc2::TacOpcode::Store, {}, "%t0", "%t1", {}, wideType, {} });
+				parameterFunction.instructions.push_back({ jwcc2::TacOpcode::Load, "%t2", "%t0", {}, {}, wideType, {} });
+			}
 			parameterModule.functions.push_back(std::move(parameterFunction));
 			error.clear();
-			if (emitter->emit(parameterModule, output, error) ||
-				error.find("parameter 'value'") == std::string::npos)
+			const auto firstIncoming = target == jwcc2::TargetArch::Masm16 ?
+				std::string_view("WORD PTR [bp + 4]") : std::string_view("DWORD PTR [ebp + 8]");
+			const auto secondIncoming = target == jwcc2::TargetArch::Masm16 ?
+				std::string_view("WORD PTR [bp + 6]") : std::string_view("DWORD PTR [ebp + 12]");
+			if (!emitter->emit(parameterModule, output, error) ||
+				output.find(firstIncoming) == std::string::npos || output.find(secondIncoming) == std::string::npos)
+			{
+				return false;
+			}
+			if (target == jwcc2::TargetArch::Masm32 &&
+				(output.find("mov DWORD PTR [ecx], edx") == std::string::npos ||
+					output.find("mov DWORD PTR [ecx + 4], eax") == std::string::npos ||
+					output.find("mov edx, DWORD PTR [ecx + 4]") == std::string::npos))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool TestMasmGlobalAlignment()
+	{
+		const auto targets = {
+			std::pair{ jwcc2::TargetArch::Masm16, std::string_view("ALIGN 2\nPUBLIC wide_value\nwide_value DW 7") },
+			std::pair{ jwcc2::TargetArch::Masm32, std::string_view("ALIGN 4\nPUBLIC wide_value\nwide_value DD 7") },
+			std::pair{ jwcc2::TargetArch::Masm64, std::string_view("ALIGN 4\nPUBLIC wide_value\nwide_value DD 7") }
+		};
+		for (const auto& [target, alignedDefinition] : targets)
+		{
+			jwcc2::TargetInfo targetInfo(target);
+			jwcc2::SemanticType charType;
+			charType.kind = jwcc2::SemanticTypeKind::Integer;
+			charType.scalar = jwcc2::ScalarType::Char;
+			charType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Char);
+			jwcc2::SemanticType intType;
+			intType.kind = jwcc2::SemanticTypeKind::Integer;
+			intType.scalar = jwcc2::ScalarType::Int;
+			intType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Int);
+
+			jwcc2::TacModule module;
+			jwcc2::TacGlobal byteGlobal;
+			byteGlobal.name = "byte_value";
+			byteGlobal.type = charType;
+			byteGlobal.initializerValue = 1;
+			module.globals.push_back(std::move(byteGlobal));
+			jwcc2::TacGlobal intGlobal;
+			intGlobal.name = "wide_value";
+			intGlobal.type = intType;
+			intGlobal.initializerValue = 7;
+			module.globals.push_back(std::move(intGlobal));
+
+			auto emitter = jwcc2::createMasmEmitter(target);
+			std::string output;
+			std::string error;
+			if (emitter == nullptr || !emitter->emit(module, output, error) ||
+				output.find("byte_value DB 1\n" + std::string(alignedDefinition)) == std::string::npos)
 			{
 				return false;
 			}
@@ -271,6 +331,20 @@ namespace
 			wideType.kind = jwcc2::SemanticTypeKind::Integer;
 			wideType.scalar = jwcc2::ScalarType::LongLong;
 			wideType.layout = targetInfo.layoutOf(jwcc2::ScalarType::LongLong);
+			jwcc2::TacModule globalModule;
+			jwcc2::TacGlobal wideGlobal;
+			wideGlobal.name = "wide_global";
+			wideGlobal.type = wideType;
+			wideGlobal.initializerValue = 4294967296LL;
+			globalModule.globals.push_back(std::move(wideGlobal));
+			auto emitter = jwcc2::createMasmEmitter(target);
+			std::string output;
+			std::string error;
+			if (emitter == nullptr || !emitter->emit(globalModule, output, error) ||
+				output.find("wide_global DQ 4294967296") == std::string::npos)
+			{
+				return false;
+			}
 			jwcc2::TacModule module;
 			jwcc2::TacFunction function;
 			function.name = "wide_value";
@@ -280,17 +354,27 @@ namespace
 			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "7", {}, {}, wideType, {} });
 			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
 				std::to_string(static_cast<int>(jwcc2::TokenKind::Plus)), wideType, {} });
-			function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, wideType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t3", "%t2", "%t1",
+				std::to_string(static_cast<int>(jwcc2::TokenKind::Minus)), wideType, {} });
+			if (target == jwcc2::TargetArch::Masm64)
+			{
+				function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t3", {}, {}, wideType, {} });
+			}
 			module.functions.push_back(std::move(function));
 
-			auto emitter = jwcc2::createMasmEmitter(target);
-			std::string output;
-			std::string error;
 			const bool succeeded = emitter != nullptr && emitter->emit(module, output, error);
 			if (target == jwcc2::TargetArch::Masm64)
 			{
 				if (!succeeded || output.find("4294967296") == std::string::npos ||
 					output.find("QWORD PTR") == std::string::npos || output.find("add rax") == std::string::npos)
+				{
+					return false;
+				}
+			}
+			else if (target == jwcc2::TargetArch::Masm32)
+			{
+				if (!succeeded || output.find("adc edx") == std::string::npos ||
+					output.find("sbb edx") == std::string::npos || output.find("mov eax, 1") == std::string::npos)
 				{
 					return false;
 				}
@@ -303,13 +387,51 @@ namespace
 		return true;
 	}
 
-	bool TestMasmFloatingPointRejection()
+	bool TestMasmFloatingPointSupportBoundaries(std::string& failure)
 	{
+		const auto fail = [&failure](std::string_view message)
+		{
+			failure = message;
+			return false;
+		};
 		jwcc2::SemanticType floatType;
 		floatType.kind = jwcc2::SemanticTypeKind::Floating;
 		floatType.scalar = jwcc2::ScalarType::Float;
 		floatType.layout = jwcc2::TypeLayout{ 4, 4 };
 		jwcc2::TacModule module;
+		jwcc2::TacGlobal initialized;
+		initialized.name = "floating_global";
+		initialized.type = floatType;
+		initialized.initializerFloatingValue = "1.5";
+		module.globals.push_back(initialized);
+		jwcc2::TacGlobal zeroInitialized;
+		zeroInitialized.name = "zero_floating_global";
+		zeroInitialized.type = floatType;
+		module.globals.push_back(zeroInitialized);
+		auto emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm32);
+		std::string output;
+		std::string error;
+		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+			output.find("floating_global REAL4 1.5") == std::string::npos ||
+			output.find("zero_floating_global DB 4 DUP (0)") == std::string::npos)
+		{
+			return fail(std::format("REAL4 or zero-global emission failed: {}", error));
+		}
+
+		module.globals.clear();
+		jwcc2::TacGlobal doubleGlobal;
+		doubleGlobal.name = "double_global";
+		doubleGlobal.type = floatType;
+		doubleGlobal.type.scalar = jwcc2::ScalarType::Double;
+		doubleGlobal.type.layout = jwcc2::TypeLayout{ 8, 8 };
+		doubleGlobal.initializerFloatingValue = "2.25";
+		module.globals.push_back(std::move(doubleGlobal));
+		if (!emitter->emit(module, output, error) || output.find("double_global REAL8 2.25") == std::string::npos)
+		{
+			return fail(std::format("REAL8 global emission failed: {}", error));
+		}
+
+		module.globals.clear();
 		jwcc2::TacFunction function;
 		function.name = "floating_value";
 		function.type.kind = jwcc2::SemanticTypeKind::Function;
@@ -317,23 +439,152 @@ namespace
 		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
 		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t0", {}, {}, floatType, {} });
 		module.functions.push_back(std::move(function));
-		auto emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm64);
-		std::string output;
-		std::string error;
-		if (emitter == nullptr || emitter->emit(module, output, error) ||
-			error.find("floating-point code generation is not yet supported") == std::string::npos)
+		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+			output.find("floating_value_fp_0 REAL4 1.5") == std::string::npos ||
+			output.find("fld DWORD PTR floating_value_fp_0") == std::string::npos ||
+			output.find("fld DWORD PTR [ebp -") == std::string::npos)
 		{
-			return false;
+			return fail(std::format("x87 float constant/return emission failed: {}", error));
+		}
+
+		module.functions.clear();
+		function.name = "floating_value64";
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(floatType);
+		function.instructions.clear();
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t0", {}, {}, floatType, {} });
+		module.functions.push_back(std::move(function));
+		emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm64);
+		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+			output.find("floating_value64_fp_0 REAL4 1.5") == std::string::npos ||
+			output.find("movss xmm0, DWORD PTR floating_value64_fp_0") == std::string::npos ||
+			output.find("movss DWORD PTR [rbp -") == std::string::npos)
+		{
+			return fail(std::format("x64 float constant/return emission failed: {}", error));
+		}
+
+		module.functions.clear();
+		function.name = "floating_arithmetic";
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(floatType);
+		function.instructions.clear();
+		for (const auto token : { jwcc2::TokenKind::Plus, jwcc2::TokenKind::Minus,
+			jwcc2::TokenKind::Star, jwcc2::TokenKind::Slash })
+		{
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+				std::to_string(static_cast<int>(token)), floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, floatType, {} });
+		}
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("addss xmm0") == std::string::npos ||
+			output.find("subss xmm0") == std::string::npos || output.find("mulss xmm0") == std::string::npos ||
+			output.find("divss xmm0") == std::string::npos)
+		{
+			return fail(std::format("x64 float arithmetic emission failed: {}", error));
+		}
+		module.functions.clear();
+		auto doubleType = floatType;
+		doubleType.scalar = jwcc2::ScalarType::Double;
+		doubleType.layout = jwcc2::TypeLayout{ 8, 8 };
+		function = {};
+		function.name = "floating_double_arithmetic";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(doubleType);
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Plus)), doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, doubleType, {} });
+		module.functions.push_back(std::move(function));
+		emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm64);
+		if (!emitter->emit(module, output, error) || output.find("addsd xmm0") == std::string::npos ||
+			output.find("floating_double_arithmetic_fp_0 REAL8 1.5") == std::string::npos)
+		{
+			return fail(std::format("x64 double arithmetic emission failed: {}", error));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_double_arithmetic";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(doubleType);
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Minus)), doubleType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, doubleType, {} });
+		module.functions.push_back(std::move(function));
+		emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm16);
+		if (!emitter->emit(module, output, error) || output.find("fsubrp st(1), st(0)") == std::string::npos ||
+			output.find("fld QWORD PTR") == std::string::npos)
+		{
+			return fail(std::format("x87 double arithmetic emission failed: {}", error));
+		}
+
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_arithmetic";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(floatType);
+		function.instructions.clear();
+		for (const auto token : { jwcc2::TokenKind::Plus, jwcc2::TokenKind::Minus,
+			jwcc2::TokenKind::Star, jwcc2::TokenKind::Slash })
+		{
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+				std::to_string(static_cast<int>(token)), floatType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, floatType, {} });
+		}
+		module.functions.push_back(std::move(function));
+		emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm32);
+		if (!emitter->emit(module, output, error) || output.find("faddp st(1), st(0)") == std::string::npos ||
+			output.find("fsubrp st(1), st(0)") == std::string::npos ||
+			output.find("fmulp st(1), st(0)") == std::string::npos ||
+			output.find("fdivrp st(1), st(0)") == std::string::npos)
+		{
+			return fail(std::format("x87 float arithmetic emission failed: {}", error));
+		}
+
+		module.functions.clear();
+		function.name = "floating_unsupported_binary";
+		function.instructions.clear();
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Percent)), floatType, {} });
+		module.functions.push_back(std::move(function));
+		if (emitter->emit(module, output, error) ||
+			error.find("floating-point operation is not yet supported") == std::string::npos)
+		{
+			return fail(std::format("unsupported float operator was not rejected: {}", error));
+		}
+
+		module.functions.clear();
+		function.name = "floating_call";
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>();
+		function.type.returnType->kind = jwcc2::SemanticTypeKind::Void;
+		function.instructions.clear();
+		function.instructions.push_back({ jwcc2::TacOpcode::Call, "%t2", "callee", {}, {}, floatType, {} });
+		module.functions.push_back(std::move(function));
+		if (emitter->emit(module, output, error) ||
+			error.find("floating-point call is not yet supported") == std::string::npos)
+		{
+			return fail(std::format("floating call rejection failed: {}", error));
 		}
 
 		module.functions.clear();
 		jwcc2::TacGlobal global;
 		global.name = "floating_global";
 		global.type = floatType;
+		global.initializerFloatingValue = "3.25";
 		module.globals.push_back(std::move(global));
 		error.clear();
-		return emitter->emit(module, output, error) == false &&
-			error.find("floating-point global 'floating_global'") != std::string::npos;
+		if (!emitter->emit(module, output, error) || output.find("floating_global REAL4 3.25") == std::string::npos)
+		{
+			return fail(std::format("REAL4 global emission after function failures failed: {}", error));
+		}
+		return true;
 	}
 
 	bool TestCompilerWritesMasmOutput()
@@ -469,6 +720,57 @@ namespace
 				passed = false;
 				break;
 			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
+	bool TestMasmVariadicStackArgumentExtension()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-variadic-stack-argument-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-variadic-stack-argument-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int consume_signed(int first, int second, int third, int fourth, ...);\n"
+				"int consume_unsigned(int first, int second, int third, int fourth, ...);\n"
+				"int invoke_signed(void) { return consume_signed(1, 2, 3, 4, (signed char)-1); }\n"
+				"int invoke_unsigned(void) { return consume_unsigned(1, 2, 3, 4, (unsigned int)-1); }\n";
+		}
+		jwcc2::CompilerOptions options;
+		options.target = jwcc2::TargetArch::Masm64;
+		options.inputs.push_back(input);
+		options.output = output;
+		bool passed = jwcc2::runCompiler(options) == 0;
+		if (passed)
+		{
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			const auto procedureBody = [&assembly](std::string_view name)
+			{
+				const auto start = assembly.find(std::string(name) + " PROC");
+				if (start == std::string::npos) return std::string_view{};
+				const auto end = assembly.find(std::string(name) + " ENDP", start);
+				if (end == std::string::npos) return std::string_view{};
+				return std::string_view(assembly).substr(start, end - start);
+			};
+			const auto hasExtensionBeforeStackStore = [](std::string_view body, std::string_view extensionText)
+			{
+				const auto stackStore = body.find("mov QWORD PTR [rsp + 32], rax");
+				const auto extension = stackStore == std::string_view::npos ? stackStore :
+					body.rfind(extensionText, stackStore);
+				const auto extensionEnd = extension == std::string_view::npos ? extension : body.find("]\n", extension);
+				return extension != std::string_view::npos && stackStore != std::string_view::npos &&
+					extensionEnd != std::string_view::npos && extensionEnd + 2 == stackStore;
+			};
+			const auto signedBody = procedureBody("invoke_signed");
+			const auto unsignedBody = procedureBody("invoke_unsigned");
+			passed = !signedBody.empty() && !unsignedBody.empty() &&
+				hasExtensionBeforeStackStore(signedBody, "movsxd rax, DWORD PTR [rbp - ") &&
+				hasExtensionBeforeStackStore(unsignedBody, "mov eax, DWORD PTR [rbp - ");
 		}
 		std::error_code error;
 		std::filesystem::remove(input, error);
@@ -3866,6 +4168,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestMasmEmitterTargets());
 		}
 
+		TEST_METHOD(MasmGlobalAlignment)
+		{
+			Assert::IsTrue(TestMasmGlobalAlignment());
+		}
+
 		TEST_METHOD(MasmAggregateMemberCodegen)
 		{
 			Assert::IsTrue(TestMasmAggregateMemberCodegen());
@@ -3891,6 +4198,11 @@ namespace JWcc2Test
 			Assert::IsTrue(TestMasmBooleanCastNormalization());
 		}
 
+		TEST_METHOD(MasmVariadicStackArgumentExtension)
+		{
+			Assert::IsTrue(TestMasmVariadicStackArgumentExtension());
+		}
+
 		TEST_METHOD(MasmPointerDifferenceScaling)
 		{
 			Assert::IsTrue(TestMasmPointerDifferenceScaling());
@@ -3911,9 +4223,12 @@ namespace JWcc2Test
 			Assert::IsTrue(TestMasmWideScalarBoundaries());
 		}
 
-		TEST_METHOD(MasmFloatingPointRejection)
+		TEST_METHOD(MasmFloatingPointSupportBoundaries)
 		{
-			Assert::IsTrue(TestMasmFloatingPointRejection());
+			std::string failure;
+			const auto passed = TestMasmFloatingPointSupportBoundaries(failure);
+			const std::wstring wideFailure(failure.begin(), failure.end());
+			Assert::IsTrue(passed, wideFailure.c_str());
 		}
 
 		TEST_METHOD(MasmFunctionStringsAndCompoundLiterals)

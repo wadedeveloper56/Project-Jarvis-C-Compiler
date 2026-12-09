@@ -30,6 +30,23 @@ namespace jwcc2
 			return "rax";
 		}
 
+		[[nodiscard]] std::string_view floatingDataDirective(std::size_t size)
+		{
+			switch (size)
+			{
+			case 4: return "REAL4";
+			case 8: return "REAL8";
+			case 10: return "REAL10";
+			default: return {};
+			}
+		}
+
+		[[nodiscard]] std::string floatingConstantLabel(const TacFunction& function, std::string_view result)
+		{
+			const auto temporaryId = result.starts_with("%t") ? result.substr(2) : result;
+			return std::format("{}_fp_{}", function.name, temporaryId);
+		}
+
 		[[nodiscard]] std::string_view secondRegister(TargetArch target)
 		{
 			switch (target)
@@ -115,6 +132,7 @@ namespace jwcc2
 			case 2: return "WORD";
 		case 4: return "DWORD";
 		case 8: return "QWORD";
+			case 10: return "TBYTE";
 		default: return {};
 		}
 		}
@@ -201,6 +219,19 @@ namespace jwcc2
 				writeExternFunctions(module, text);
 				for (const auto& function : module.functions)
 				{
+					for (const auto& instruction : function.instructions)
+					{
+						if (instruction.opcode != TacOpcode::Constant || instruction.operation != "float-constant") continue;
+						const auto size = objectSize(instruction.type, wordSize_);
+						const auto directive = floatingDataDirective(size);
+						if (directive.empty())
+						{
+							error = std::format("floating constant in function '{}' has an unsupported representation", function.name);
+							return false;
+						}
+						text += std::format("{} {} {}\n", floatingConstantLabel(function, instruction.result),
+							directive, instruction.firstOperand);
+					}
 					for (const auto& literal : function.stringLiterals)
 					{
 						text += std::format("{} DB ", literal.name);
@@ -245,6 +276,20 @@ namespace jwcc2
 				SemanticType type;
 			};
 
+			[[nodiscard]] bool storeWide32Result(std::string_view result,
+				const std::unordered_map<std::string, Slot>& temporaries, std::string& text, std::string& error) const
+			{
+				const auto slot = temporaries.find(std::string(result));
+				if (slot == temporaries.end())
+				{
+					error = std::format("TAC result '{}' has no stack slot", result);
+					return false;
+				}
+				text += std::format("mov DWORD PTR {}, eax\nmov DWORD PTR [{} - {} + 4], edx\n",
+					frameOperand(slot->second.offset), basePointer(target_), slot->second.offset);
+				return true;
+			}
+
 			void writeHeader(std::string& text) const
 			{
 				text += "OPTION CASEMAP:NONE\n";
@@ -266,23 +311,40 @@ namespace jwcc2
 			{
 				for (const auto& global : module.globals)
 				{
-					if (global.type.kind == SemanticTypeKind::Floating)
-					{
-						error = std::format("floating-point global '{}' is not yet supported by the MASM backend", global.name);
-						return false;
-				}
 					if (global.isExternalDeclaration)
 					{
 						text += std::format("EXTERN {}:BYTE\n", global.name);
 						continue;
 					}
-					if (isScalarCodegenType(global.type) && objectSize(global.type, wordSize_) > wordSize_)
+					if (isScalarCodegenType(global.type) && objectSize(global.type, wordSize_) > 8)
 					{
-						error = std::format("global '{}' uses a scalar wider than the target register", global.name);
+						error = std::format("global '{}' uses a scalar wider than 64 bits", global.name);
 						return false;
+					}
+					if (global.type.layout.has_value() && global.type.layout->alignment > 1)
+					{
+						text += std::format("ALIGN {}\n", global.type.layout->alignment);
 					}
 					if (!global.hasInternalLinkage) text += std::format("PUBLIC {}\n", global.name);
 					const auto size = objectSize(global.type, wordSize_);
+					if (global.type.kind == SemanticTypeKind::Floating)
+					{
+						const auto directive = floatingDataDirective(size);
+						if (directive.empty())
+						{
+							error = std::format("global '{}' has an unsupported floating-point representation", global.name);
+							return false;
+						}
+						if (!global.initializerFloatingValue.empty())
+						{
+							text += std::format("{} {} {}\n", global.name, directive, global.initializerFloatingValue);
+						}
+						else
+						{
+							text += std::format("{} DB {} DUP (0)\n", global.name, size);
+						}
+						continue;
+					}
 					if (!global.initializerData.empty())
 					{
 						text += std::format("{} DB ", global.name);
@@ -303,10 +365,10 @@ namespace jwcc2
 							error = std::format("global '{}' has an unsupported aggregate initializer", global.name);
 						return false;
 						}
-						const auto elementSize = std::min(objectSize(*elementType, wordSize_), wordSize_);
-						if (objectSize(*elementType, wordSize_) > wordSize_)
+						const auto elementSize = objectSize(*elementType, wordSize_);
+						if (elementSize > 8)
 						{
-							error = std::format("global '{}' has elements wider than the target register", global.name);
+							error = std::format("global '{}' has elements wider than 64 bits", global.name);
 							return false;
 						}
 						text += std::format("{} {} ", global.name, dataDirective(elementSize));
@@ -315,12 +377,12 @@ namespace jwcc2
 					}
 					else if (global.initializerValue.has_value())
 					{
-						const auto scalarSize = std::min(objectSize(global.type, wordSize_), wordSize_);
+						const auto scalarSize = objectSize(global.type, wordSize_);
 						text += std::format("{} {} {}\n", global.name, dataDirective(scalarSize), *global.initializerValue);
 					}
 					else
 					{
-						text += std::format("{} {} {} DUP (0)\n", global.name, dataDirective(1), size);
+						text += std::format("{} DB {} DUP (0)\n", global.name, size);
 					}
 				}
 				return true;
@@ -358,24 +420,70 @@ namespace jwcc2
 				for (const auto& global : module.globals) functionSymbols.insert(global.name);
 				for (const auto& [name, type] : function.parameters)
 				{
-					if (isScalarCodegenType(type) && objectSize(type, wordSize_) > wordSize_)
+					if (type.kind == SemanticTypeKind::Floating)
 					{
-						error = std::format("parameter '{}' uses a scalar wider than the target register", name);
+						error = std::format("floating-point parameter '{}' is not yet supported in function '{}'", name, function.name);
 						return false;
 					}
 					if (!addLocal(locals, name, type, offset, error)) return false;
 				}
 				for (const auto& instruction : function.instructions)
 				{
-					if (instruction.type.kind == SemanticTypeKind::Floating)
+					if (instruction.opcode == TacOpcode::Call && instruction.type.kind == SemanticTypeKind::Floating)
 					{
-						error = std::format("floating-point code generation is not yet supported in function '{}'", function.name);
+						error = std::format("floating-point call is not yet supported in function '{}'", function.name);
 						return false;
 					}
-					if (isScalarCodegenType(instruction.type) && objectSize(instruction.type, wordSize_) > wordSize_)
+					const bool supportedFloatingBinary = instruction.opcode == TacOpcode::Binary &&
+						instruction.type.scalar.has_value() &&
+						(*instruction.type.scalar == ScalarType::Float || *instruction.type.scalar == ScalarType::Double) &&
+						(instruction.operation == std::to_string(static_cast<int>(TokenKind::Plus)) ||
+							instruction.operation == std::to_string(static_cast<int>(TokenKind::Minus)) ||
+							instruction.operation == std::to_string(static_cast<int>(TokenKind::Star)) ||
+							instruction.operation == std::to_string(static_cast<int>(TokenKind::Slash)));
+					if (instruction.type.kind == SemanticTypeKind::Floating &&
+						(instruction.opcode != TacOpcode::Constant || instruction.operation != "float-constant") &&
+						instruction.opcode != TacOpcode::Return && instruction.opcode != TacOpcode::Call &&
+						!supportedFloatingBinary)
 					{
-						error = std::format("function '{}' uses a scalar wider than the target register", function.name);
+						error = std::format("floating-point operation is not yet supported in function '{}'", function.name);
 						return false;
+					}
+					if (instruction.type.kind == SemanticTypeKind::Floating && instruction.opcode == TacOpcode::Binary &&
+						!supportedFloatingBinary)
+					{
+						error = std::format("unsupported floating-point binary operation in function '{}'", function.name);
+						return false;
+					}
+					if (instruction.opcode == TacOpcode::Constant && instruction.operation == "float-constant" &&
+						instruction.type.kind != SemanticTypeKind::Floating)
+					{
+						error = "floating-point constant has a non-floating TAC type";
+						return false;
+					}
+					if (instruction.opcode == TacOpcode::Return && instruction.type.kind == SemanticTypeKind::Floating &&
+						function.type.returnType == nullptr)
+					{
+						error = "floating-point return type is missing";
+						return false;
+					}
+					if (instruction.type.kind != SemanticTypeKind::Floating && isScalarCodegenType(instruction.type) &&
+						objectSize(instruction.type, wordSize_) > wordSize_)
+					{
+						int token{};
+						const auto parsed = std::from_chars(instruction.operation.data(),
+							instruction.operation.data() + instruction.operation.size(), token);
+						const auto operation = parsed.ec == std::errc{} ?
+							static_cast<TokenKind>(token) : TokenKind::EndOfFile;
+						const bool supportedWide32 = target_ == TargetArch::Masm32 && objectSize(instruction.type, wordSize_) == 8 &&
+							(instruction.opcode == TacOpcode::Constant || instruction.opcode == TacOpcode::Address || instruction.opcode == TacOpcode::Load ||
+								instruction.opcode == TacOpcode::Store || (instruction.opcode == TacOpcode::Binary &&
+									(operation == TokenKind::Plus || operation == TokenKind::Minus)));
+						if (!supportedWide32)
+						{
+							error = std::format("function '{}' uses a scalar wider than the target register", function.name);
+							return false;
+						}
 					}
 					if (instruction.opcode == TacOpcode::Binary && instruction.memberAccess.has_value() &&
 						instruction.memberAccess->isBitField)
@@ -396,7 +504,8 @@ namespace jwcc2
 					const bool aggregateStorageOperation = instruction.type.kind == SemanticTypeKind::Aggregate &&
 						(instruction.opcode == TacOpcode::Address || instruction.opcode == TacOpcode::ZeroInitialize ||
 							(instruction.opcode == TacOpcode::Binary && instruction.memberAccess.has_value()));
-					if (!isScalarCodegenType(instruction.type) && instruction.type.kind != SemanticTypeKind::Array &&
+					if (!isScalarCodegenType(instruction.type) && instruction.type.kind != SemanticTypeKind::Floating &&
+						instruction.type.kind != SemanticTypeKind::Array &&
 						instruction.type.kind != SemanticTypeKind::Function && instruction.type.kind != SemanticTypeKind::Void &&
 						!aggregateStorageOperation)
 					{
@@ -519,10 +628,30 @@ namespace jwcc2
 						error = std::format("parameter '{}' has an unsupported type", name);
 						return false;
 					}
-					const auto size = std::min(objectSize(type, wordSize_), wordSize_);
-					const auto source = incomingArgument(index);
-					text += std::format("mov {}, {}\n", wordRegister(target_), source);
+					const auto size = objectSize(type, wordSize_);
+					if (size > 8)
+					{
+						error = std::format("parameter '{}' uses a scalar wider than 64 bits", name);
+						return false;
+					}
+					if (target_ == TargetArch::Masm64 || size <= wordSize_)
+					{
+						const auto source = incomingArgument(index);
+						text += std::format("mov {}, {}\n", wordRegister(target_), source);
 						text += std::format("mov {} PTR {}, {}\n", sizeName(size), frameOperand(slot->second.offset), lowRegister(size));
+						continue;
+					}
+					const auto argumentOffset = incomingArgumentOffset(function, index);
+					for (std::size_t chunkOffset = 0; chunkOffset < size; chunkOffset += wordSize_)
+					{
+						const auto chunkSize = std::min(wordSize_, size - chunkOffset);
+						const auto source = std::format("{} PTR [{} + {}]", sizeName(chunkSize),
+							target_ == TargetArch::Masm16 ? "bp" : "ebp", argumentOffset + chunkOffset);
+						const auto destination = std::format("[{} - {} + {}]", basePointer(target_),
+							slot->second.offset, chunkOffset);
+						text += std::format("mov {}, {}\nmov {} PTR {}, {}\n", wordRegister(target_), source,
+							sizeName(chunkSize), destination, lowRegister(chunkSize));
+					}
 				}
 				return true;
 			}
@@ -544,6 +673,17 @@ namespace jwcc2
 				const auto base = target_ == TargetArch::Masm16 ? "bp" : "ebp";
 				const auto returnAddressSize = target_ == TargetArch::Masm16 ? 4 : 8;
 				return std::format("{} PTR [{} + {}]", sizeName(wordSize_), base, returnAddressSize + index * wordSize_);
+			}
+
+			[[nodiscard]] std::size_t incomingArgumentOffset(const TacFunction& function, std::size_t index) const
+			{
+				std::size_t offset = target_ == TargetArch::Masm16 ? 4 : 8;
+				for (std::size_t parameter = 0; parameter < index; ++parameter)
+				{
+					const auto parameterSize = objectSize(function.parameters[parameter].second, wordSize_);
+					offset += alignTo(std::max(parameterSize, wordSize_), wordSize_);
+				}
+				return offset;
 			}
 
 			[[nodiscard]] std::string frameOperand(std::size_t offset) const
@@ -577,6 +717,12 @@ namespace jwcc2
 				if (slot != temporaries.end())
 				{
 					const auto& sourceType = slot->second.type;
+					if (target_ == TargetArch::Masm32 && objectSize(sourceType, wordSize_) == 8)
+					{
+						text += std::format("mov eax, DWORD PTR {}\nmov edx, DWORD PTR [{} - {} + 4]\n",
+							frameOperand(slot->second.offset), basePointer(target_), slot->second.offset);
+						return true;
+					}
 					const auto size = std::min(std::max(objectSize(sourceType, wordSize_), std::size_t{ 1 }), wordSize_);
 					if (size < wordSize_)
 					{
@@ -653,8 +799,24 @@ namespace jwcc2
 					}
 					if (instruction.operation == "float-constant")
 					{
-						error = "floating-point constants are not yet supported by the MASM backend";
-						return false;
+						const auto size = objectSize(instruction.type, wordSize_);
+						const auto slot = temporaries.find(instruction.result);
+						if (slot == temporaries.end())
+						{
+							error = std::format("TAC result '{}' has no stack slot", instruction.result);
+							return false;
+						}
+						if (target_ == TargetArch::Masm64)
+						{
+							const auto move = size == 4 ? "movss" : "movsd";
+						text += std::format("{} xmm0, {} PTR {}\n{} {} PTR {}, xmm0\n", move, sizeName(size),
+							floatingConstantLabel(function, instruction.result), move, sizeName(size),
+							frameOperand(slot->second.offset));
+						return true;
+						}
+						text += std::format("fld {} PTR {}\nfstp {} PTR {}\n", sizeName(size),
+							floatingConstantLabel(function, instruction.result), sizeName(size), frameOperand(slot->second.offset));
+						return true;
 					}
 					std::int64_t constant{};
 					const auto parsed = std::from_chars(instruction.firstOperand.data(),
@@ -663,6 +825,21 @@ namespace jwcc2
 					{
 						error = std::format("unsupported constant '{}'", instruction.firstOperand);
 						return false;
+					}
+					if (target_ == TargetArch::Masm32 && objectSize(instruction.type, wordSize_) == 8)
+					{
+						const auto low = static_cast<std::uint32_t>(static_cast<std::uint64_t>(constant));
+						const auto high = static_cast<std::uint32_t>(static_cast<std::uint64_t>(constant) >> 32);
+						const auto slot = temporaries.find(instruction.result);
+						if (slot == temporaries.end())
+						{
+							error = std::format("TAC result '{}' has no stack slot", instruction.result);
+							return false;
+						}
+						text += std::format("mov eax, {}\nmov DWORD PTR {}, eax\nmov eax, {}\n"
+							"mov DWORD PTR [{} - {} + 4], eax\n", low, frameOperand(slot->second.offset), high,
+							basePointer(target_), slot->second.offset);
+						return true;
 					}
 					text += std::format("mov {}, {}\n", wordRegister(target_), constant);
 					return storeResult(instruction.result, valueSize, temporaries, text, error);
@@ -701,6 +878,12 @@ namespace jwcc2
 					return storeResult(instruction.result, wordSize_, temporaries, text, error);
 				}
 				case TacOpcode::Load:
+					if (target_ == TargetArch::Masm32 && objectSize(instruction.type, wordSize_) == 8)
+					{
+						if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
+						text += "mov ecx, eax\nmov eax, DWORD PTR [ecx]\nmov edx, DWORD PTR [ecx + 4]\n";
+						return storeWide32Result(instruction.result, temporaries, text, error);
+					}
 					if (const auto bitField = bitFieldAddresses.find(instruction.firstOperand);
 						bitField != bitFieldAddresses.end())
 					{
@@ -717,6 +900,15 @@ namespace jwcc2
 						memoryOperand(addressRegister(target_), valueSize));
 					return storeResult(instruction.result, valueSize, temporaries, text, error);
 				case TacOpcode::Store:
+					if (target_ == TargetArch::Masm32 && objectSize(instruction.type, wordSize_) == 8)
+					{
+						if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
+						text += "push eax\n";
+						if (!loadValue(instruction.secondOperand, instruction.type, temporaries, text, error)) return false;
+						text += "mov ecx, eax\nmov eax, edx\nmov edx, ecx\npop ecx\n"
+							"mov DWORD PTR [ecx], edx\nmov DWORD PTR [ecx + 4], eax\n";
+						return true;
+					}
 					if (const auto bitField = bitFieldAddresses.find(instruction.firstOperand);
 						bitField != bitFieldAddresses.end())
 					{
@@ -764,7 +956,26 @@ namespace jwcc2
 						normalizeLabel(instruction.operation, function.name));
 					return true;
 				case TacOpcode::Return:
-					if (!instruction.firstOperand.empty() &&
+					if (!instruction.firstOperand.empty() && instruction.type.kind == SemanticTypeKind::Floating)
+					{
+						const auto slot = temporaries.find(instruction.firstOperand);
+						if (slot == temporaries.end())
+						{
+							error = std::format("floating TAC value '{}' has no stack slot", instruction.firstOperand);
+							return false;
+						}
+						const auto size = objectSize(instruction.type, wordSize_);
+						if (target_ == TargetArch::Masm64)
+						{
+							text += std::format("{} xmm0, {} PTR {}\n", size == 4 ? "movss" : "movsd",
+								sizeName(size), frameOperand(slot->second.offset));
+						}
+						else
+						{
+							text += std::format("fld {} PTR {}\n", sizeName(size), frameOperand(slot->second.offset));
+						}
+					}
+					else if (!instruction.firstOperand.empty() &&
 						!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
 					text += std::format("jmp {}_exit\n", function.name);
 					return true;
@@ -913,6 +1124,88 @@ namespace jwcc2
 			[[nodiscard]] bool writeBinary(const TacInstruction& instruction,
 				const std::unordered_map<std::string, Slot>& temporaries, std::string& text, std::string& error) const
 			{
+				if (instruction.type.kind == SemanticTypeKind::Floating)
+				{
+					const auto left = temporaries.find(instruction.firstOperand);
+					const auto right = temporaries.find(instruction.secondOperand);
+					const auto result = temporaries.find(instruction.result);
+					if (left == temporaries.end() || right == temporaries.end() || result == temporaries.end())
+					{
+						error = "floating-point binary operand or result has no stack slot";
+						return false;
+					}
+					if (left->second.type.scalar != instruction.type.scalar ||
+						right->second.type.scalar != instruction.type.scalar)
+					{
+						error = "mixed-precision floating-point arithmetic is not yet supported";
+						return false;
+					}
+					int operation{};
+					const auto parsed = std::from_chars(instruction.operation.data(),
+						instruction.operation.data() + instruction.operation.size(), operation);
+					if (parsed.ec != std::errc{})
+					{
+						error = std::format("unsupported floating-point binary operation '{}'", instruction.operation);
+						return false;
+					}
+					const auto token = static_cast<TokenKind>(operation);
+					const auto size = objectSize(instruction.type, wordSize_);
+					if (size != 4 && size != 8)
+					{
+						error = "floating-point arithmetic requires float or double";
+						return false;
+					}
+					const auto opcode = token == TokenKind::Plus ? "faddp" : token == TokenKind::Minus ? "fsubrp" :
+						token == TokenKind::Star ? "fmulp" : token == TokenKind::Slash ? "fdivrp" : nullptr;
+					if (opcode == nullptr)
+					{
+						error = std::format("unsupported floating-point binary operation '{}'", instruction.operation);
+						return false;
+					}
+					if (target_ == TargetArch::Masm64)
+					{
+						const auto suffix = size == 4 ? "ss" : "sd";
+						const auto mnemonic = token == TokenKind::Plus ? "add" : token == TokenKind::Minus ? "sub" :
+							token == TokenKind::Star ? "mul" : "div";
+						text += std::format("mov{} xmm0, {} PTR {}\n{}{} xmm0, {} PTR {}\nmov{} {} PTR {}, xmm0\n",
+							suffix, sizeName(size), frameOperand(left->second.offset), mnemonic, suffix,
+							sizeName(size), frameOperand(right->second.offset), suffix, sizeName(size),
+							frameOperand(result->second.offset));
+						return true;
+					}
+					const auto suffix = size == 4 ? " DWORD PTR " : " QWORD PTR ";
+					const auto reverse = token == TokenKind::Minus || token == TokenKind::Slash;
+					const auto firstOffset = reverse ? left->second.offset : right->second.offset;
+					const auto secondOffset = reverse ? right->second.offset : left->second.offset;
+					text += std::format("fld{}{}\nfld{}{}\n{} st(1), st(0)\nfstp{}{}\n",
+						suffix, frameOperand(firstOffset), suffix, frameOperand(secondOffset), opcode,
+						suffix, frameOperand(result->second.offset));
+					return true;
+				}
+				if (target_ == TargetArch::Masm32 && objectSize(instruction.type, wordSize_) == 8)
+				{
+					int operation{};
+					const auto parsed = std::from_chars(instruction.operation.data(),
+						instruction.operation.data() + instruction.operation.size(), operation);
+					if (parsed.ec != std::errc{})
+					{
+						error = std::format("unsupported binary operation '{}'", instruction.operation);
+						return false;
+					}
+					const auto token = static_cast<TokenKind>(operation);
+					if (token != TokenKind::Plus && token != TokenKind::Minus)
+					{
+						error = std::format("unsupported wide binary operation '{}'", instruction.operation);
+						return false;
+					}
+					if (!loadValue(instruction.secondOperand, instruction.type, temporaries, text, error)) return false;
+					text += "push edx\npush eax\n";
+					if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
+					text += token == TokenKind::Plus ?
+						"add eax, DWORD PTR [esp]\nadc edx, DWORD PTR [esp + 4]\nadd esp, 8\n" :
+						"sub eax, DWORD PTR [esp]\nsbb edx, DWORD PTR [esp + 4]\nadd esp, 8\n";
+					return storeWide32Result(instruction.result, temporaries, text, error);
+				}
 				if (instruction.operation == "member-address")
 				{
 					if (!instruction.memberAccess.has_value())
@@ -1052,8 +1345,8 @@ namespace jwcc2
 							error = std::format("call argument '{}' has no stack slot", arguments[index]);
 							return false;
 						}
-						text += std::format("mov rax, {}\nmov QWORD PTR [rsp + {}], rax\n",
-							frameOperand(slot->second.offset), 32 + (index - 4) * wordSize_);
+						if (!loadValue(arguments[index], slot->second.type, temporaries, text, error)) return false;
+						text += std::format("mov QWORD PTR [rsp + {}], rax\n", 32 + (index - 4) * wordSize_);
 						}
 					}
 				}

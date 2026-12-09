@@ -894,8 +894,12 @@ namespace jwcc2
 						type->kind == SemanticTypeKind::Floating || type->kind == SemanticTypeKind::Pointer)
 					{
 						global.initializerValue = constantInitializerValue(*item.initializer);
+						if (type->kind == SemanticTypeKind::Floating && item.initializer->expression != nullptr)
+						{
+							global.initializerFloatingValue = item.initializer->expression->text;
+						}
 					}
-					if (!global.initializerValue.has_value()) module.complete = false;
+					if (!global.initializerValue.has_value() && global.initializerFloatingValue.empty()) module.complete = false;
 				}
 				global.isZeroInitialized = false;
 			}
@@ -1251,9 +1255,16 @@ namespace jwcc2
 		if (expression.kind == ExpressionKind::NumberLiteral || expression.kind == ExpressionKind::CharacterLiteral)
 		{
 			const auto result = newTemporary();
-			const auto value = expression.constantValue.has_value() ? std::to_string(*expression.constantValue) :
-				expression.text;
-			emit(function, TacOpcode::Constant, result, value, {}, {}, type, expression.location);
+			if (type.kind == SemanticTypeKind::Floating)
+			{
+				emit(function, TacOpcode::Constant, result, expression.text, {}, "float-constant", type, expression.location);
+			}
+			else
+			{
+				const auto value = expression.constantValue.has_value() ? std::to_string(*expression.constantValue) :
+					expression.text;
+				emit(function, TacOpcode::Constant, result, value, {}, {}, type, expression.location);
+			}
 			return result;
 		}
 		if (expression.kind == ExpressionKind::StringLiteral)

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -72,6 +73,7 @@ namespace jwcc2
 		std::string name;
 		SemanticType type;
 		std::optional<std::int64_t> initializerValue;
+		std::string initializerFloatingValue;
 		std::vector<std::int64_t> initializerElements;
 		std::vector<std::int64_t> initializerBytes;
 		std::vector<std::uint8_t> initializerData;
