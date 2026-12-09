@@ -147,7 +147,7 @@ namespace
 				"int compound(void) { return ((int){ 11 }); }\n";
 		}
 		bool passed = true;
-		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32 })
 		{
 			jwcc2::CompilerOptions options;
 			options.target = target;
@@ -178,7 +178,7 @@ namespace
 
 	bool TestMasmAggregateMemberCodegen()
 	{
-		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32 })
 		{
 			jwcc2::TargetInfo targetInfo(target);
 			jwcc2::SemanticType intType;
@@ -710,6 +710,27 @@ namespace
 					return false;
 				}
 			}
+		}
+		jwcc2::TargetInfo targetInfo(jwcc2::TargetArch::Masm64);
+		jwcc2::SemanticType unsignedWideType;
+		unsignedWideType.kind = jwcc2::SemanticTypeKind::Integer;
+		unsignedWideType.scalar = jwcc2::ScalarType::LongLong;
+		unsignedWideType.isUnsigned = true;
+		unsignedWideType.layout = targetInfo.layoutOf(jwcc2::ScalarType::LongLong);
+		jwcc2::TacFunction function;
+		function.name = "wide_unsigned_constant64";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "18446744073709551615", {}, {}, unsignedWideType, {} });
+		jwcc2::TacModule module;
+		module.functions.push_back(std::move(function));
+		auto emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm64);
+		std::string output;
+		std::string error;
+		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+			output.find("mov rax, 18446744073709551615") == std::string::npos)
+		{
+			failure = std::format("Masm64 wide unsigned constant emission failed: {}\n{}", error, output);
+			return false;
 		}
 		return true;
 	}

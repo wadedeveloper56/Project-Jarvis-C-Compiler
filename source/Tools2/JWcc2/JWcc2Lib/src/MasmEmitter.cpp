@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <format>
 #include <limits>
+#include <cctype>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -1002,8 +1003,7 @@ namespace jwcc2
 						instruction.firstOperand.data() + instruction.firstOperand.size(), constant);
 					if (parsed.ec != std::errc{} || parsed.ptr != instruction.firstOperand.data() + instruction.firstOperand.size())
 					{
-						if (target_ != TargetArch::Masm64 && instruction.type.kind == SemanticTypeKind::Integer &&
-							instruction.type.isUnsigned && objectSize(instruction.type, wordSize_) > wordSize_ &&
+						if (instruction.type.kind == SemanticTypeKind::Integer && instruction.type.isUnsigned &&
 							objectSize(instruction.type, wordSize_) <= 8)
 						{
 							std::uint64_t unsignedConstant{};
@@ -1012,29 +1012,37 @@ namespace jwcc2
 						if (unsignedParsed.ec == std::errc{} &&
 							unsignedParsed.ptr == instruction.firstOperand.data() + instruction.firstOperand.size())
 						{
-							const auto slot = temporaries.find(instruction.result);
-							if (slot == temporaries.end())
+							if (target_ == TargetArch::Masm64)
 							{
-								error = std::format("TAC result '{}' has no stack slot", instruction.result);
-								return false;
+								text += std::format("mov {}, {}\n", wordRegister(target_), unsignedConstant);
+								return storeResult(instruction.result, valueSize, temporaries, text, error);
 							}
-							for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += wordSize_)
+							if (objectSize(instruction.type, wordSize_) > wordSize_)
 							{
-								const auto chunk = static_cast<std::uint32_t>(unsignedConstant >> (chunkOffset * 8));
-								if (target_ == TargetArch::Masm16)
+								const auto slot = temporaries.find(instruction.result);
+								if (slot == temporaries.end())
 								{
-									const auto word = static_cast<std::uint16_t>(chunk);
-									text += std::format("mov ax, {}\nmov WORD PTR [{} - {} + {}], ax\n", word,
-										basePointer(target_), slot->second.offset, chunkOffset);
+									error = std::format("TAC result '{}' has no stack slot", instruction.result);
+									return false;
 								}
-								else
+								for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += wordSize_)
 								{
-									text += std::format("mov eax, {}\nmov DWORD PTR [{} - {} + {}], eax\n", chunk,
-										basePointer(target_), slot->second.offset, chunkOffset);
+									const auto chunk = static_cast<std::uint32_t>(unsignedConstant >> (chunkOffset * 8));
+									if (target_ == TargetArch::Masm16)
+									{
+										const auto word = static_cast<std::uint16_t>(chunk);
+										text += std::format("mov ax, {}\nmov WORD PTR [{} - {} + {}], ax\n", word,
+											basePointer(target_), slot->second.offset, chunkOffset);
+									}
+									else
+									{
+										text += std::format("mov eax, {}\nmov DWORD PTR [{} - {} + {}], eax\n", chunk,
+											basePointer(target_), slot->second.offset, chunkOffset);
+									}
+								}
+								return true;
 								}
 							}
-							return true;
-						}
 						}
 						error = std::format("unsupported constant '{}'", instruction.firstOperand);
 						return false;
