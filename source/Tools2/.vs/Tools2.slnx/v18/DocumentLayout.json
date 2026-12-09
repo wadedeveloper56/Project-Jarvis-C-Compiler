@@ -70,21 +70,7 @@
               "RelativeToolTip": "JWcc2\\missing-pieces.md",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-09T17:34:49.674Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "JWcc2Test.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "RelativeDocumentMoniker": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "RelativeToolTip": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "ViewState": "AgIAALkBAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-09T17:27:32.721Z",
+              "WhenOpened": "2026-12-09T18:49:52.575Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
@@ -96,9 +82,23 @@
               "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
               "RelativeToolTip": "JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
-              "ViewState": "AgIAACIGAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAsHAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-09T17:26:47.27Z",
+              "WhenOpened": "2026-12-09T18:42:41.433Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "JWcc2Test.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
+              "RelativeDocumentMoniker": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
+              "RelativeToolTip": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
+              "ViewState": "AgIAAMEBAAAAAAAAAAAmwPgBAAAsAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-09T18:40:26.13Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }
