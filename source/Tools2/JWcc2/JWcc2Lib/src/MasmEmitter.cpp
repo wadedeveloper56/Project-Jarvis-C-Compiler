@@ -215,10 +215,12 @@ namespace jwcc2
 				}
 				std::string text;
 				writeHeader(text);
-				if (target_ != TargetArch::Masm64 && usesUnsignedIntegerToFloating(module))
+				if (target_ != TargetArch::Masm64 && usesUnsignedIntegerConversions(module))
 				{
 					text += "__jwcc2_u16_bias REAL10 65536.0\n__jwcc2_u32_bias REAL10 4294967296.0\n"
-						"__jwcc2_u64_bias REAL10 18446744073709551616.0\n";
+						"__jwcc2_u64_bias REAL10 18446744073709551616.0\n"
+						"__jwcc2_u8_half REAL10 128.0\n__jwcc2_u16_half REAL10 32768.0\n"
+						"__jwcc2_u32_half REAL10 2147483648.0\n__jwcc2_u64_half REAL10 9223372036854775808.0\n";
 				}
 				if (!writeGlobals(module, text, error)) return false;
 				writeExternFunctions(module, text);
@@ -279,18 +281,22 @@ namespace jwcc2
 			}
 
 		private:
-			[[nodiscard]] static bool usesUnsignedIntegerToFloating(const TacModule& module)
+			[[nodiscard]] static bool usesUnsignedIntegerConversions(const TacModule& module)
 			{
 				for (const auto& function : module.functions)
 				{
 					for (const auto& instruction : function.instructions)
 					{
-						if (instruction.opcode != TacOpcode::Unary || instruction.operation != "cast" ||
-							instruction.type.kind != SemanticTypeKind::Floating) continue;
+						if (instruction.opcode != TacOpcode::Unary || instruction.operation != "cast") continue;
 						const auto source = std::find_if(function.instructions.begin(), function.instructions.end(),
 							[&instruction](const TacInstruction& candidate) { return candidate.result == instruction.firstOperand; });
-						if (source != function.instructions.end() && source->type.kind == SemanticTypeKind::Integer &&
-							source->type.isUnsigned && objectSize(source->type, 8) >= 2) return true;
+						const bool unsignedIntegerSource = source != function.instructions.end() &&
+							source->type.kind == SemanticTypeKind::Integer && source->type.isUnsigned &&
+							instruction.type.kind == SemanticTypeKind::Floating;
+						const bool unsignedIntegerDestination = instruction.type.kind == SemanticTypeKind::Integer &&
+							instruction.type.isUnsigned && source != function.instructions.end() &&
+							source->type.kind == SemanticTypeKind::Floating;
+						if (unsignedIntegerSource || unsignedIntegerDestination) return true;
 					}
 				}
 				return false;
@@ -645,7 +651,7 @@ namespace jwcc2
 						if (source != temporaries.end() && source->second.type.kind == SemanticTypeKind::Floating)
 						{
 							x87ConversionScratch = alignTo(offset + 1, 2);
-							offset = x87ConversionScratch + 4;
+						offset = x87ConversionScratch + 12;
 						}
 					}
 				}
@@ -1543,8 +1549,40 @@ namespace jwcc2
 					}
 					if (instruction.type.isUnsigned)
 					{
-						error = "unsigned floating-to-integer conversion is not yet supported on x87 targets";
-						return false;
+						if (integerSize != 1 && integerSize != 2 && integerSize != 4 && integerSize != 8)
+						{
+							error = "unsigned floating-to-integer conversion requires an integer up to 64 bits";
+							return false;
+						}
+						const auto bits = integerSize * 8;
+						const auto biasLabel = std::format("__jwcc2_u{}_half", bits);
+						const auto lowLabel = std::format("{}_u{}_float_low", destination->first, bits);
+						const auto doneLabel = std::format("{}_u{}_float_done", destination->first, bits);
+						const auto scratchOperand = frameOperand(x87ConversionScratch + 4);
+						const auto integerOperand = integerSize == 1 ? "WORD" : sizeName(integerSize);
+						text += std::format("fldcw {}\nfld REAL10 PTR {}\nfld {} PTR {}\nfcompp\nfnstsw ax\nsahf\n"
+							"jb {}\nfld {} PTR {}\nfsub REAL10 PTR {}\nfistp {} PTR {}\n",
+							frameOperand(x87ConversionScratch + 2), biasLabel, sizeName(floatSize),
+							frameOperand(source->second.offset), lowLabel, sizeName(floatSize),
+							frameOperand(source->second.offset), biasLabel, integerOperand, scratchOperand);
+						const auto highChunkSize = integerSize < wordSize_ ? integerSize : wordSize_;
+						const auto highChunkOffset = integerSize - highChunkSize;
+						const auto highBit = integerSize < wordSize_ ? 1U << (bits - 1) :
+							wordSize_ == 2 ? 0x8000U : 0x80000000U;
+						text += std::format("or {} PTR [{} - {} + {}], {}\njmp {}\n{}:\nfld {} PTR {}\nfistp {} PTR {}\n{}:\nfldcw {}\n",
+							sizeName(highChunkSize), basePointer(target_),
+							x87ConversionScratch + 4, highChunkOffset, highBit, doneLabel, lowLabel,
+							sizeName(floatSize), frameOperand(source->second.offset), integerOperand, scratchOperand,
+							doneLabel, frameOperand(x87ConversionScratch));
+						for (std::size_t chunkOffset = 0; chunkOffset < integerSize; chunkOffset += wordSize_)
+						{
+							const auto chunkSize = std::min(wordSize_, integerSize - chunkOffset);
+							text += std::format("mov {}, {} PTR [{} - {} + {}]\nmov {} PTR [{} - {} + {}], {}\n",
+								lowRegister(chunkSize), sizeName(chunkSize), basePointer(target_),
+								x87ConversionScratch + 4, chunkOffset, sizeName(chunkSize), basePointer(target_),
+								destination->second.offset, chunkOffset, lowRegister(chunkSize));
+						}
+						return true;
 					}
 					text += std::format("fldcw {}\nfld {} PTR {}\nfistp {} PTR {}\nfldcw {}\n",
 						frameOperand(x87ConversionScratch + 2), sizeName(floatSize), frameOperand(source->second.offset),

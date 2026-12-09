@@ -721,6 +721,42 @@ namespace
 			}
 		}
 
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32 })
+		{
+			for (const auto scalar : { jwcc2::ScalarType::Char, jwcc2::ScalarType::Short,
+				jwcc2::ScalarType::Int, jwcc2::ScalarType::LongLong })
+			{
+				jwcc2::TargetInfo targetInfo(target);
+				jwcc2::SemanticType unsignedType;
+				unsignedType.kind = jwcc2::SemanticTypeKind::Integer;
+				unsignedType.scalar = scalar;
+				unsignedType.layout = targetInfo.layoutOf(scalar);
+				unsignedType.isUnsigned = true;
+				module.functions.clear();
+				function = {};
+				function.name = std::format("floating_unsigned_{}_cast", static_cast<int>(scalar));
+				function.type.kind = jwcc2::SemanticTypeKind::Function;
+				function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "300", {},
+					"float-constant", floatType, {} });
+				function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {}, "cast", unsignedType, {} });
+				module.functions.push_back(std::move(function));
+				emitter = jwcc2::createMasmEmitter(target);
+				error.clear();
+				const auto resultSize = unsignedType.layout->size;
+				const auto topBit = resultSize == 1 ? "128" : resultSize == 2 ? "32768" :
+					resultSize == 4 ? "2147483648" : "9223372036854775808";
+				if (emitter == nullptr || !emitter->emit(module, output, error) ||
+					output.find(std::format("__jwcc2_u{}_half REAL10 {}.0", resultSize * 8, topBit)) == std::string::npos ||
+					output.find("fsub REAL10 PTR") == std::string::npos ||
+					output.find("fistp ") == std::string::npos ||
+					output.find("fldcw [") == std::string::npos)
+				{
+					return fail(std::format("unsigned x87 float-to-integer cast failed for target {} size {}: {}\n{}",
+						static_cast<int>(target), resultSize, error, output));
+				}
+			}
+		}
+
 		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
 		{
 			module.functions.clear();
