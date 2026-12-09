@@ -35,10 +35,10 @@ namespace jwcc2
 			switch (target)
 			{
 			case TargetArch::Masm16: return "bx";
-			case TargetArch::Masm32: return "ebx";
-			case TargetArch::Masm64: return "rbx";
+			case TargetArch::Masm32: return "ecx";
+			case TargetArch::Masm64: return "r8";
 			}
-			return "rbx";
+			return "r8";
 		}
 
 		[[nodiscard]] std::string_view countRegister(TargetArch target)
@@ -354,7 +354,7 @@ namespace jwcc2
 				std::unordered_map<std::string, Slot> compoundLiterals;
 				std::unordered_map<std::string, TacInstruction::MemberAccess> bitFieldAddresses;
 				std::unordered_set<std::string> functionSymbols;
-				std::size_t offset = 0;
+				std::size_t offset = target_ == TargetArch::Masm16 ? wordSize_ : 0;
 				for (const auto& global : module.globals) functionSymbols.insert(global.name);
 				for (const auto& [name, type] : function.parameters)
 				{
@@ -419,6 +419,9 @@ namespace jwcc2
 						const auto size = pointerResult ? wordSize_ : std::max(wordSize_, objectSize(resultType, wordSize_));
 						if (!temporaries.contains(instruction.result))
 						{
+							const auto alignment = resultType.layout.has_value() ?
+								std::min(resultType.layout->alignment, targetInfo_.stackAlignment()) : std::size_t{ 1 };
+							offset = alignTo(offset, alignment);
 							offset += size;
 							temporaries.emplace(instruction.result, Slot{ offset, size, std::move(resultType) });
 						}
@@ -441,6 +444,10 @@ namespace jwcc2
 					text += target_ == TargetArch::Masm16 ? "push bp\nmov bp, sp\n" : "push ebp\nmov ebp, esp\n";
 					if (frameSize != 0) text += std::format("sub {}, {}\n", stackPointer(target_), frameSize);
 				}
+				if (target_ == TargetArch::Masm16)
+				{
+					text += std::format("mov WORD PTR {}, bx\n", frameOperand(wordSize_));
+				}
 				if (!writeParameterCopies(function, locals, text, error)) return false;
 				for (const auto& instruction : function.instructions)
 				{
@@ -448,6 +455,10 @@ namespace jwcc2
 						text, error)) return false;
 				}
 				text += std::format("{}_exit:\n", function.name);
+				if (target_ == TargetArch::Masm16)
+				{
+					text += std::format("mov bx, WORD PTR {}\n", frameOperand(wordSize_));
+				}
 				if (target_ == TargetArch::Masm64)
 				{
 					text += "mov rsp, rbp\npop rbp\nret\n";
@@ -765,7 +776,7 @@ namespace jwcc2
 			[[nodiscard]] std::string_view bitFieldScratch() const
 			{
 				if (target_ == TargetArch::Masm16) return "dx";
-				if (target_ == TargetArch::Masm32) return "ebx";
+				if (target_ == TargetArch::Masm32) return "ecx";
 				return "r11";
 			}
 
@@ -951,7 +962,9 @@ namespace jwcc2
 					(token == TokenKind::Plus || token == TokenKind::Minus))
 				{
 					const auto stride = objectSize(*instruction.type.elementType, wordSize_);
-					if (stride > 1) text += std::format("imul {}, {}\n", secondRegister(target_), stride);
+					const auto offsetRegister = token == TokenKind::Plus && instruction.pointerAdditionOffsetIsFirst ?
+						wordRegister(target_) : secondRegister(target_);
+					if (stride > 1) text += std::format("imul {}, {}\n", offsetRegister, stride);
 				}
 				const auto compare = [&](std::string_view condition)
 				{
@@ -961,7 +974,16 @@ namespace jwcc2
 				switch (token)
 				{
 				case TokenKind::Plus: text += std::format("add {}, {}\n", wordRegister(target_), secondRegister(target_)); break;
-				case TokenKind::Minus: text += std::format("sub {}, {}\n", wordRegister(target_), secondRegister(target_)); break;
+				case TokenKind::Minus:
+					text += std::format("sub {}, {}\n", wordRegister(target_), secondRegister(target_));
+					if (instruction.pointerDifferenceStride > 1)
+					{
+						text += target_ == TargetArch::Masm16 ? "cwd\n" :
+							target_ == TargetArch::Masm32 ? "cdq\n" : "cqo\n";
+						text += std::format("mov {}, {}\nidiv {}\n", secondRegister(target_),
+							instruction.pointerDifferenceStride, secondRegister(target_));
+					}
+					break;
 				case TokenKind::Star: text += std::format("imul {}, {}\n", wordRegister(target_), secondRegister(target_)); break;
 				case TokenKind::Slash:
 			case TokenKind::Percent:

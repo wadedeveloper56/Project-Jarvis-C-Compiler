@@ -1379,6 +1379,23 @@ namespace jwcc2
 			emit(function, TacOpcode::Binary, result, left, right, std::to_string(static_cast<int>(expression.operation)),
 				type, expression.location);
 			function.instructions.back().comparisonIsUnsigned = expression.comparisonIsUnsigned;
+			if (expression.operation == TokenKind::Minus && expression.operands[0]->resolvedType != nullptr &&
+				expression.operands[1]->resolvedType != nullptr &&
+				expression.operands[0]->resolvedType->kind == SemanticTypeKind::Pointer &&
+				expression.operands[1]->resolvedType->kind == SemanticTypeKind::Pointer &&
+				expression.operands[0]->resolvedType->elementType != nullptr &&
+				expression.operands[0]->resolvedType->elementType->layout.has_value())
+			{
+				function.instructions.back().pointerDifferenceStride =
+					expression.operands[0]->resolvedType->elementType->layout->size;
+			}
+			if (expression.operation == TokenKind::Plus && expression.operands[0]->resolvedType != nullptr &&
+				expression.operands[1]->resolvedType != nullptr &&
+				expression.operands[0]->resolvedType->kind != SemanticTypeKind::Pointer &&
+				expression.operands[1]->resolvedType->kind == SemanticTypeKind::Pointer)
+			{
+				function.instructions.back().pointerAdditionOffsetIsFirst = true;
+			}
 			return result;
 		}
 		if (expression.kind == ExpressionKind::Unary && expression.operands.size() == 1 &&

@@ -17,6 +17,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -235,7 +236,8 @@ namespace
 			function.type.kind = jwcc2::SemanticTypeKind::Function;
 			function.type.returnType = std::make_shared<jwcc2::SemanticType>(intType);
 			function.instructions.push_back({ jwcc2::TacOpcode::Address, "%t0", "small", {}, {}, charType, {} });
-			function.instructions.push_back({ jwcc2::TacOpcode::Address, "%t1", "whole", {}, {}, intType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "1", {}, {}, intType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Address, "%t2", "whole", {}, {}, intType, {} });
 			function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "0", {}, {}, intType, {} });
 			module.functions.push_back(std::move(function));
 
@@ -243,9 +245,15 @@ namespace
 			std::string output;
 			std::string error;
 			const auto pointerSize = targetInfo.layoutOf(jwcc2::ScalarType::Pointer)->size;
-			const auto alignedOffset = ((charType.layout->size + pointerSize + intType.layout->alignment - 1) /
+			const auto reservedOffset = target == jwcc2::TargetArch::Masm16 ? pointerSize : std::size_t{ 0 };
+			const auto temporaryStart = ((reservedOffset + charType.layout->size + pointerSize - 1) /
+				pointerSize) * pointerSize;
+			const auto temporaryOffset = temporaryStart + pointerSize;
+			const auto intTemporaryEnd = temporaryOffset + std::max(pointerSize, intType.layout->size);
+			const auto alignedOffset = ((intTemporaryEnd + intType.layout->alignment - 1) /
 				intType.layout->alignment * intType.layout->alignment) + intType.layout->size;
 			if (emitter == nullptr || !emitter->emit(module, output, error) ||
+				output.find(" - " + std::to_string(temporaryOffset) + "]") == std::string::npos ||
 				output.find(" - " + std::to_string(alignedOffset) + "]") == std::string::npos)
 			{
 				return false;
@@ -364,6 +372,148 @@ namespace
 		return passed;
 	}
 
+	bool TestMasmPointerDifferenceScaling()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-pointer-difference-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-pointer-difference-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int int_difference(int *left, int *right) { return left - right; }\n"
+				"int wide_difference(long long *left, long long *right) { return (int)(left - right); }\n";
+		}
+		bool passed = true;
+		for (const auto& [target, intStride, divisor] : {
+			std::tuple{ jwcc2::TargetArch::Masm16, 2, "bx" },
+			std::tuple{ jwcc2::TargetArch::Masm32, 4, "ecx" },
+			std::tuple{ jwcc2::TargetArch::Masm64, 4, "r8" } })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			if (assembly.find("mov " + std::string(divisor) + ", " + std::to_string(intStride)) == std::string::npos ||
+				assembly.find("mov " + std::string(divisor) + ", 8") == std::string::npos ||
+				assembly.find("idiv " + std::string(divisor)) == std::string::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
+	bool TestMasmReversedPointerAddition()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-reversed-pointer-add-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-reversed-pointer-add-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int *pointer_first(int *pointer, int offset) { return pointer + offset; }\n"
+				"int *offset_first(int offset, int *pointer) { return offset + pointer; }\n";
+		}
+		bool passed = true;
+		for (const auto& [target, firstRegister, secondRegister, stride] : {
+			std::tuple{ jwcc2::TargetArch::Masm16, "ax", "bx", 2 },
+			std::tuple{ jwcc2::TargetArch::Masm32, "eax", "ecx", 4 },
+			std::tuple{ jwcc2::TargetArch::Masm64, "rax", "r8", 4 } })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			const auto getFunctionBody = [&assembly](std::string_view name)
+			{
+				const auto start = assembly.find(std::string(name) + " PROC");
+				if (start == std::string::npos) return std::string_view{};
+				const auto end = assembly.find(std::string(name) + " ENDP", start);
+				if (end == std::string::npos) return std::string_view{};
+				return std::string_view(assembly).substr(start, end - start);
+			};
+			const auto pointerFirstBody = getFunctionBody("pointer_first");
+			const auto offsetFirstBody = getFunctionBody("offset_first");
+			const auto scaledFirst = "imul " + std::string(firstRegister) + ", " + std::to_string(stride);
+			const auto scaledSecond = "imul " + std::string(secondRegister) + ", " + std::to_string(stride);
+			if (pointerFirstBody.empty() || offsetFirstBody.empty() ||
+				pointerFirstBody.find(scaledSecond) == std::string_view::npos ||
+				offsetFirstBody.find(scaledFirst) == std::string_view::npos ||
+				offsetFirstBody.find(scaledSecond) != std::string_view::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
+	bool TestMasmCalleeSavedScratchRegisters()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-callee-saved-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-callee-saved-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int scratch(int left, int right) { return left + right; }\n";
+		}
+		bool passed = true;
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			if (target == jwcc2::TargetArch::Masm16)
+			{
+				if (assembly.find("mov WORD PTR [bp - 2], bx") == std::string::npos ||
+					assembly.find("mov bx, WORD PTR [bp - 2]") == std::string::npos)
+				{
+					passed = false;
+					break;
+				}
+			}
+			else if (assembly.find("ebx") != std::string::npos || assembly.find("rbx") != std::string::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
 	bool TestMasmComparisonSignedness()
 	{
 		const auto input = std::filesystem::temp_directory_path() / "jwcc2-comparison-signedness-test.c";
@@ -422,7 +572,7 @@ namespace
 		const auto reported = diagnostics.diagnostics();
 		const auto inferred = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
 			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "inferred"; });
-		return inferred != analyzer.globalSymbols().end() && inferred->type.arrayCount == 5 &&
+		return inferred != analyzer.globalSymbols().end() && inferred->type.arrayCount == std::size_t{ 5 } &&
 			reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidInitializer;
 	}
 
@@ -655,11 +805,11 @@ namespace
 			valuesGlobal->initializerElements == std::vector<std::int64_t>{ 2, 7, 0, 0 } &&
 			!valuesGlobal->isZeroInitialized;
 		const bool hasInferredValuesGlobal = inferredValuesGlobal != module.globals.end() &&
-			inferredValuesGlobal->type.arrayCount == 3 && inferredValuesGlobal->type.layout == jwcc2::TypeLayout{ 12, 4 } &&
+			inferredValuesGlobal->type.arrayCount == std::size_t{ 3 } && inferredValuesGlobal->type.layout == jwcc2::TypeLayout{ 12, 4 } &&
 			inferredValuesGlobal->initializerElements == std::vector<std::int64_t>{ 6, 8, 10 } &&
 			!inferredValuesGlobal->isZeroInitialized;
 		const bool hasInferredDesignatedValuesGlobal = inferredDesignatedValuesGlobal != module.globals.end() &&
-			inferredDesignatedValuesGlobal->type.arrayCount == 4 &&
+			inferredDesignatedValuesGlobal->type.arrayCount == std::size_t{ 4 } &&
 			inferredDesignatedValuesGlobal->type.layout == jwcc2::TypeLayout{ 16, 4 } &&
 			inferredDesignatedValuesGlobal->initializerElements == std::vector<std::int64_t>{ 0, 0, 9, 4 } &&
 			!inferredDesignatedValuesGlobal->isZeroInitialized;
@@ -670,17 +820,17 @@ namespace
 			matrixGlobal->initializerElements == std::vector<std::int64_t>{ 1, 2, 0, 4, 0, 0 } &&
 			!matrixGlobal->isZeroInitialized;
 		const bool hasInferredMatrixGlobal = inferredMatrixGlobal != module.globals.end() &&
-			inferredMatrixGlobal->type.arrayCount == 2 &&
+			inferredMatrixGlobal->type.arrayCount == std::size_t{ 2 } &&
 			inferredMatrixGlobal->type.layout == jwcc2::TypeLayout{ 24, 4 } &&
 			inferredMatrixGlobal->initializerElements == std::vector<std::int64_t>{ 1, 2, 0, 3, 4, 5 } &&
 			!inferredMatrixGlobal->isZeroInitialized;
 		const bool hasInferredCubeGlobal = inferredCubeGlobal != module.globals.end() &&
-			inferredCubeGlobal->type.arrayCount == 2 &&
+			inferredCubeGlobal->type.arrayCount == std::size_t{ 2 } &&
 			inferredCubeGlobal->type.layout == jwcc2::TypeLayout{ 32, 4 } &&
 			inferredCubeGlobal->initializerElements == std::vector<std::int64_t>{ 1, 0, 2, 3, 4, 5, 6, 0 } &&
 			!inferredCubeGlobal->isZeroInitialized;
 		const bool hasInferredDesignatedMatrixGlobal = inferredDesignatedMatrixGlobal != module.globals.end() &&
-			inferredDesignatedMatrixGlobal->type.arrayCount == 4 &&
+			inferredDesignatedMatrixGlobal->type.arrayCount == std::size_t{ 4 } &&
 			inferredDesignatedMatrixGlobal->type.layout == jwcc2::TypeLayout{ 48, 4 } &&
 			inferredDesignatedMatrixGlobal->initializerElements ==
 				std::vector<std::int64_t>{ 0, 0, 0, 0, 0, 0, 7, 0, 0, 8, 9, 0 } &&
@@ -1687,7 +1837,7 @@ namespace
 			functionPointer->type.elementType != nullptr &&
 			functionPointer->type.elementType->kind == jwcc2::SemanticTypeKind::Function &&
 			values != nullptr && values->type.kind == jwcc2::SemanticTypeKind::Array &&
-			values->type.arrayCount == 5 && second != nullptr && second->constantValue == 5;
+			values->type.arrayCount == std::size_t{ 5 } && second != nullptr && second->constantValue == 5;
 	}
 
 	bool TestSemanticCastTargetTypes()
@@ -2116,18 +2266,18 @@ namespace
 		const auto inferredCube = std::find_if(analyzer.globalSymbols().begin(), analyzer.globalSymbols().end(),
 			[](const jwcc2::SemanticSymbol& symbol) { return symbol.name == "inferred_cube"; });
 		return reported.size() == 1 && reported.front().id == jwcc2::DiagId::InvalidConstantExpression &&
-			message != analyzer.globalSymbols().end() && message->type.arrayCount == 4 &&
+			message != analyzer.globalSymbols().end() && message->type.arrayCount == std::size_t{ 4 } &&
 			message->type.layout == jwcc2::TypeLayout{ 4, 1 } &&
-			inferredValues != analyzer.globalSymbols().end() && inferredValues->type.arrayCount == 3 &&
+			inferredValues != analyzer.globalSymbols().end() && inferredValues->type.arrayCount == std::size_t{ 3 } &&
 			inferredValues->type.layout == jwcc2::TypeLayout{ 12, 4 } &&
-			inferredDesignated != analyzer.globalSymbols().end() && inferredDesignated->type.arrayCount == 4 &&
+			inferredDesignated != analyzer.globalSymbols().end() && inferredDesignated->type.arrayCount == std::size_t{ 4 } &&
 			inferredDesignated->type.layout == jwcc2::TypeLayout{ 16, 4 } &&
-			inferredMatrix != analyzer.globalSymbols().end() && inferredMatrix->type.arrayCount == 2 &&
+			inferredMatrix != analyzer.globalSymbols().end() && inferredMatrix->type.arrayCount == std::size_t{ 2 } &&
 			inferredMatrix->type.layout == jwcc2::TypeLayout{ 24, 4 } &&
 			inferredDesignatedMatrix != analyzer.globalSymbols().end() &&
-			inferredDesignatedMatrix->type.arrayCount == 4 &&
+			inferredDesignatedMatrix->type.arrayCount == std::size_t{ 4 } &&
 			inferredDesignatedMatrix->type.layout == jwcc2::TypeLayout{ 48, 4 } &&
-			inferredCube != analyzer.globalSymbols().end() && inferredCube->type.arrayCount == 2 &&
+			inferredCube != analyzer.globalSymbols().end() && inferredCube->type.arrayCount == std::size_t{ 2 } &&
 			inferredCube->type.layout == jwcc2::TypeLayout{ 32, 4 };
 	}
 
@@ -3625,6 +3775,21 @@ namespace JWcc2Test
 		TEST_METHOD(MasmComparisonSignedness)
 		{
 			Assert::IsTrue(TestMasmComparisonSignedness());
+		}
+
+		TEST_METHOD(MasmPointerDifferenceScaling)
+		{
+			Assert::IsTrue(TestMasmPointerDifferenceScaling());
+		}
+
+		TEST_METHOD(MasmReversedPointerAddition)
+		{
+			Assert::IsTrue(TestMasmReversedPointerAddition());
+		}
+
+		TEST_METHOD(MasmCalleeSavedScratchRegisters)
+		{
+			Assert::IsTrue(TestMasmCalleeSavedScratchRegisters());
 		}
 
 		TEST_METHOD(MasmWideScalarBoundaries)

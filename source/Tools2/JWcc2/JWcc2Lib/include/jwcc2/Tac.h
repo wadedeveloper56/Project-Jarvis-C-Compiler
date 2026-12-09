@@ -46,6 +46,8 @@ namespace jwcc2
 		};
 		std::optional<MemberAccess> memberAccess;
 		bool comparisonIsUnsigned{};
+		std::size_t pointerDifferenceStride{};
+		bool pointerAdditionOffsetIsFirst{};
 	};
 
 	struct TacFunction

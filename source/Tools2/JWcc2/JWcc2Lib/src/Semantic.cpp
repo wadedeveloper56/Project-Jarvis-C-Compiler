@@ -1348,8 +1348,8 @@ namespace jwcc2
 						if (validOperands)
 						{
 							value.type.kind = SemanticTypeKind::Integer;
-							value.type.scalar = target_.architecture() == TargetArch::Masm16 ?
-								ScalarType::Int : ScalarType::LongLong;
+						value.type.scalar = target_.architecture() == TargetArch::Masm16 ? ScalarType::Int :
+							target_.architecture() == TargetArch::Masm32 ? ScalarType::Long : ScalarType::LongLong;
 							value.type.layout = target_.layoutOf(*value.type.scalar);
 						}
 					}
