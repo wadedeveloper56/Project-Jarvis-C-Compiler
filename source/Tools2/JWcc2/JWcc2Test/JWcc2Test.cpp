@@ -287,6 +287,22 @@ namespace
 			{
 				return false;
 			}
+			jwcc2::SemanticType unsignedWideType = wideType;
+			unsignedWideType.isUnsigned = true;
+			jwcc2::TacFunction unsignedConstantFunction;
+			unsignedConstantFunction.name = "wide_unsigned_constant";
+			unsignedConstantFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+			unsignedConstantFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0",
+				"18446744073709551615", {}, {}, unsignedWideType, {} });
+			jwcc2::TacModule unsignedConstantModule;
+			unsignedConstantModule.functions.push_back(std::move(unsignedConstantFunction));
+			if (!emitter->emit(unsignedConstantModule, output, error) ||
+				output.find(target == jwcc2::TargetArch::Masm16 ? "mov ax, 65535" : "mov eax, 4294967295") == std::string::npos)
+			{
+				failure = std::format("wide unsigned constant emission failed for target {}: {}\n{}",
+					static_cast<int>(target), error, output);
+				return false;
+			}
 			jwcc2::TacModule parameterModule;
 			jwcc2::TacFunction parameterFunction;
 			parameterFunction.name = "wide_parameter";
@@ -722,7 +738,8 @@ namespace
 		auto emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm32);
 		std::string output;
 		std::string error;
-		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+		const auto emitCurrentModule = [&]() { return emitter != nullptr && emitter->emit(module, output, error); };
+		if (!emitCurrentModule() ||
 			output.find("floating_global REAL4 1.5") == std::string::npos ||
 			output.find("zero_floating_global DB 4 DUP (0)") == std::string::npos)
 		{
@@ -789,6 +806,36 @@ namespace
 			output.find("movd xmm1, r10d") == std::string::npos || output.find("xorps xmm0, xmm1") == std::string::npos)
 		{
 			return fail(std::format("x64 floating unary emission failed: {}\n{}", error, output));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_not64";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		jwcc2::SemanticType floatingBooleanType;
+		floatingBooleanType.kind = jwcc2::SemanticTypeKind::Boolean;
+		floatingBooleanType.layout = jwcc2::TypeLayout{ 1, 1 };
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "-0.0", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Bang)), floatingBooleanType, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("ucomiss xmm0, xmm1") == std::string::npos ||
+			output.find("setz al\nsetnp dl\nand al, dl") == std::string::npos)
+		{
+			return fail(std::format("x64 floating logical-not emission failed: {}\n{}", error, output));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_branch64";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "-0.0", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Branch, {}, "%t0", "label:nonzero", "label:zero", {}, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:nonzero", {}, {}, {}, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:zero", {}, {}, {}, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("ucomiss xmm0, xmm1") == std::string::npos ||
+			output.find("jne floating_branch64_user_nonzero\njp floating_branch64_user_nonzero\njmp floating_branch64_user_zero") == std::string::npos)
+		{
+			return fail(std::format("x64 floating branch emission failed: {}\n{}", error, output));
 		}
 
 		module.functions.clear();
@@ -892,6 +939,34 @@ namespace
 			output.find("fchs\nfstp DWORD PTR") == std::string::npos)
 		{
 			return fail(std::format("x87 floating unary emission failed: {}\n{}", error, output));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_not_x87";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "-0.0", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Bang)), floatingBooleanType, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("fld DWORD PTR [ebp -") == std::string::npos ||
+			output.find("fldz\nfucompp\nfnstsw ax\nsahf\nsetz al\nsetnp dl\nand al, dl") == std::string::npos)
+		{
+			return fail(std::format("x87 floating logical-not emission failed: {}\n{}", error, output));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_branch_x87";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "-0.0", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Branch, {}, "%t0", "label:nonzero", "label:zero", {}, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:nonzero", {}, {}, {}, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:zero", {}, {}, {}, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) ||
+			output.find("fld DWORD PTR [ebp -") == std::string::npos ||
+			output.find("fldz\nfucompp\nfnstsw ax\nsahf\njne floating_branch_x87_user_nonzero\njp floating_branch_x87_user_nonzero") == std::string::npos)
+		{
+			return fail(std::format("x87 floating branch emission failed: {}\n{}", error, output));
 		}
 
 		auto extendedArithmeticType = floatType;

@@ -1002,6 +1002,40 @@ namespace jwcc2
 						instruction.firstOperand.data() + instruction.firstOperand.size(), constant);
 					if (parsed.ec != std::errc{} || parsed.ptr != instruction.firstOperand.data() + instruction.firstOperand.size())
 					{
+						if (target_ != TargetArch::Masm64 && instruction.type.kind == SemanticTypeKind::Integer &&
+							instruction.type.isUnsigned && objectSize(instruction.type, wordSize_) > wordSize_ &&
+							objectSize(instruction.type, wordSize_) <= 8)
+						{
+							std::uint64_t unsignedConstant{};
+						const auto unsignedParsed = std::from_chars(instruction.firstOperand.data(),
+							instruction.firstOperand.data() + instruction.firstOperand.size(), unsignedConstant);
+						if (unsignedParsed.ec == std::errc{} &&
+							unsignedParsed.ptr == instruction.firstOperand.data() + instruction.firstOperand.size())
+						{
+							const auto slot = temporaries.find(instruction.result);
+							if (slot == temporaries.end())
+							{
+								error = std::format("TAC result '{}' has no stack slot", instruction.result);
+								return false;
+							}
+							for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += wordSize_)
+							{
+								const auto chunk = static_cast<std::uint32_t>(unsignedConstant >> (chunkOffset * 8));
+								if (target_ == TargetArch::Masm16)
+								{
+									const auto word = static_cast<std::uint16_t>(chunk);
+									text += std::format("mov ax, {}\nmov WORD PTR [{} - {} + {}], ax\n", word,
+										basePointer(target_), slot->second.offset, chunkOffset);
+								}
+								else
+								{
+									text += std::format("mov eax, {}\nmov DWORD PTR [{} - {} + {}], eax\n", chunk,
+										basePointer(target_), slot->second.offset, chunkOffset);
+								}
+							}
+							return true;
+						}
+						}
 						error = std::format("unsupported constant '{}'", instruction.firstOperand);
 						return false;
 					}
@@ -1235,6 +1269,34 @@ namespace jwcc2
 					text += std::format("jmp {}\n", normalizeLabel(instruction.firstOperand, function.name));
 					return true;
 				case TacOpcode::Branch:
+					if (const auto condition = temporaries.find(instruction.firstOperand);
+						condition != temporaries.end() && condition->second.type.kind == SemanticTypeKind::Floating)
+					{
+						const auto size = objectSize(condition->second.type, wordSize_);
+						if (size != 4 && size != 8 && !(target_ == TargetArch::Masm16 && size == 10))
+						{
+							error = "floating branch condition has an unsupported representation";
+							return false;
+						}
+						if (target_ == TargetArch::Masm64)
+						{
+							const auto compare = size == 4 ? "ucomiss" : "ucomisd";
+						const auto zero = size == 4 ? "xorps" : "xorpd";
+						text += std::format("{} xmm1, xmm1\n{} xmm0, {} PTR {}\n{} xmm0, xmm1\n",
+							zero, size == 4 ? "movss" : "movsd", sizeName(size), frameOperand(condition->second.offset), compare);
+						}
+						else
+						{
+							const auto operand = size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ";
+							text += std::format("fld{}{}\nfldz\nfucompp\nfnstsw ax\nsahf\n", operand,
+								frameOperand(condition->second.offset));
+						}
+						text += std::format("jne {}\njp {}\njmp {}\n",
+							normalizeLabel(instruction.secondOperand, function.name),
+							normalizeLabel(instruction.secondOperand, function.name),
+							normalizeLabel(instruction.operation, function.name));
+						return true;
+					}
 					if (target_ != TargetArch::Masm64)
 					{
 						const auto condition = temporaries.find(instruction.firstOperand);
@@ -1418,6 +1480,37 @@ namespace jwcc2
 				const std::unordered_map<std::string, Slot>& temporaries, std::size_t x87ConversionScratch,
 				std::string& text, std::string& error) const
 			{
+				if (instruction.type.kind == SemanticTypeKind::Boolean &&
+					instruction.operation == std::to_string(static_cast<int>(TokenKind::Bang)))
+				{
+					const auto source = temporaries.find(instruction.firstOperand);
+					if (source != temporaries.end() && source->second.type.kind == SemanticTypeKind::Floating)
+					{
+						const auto size = objectSize(source->second.type, wordSize_);
+						const auto destination = temporaries.find(instruction.result);
+						if (destination == temporaries.end() ||
+							(size != 4 && size != 8 && !(target_ == TargetArch::Masm16 && size == 10)))
+						{
+							error = "floating logical-not source or destination has an unsupported representation";
+							return false;
+						}
+						if (target_ == TargetArch::Masm64)
+						{
+							const auto move = size == 4 ? "movss" : "movsd";
+						const auto compare = size == 4 ? "ucomiss" : "ucomisd";
+						text += std::format("{} xmm0, {} PTR {}\nxorps xmm1, xmm1\n{} xmm0, xmm1\n",
+								move, sizeName(size), frameOperand(source->second.offset), compare);
+						}
+						else
+						{
+							const auto operand = size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ";
+							text += std::format("fld{}{}\nfldz\nfucompp\nfnstsw ax\nsahf\n", operand,
+								frameOperand(source->second.offset));
+						}
+						text += std::format("setz al\nsetnp dl\nand al, dl\nmovzx {}, al\n", wordRegister(target_));
+						return storeResult(instruction.result, 1, temporaries, text, error);
+					}
+				}
 				if (instruction.type.kind == SemanticTypeKind::Floating && instruction.operation != "cast")
 				{
 					int operation{};
