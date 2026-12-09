@@ -505,6 +505,12 @@ namespace jwcc2
 							instruction.operation == std::to_string(static_cast<int>(TokenKind::Slash)));
 					const bool floatingCast = instruction.opcode == TacOpcode::Unary &&
 						instruction.operation == "cast" && instruction.type.kind == SemanticTypeKind::Floating;
+					const bool floatingUnary = instruction.opcode == TacOpcode::Unary &&
+						instruction.type.kind == SemanticTypeKind::Floating && instruction.type.scalar.has_value() &&
+						(*instruction.type.scalar == ScalarType::Float || *instruction.type.scalar == ScalarType::Double ||
+							(target_ == TargetArch::Masm16 && *instruction.type.scalar == ScalarType::LongDouble)) &&
+						(instruction.operation == std::to_string(static_cast<int>(TokenKind::Plus)) ||
+							instruction.operation == std::to_string(static_cast<int>(TokenKind::Minus)));
 					const bool floatingMemoryAccess = (instruction.opcode == TacOpcode::Load ||
 						instruction.opcode == TacOpcode::Store) && instruction.type.kind == SemanticTypeKind::Floating &&
 						instruction.type.scalar.has_value() &&
@@ -539,7 +545,7 @@ namespace jwcc2
 					if (instruction.type.kind == SemanticTypeKind::Floating &&
 						(instruction.opcode != TacOpcode::Constant || instruction.operation != "float-constant") &&
 						instruction.opcode != TacOpcode::Return && instruction.opcode != TacOpcode::Call &&
-						!supportedFloatingBinary && !floatingComparison && !floatingCast && !floatingMemoryAccess)
+						!supportedFloatingBinary && !floatingComparison && !floatingCast && !floatingUnary && !floatingMemoryAccess)
 					{
 						error = std::format("floating-point operation is not yet supported in function '{}'", function.name);
 						return false;
@@ -627,7 +633,7 @@ namespace jwcc2
 					if (!isScalarCodegenType(instruction.type) && instruction.type.kind != SemanticTypeKind::Floating &&
 						instruction.type.kind != SemanticTypeKind::Array &&
 						instruction.type.kind != SemanticTypeKind::Function && instruction.type.kind != SemanticTypeKind::Void &&
-						!aggregateStorageOperation)
+						instruction.type.kind != SemanticTypeKind::Unknown && !aggregateStorageOperation)
 					{
 						error = std::format("function '{}' uses a type not yet supported by the MASM backend", function.name);
 						return false;
@@ -1229,7 +1235,29 @@ namespace jwcc2
 					text += std::format("jmp {}\n", normalizeLabel(instruction.firstOperand, function.name));
 					return true;
 				case TacOpcode::Branch:
-					if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
+					if (target_ != TargetArch::Masm64)
+					{
+						const auto condition = temporaries.find(instruction.firstOperand);
+						if (condition != temporaries.end() && objectSize(condition->second.type, wordSize_) == 8)
+						{
+							const auto reg = wordRegister(target_);
+						text += std::format("mov {}, {} PTR [{} - {} + 0]\n", reg, sizeName(wordSize_),
+								basePointer(target_), condition->second.offset);
+							for (std::size_t offset = wordSize_; offset < 8; offset += wordSize_)
+							{
+								text += std::format("or {}, {} PTR [{} - {} + {}]\n", reg, sizeName(wordSize_),
+									basePointer(target_), condition->second.offset, offset);
+							}
+						}
+						else if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error))
+						{
+							return false;
+						}
+					}
+					else if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error))
+					{
+						return false;
+					}
 					text += std::format("cmp {}, 0\njne {}\njmp {}\n", wordRegister(target_),
 						normalizeLabel(instruction.secondOperand, function.name),
 						normalizeLabel(instruction.operation, function.name));
@@ -1390,6 +1418,61 @@ namespace jwcc2
 				const std::unordered_map<std::string, Slot>& temporaries, std::size_t x87ConversionScratch,
 				std::string& text, std::string& error) const
 			{
+				if (instruction.type.kind == SemanticTypeKind::Floating && instruction.operation != "cast")
+				{
+					int operation{};
+					const auto parsed = std::from_chars(instruction.operation.data(),
+						instruction.operation.data() + instruction.operation.size(), operation);
+					const auto source = temporaries.find(instruction.firstOperand);
+					const auto destination = temporaries.find(instruction.result);
+					if (parsed.ec != std::errc{} || source == temporaries.end() || destination == temporaries.end())
+					{
+						error = "floating unary source or destination has no stack slot";
+						return false;
+					}
+					const auto token = static_cast<TokenKind>(operation);
+					const auto size = objectSize(instruction.type, wordSize_);
+					if ((token != TokenKind::Plus && token != TokenKind::Minus) ||
+						(source->second.type.scalar != instruction.type.scalar) ||
+						(size != 4 && size != 8 && !(target_ == TargetArch::Masm16 && size == 10)))
+					{
+						error = "floating unary operation requires matching supported floating types";
+						return false;
+					}
+					if (target_ == TargetArch::Masm64)
+					{
+						const auto move = size == 4 ? "movss" : "movsd";
+						text += std::format("{} xmm0, {} PTR {}\n", move, sizeName(size), frameOperand(source->second.offset));
+						if (token == TokenKind::Minus)
+						{
+							if (size == 4)
+							{
+								text += "mov r10d, 80000000h\nmovd xmm1, r10d\nxorps xmm0, xmm1\n";
+							}
+							else
+							{
+								text += "mov r10, 8000000000000000h\nmovq xmm1, r10\nxorpd xmm0, xmm1\n";
+							}
+						}
+						text += std::format("{} {} PTR {}, xmm0\n", move, sizeName(size), frameOperand(destination->second.offset));
+						return true;
+					}
+					if (token == TokenKind::Plus)
+					{
+						text += std::format("fld{}{}\nfstp{}{}\n", size == 4 ? " DWORD PTR " :
+							size == 8 ? " QWORD PTR " : " TBYTE PTR ", frameOperand(source->second.offset),
+							size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ",
+							frameOperand(destination->second.offset));
+					}
+					else
+					{
+						text += std::format("fld{}{}\nfchs\nfstp{}{}\n", size == 4 ? " DWORD PTR " :
+							size == 8 ? " QWORD PTR " : " TBYTE PTR ", frameOperand(source->second.offset),
+							size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ",
+							frameOperand(destination->second.offset));
+					}
+					return true;
+				}
 				if (target_ != TargetArch::Masm64 && instruction.type.kind == SemanticTypeKind::Boolean &&
 					instruction.operation == std::to_string(static_cast<int>(TokenKind::Bang)))
 				{

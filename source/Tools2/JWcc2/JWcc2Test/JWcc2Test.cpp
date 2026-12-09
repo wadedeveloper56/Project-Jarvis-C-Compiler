@@ -356,6 +356,24 @@ namespace
 					static_cast<int>(target), error, output);
 				return false;
 			}
+			jwcc2::TacFunction branchFunction;
+			branchFunction.name = "wide_branch";
+			branchFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+			branchFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967296", {}, {}, wideType, {} });
+			branchFunction.instructions.push_back({ jwcc2::TacOpcode::Branch, {}, "%t0", "label:nonzero", "label:zero", {}, {} });
+			branchFunction.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:nonzero", {}, {}, {}, {} });
+			branchFunction.instructions.push_back({ jwcc2::TacOpcode::Label, {}, "label:zero", {}, {}, {}, {} });
+			jwcc2::TacModule branchModule;
+			branchModule.functions.push_back(std::move(branchFunction));
+			if (!emitter->emit(branchModule, output, error) ||
+				output.find(std::format("mov {}, {} PTR [", chunkRegister, chunkName)) == std::string::npos ||
+				output.find(std::format("or {}, {} PTR [", chunkRegister, chunkName)) == std::string::npos ||
+				output.find(std::format("cmp {}, 0\njne wide_branch_user_nonzero\njmp wide_branch_user_zero", chunkRegister)) == std::string::npos)
+			{
+				failure = std::format("wide branch condition emission failed for target {}: {}\n{}",
+					static_cast<int>(target), error, output);
+				return false;
+			}
 			jwcc2::TacModule callModule;
 			jwcc2::TacFunction callFunction;
 			callFunction.name = "wide_call_result";
@@ -755,6 +773,23 @@ namespace
 		{
 			return fail(std::format("x64 float constant/return emission failed: {}", error));
 		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_unary64";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(floatType);
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Minus)), floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t2", "%t1", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Plus)), floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, floatType, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("mov r10d, 80000000h") == std::string::npos ||
+			output.find("movd xmm1, r10d") == std::string::npos || output.find("xorps xmm0, xmm1") == std::string::npos)
+		{
+			return fail(std::format("x64 floating unary emission failed: {}\n{}", error, output));
+		}
 
 		module.functions.clear();
 		function.name = "floating_arithmetic";
@@ -840,6 +875,24 @@ namespace
 		{
 			return fail(std::format("x87 float arithmetic emission failed: {}", error));
 		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_unary";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(floatType);
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Minus)), floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t2", "%t1", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Plus)), floatType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, floatType, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) ||
+			output.find("fld DWORD PTR [ebp -") == std::string::npos ||
+			output.find("fchs\nfstp DWORD PTR") == std::string::npos)
+		{
+			return fail(std::format("x87 floating unary emission failed: {}\n{}", error, output));
+		}
 
 		auto extendedArithmeticType = floatType;
 		extendedArithmeticType.scalar = jwcc2::ScalarType::LongDouble;
@@ -869,6 +922,20 @@ namespace
 			output.find("fdivrp st(1), st(0)") == std::string::npos)
 		{
 			return fail(std::format("x87 extended arithmetic emission failed: {}\n{}", error, output));
+		}
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_extended_unary";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(extendedArithmeticType);
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", extendedArithmeticType, {} });
+		function.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+			std::to_string(static_cast<int>(jwcc2::TokenKind::Minus)), extendedArithmeticType, {} });
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("fld TBYTE PTR [bp -") == std::string::npos ||
+			output.find("fchs\nfstp TBYTE PTR") == std::string::npos)
+		{
+			return fail(std::format("x87 extended unary emission failed: {}\n{}", error, output));
 		}
 
 		jwcc2::SemanticType extendedBoolType;
