@@ -311,6 +311,51 @@ namespace
 				return false;
 			}
 			const auto parameterOutput = output;
+			jwcc2::TacFunction unaryFunction;
+			unaryFunction.name = "wide_unary";
+			unaryFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+			unaryFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967296", {}, {}, wideType, {} });
+			for (const auto [token, result] : std::array{
+				std::pair{ jwcc2::TokenKind::Plus, "%t1" },
+				std::pair{ jwcc2::TokenKind::Minus, "%t2" },
+				std::pair{ jwcc2::TokenKind::Tilde, "%t3" } })
+			{
+				unaryFunction.instructions.push_back({ jwcc2::TacOpcode::Unary, result, "%t0", {},
+					std::to_string(static_cast<int>(token)), wideType, {} });
+			}
+			jwcc2::TacModule unaryModule;
+			unaryModule.functions.push_back(std::move(unaryFunction));
+			const auto chunkName = target == jwcc2::TargetArch::Masm16 ? "WORD" : "DWORD";
+			const auto chunkRegister = target == jwcc2::TargetArch::Masm16 ? "ax" : "eax";
+			if (!emitter->emit(unaryModule, output, error) ||
+				output.find(std::format("not {}", chunkRegister)) == std::string::npos ||
+				output.find(std::format("add {} PTR [", chunkName)) == std::string::npos ||
+				output.find(std::format("adc {} PTR [", chunkName)) == std::string::npos)
+			{
+				failure = std::format("wide unary emission failed for target {}: {}\n{}",
+					static_cast<int>(target), error, output);
+				return false;
+			}
+			jwcc2::SemanticType booleanType;
+			booleanType.kind = jwcc2::SemanticTypeKind::Boolean;
+			booleanType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Bool);
+			jwcc2::TacFunction logicalNotFunction;
+			logicalNotFunction.name = "wide_logical_not";
+			logicalNotFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+			logicalNotFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967296", {}, {}, wideType, {} });
+			logicalNotFunction.instructions.push_back({ jwcc2::TacOpcode::Unary, "%t1", "%t0", {},
+				std::to_string(static_cast<int>(jwcc2::TokenKind::Bang)), booleanType, {} });
+			jwcc2::TacModule logicalNotModule;
+			logicalNotModule.functions.push_back(std::move(logicalNotFunction));
+			if (!emitter->emit(logicalNotModule, output, error) ||
+				output.find(std::format("mov {}, {} PTR [", chunkRegister, chunkName)) == std::string::npos ||
+				output.find(std::format("or {}, {} PTR [", chunkRegister, chunkName)) == std::string::npos ||
+				output.find(std::format("cmp {}, 0\nsetz al\nmovzx {}, al", chunkRegister, chunkRegister)) == std::string::npos)
+			{
+				failure = std::format("wide logical-not emission failed for target {}: {}\n{}",
+					static_cast<int>(target), error, output);
+				return false;
+			}
 			jwcc2::TacModule callModule;
 			jwcc2::TacFunction callFunction;
 			callFunction.name = "wide_call_result";
@@ -521,12 +566,18 @@ namespace
 					std::to_string(static_cast<int>(jwcc2::TokenKind::ShiftRight)), unsignedWideType, {} });
 				jwcc2::TacModule shiftModule;
 				shiftModule.functions.push_back(std::move(shiftFunction));
-				if (!emitter->emit(shiftModule, output, error) ||
+				const auto shiftSucceeded = emitter->emit(shiftModule, output, error);
+				const auto arithmeticShiftPosition = output.find("sar DWORD PTR [ebp -");
+				const auto arithmeticCarryPosition = output.find("rcr DWORD PTR [ebp -", arithmeticShiftPosition);
+				const auto logicalShiftPosition = output.find("shr DWORD PTR [ebp -", arithmeticCarryPosition);
+				const auto logicalCarryPosition = output.find("rcr DWORD PTR [ebp -", logicalShiftPosition);
+				if (!shiftSucceeded ||
 					output.find("and ecx, 63") == std::string::npos ||
 					output.find("shl DWORD PTR [ebp -") == std::string::npos ||
 					output.find("sar DWORD PTR [ebp -") == std::string::npos ||
 					output.find("shr DWORD PTR [ebp -") == std::string::npos ||
-					output.find("rcr DWORD PTR [ebp -") == std::string::npos)
+					arithmeticShiftPosition == std::string::npos || arithmeticCarryPosition == std::string::npos ||
+					logicalShiftPosition == std::string::npos || logicalCarryPosition == std::string::npos)
 				{
 					failure = std::format("Masm32 wide shift output mismatch: {}\n{}", error, output);
 					return false;
