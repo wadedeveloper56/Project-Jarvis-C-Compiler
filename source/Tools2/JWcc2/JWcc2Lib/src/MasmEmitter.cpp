@@ -1951,11 +1951,8 @@ namespace jwcc2
 						return true;
 					}
 					const auto suffix = size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ";
-					const auto reverse = token == TokenKind::Minus || token == TokenKind::Slash;
-					const auto firstOffset = reverse ? left->second.offset : right->second.offset;
-					const auto secondOffset = reverse ? right->second.offset : left->second.offset;
 					text += std::format("fld{}{}\nfld{}{}\n{} st(1), st(0)\nfstp{}{}\n",
-						suffix, frameOperand(firstOffset), suffix, frameOperand(secondOffset), opcode,
+						suffix, frameOperand(right->second.offset), suffix, frameOperand(left->second.offset), opcode,
 						suffix, frameOperand(result->second.offset));
 					return true;
 				}

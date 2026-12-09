@@ -834,7 +834,9 @@ namespace
 		if (!emitter->emit(module, output, error) || output.find("faddp st(1), st(0)") == std::string::npos ||
 			output.find("fsubrp st(1), st(0)") == std::string::npos ||
 			output.find("fmulp st(1), st(0)") == std::string::npos ||
-			output.find("fdivrp st(1), st(0)") == std::string::npos)
+			output.find("fdivrp st(1), st(0)") == std::string::npos ||
+			output.find("fld DWORD PTR [ebp - 8]\nfld DWORD PTR [ebp - 4]\nfsubrp st(1), st(0)") == std::string::npos ||
+			output.find("fld DWORD PTR [ebp - 8]\nfld DWORD PTR [ebp - 4]\nfdivrp st(1), st(0)") == std::string::npos)
 		{
 			return fail(std::format("x87 float arithmetic emission failed: {}", error));
 		}
