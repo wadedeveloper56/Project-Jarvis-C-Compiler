@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|solutionrelative:JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{B4F504D2-328D-8420-A5E2-71508B4938D4}|JWcc2\\JWcc2Test\\JWcc2Test.vcxproj|solutionrelative:JWcc2\\JWcc2Test\\JWcc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{246C9511-2E84-4C28-8356-76711E284F46}|JWcc2\\JWcc2Lib\\JWcc2Lib.vcxproj|solutionrelative:JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,7 +18,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 10,
+          "SelectedChildIndex": 9,
           "Children": [
             {
               "$type": "Bookmark",
@@ -58,29 +58,29 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "JWcc2Test.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "RelativeDocumentMoniker": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Test\\JWcc2Test.cpp",
               "RelativeToolTip": "JWcc2\\JWcc2Test\\JWcc2Test.cpp",
-              "ViewState": "AgIAAPUCAAAAAAAAAABBwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAAACAAAAAAAAAAAUwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-09T18:54:37.8Z",
+              "WhenOpened": "2026-12-09T19:47:16.345Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "MasmEmitter.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
               "RelativeDocumentMoniker": "JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
               "RelativeToolTip": "JWcc2\\JWcc2Lib\\src\\MasmEmitter.cpp",
-              "ViewState": "AgIAACEGAAAAAAAAAAAEwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAANoHAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-09T18:53:45.08Z",
+              "WhenOpened": "2026-12-09T19:45:58.046Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }

@@ -426,6 +426,111 @@ namespace
 					failure = std::format("Masm32 wide arithmetic emission failed: {}\n{}", error, output);
 					return false;
 				}
+				jwcc2::TacFunction multiplicationFunction;
+				multiplicationFunction.name = "wide_multiply32";
+				multiplicationFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+				multiplicationFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967295", {}, {}, wideType, {} });
+				multiplicationFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "4294967297", {}, {}, wideType, {} });
+				multiplicationFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+					std::to_string(static_cast<int>(jwcc2::TokenKind::Star)), wideType, {} });
+				jwcc2::TacModule multiplicationModule;
+				multiplicationModule.functions.push_back(std::move(multiplicationFunction));
+				if (!emitter->emit(multiplicationModule, output, error) ||
+					output.find("mul WORD PTR [ebp -") == std::string::npos ||
+					output.find("adc WORD PTR [ebp -") == std::string::npos)
+				{
+					failure = std::format("Masm32 wide multiplication output mismatch: {}\n{}", error, output);
+					return false;
+				}
+				jwcc2::SemanticType booleanType;
+				booleanType.kind = jwcc2::SemanticTypeKind::Boolean;
+				booleanType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Bool);
+				jwcc2::TacFunction comparisonFunction;
+				comparisonFunction.name = "wide_compare32";
+				comparisonFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+				comparisonFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1", {}, {}, wideType, {} });
+				comparisonFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2", {}, {}, wideType, {} });
+				const auto addComparison = [&comparisonFunction, &booleanType](jwcc2::TokenKind token,
+					std::string result, bool isUnsigned)
+				{
+					comparisonFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, std::move(result), "%t0", "%t1",
+						std::to_string(static_cast<int>(token)), booleanType, {} });
+					comparisonFunction.instructions.back().comparisonIsUnsigned = isUnsigned;
+				};
+				addComparison(jwcc2::TokenKind::EqualEqual, "%t2", false);
+				addComparison(jwcc2::TokenKind::NotEqual, "%t3", false);
+				addComparison(jwcc2::TokenKind::Less, "%t4", false);
+				addComparison(jwcc2::TokenKind::Less, "%t5", true);
+				addComparison(jwcc2::TokenKind::LessEqual, "%t6", false);
+				addComparison(jwcc2::TokenKind::Greater, "%t7", false);
+				addComparison(jwcc2::TokenKind::GreaterEqual, "%t8", false);
+				jwcc2::TacModule comparisonModule;
+				comparisonModule.functions.push_back(std::move(comparisonFunction));
+				if (!emitter->emit(comparisonModule, output, error) ||
+					output.find("cmp eax, DWORD PTR [ebp -") == std::string::npos ||
+					output.find("jl wide_compare32_widecmp_4_true") == std::string::npos ||
+					output.find("jb wide_compare32_widecmp_5_true") == std::string::npos ||
+					output.find("jg wide_compare32_widecmp_7_true") == std::string::npos ||
+					output.find("jne wide_compare32_widecmp_2_cmp_false") == std::string::npos ||
+					output.find("jne wide_compare32_widecmp_3_true") == std::string::npos ||
+					output.find("wide_compare32_widecmp_2_cmp_done:") == std::string::npos)
+				{
+					failure = std::format("Masm32 wide comparison output mismatch: {}\n{}", error, output);
+					return false;
+				}
+				jwcc2::TacFunction bitwiseFunction;
+				bitwiseFunction.name = "wide_bitwise32";
+				bitwiseFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+				bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967295", {}, {}, wideType, {} });
+				bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2863311530", {}, {}, wideType, {} });
+				const std::array bitwiseTokens{ jwcc2::TokenKind::Ampersand, jwcc2::TokenKind::Pipe, jwcc2::TokenKind::Caret };
+				for (std::size_t index = 0; index < bitwiseTokens.size(); ++index)
+				{
+					bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, std::format("%t{}", index + 2), "%t0", "%t1",
+						std::to_string(static_cast<int>(bitwiseTokens[index])), wideType, {} });
+				}
+				jwcc2::TacModule bitwiseModule;
+				bitwiseModule.functions.push_back(std::move(bitwiseFunction));
+				if (!emitter->emit(bitwiseModule, output, error) ||
+					output.find("and eax, DWORD PTR [ebp -") == std::string::npos ||
+					output.find("or eax, DWORD PTR [ebp -") == std::string::npos ||
+					output.find("xor eax, DWORD PTR [ebp -") == std::string::npos ||
+					output.find("mov DWORD PTR [ebp -") == std::string::npos)
+				{
+					failure = std::format("Masm32 wide bitwise output mismatch: {}\n{}", error, output);
+					return false;
+				}
+				auto unsignedWideType = wideType;
+				unsignedWideType.isUnsigned = true;
+				auto shiftCountType = jwcc2::SemanticType{};
+				shiftCountType.kind = jwcc2::SemanticTypeKind::Integer;
+				shiftCountType.scalar = jwcc2::ScalarType::Int;
+				shiftCountType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Int);
+				jwcc2::TacFunction shiftFunction;
+				shiftFunction.name = "wide_shift32";
+				shiftFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967295", {}, {}, wideType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "31", {}, {}, shiftCountType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+					std::to_string(static_cast<int>(jwcc2::TokenKind::ShiftLeft)), wideType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t3", "33", {}, {}, shiftCountType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t4", "%t0", "%t3",
+					std::to_string(static_cast<int>(jwcc2::TokenKind::ShiftRight)), wideType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t5", "33", {}, {}, shiftCountType, {} });
+				shiftFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t6", "%t0", "%t5",
+					std::to_string(static_cast<int>(jwcc2::TokenKind::ShiftRight)), unsignedWideType, {} });
+				jwcc2::TacModule shiftModule;
+				shiftModule.functions.push_back(std::move(shiftFunction));
+				if (!emitter->emit(shiftModule, output, error) ||
+					output.find("and ecx, 63") == std::string::npos ||
+					output.find("shl DWORD PTR [ebp -") == std::string::npos ||
+					output.find("sar DWORD PTR [ebp -") == std::string::npos ||
+					output.find("shr DWORD PTR [ebp -") == std::string::npos ||
+					output.find("rcr DWORD PTR [ebp -") == std::string::npos)
+				{
+					failure = std::format("Masm32 wide shift output mismatch: {}\n{}", error, output);
+					return false;
+				}
 			}
 			else if (target == jwcc2::TargetArch::Masm16)
 			{
@@ -495,6 +600,28 @@ namespace
 					output.find("wide_compare_widecmp_2_cmp_done:") == std::string::npos)
 				{
 					failure = std::format("Masm16 wide comparison output mismatch:\n{}", output);
+					return false;
+				}
+				jwcc2::TacFunction bitwiseFunction;
+				bitwiseFunction.name = "wide_bitwise16";
+				bitwiseFunction.type.kind = jwcc2::SemanticTypeKind::Function;
+				bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "4294967295", {}, {}, wideType, {} });
+				bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2863311530", {}, {}, wideType, {} });
+				const std::array bitwiseTokens{ jwcc2::TokenKind::Ampersand, jwcc2::TokenKind::Pipe, jwcc2::TokenKind::Caret };
+				for (std::size_t index = 0; index < bitwiseTokens.size(); ++index)
+				{
+					bitwiseFunction.instructions.push_back({ jwcc2::TacOpcode::Binary, std::format("%t{}", index + 2), "%t0", "%t1",
+						std::to_string(static_cast<int>(bitwiseTokens[index])), wideType, {} });
+				}
+				jwcc2::TacModule bitwiseModule;
+				bitwiseModule.functions.push_back(std::move(bitwiseFunction));
+				if (!emitter->emit(bitwiseModule, output, error) ||
+					output.find("and ax, WORD PTR [bp -") == std::string::npos ||
+					output.find("or ax, WORD PTR [bp -") == std::string::npos ||
+					output.find("xor ax, WORD PTR [bp -") == std::string::npos ||
+					output.find("mov WORD PTR [bp -") == std::string::npos)
+				{
+					failure = std::format("Masm16 wide bitwise output mismatch: {}\n{}", error, output);
 					return false;
 				}
 			}
@@ -659,6 +786,61 @@ namespace
 			output.find("fdivrp st(1), st(0)") == std::string::npos)
 		{
 			return fail(std::format("x87 float arithmetic emission failed: {}", error));
+		}
+
+		auto extendedArithmeticType = floatType;
+		extendedArithmeticType.scalar = jwcc2::ScalarType::LongDouble;
+		extendedArithmeticType.layout = jwcc2::TypeLayout{ 10, 2 };
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_extended_arithmetic";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		function.type.returnType = std::make_shared<jwcc2::SemanticType>(extendedArithmeticType);
+		for (const auto token : { jwcc2::TokenKind::Plus, jwcc2::TokenKind::Minus,
+			jwcc2::TokenKind::Star, jwcc2::TokenKind::Slash })
+		{
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", extendedArithmeticType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", extendedArithmeticType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+				std::to_string(static_cast<int>(token)), extendedArithmeticType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Return, {}, "%t2", {}, {}, extendedArithmeticType, {} });
+		}
+		module.functions.push_back(std::move(function));
+		emitter = jwcc2::createMasmEmitter(jwcc2::TargetArch::Masm16);
+		if (emitter == nullptr || !emitter->emit(module, output, error) ||
+			output.find("floating_x87_extended_arithmetic_fp_0 REAL10 1.5") == std::string::npos ||
+			output.find("fld TBYTE PTR") == std::string::npos || output.find("fstp TBYTE PTR") == std::string::npos ||
+			output.find("faddp st(1), st(0)") == std::string::npos ||
+			output.find("fsubrp st(1), st(0)") == std::string::npos ||
+			output.find("fmulp st(1), st(0)") == std::string::npos ||
+			output.find("fdivrp st(1), st(0)") == std::string::npos)
+		{
+			return fail(std::format("x87 extended arithmetic emission failed: {}\n{}", error, output));
+		}
+
+		jwcc2::SemanticType extendedBoolType;
+		extendedBoolType.kind = jwcc2::SemanticTypeKind::Boolean;
+		extendedBoolType.layout = jwcc2::TypeLayout{ 1, 1 };
+		module.functions.clear();
+		function = {};
+		function.name = "floating_x87_extended_comparisons";
+		function.type.kind = jwcc2::SemanticTypeKind::Function;
+		for (const auto token : { jwcc2::TokenKind::EqualEqual, jwcc2::TokenKind::NotEqual,
+			jwcc2::TokenKind::Less, jwcc2::TokenKind::LessEqual,
+			jwcc2::TokenKind::Greater, jwcc2::TokenKind::GreaterEqual })
+		{
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "1.5", {}, "float-constant", extendedArithmeticType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t1", "2.5", {}, "float-constant", extendedArithmeticType, {} });
+			function.instructions.push_back({ jwcc2::TacOpcode::Binary, "%t2", "%t0", "%t1",
+				std::to_string(static_cast<int>(token)), extendedBoolType, {} });
+		}
+		module.functions.push_back(std::move(function));
+		if (!emitter->emit(module, output, error) || output.find("fucompp") == std::string::npos ||
+			output.find("fld TBYTE PTR") == std::string::npos || output.find("setnp dl") == std::string::npos ||
+			output.find("setp dl") == std::string::npos || output.find("seta al") == std::string::npos ||
+			output.find("setae al") == std::string::npos)
+		{
+			return fail(std::format("x87 extended comparison emission failed: {}\n{}", error, output));
 		}
 
 		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })

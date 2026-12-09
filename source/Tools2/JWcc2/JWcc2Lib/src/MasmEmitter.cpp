@@ -497,7 +497,8 @@ namespace jwcc2
 					}
 					const bool supportedFloatingBinary = instruction.opcode == TacOpcode::Binary &&
 						instruction.type.scalar.has_value() &&
-						(*instruction.type.scalar == ScalarType::Float || *instruction.type.scalar == ScalarType::Double) &&
+						(*instruction.type.scalar == ScalarType::Float || *instruction.type.scalar == ScalarType::Double ||
+							(target_ == TargetArch::Masm16 && *instruction.type.scalar == ScalarType::LongDouble)) &&
 						(instruction.operation == std::to_string(static_cast<int>(TokenKind::Plus)) ||
 							instruction.operation == std::to_string(static_cast<int>(TokenKind::Minus)) ||
 							instruction.operation == std::to_string(static_cast<int>(TokenKind::Star)) ||
@@ -575,10 +576,14 @@ namespace jwcc2
 								instruction.opcode == TacOpcode::Return || instruction.opcode == TacOpcode::Call);
 						const bool supportedWide32Arithmetic = target_ == TargetArch::Masm32 &&
 							objectSize(instruction.type, wordSize_) == 8 && instruction.opcode == TacOpcode::Binary &&
-							(operation == TokenKind::Plus || operation == TokenKind::Minus);
+							(operation == TokenKind::Plus || operation == TokenKind::Minus || operation == TokenKind::Star ||
+								operation == TokenKind::Ampersand || operation == TokenKind::Pipe || operation == TokenKind::Caret ||
+								operation == TokenKind::ShiftLeft || operation == TokenKind::ShiftRight);
 						const bool supportedWide16Arithmetic = target_ == TargetArch::Masm16 &&
 							objectSize(instruction.type, wordSize_) == 8 && instruction.opcode == TacOpcode::Binary &&
-							(operation == TokenKind::Plus || operation == TokenKind::Minus || operation == TokenKind::Star);
+							(operation == TokenKind::Plus || operation == TokenKind::Minus || operation == TokenKind::Star ||
+								operation == TokenKind::Ampersand || operation == TokenKind::Pipe || operation == TokenKind::Caret ||
+								operation == TokenKind::ShiftLeft || operation == TokenKind::ShiftRight);
 						const bool supportedWideConversion = objectSize(instruction.type, wordSize_) == 8 &&
 							instruction.opcode == TacOpcode::Unary && instruction.operation == "cast";
 						const auto wideCastSource = instruction.opcode == TacOpcode::Unary && instruction.operation == "cast" ?
@@ -1659,9 +1664,9 @@ namespace jwcc2
 						return false;
 					}
 					const auto size = objectSize(leftValue->second.type, wordSize_);
-					if (size != 4 && size != 8)
+					if (size != 4 && size != 8 && !(target_ == TargetArch::Masm16 && size == 10))
 					{
-						error = "floating-point comparison requires float or double";
+						error = "floating-point comparison requires a supported target representation";
 						return false;
 					}
 					const auto result = temporaries.find(instruction.result);
@@ -1679,7 +1684,7 @@ namespace jwcc2
 					}
 					else
 					{
-						const auto operandSize = size == 4 ? " DWORD PTR " : " QWORD PTR ";
+						const auto operandSize = size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ";
 						text += std::format("fld{}{}\nfld{}{}\nfucompp\nfnstsw ax\nsahf\n",
 							operandSize, frameOperand(rightValue->second.offset), operandSize,
 							frameOperand(leftValue->second.offset));
@@ -1688,10 +1693,13 @@ namespace jwcc2
 						token == TokenKind::Less ? "b" : token == TokenKind::LessEqual ? "be" :
 						token == TokenKind::Greater ? "a" : "ae";
 					text += std::format("set{} al\n", condition);
-					if (token == TokenKind::EqualEqual || token == TokenKind::NotEqual ||
-						token == TokenKind::Less || token == TokenKind::LessEqual)
+					if (token == TokenKind::NotEqual)
 					{
-						text += token == TokenKind::NotEqual ? "setp dl\nor al, dl\n" : "setnp dl\nand al, dl\n";
+						text += "setp dl\nor al, dl\n";
+					}
+					else
+					{
+						text += "setnp dl\nand al, dl\n";
 					}
 					text += std::format("movzx {}, al\n", wordRegister(target_));
 					return storeResult(instruction.result, 1, temporaries, text, error);
@@ -1757,6 +1765,66 @@ namespace jwcc2
 						trueLabel, doneLabel, falseLabel, doneLabel);
 					return storeResult(instruction.result, 1, temporaries, text, error);
 				}
+				if (target_ == TargetArch::Masm32 && instruction.type.kind == SemanticTypeKind::Boolean &&
+					leftValue != temporaries.end() && rightValue != temporaries.end() &&
+					objectSize(leftValue->second.type, wordSize_) == 8 &&
+					objectSize(rightValue->second.type, wordSize_) == 8)
+				{
+					int comparison{};
+					const auto parsed = std::from_chars(instruction.operation.data(),
+						instruction.operation.data() + instruction.operation.size(), comparison);
+					if (parsed.ec != std::errc{})
+					{
+						error = std::format("unsupported wide comparison '{}'", instruction.operation);
+						return false;
+					}
+					const auto token = static_cast<TokenKind>(comparison);
+					if (token != TokenKind::EqualEqual && token != TokenKind::NotEqual && token != TokenKind::Less &&
+						token != TokenKind::LessEqual && token != TokenKind::Greater && token != TokenKind::GreaterEqual)
+					{
+						error = std::format("unsupported wide comparison '{}'", instruction.operation);
+						return false;
+					}
+					const auto result = temporaries.find(instruction.result);
+					if (result == temporaries.end())
+					{
+						error = "wide comparison result has no stack slot";
+						return false;
+					}
+					const auto labelBase = std::format("{}_widecmp_{}", function.name, instruction.result.substr(2));
+					const auto trueLabel = labelBase + "_true";
+					const auto falseLabel = labelBase + "_cmp_false";
+					const auto doneLabel = labelBase + "_cmp_done";
+					const auto relationLess = token == TokenKind::Less || token == TokenKind::LessEqual;
+				for (const std::size_t chunkOffset : { std::size_t{ 4 }, std::size_t{ 0 } })
+					{
+						text += std::format("mov eax, DWORD PTR [{} - {} + {}]\ncmp eax, DWORD PTR [{} - {} + {}]\n",
+							basePointer(target_), leftValue->second.offset, chunkOffset,
+							basePointer(target_), rightValue->second.offset, chunkOffset);
+						if (token == TokenKind::EqualEqual || token == TokenKind::NotEqual)
+						{
+							text += std::format("jne {}\n", token == TokenKind::NotEqual ? trueLabel : falseLabel);
+							continue;
+						}
+						const bool signedHighChunk = chunkOffset == 4 && !instruction.comparisonIsUnsigned;
+						const auto lessCondition = signedHighChunk ? "l" : "b";
+						const auto greaterCondition = signedHighChunk ? "g" : "a";
+						text += std::format("j{} {}\nj{} {}\n", lessCondition,
+							relationLess ? trueLabel : falseLabel, greaterCondition,
+							relationLess ? falseLabel : trueLabel);
+					}
+					if (token == TokenKind::EqualEqual || token == TokenKind::LessEqual || token == TokenKind::GreaterEqual)
+					{
+						text += std::format("jmp {}\n", trueLabel);
+					}
+					else
+					{
+						text += std::format("jmp {}\n", falseLabel);
+					}
+					text += std::format("{}:\nmov eax, 1\njmp {}\n{}:\nmov eax, 0\n{}:\n",
+						trueLabel, doneLabel, falseLabel, doneLabel);
+					return storeResult(instruction.result, 1, temporaries, text, error);
+				}
 				if (instruction.type.kind == SemanticTypeKind::Floating)
 				{
 					const auto left = temporaries.find(instruction.firstOperand);
@@ -1783,9 +1851,9 @@ namespace jwcc2
 					}
 					const auto token = static_cast<TokenKind>(operation);
 					const auto size = objectSize(instruction.type, wordSize_);
-					if (size != 4 && size != 8)
+					if (size != 4 && size != 8 && !(target_ == TargetArch::Masm16 && size == 10))
 					{
-						error = "floating-point arithmetic requires float or double";
+						error = "floating-point arithmetic requires a supported target representation";
 						return false;
 					}
 					const auto opcode = token == TokenKind::Plus ? "faddp" : token == TokenKind::Minus ? "fsubrp" :
@@ -1806,7 +1874,7 @@ namespace jwcc2
 							frameOperand(result->second.offset));
 						return true;
 					}
-					const auto suffix = size == 4 ? " DWORD PTR " : " QWORD PTR ";
+					const auto suffix = size == 4 ? " DWORD PTR " : size == 8 ? " QWORD PTR " : " TBYTE PTR ";
 					const auto reverse = token == TokenKind::Minus || token == TokenKind::Slash;
 					const auto firstOffset = reverse ? left->second.offset : right->second.offset;
 					const auto secondOffset = reverse ? right->second.offset : left->second.offset;
@@ -1826,10 +1894,110 @@ namespace jwcc2
 						return false;
 					}
 					const auto token = static_cast<TokenKind>(operation);
-					if (token != TokenKind::Plus && token != TokenKind::Minus && token != TokenKind::Star)
+					if (token != TokenKind::Plus && token != TokenKind::Minus && token != TokenKind::Star &&
+						token != TokenKind::Ampersand && token != TokenKind::Pipe && token != TokenKind::Caret &&
+						token != TokenKind::ShiftLeft && token != TokenKind::ShiftRight)
 					{
 						error = std::format("unsupported wide binary operation '{}'", instruction.operation);
 						return false;
+					}
+					if (token == TokenKind::Ampersand || token == TokenKind::Pipe || token == TokenKind::Caret)
+					{
+						const auto left = temporaries.find(instruction.firstOperand);
+						const auto right = temporaries.find(instruction.secondOperand);
+						const auto result = temporaries.find(instruction.result);
+						if (left == temporaries.end() || right == temporaries.end() || result == temporaries.end())
+						{
+							error = "wide bitwise operand or result has no stack slot";
+							return false;
+						}
+						const auto mnemonic = token == TokenKind::Ampersand ? "and" : token == TokenKind::Pipe ? "or" : "xor";
+						for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += 4)
+						{
+							text += std::format("mov eax, DWORD PTR [{} - {} + {}]\n{} eax, DWORD PTR [{} - {} + {}]\n"
+								"mov DWORD PTR [{} - {} + {}], eax\n",
+								basePointer(target_), left->second.offset, chunkOffset, mnemonic,
+								basePointer(target_), right->second.offset, chunkOffset,
+								basePointer(target_), result->second.offset, chunkOffset);
+						}
+						return true;
+					}
+					if (token == TokenKind::ShiftLeft || token == TokenKind::ShiftRight)
+					{
+						const auto left = temporaries.find(instruction.firstOperand);
+						const auto count = temporaries.find(instruction.secondOperand);
+						const auto result = temporaries.find(instruction.result);
+						if (left == temporaries.end() || count == temporaries.end() || result == temporaries.end())
+						{
+							error = "wide shift operand, count, or result has no stack slot";
+							return false;
+						}
+						for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += 4)
+						{
+							text += std::format("mov eax, DWORD PTR [{} - {} + {}]\nmov DWORD PTR [{} - {} + {}], eax\n",
+								basePointer(target_), left->second.offset, chunkOffset,
+								basePointer(target_), result->second.offset, chunkOffset);
+						}
+						const auto loopLabel = std::format("{}_wide_shift_{}", function.name, instruction.result.substr(2));
+						const auto doneLabel = loopLabel + "_done";
+						text += std::format("mov ecx, DWORD PTR {}\nand ecx, 63\njecxz {}\n{}:\n",
+							frameOperand(count->second.offset), doneLabel, loopLabel);
+						if (token == TokenKind::ShiftLeft)
+						{
+							text += std::format("shl DWORD PTR [{} - {}], 1\nrcl DWORD PTR [{} - {} + 4], 1\n",
+								basePointer(target_), result->second.offset, basePointer(target_), result->second.offset);
+						}
+						else
+						{
+							text += std::format("shr DWORD PTR [{} - {} + 4], 1\nrcr DWORD PTR [{} - {}], 1\n",
+								basePointer(target_), result->second.offset, basePointer(target_), result->second.offset);
+							if (!instruction.type.isUnsigned)
+							{
+								text += std::format("sar DWORD PTR [{} - {} + 4], 1\n",
+									basePointer(target_), result->second.offset);
+							}
+						}
+						text += std::format("loop {}\n{}:\n", loopLabel, doneLabel);
+						return true;
+					}
+					if (token == TokenKind::Star)
+					{
+						const auto left = temporaries.find(instruction.firstOperand);
+						const auto right = temporaries.find(instruction.secondOperand);
+						const auto result = temporaries.find(instruction.result);
+						if (left == temporaries.end() || right == temporaries.end() || result == temporaries.end())
+						{
+							error = "wide multiplication operand or result has no stack slot";
+							return false;
+						}
+						for (std::size_t offset = 0; offset < 8; offset += 2)
+						{
+							text += std::format("mov WORD PTR [{} - {} + {}], 0\n",
+								basePointer(target_), result->second.offset, offset);
+						}
+						for (std::size_t leftIndex = 0; leftIndex < 4; ++leftIndex)
+						{
+							for (std::size_t rightIndex = 0; rightIndex + leftIndex < 4; ++rightIndex)
+							{
+								const auto resultOffset = (leftIndex + rightIndex) * 2;
+								text += std::format("mov ax, WORD PTR [{} - {} + {}]\nmul WORD PTR [{} - {} + {}]\n"
+									"add WORD PTR [{} - {} + {}], ax\n",
+									basePointer(target_), left->second.offset, leftIndex * 2,
+									basePointer(target_), right->second.offset, rightIndex * 2,
+									basePointer(target_), result->second.offset, resultOffset);
+								if (resultOffset + 2 < 8)
+								{
+									text += std::format("adc WORD PTR [{} - {} + {}], dx\n",
+										basePointer(target_), result->second.offset, resultOffset + 2);
+								}
+								for (std::size_t carryOffset = resultOffset + 4; carryOffset < 8; carryOffset += 2)
+								{
+									text += std::format("adc WORD PTR [{} - {} + {}], 0\n",
+										basePointer(target_), result->second.offset, carryOffset);
+								}
+							}
+						}
+						return true;
 					}
 					if (!loadValue(instruction.secondOperand, instruction.type, temporaries, text, error)) return false;
 					text += "push edx\npush eax\n";
@@ -1850,7 +2018,9 @@ namespace jwcc2
 						return false;
 					}
 					const auto token = static_cast<TokenKind>(operation);
-					if (token != TokenKind::Plus && token != TokenKind::Minus && token != TokenKind::Star)
+					if (token != TokenKind::Plus && token != TokenKind::Minus && token != TokenKind::Star &&
+						token != TokenKind::Ampersand && token != TokenKind::Pipe && token != TokenKind::Caret &&
+						token != TokenKind::ShiftLeft && token != TokenKind::ShiftRight)
 					{
 						error = std::format("unsupported wide binary operation '{}'", instruction.operation);
 						return false;
@@ -1862,6 +2032,56 @@ namespace jwcc2
 					{
 						error = "wide binary operand or result has no stack slot";
 						return false;
+					}
+					if (token == TokenKind::Ampersand || token == TokenKind::Pipe || token == TokenKind::Caret)
+					{
+						const auto mnemonic = token == TokenKind::Ampersand ? "and" : token == TokenKind::Pipe ? "or" : "xor";
+						for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += 2)
+						{
+							text += std::format("mov ax, WORD PTR [{} - {} + {}]\n{} ax, WORD PTR [{} - {} + {}]\n"
+								"mov WORD PTR [{} - {} + {}], ax\n",
+								basePointer(target_), left->second.offset, chunkOffset, mnemonic,
+								basePointer(target_), right->second.offset, chunkOffset,
+								basePointer(target_), result->second.offset, chunkOffset);
+						}
+						return true;
+					}
+					if (token == TokenKind::ShiftLeft || token == TokenKind::ShiftRight)
+					{
+						const auto count = temporaries.find(instruction.secondOperand);
+						if (count == temporaries.end())
+						{
+							error = "wide shift count has no stack slot";
+							return false;
+						}
+						for (std::size_t chunkOffset = 0; chunkOffset < 8; chunkOffset += 2)
+						{
+							text += std::format("mov ax, WORD PTR [{} - {} + {}]\nmov WORD PTR [{} - {} + {}], ax\n",
+								basePointer(target_), left->second.offset, chunkOffset,
+								basePointer(target_), result->second.offset, chunkOffset);
+						}
+						const auto loopLabel = std::format("{}_wide_shift_{}", function.name, instruction.result.substr(2));
+						const auto doneLabel = loopLabel + "_done";
+						text += std::format("mov cx, WORD PTR {}\nand cx, 63\njcxz {}\n{}:\n",
+							frameOperand(count->second.offset), doneLabel, loopLabel);
+						if (token == TokenKind::ShiftLeft)
+						{
+							text += std::format("shl WORD PTR [{} - {}], 1\nrcl WORD PTR [{} - {} + 2], 1\n"
+								"rcl WORD PTR [{} - {} + 4], 1\nrcl WORD PTR [{} - {} + 6], 1\n",
+								basePointer(target_), result->second.offset, basePointer(target_), result->second.offset,
+								basePointer(target_), result->second.offset, basePointer(target_), result->second.offset);
+						}
+						else
+						{
+							const auto highShift = instruction.type.isUnsigned ? "shr" : "sar";
+							text += std::format("{} WORD PTR [{} - {} + 6], 1\n"
+								"rcr WORD PTR [{} - {} + 4], 1\nrcr WORD PTR [{} - {} + 2], 1\nrcr WORD PTR [{} - {}], 1\n",
+								highShift, basePointer(target_), result->second.offset,
+								basePointer(target_), result->second.offset, basePointer(target_), result->second.offset,
+								basePointer(target_), result->second.offset);
+						}
+						text += std::format("loop {}\n{}:\n", loopLabel, doneLabel);
+						return true;
 					}
 					if (token == TokenKind::Star)
 					{
