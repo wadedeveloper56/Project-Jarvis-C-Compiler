@@ -1501,6 +1501,7 @@ namespace jwcc2
 				{
 					const auto& right = *expression.operands[1]->resolvedType;
 					bool validOperands = false;
+					SemanticType operationType;
 					switch (expression.operation)
 					{
 					case TokenKind::AddAssign:
@@ -1508,6 +1509,7 @@ namespace jwcc2
 						if (isBinaryArithmeticType(leftType) && isBinaryArithmeticType(right))
 						{
 							validOperands = true;
+							operationType = arithmeticCommonType(leftType, right);
 						}
 						else if (leftType.kind == SemanticTypeKind::Pointer && leftType.elementType != nullptr &&
 							isBinaryIntegerType(right))
@@ -1522,19 +1524,31 @@ namespace jwcc2
 					case TokenKind::MultiplyAssign:
 					case TokenKind::DivideAssign:
 						validOperands = isBinaryArithmeticType(leftType) && isBinaryArithmeticType(right);
+						if (validOperands) operationType = arithmeticCommonType(leftType, right);
 						break;
 					case TokenKind::ModuloAssign:
 					case TokenKind::AndAssign:
 					case TokenKind::OrAssign:
 					case TokenKind::XorAssign:
+						validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(right);
+						if (validOperands) operationType = arithmeticCommonType(leftType, right);
+						break;
 					case TokenKind::ShiftLeftAssign:
 					case TokenKind::ShiftRightAssign:
 						validOperands = isBinaryIntegerType(leftType) && isBinaryIntegerType(right);
+						if (validOperands) operationType = promoteIntegerType(leftType);
 						break;
 					default:
 						break;
 					}
-					if (validOperands) value.type = leftType;
+					if (validOperands)
+					{
+						value.type = leftType;
+						if (operationType.kind != SemanticTypeKind::Unknown)
+						{
+							expression.compoundOperationType = std::make_shared<SemanticType>(std::move(operationType));
+						}
+					}
 					else static_cast<void>(diagnostics_.report(DiagId::InvalidBinaryOperands, expression.location,
 						std::to_string(static_cast<int>(expression.operation))));
 				}

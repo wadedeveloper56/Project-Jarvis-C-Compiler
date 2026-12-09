@@ -47,6 +47,7 @@ namespace jwcc2
 		std::shared_ptr<TypeName> typeName;
 		std::shared_ptr<SemanticType> resolvedType;
 		bool comparisonIsUnsigned{};
+		std::shared_ptr<SemanticType> compoundOperationType;
 		std::vector<std::shared_ptr<SemanticType>> callArgumentTypes;
 		std::string resolvedSymbol;
 		std::optional<std::int64_t> constantValue;

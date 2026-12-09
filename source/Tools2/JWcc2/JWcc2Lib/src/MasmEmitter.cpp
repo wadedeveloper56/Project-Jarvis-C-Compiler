@@ -876,7 +876,8 @@ namespace jwcc2
 				const std::unordered_map<std::string, Slot>& temporaries, std::string& text, std::string& error) const
 			{
 				if (!loadValue(instruction.firstOperand, instruction.type, temporaries, text, error)) return false;
-				if (instruction.operation == "booleanize")
+				if (instruction.operation == "booleanize" ||
+					(instruction.operation == "cast" && instruction.type.kind == SemanticTypeKind::Boolean))
 				{
 					text += std::format("cmp {}, 0\nsetne al\nmovzx {}, al\n", wordRegister(target_), wordRegister(target_));
 				}

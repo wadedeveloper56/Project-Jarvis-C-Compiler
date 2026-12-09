@@ -1,4 +1,4 @@
-#include "jwcc2/Lexer.h"
+﻿#include "jwcc2/Lexer.h"
 #include "jwcc2/Compiler.h"
 #include "jwcc2/MasmEmitter.h"
 #include "jwcc2/Parser.h"
@@ -361,6 +361,110 @@ namespace
 			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
 				std::istreambuf_iterator<char>());
 			if (assembly.find("answer PROC") == std::string::npos || assembly.find("mov ") == std::string::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
+	bool TestMasmCompoundAssignmentPromotion()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-compound-promotion-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-compound-promotion-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "int divide_compound(unsigned char value, int divisor) { return value /= divisor; }\n"
+				"int modulo_compound(unsigned char value, int divisor) { return value %= divisor; }\n"
+				"signed char signed_shift(signed char value, int count) { return value >>= count; }\n"
+				"unsigned int unsigned_shift(unsigned int value, int count) { return value >>= count; }\n";
+		}
+		bool passed = true;
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			const auto functionBody = [&assembly](std::string_view name)
+			{
+				const auto start = assembly.find(std::string(name) + " PROC");
+				if (start == std::string::npos) return std::string_view{};
+				const auto end = assembly.find(std::string(name) + " ENDP", start);
+				if (end == std::string::npos) return std::string_view{};
+				return std::string_view(assembly).substr(start, end - start);
+			};
+			const auto divideBody = functionBody("divide_compound");
+			const auto moduloBody = functionBody("modulo_compound");
+			const auto signedShiftBody = functionBody("signed_shift");
+			const auto unsignedShiftBody = functionBody("unsigned_shift");
+			if (divideBody.empty() || moduloBody.empty() || signedShiftBody.empty() || unsignedShiftBody.empty() ||
+				divideBody.find("idiv ") == std::string_view::npos || divideBody.find("\ndiv ") != std::string_view::npos ||
+				moduloBody.find("idiv ") == std::string_view::npos || moduloBody.find("\ndiv ") != std::string_view::npos ||
+				divideBody.find("mov BYTE PTR") == std::string_view::npos ||
+				moduloBody.find("mov BYTE PTR") == std::string_view::npos ||
+				signedShiftBody.find("sar ") == std::string_view::npos ||
+				signedShiftBody.find("mov BYTE PTR") == std::string_view::npos ||
+				unsignedShiftBody.find("shr ") == std::string_view::npos ||
+				unsignedShiftBody.find("sar ") != std::string_view::npos)
+			{
+				passed = false;
+				break;
+			}
+		}
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
+		return passed;
+	}
+
+	bool TestMasmBooleanCastNormalization()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-bool-cast-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-bool-cast-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "_Bool cast_bool(int value) { return (_Bool)value; }\n";
+		}
+		bool passed = true;
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			const auto start = assembly.find("cast_bool PROC");
+			const auto end = assembly.find("cast_bool ENDP", start);
+			if (start == std::string::npos || end == std::string::npos)
+			{
+				passed = false;
+				break;
+			}
+			const std::string_view body(assembly.data() + start, end - start);
+			if (body.find("cmp ") == std::string_view::npos || body.find("setne al") == std::string_view::npos ||
+				body.find("movzx ") == std::string_view::npos)
 			{
 				passed = false;
 				break;
@@ -3775,6 +3879,16 @@ namespace JWcc2Test
 		TEST_METHOD(MasmComparisonSignedness)
 		{
 			Assert::IsTrue(TestMasmComparisonSignedness());
+		}
+
+		TEST_METHOD(MasmCompoundAssignmentPromotion)
+		{
+			Assert::IsTrue(TestMasmCompoundAssignmentPromotion());
+		}
+
+		TEST_METHOD(MasmBooleanCastNormalization)
+		{
+			Assert::IsTrue(TestMasmBooleanCastNormalization());
 		}
 
 		TEST_METHOD(MasmPointerDifferenceScaling)

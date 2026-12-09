@@ -1348,6 +1348,8 @@ namespace jwcc2
 				auto value = lowerExpression(*expression.operands[1], function);
 				if (expression.operation != TokenKind::Assign)
 				{
+					const auto operationType = expression.compoundOperationType != nullptr ?
+						*expression.compoundOperationType : type;
 					const auto previous = newTemporary();
 					emit(function, TacOpcode::Load, previous, address, {}, {}, type, expression.location);
 					const auto combined = newTemporary();
@@ -1367,8 +1369,20 @@ namespace jwcc2
 				default: break;
 					}
 					emit(function, TacOpcode::Binary, combined, previous, value,
-						std::to_string(static_cast<int>(operation)), type, expression.location);
-					value = combined;
+						std::to_string(static_cast<int>(operation)),
+						operationType, expression.location);
+					if (expression.compoundOperationType != nullptr &&
+						(expression.compoundOperationType->scalar != type.scalar ||
+							expression.compoundOperationType->isUnsigned != type.isUnsigned))
+					{
+						const auto converted = newTemporary();
+						emit(function, TacOpcode::Unary, converted, combined, {}, "cast", type, expression.location);
+						value = converted;
+					}
+					else
+					{
+						value = combined;
+					}
 				}
 				emit(function, TacOpcode::Store, {}, address, value, {}, type, expression.location);
 				return value;
