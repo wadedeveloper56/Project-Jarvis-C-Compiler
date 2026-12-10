@@ -3,7 +3,16 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\JWrc2Lib.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\JWrc2Lib.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|solutionrelative:JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -54,14 +63,42 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "jwrc2-architecture.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md",
-              "RelativeDocumentMoniker": "..\\..\\.copilot\\plans\\jwrc2-architecture.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md",
-              "RelativeToolTip": "..\\..\\.copilot\\plans\\jwrc2-architecture.md",
-              "ViewState": "AgIAACQAAAAAAAAAAAAAADAAAAAIAAAAAAAAAA==",
+              "Title": "missing-pieces.md",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md",
+              "RelativeDocumentMoniker": "JWrc2\\missing-pieces.md",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md",
+              "RelativeToolTip": "JWrc2\\missing-pieces.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAC8AAADMAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-10T05:18:43.963Z",
+              "WhenOpened": "2026-12-10T05:32:58.22Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "JWrc2Lib.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\JWrc2Lib.cpp",
+              "RelativeDocumentMoniker": "JWrc2\\JWrc2Lib\\JWrc2Lib.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\JWrc2Lib.cpp",
+              "RelativeToolTip": "JWrc2\\JWrc2Lib\\JWrc2Lib.cpp",
+              "ViewState": "AgIAAMUAAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-10T05:29:19.37Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "JWrc2Test.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
+              "RelativeDocumentMoniker": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
+              "RelativeToolTip": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
+              "ViewState": "AgIAAA0AAAAAAAAAAAAEwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-10T05:29:08.228Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }
