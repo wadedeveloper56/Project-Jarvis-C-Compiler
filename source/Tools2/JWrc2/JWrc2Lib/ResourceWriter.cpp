@@ -166,12 +166,9 @@ namespace jwrc2
 				};
 				std::vector<Image> images;
 				std::vector<std::uint8_t> group;
-				if (target_ != Target::ne)
-				{
-					append_word(group, 0);
-					append_word(group, icon ? 1 : 2);
-					append_word(group, count);
-				}
+				append_word(group, 0);
+				append_word(group, icon ? 1 : 2);
+				append_word(group, count);
 				std::uint16_t next_id = 1;
 				auto& used_ids = icon ? used_icon_ids_ : used_cursor_ids_;
 				const auto id_in_use = [&](std::uint16_t candidate)
@@ -204,17 +201,18 @@ namespace jwrc2
 						append_word(image.data, image.field2);
 					}
 					image.data.insert(image.data.end(), bytes->begin() + image_offset, bytes->begin() + image_offset + image_size);
-					if (target_ != Target::ne)
-					{
-						group.push_back(image.width);
-						group.push_back(image.height);
-						group.push_back(image.color_count);
-						group.push_back(0);
-						append_word(group, image.field1);
-						append_word(group, image.field2);
-						append_dword(group, static_cast<std::uint32_t>(image.data.size() - (icon ? 0 : 4)));
-						append_word(group, image.id);
-					}
+					group.push_back(image.width);
+					group.push_back(image.height);
+					const bool ne_dib_cursor = target_ == Target::ne && !icon && image.data.size() >= 24 &&
+						read_dword(image.data, 4) >= 20;
+					group.push_back(ne_dib_cursor ? static_cast<std::uint8_t>(image.field1) : image.color_count);
+					group.push_back(0);
+					append_word(group, ne_dib_cursor ? read_word(image.data, 16) : image.field1);
+					append_word(group, ne_dib_cursor ? read_word(image.data, 18) : image.field2);
+					const std::size_t group_image_size = target_ == Target::ne ? image.data.size() :
+						image.data.size() - (icon ? 0 : 4);
+					append_dword(group, static_cast<std::uint32_t>(group_image_size));
+					append_word(group, image.id);
 					images.push_back(std::move(image));
 				}
 				if (target_ == Target::ne)
@@ -227,19 +225,26 @@ namespace jwrc2
 						write_ne_record(image_resource, image.data);
 						used_ids.push_back(image.id);
 					}
-					return true;
-				}
-				for (const Image& image : images)
-				{
-					ResourceDefinition image_resource = resource;
-					image_resource.type = static_cast<std::uint16_t>(icon ? 3 : 1);
-					image_resource.name = image.id;
-					write_pe_record(image_resource, image.data);
-					used_ids.push_back(image.id);
 				}
 				ResourceDefinition group_resource = resource;
 				group_resource.type = static_cast<std::uint16_t>(icon ? 14 : 12);
-				write_pe_record(group_resource, group);
+				if (target_ == Target::ne)
+				{
+					group_resource.metadata.memory_flags = 0x1030;
+					write_ne_record(group_resource, group);
+				}
+				else
+				{
+					for (const Image& image : images)
+					{
+						ResourceDefinition image_resource = resource;
+						image_resource.type = static_cast<std::uint16_t>(icon ? 3 : 1);
+						image_resource.name = image.id;
+						write_pe_record(image_resource, image.data);
+						used_ids.push_back(image.id);
+					}
+					write_pe_record(group_resource, group);
+				}
 				return true;
 			}
 			bool make_payload(const ResourceDefinition& resource, std::vector<std::uint8_t>& data)

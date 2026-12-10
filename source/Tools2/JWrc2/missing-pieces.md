@@ -3,7 +3,7 @@
 ## Current status
 
 - Milestone 1 — **Complete** (CLI shell and validation gate passed).
-- Milestone 2 — **In progress** (core pipeline and current test gate passed; some reference coverage and unsupported cases remain).
+- Milestone 2 — **In progress** (core pipeline and current test gate passed; remaining external-reference coverage is tracked below).
 - Milestone 3 — **Not started**.
 - Milestone 4 — **Not started**.
 
@@ -38,21 +38,22 @@ The current `run()` implementation validates command-line arguments and returns 
 - Added preprocessing, lexing, parsing, the shared resource model, and the `run()` pipeline that reads `.rc`, resolves resources, serializes `.res`, and reports diagnostics.
 - Added support for raw/file resources, menus, dialogs including DIALOGEX, string tables, accelerators, PE VERSIONINFO, resource attributes, language settings, EQU constants, and numeric/string custom resource types.
 - Added PE ICON/CURSOR container expansion: validated ICO/CUR directories produce image resources and matching group resources, with generated image IDs avoiding collisions. Cursor hotspots are carried into CURSOR payloads.
-- Added NE ICON/CURSOR conversion using Open Watcom WRC `-zm -bt=windows` reference behavior: emit one direct image resource per directory entry, omit PE group resources, and prepend cursor hotspot WORDs to CURSOR image data.
+- Added NE ICON/CURSOR conversion using Open Watcom WRC `-zm -bt=windows` reference behavior: emit one direct image resource per directory entry and a matching RT_GROUP_ICON/RT_GROUP_CURSOR resource; prepend cursor hotspot WORDs to CURSOR image data and serialize group metadata using WRC-observed NE conventions. PE ICON/CURSOR behavior remains separately serialized.
 - Added NE and PE `.res` serialization. Win16 raw, MENU, ICON, CURSOR, ACCELERATORS, and DIALOG cases covering a PUSHBUTTON, FONT, and menu/class identifiers have byte-level regression coverage against WRC references where accepted.
 - Matched the WRC Win16 DIALOG layout: byte control count, byte null menu/class markers, narrow caption, 16-bit control geometry/ID, DWORD style after geometry, one-byte predefined class ordinal, terminated text, and one-byte creation-data length. FONT adds DS_SETFONT and serializes point size plus a narrow terminated face name. PE dialog serialization remains separate.
 - Matched WRC's Win16 STRINGTABLE format with a sparse multi-block byte-level test: each of the 16 slots uses a one-byte length followed by unterminated bytes, including one-byte zero lengths for absent/empty entries. Block names use `(id >> 4) + 1`; NE entries over 255 bytes now report an error.
 - Matched WRC's Win16 accelerator details: entries use 5-byte records without a reserved byte, and default accelerator resource memory flags are `0x0030` unless explicit resource attributes override them.
 - Matched WRC's Win16 memory-attribute behavior for explicit attributes, including named custom resources: MOVEABLE PRELOAD emits `0x0070`, FIXED IMPURE DISCARDABLE emits `0x1000`, MOVEABLE DISCARDABLE emits `0x1030`, and MOVEABLE PRELOAD on MENU emits `0x0070`.
 - Added byte-for-byte WRC coverage for string resource type/name identifiers and explicit memory attributes in NE output.
-- Built the solution successfully and ran the JWrc2Test project: 31 passed, 0 failed (Debug x64).
+- Added byte-for-byte WRC coverage for a DIB-backed Win16 ICON and CURSOR, including the NE group records and CURSOR hotspot/group metadata.
+- Added a regression test confirming NE VERSIONINFO fails with an explicit unsupported diagnostic.
+- Built the solution successfully and ran the JWrc2Test project: 32 passed, 0 failed (Debug x64).
 
 ### Outstanding
 
-- Expand byte-for-byte external WRC reference comparisons to ICON/CURSOR and the rest of the supported Win16 resource set; current ICON/CURSOR tests assert against WRC-observed layout using synthetic inputs.
-- NE VERSIONINFO is unsupported and must produce a diagnostic.
-- Continue byte-for-byte reference coverage for extended dialogs, control creation data, and other supported resources. WRC rejected the tested `NOT(...)` control creation-data syntax, so that variant remains unverified.
-- Re-run the full three-project build and complete test suite after the remaining implementation work.
+- Expand byte-for-byte external WRC reference comparisons across more Win16 ICON/CURSOR variants (including multiple images and additional bitmap encodings) and the remaining supported Win16 resource cases.
+- Continue byte-for-byte reference coverage for extended dialogs and control creation data. Existing DIALOGEX creation-data coverage validates parsing and PE serialization but not WRC parity; WRC rejected the tested `NOT(...)` creation-data syntax, so that syntax remains unverified.
+- Milestone 2's full three-project build and current 32-test suite pass; rerun both after further implementation or reference-coverage changes.
 
 ## Milestone 3 — NE & PE Resource Binders
 
