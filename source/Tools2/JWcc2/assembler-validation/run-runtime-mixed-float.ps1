@@ -1,0 +1,1 @@
+$p = Start-Process -FilePath "C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\runtime-mixed-float.exe" -PassThru -Wait; Set-Content -Path "C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\runtime-mixed-float-run.exit" -Value $p.ExitCode

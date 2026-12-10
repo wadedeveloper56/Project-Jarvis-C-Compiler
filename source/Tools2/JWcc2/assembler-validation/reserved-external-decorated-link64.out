@@ -1,0 +1,3 @@
+reserved-external-decorated-alias64.obj : error LNK2019: unresolved external symbol _add referenced in function caller
+reserved-external-decorated-alias64.obj : error LNK2001: unresolved external symbol __jwcc2_external_add
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-decorated-link64.exe : fatal error LNK1120: 2 unresolved externals
