@@ -8,7 +8,9 @@
 - Treat jwcc2/** as part of a larger solution; strictly confine inspection and changes to jwcc2/**; do not access or modify sibling projects.
 - Preserve the current output and intermediate directory settings for jwcc2 projects; do not modify them in future changes.
 - Maintain source/Tools2/JWcc2/missing-pieces.md with each milestone's completion status and outstanding items for jwcc2 milestone work.
+- For JWcc2's Masm16 output, ensure that `.386` intended for 16-bit code is followed by `OPTION SEGMENT:USE16`.
 
 ## Phase 6 Assembler Semantics
 - Define a bounded core acceptance scope: support labels/constants, data, alignment/reservations, named sections/groups, public/external symbols.
 - Explicitly defer PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
+- Ensure MASM tests use the exact identifier syntax being evaluated (plain `add` versus angle-bracket `<add>`); do not infer syntax behavior from malformed fixture ordering.

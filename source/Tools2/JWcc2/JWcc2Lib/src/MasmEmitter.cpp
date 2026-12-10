@@ -10,6 +10,7 @@
 #include <format>
 #include <limits>
 #include <cctype>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -31,6 +32,36 @@ namespace jwcc2
 			return "rax";
 		}
 
+		[[nodiscard]] std::string masmProcedureName(std::string_view name)
+		{
+			std::string folded(name);
+			std::transform(folded.begin(), folded.end(), folded.begin(),
+				[](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+			static const std::unordered_set<std::string> reserved{
+				"aaa", "aad", "aam", "aas", "adc", "add", "and", "call", "cbw", "cdq", "clc", "cld", "cli",
+				"cmc", "cmp", "cwd", "daa", "das", "dec", "div", "enter", "hlt", "idiv", "imul", "in",
+				"inc", "int", "int3", "into", "iret", "ja", "jae", "jb", "jbe", "jc", "je", "jg", "jge",
+				"jl", "jle", "jmp", "jne", "jno", "jnp", "jns", "jo", "jp", "js", "jz", "lea", "leave",
+				"lods", "loop", "mov", "movsx", "movzx", "mul", "neg", "nop", "not", "or", "out", "pop",
+				"push", "rcl", "rcr", "ret", "rol", "ror", "sar", "sbb", "scas", "seta", "setae", "setb",
+				"setbe", "sete", "setg", "setge", "setl", "setle", "setne", "seto", "setp", "sets", "shl",
+				"shr", "stos", "sub", "test", "wait", "xchg", "xor"
+			};
+			return reserved.contains(folded) ? std::format("__jwcc2_masm_proc_{}", name) : std::string(name);
+		}
+
+		[[nodiscard]] std::string masmModuleProcedureName(const TacModule& module, std::string_view name)
+		{
+			const auto function = std::find_if(module.functions.begin(), module.functions.end(),
+				[name](const TacFunction& candidate) { return candidate.name == name; });
+			return function == module.functions.end() ? std::string(name) : masmProcedureName(name);
+		}
+
+		[[nodiscard]] bool isMasmReservedProcedureName(std::string_view name)
+		{
+			return masmProcedureName(name) != name;
+		}
+
 		[[nodiscard]] std::string_view floatingDataDirective(std::size_t size)
 		{
 			switch (size)
@@ -40,6 +71,25 @@ namespace jwcc2
 			case 10: return "REAL10";
 			default: return {};
 			}
+		}
+
+		[[nodiscard]] std::optional<std::string> masmFloatingLiteral(std::string_view text)
+		{
+			if (text.starts_with("0x") || text.starts_with("0X")) return std::nullopt;
+			if (!text.empty() && (text.back() == 'f' || text.back() == 'F' || text.back() == 'l' || text.back() == 'L'))
+			{
+				text.remove_suffix(1);
+			}
+			std::string value(text);
+			auto exponent = value.find_first_of("eE");
+			const auto significandEnd = exponent == std::string::npos ? value.size() : exponent;
+			if (value.find('.') == std::string::npos || value.find('.') >= significandEnd)
+			{
+				value.insert(significandEnd, ".0");
+			}
+			exponent = value.find_first_of("eE");
+			if (exponent != std::string::npos) value[exponent] = 'E';
+			return value;
 		}
 
 		[[nodiscard]] std::string floatingConstantLabel(const TacFunction& function, std::string_view result)
@@ -224,7 +274,14 @@ namespace jwcc2
 						"__jwcc2_u32_half REAL10 2147483648.0\n__jwcc2_u64_half REAL10 9223372036854775808.0\n";
 				}
 				if (!writeGlobals(module, text, error)) return false;
-				writeExternFunctions(module, text);
+				if (!writeExternFunctions(module, text, error)) return false;
+				for (const auto& function : module.functions)
+				{
+					if (!function.hasInternalLinkage && isMasmReservedProcedureName(function.name))
+					{
+						text += std::format("ALIAS <{}> = <{}>\n", function.name, masmProcedureName(function.name));
+					}
+				}
 				for (const auto& function : module.functions)
 				{
 					for (const auto& instruction : function.instructions)
@@ -237,8 +294,14 @@ namespace jwcc2
 							error = std::format("floating constant in function '{}' has an unsupported representation", function.name);
 							return false;
 						}
+						const auto literal = masmFloatingLiteral(instruction.firstOperand);
+						if (!literal.has_value())
+						{
+							error = std::format("floating constant '{}' is not supported by the MASM emitter", instruction.firstOperand);
+							return false;
+						}
 						text += std::format("{} {} {}\n", floatingConstantLabel(function, instruction.result),
-							directive, instruction.firstOperand);
+							directive, *literal);
 					}
 					for (const auto& literal : function.stringLiterals)
 					{
@@ -246,6 +309,10 @@ namespace jwcc2
 						appendValues(text, literal.bytes);
 						text += "\n";
 					}
+				}
+				if (target_ != TargetArch::Masm64)
+				{
+					text += "JWCC2_DATA ENDS\n";
 				}
 				text += ".CODE\n";
 				for (const auto& function : module.functions)
@@ -257,7 +324,8 @@ namespace jwcc2
 				return true;
 			}
 
-			void writeExternFunctions(const TacModule& module, std::string& text) const
+			[[nodiscard]] bool writeExternFunctions(const TacModule& module, std::string& text,
+				std::string& error) const
 			{
 				std::unordered_set<std::string> defined;
 				std::unordered_set<std::string> external;
@@ -278,7 +346,16 @@ namespace jwcc2
 						}
 					}
 				}
-				for (const auto& name : external) text += std::format("EXTERN {}:PROC\n", name);
+				for (const auto& name : external)
+				{
+					if (isMasmReservedProcedureName(name))
+					{
+						error = std::format("external function '{}' conflicts with a MASM instruction name", name);
+						return false;
+					}
+					text += std::format("EXTERN {}:PROC\n", name);
+				}
+				return true;
 			}
 
 		private:
@@ -347,11 +424,12 @@ namespace jwcc2
 				text += "OPTION CASEMAP:NONE\n";
 				if (target_ == TargetArch::Masm16)
 				{
-					text += ".386\n.MODEL SMALL\n.STACK 100h\n.DATA\n";
+					text += ".386\nOPTION SEGMENT:USE16\n.MODEL SMALL\n.STACK 100h\n"
+						"DGROUP GROUP JWCC2_DATA\nJWCC2_DATA SEGMENT PARA PUBLIC 'DATA'\n";
 				}
 				else if (target_ == TargetArch::Masm32)
 				{
-					text += ".386\n.MODEL FLAT, C\n.DATA\n";
+					text += ".386\n.MODEL FLAT, C\nJWCC2_DATA SEGMENT PARA PUBLIC 'DATA'\n";
 				}
 				else
 				{
@@ -389,7 +467,14 @@ namespace jwcc2
 						}
 						if (!global.initializerFloatingValue.empty())
 						{
-							text += std::format("{} {} {}\n", global.name, directive, global.initializerFloatingValue);
+							const auto literal = masmFloatingLiteral(global.initializerFloatingValue);
+							if (!literal.has_value())
+							{
+								error = std::format("floating initializer '{}' is not supported by the MASM emitter",
+									global.initializerFloatingValue);
+								return false;
+							}
+							text += std::format("{} {} {}\n", global.name, directive, *literal);
 						}
 						else
 						{
@@ -545,6 +630,7 @@ namespace jwcc2
 						objectSize(wideComparisonRightOperand->second.type, wordSize_) == 8;
 					if (instruction.type.kind == SemanticTypeKind::Floating &&
 						(instruction.opcode != TacOpcode::Constant || instruction.operation != "float-constant") &&
+						instruction.opcode != TacOpcode::Address &&
 						instruction.opcode != TacOpcode::Return && instruction.opcode != TacOpcode::Call &&
 						!supportedFloatingBinary && !floatingComparison && !floatingCast && !floatingUnary && !floatingMemoryAccess)
 					{
@@ -676,17 +762,21 @@ namespace jwcc2
 
 				const auto scratch = callScratchSize(function);
 				const auto frameSize = alignTo(offset + scratch, targetInfo_.stackAlignment());
-				if (!function.hasInternalLinkage) text += std::format("PUBLIC {}\n", function.name);
+				const auto procedureName = masmModuleProcedureName(module, function.name);
+				if (!function.hasInternalLinkage)
+				{
+					text += std::format("PUBLIC {}\n", procedureName);
+				}
 				if (target_ == TargetArch::Masm64)
 				{
-					text += std::format("{} PROC FRAME\n", function.name);
+					text += std::format("{} PROC FRAME\n", procedureName);
 					text += "push rbp\n.pushreg rbp\nmov rbp, rsp\n.setframe rbp, 0\n";
 					if (frameSize != 0) text += std::format("sub rsp, {}\n.allocstack {}\n", frameSize, frameSize);
 					text += ".endprolog\n";
 				}
 				else
 				{
-					text += std::format("{} PROC\n", function.name);
+					text += std::format("{} PROC\n", procedureName);
 					text += target_ == TargetArch::Masm16 ? "push bp\nmov bp, sp\n" : "push ebp\nmov ebp, esp\n";
 					if (frameSize != 0) text += std::format("sub {}, {}\n", stackPointer(target_), frameSize);
 				}
@@ -722,7 +812,7 @@ namespace jwcc2
 				{
 					text += target_ == TargetArch::Masm16 ? "mov sp, bp\npop bp\nret\n" : "mov esp, ebp\npop ebp\nret\n";
 				}
-				text += std::format("{} ENDP\n", function.name);
+				text += std::format("{} ENDP\n", procedureName);
 				return true;
 			}
 
@@ -1099,9 +1189,11 @@ namespace jwcc2
 					}
 					else if (isGlobal || instruction.type.kind == SemanticTypeKind::Function)
 					{
-					text += target_ == TargetArch::Masm64 ?
-						std::format("lea {}, {}\n", wordRegister(target_), instruction.firstOperand) :
-						std::format("mov {}, OFFSET {}\n", wordRegister(target_), instruction.firstOperand);
+						const auto symbol = instruction.type.kind == SemanticTypeKind::Function ?
+							masmModuleProcedureName(module, instruction.firstOperand) : instruction.firstOperand;
+						text += target_ == TargetArch::Masm64 ?
+							std::format("lea {}, {}\n", wordRegister(target_), symbol) :
+							std::format("mov {}, OFFSET {}\n", wordRegister(target_), symbol);
 					}
 					else
 					{
@@ -2714,4 +2806,5 @@ namespace jwcc2
 		}
 		return {};
 	}
+
 }

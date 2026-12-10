@@ -43,6 +43,22 @@ namespace jwcc2
 			return count;
 		}
 
+		[[nodiscard]] bool isFloatingLiteral(std::string_view text)
+		{
+			if (text.starts_with("0x") || text.starts_with("0X"))
+			{
+				return text.find_first_of(".pP") != std::string_view::npos;
+			}
+			return text.find_first_of(".eE") != std::string_view::npos;
+		}
+
+		[[nodiscard]] ScalarType floatingLiteralType(std::string_view text)
+		{
+			if (!text.empty() && (text.back() == 'f' || text.back() == 'F')) return ScalarType::Float;
+			if (!text.empty() && (text.back() == 'l' || text.back() == 'L')) return ScalarType::LongDouble;
+			return ScalarType::Double;
+		}
+
 		[[nodiscard]] bool hasSpecifier(const DeclarationSpecifiers& specifiers, TokenKind kind)
 		{
 			return std::find(specifiers.tokens.begin(), specifiers.tokens.end(), kind) != specifiers.tokens.end();
@@ -368,6 +384,16 @@ namespace jwcc2
 		};
 		if (expression.kind == ExpressionKind::NumberLiteral)
 		{
+			if (isFloatingLiteral(expression.text))
+			{
+				SemanticType literalType;
+				literalType.kind = SemanticTypeKind::Floating;
+				literalType.scalar = floatingLiteralType(expression.text);
+				literalType.layout = target_.layoutOf(*literalType.scalar);
+				expression.constantValue.reset();
+				expression.resolvedType = std::make_shared<SemanticType>(std::move(literalType));
+				return std::nullopt;
+			}
 			expression.constantValue = parseInteger(expression.text);
 			SemanticType literalType;
 			literalType.kind = SemanticTypeKind::Integer;

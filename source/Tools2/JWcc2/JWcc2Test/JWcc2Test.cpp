@@ -80,9 +80,93 @@ namespace
 			std::string error;
 			if (emitter == nullptr || !emitter->emit(module, output, error) ||
 				output.find(model) == std::string::npos || output.find("PUBLIC seed") == std::string::npos ||
+				(target == jwcc2::TargetArch::Masm16 &&
+					(output.find(".386\nOPTION SEGMENT:USE16\n.MODEL SMALL") == std::string::npos ||
+						output.find("DGROUP GROUP JWCC2_DATA\nJWCC2_DATA SEGMENT PARA PUBLIC 'DATA'") == std::string::npos)) ||
+				(target == jwcc2::TargetArch::Masm32 &&
+					output.find("JWCC2_DATA SEGMENT PARA PUBLIC 'DATA'") == std::string::npos) ||
+				(target != jwcc2::TargetArch::Masm64 && output.find("JWCC2_DATA ENDS\n.CODE") == std::string::npos) ||
 				output.find("sum PROC") == std::string::npos || output.find("add ") == std::string::npos ||
 				output.find(" PTR [[") != std::string::npos || output.find("mov DWORD [") != std::string::npos ||
 				output.find("mov WORD [") != std::string::npos)
+			{
+				Logger::WriteMessage(output.c_str());
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool TestMasmReservedExternalProcedureName()
+	{
+		const auto targets = { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 };
+		for (const auto target : targets)
+		{
+			jwcc2::SemanticType intType;
+			intType.kind = jwcc2::SemanticTypeKind::Integer;
+			intType.scalar = jwcc2::ScalarType::Int;
+			intType.layout = jwcc2::TargetInfo(target).layoutOf(jwcc2::ScalarType::Int);
+			jwcc2::SemanticType functionType;
+			functionType.kind = jwcc2::SemanticTypeKind::Function;
+			functionType.returnType = std::make_shared<jwcc2::SemanticType>(intType);
+
+			jwcc2::TacFunction caller;
+			caller.name = "caller";
+			caller.type = functionType;
+			caller.instructions.push_back({ jwcc2::TacOpcode::Address, "%t0", "add", {}, {}, functionType, {} });
+			caller.instructions.push_back({ jwcc2::TacOpcode::Return, {}, {}, {}, {}, intType, {} });
+			jwcc2::TacModule module;
+			module.functions.push_back(std::move(caller));
+
+			auto emitter = jwcc2::createMasmEmitter(target);
+			std::string output;
+			std::string error;
+			if (emitter == nullptr || emitter->emit(module, output, error) ||
+				error != "external function 'add' conflicts with a MASM instruction name")
+			{
+				Logger::WriteMessage(error.c_str());
+				Logger::WriteMessage(output.c_str());
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool TestMasmReservedProcedureName()
+	{
+		const auto targets = { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 };
+		for (const auto target : targets)
+		{
+			jwcc2::SemanticType intType;
+			intType.kind = jwcc2::SemanticTypeKind::Integer;
+			intType.scalar = jwcc2::ScalarType::Int;
+			intType.layout = jwcc2::TargetInfo(target).layoutOf(jwcc2::ScalarType::Int);
+			jwcc2::SemanticType functionType;
+			functionType.kind = jwcc2::SemanticTypeKind::Function;
+			functionType.returnType = std::make_shared<jwcc2::SemanticType>(intType);
+
+			jwcc2::TacFunction addFunction;
+			addFunction.name = "add";
+			addFunction.type = functionType;
+			addFunction.instructions.push_back({ jwcc2::TacOpcode::Return, {}, {}, {}, {}, intType, {} });
+			jwcc2::TacFunction caller;
+			caller.name = "caller";
+			caller.type = functionType;
+			caller.instructions.push_back({ jwcc2::TacOpcode::Address, "%t0", "add", {}, {}, functionType, {} });
+			caller.instructions.push_back({ jwcc2::TacOpcode::Return, {}, {}, {}, {}, intType, {} });
+			jwcc2::TacModule module;
+			module.functions.push_back(std::move(addFunction));
+			module.functions.push_back(std::move(caller));
+
+			auto emitter = jwcc2::createMasmEmitter(target);
+			std::string output;
+			std::string error;
+			const auto addressInstruction = target == jwcc2::TargetArch::Masm64 ?
+				"lea rax, __jwcc2_masm_proc_add" : "OFFSET __jwcc2_masm_proc_add";
+			if (emitter == nullptr || !emitter->emit(module, output, error) ||
+				output.find("ALIAS <add> = <__jwcc2_masm_proc_add>") == std::string::npos ||
+				output.find("__jwcc2_masm_proc_add PROC") == std::string::npos ||
+				output.find(addressInstruction) == std::string::npos)
 			{
 				Logger::WriteMessage(output.c_str());
 				return false;
@@ -121,6 +205,15 @@ namespace
 			intGlobal.type = intType;
 			intGlobal.initializerValue = 7;
 			module.globals.push_back(std::move(intGlobal));
+			jwcc2::SemanticType doubleType;
+			doubleType.kind = jwcc2::SemanticTypeKind::Floating;
+			doubleType.scalar = jwcc2::ScalarType::Double;
+			doubleType.layout = targetInfo.layoutOf(jwcc2::ScalarType::Double);
+			jwcc2::TacGlobal doubleGlobal;
+			doubleGlobal.name = "double_value";
+			doubleGlobal.type = doubleType;
+			doubleGlobal.initializerFloatingValue = "1.5";
+			module.globals.push_back(std::move(doubleGlobal));
 
 			auto emitter = jwcc2::createMasmEmitter(target);
 			std::string output;
@@ -130,6 +223,14 @@ namespace
 			{
 				std::ofstream diagnostic("C:\\Temp\\jwcc2-wide-parameter.asm");
 				diagnostic << output;
+				return false;
+			}
+			const auto doubleAlignment = target == jwcc2::TargetArch::Masm32 ? 8 :
+				target == jwcc2::TargetArch::Masm64 ? 8 : 2;
+			if (output.find(std::format("ALIGN {}\nPUBLIC double_value\ndouble_value REAL8 1.5", doubleAlignment)) ==
+				std::string::npos)
+			{
+				Logger::WriteMessage(output.c_str());
 				return false;
 			}
 		}
@@ -173,6 +274,62 @@ namespace
 		std::error_code error;
 		std::filesystem::remove(input, error);
 		std::filesystem::remove(outputPath, error);
+		return passed;
+	}
+
+	bool TestCompilerFloatingLiterals()
+	{
+		const auto input = std::filesystem::temp_directory_path() / "jwcc2-floating-literals-test.c";
+		const auto output = std::filesystem::temp_directory_path() / "jwcc2-floating-literals-test.asm";
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) return false;
+			file << "float single(void) { return 1.5f; }\n"
+				"double exponent(void) { return 1e2; }\n"
+				"double arithmetic(double left, double right) { return left + right; }\n"
+				"int integer(void) { return 42; }\n";
+		}
+		bool passed = true;
+		for (const auto target : { jwcc2::TargetArch::Masm16, jwcc2::TargetArch::Masm32, jwcc2::TargetArch::Masm64 })
+		{
+			jwcc2::CompilerOptions options;
+			options.target = target;
+			options.inputs.push_back(input);
+			options.output = output;
+			if (jwcc2::runCompiler(options) != 0)
+			{
+				passed = false;
+				break;
+			}
+			std::ifstream assemblyFile(output, std::ios::binary);
+			const std::string assembly((std::istreambuf_iterator<char>(assemblyFile)),
+				std::istreambuf_iterator<char>());
+			const auto arithmeticStart = assembly.find("arithmetic PROC");
+			const auto arithmeticEnd = assembly.find("arithmetic ENDP", arithmeticStart);
+			if (assembly.find("single_fp_0 REAL4 1.5\n") == std::string::npos ||
+				assembly.find("exponent_fp_0 REAL8 1.0E2\n") == std::string::npos ||
+				arithmeticStart == std::string::npos || arithmeticEnd == std::string::npos ||
+				assembly.find(target == jwcc2::TargetArch::Masm64 ? "addsd xmm0," : "faddp st(1), st(0)",
+					arithmeticStart) == std::string::npos ||
+				assembly.find("mov") == std::string::npos)
+			{
+				Logger::WriteMessage(assembly.c_str());
+				passed = false;
+				break;
+			}
+		}
+		{
+			std::ofstream file(input, std::ios::binary | std::ios::trunc);
+			if (!file) passed = false;
+			else file << "int invalid[1.5f];\n";
+		}
+		jwcc2::CompilerOptions invalidOptions;
+		invalidOptions.inputs.push_back(input);
+		invalidOptions.output = output;
+		passed = passed && jwcc2::runCompiler(invalidOptions) != 0;
+		std::error_code error;
+		std::filesystem::remove(input, error);
+		std::filesystem::remove(output, error);
 		return passed;
 	}
 
@@ -810,6 +967,15 @@ namespace
 			output.find("movss DWORD PTR [rbp -") == std::string::npos)
 		{
 			return fail(std::format("x64 float constant/return emission failed: {}", error));
+		}
+		function.instructions.clear();
+		function.instructions.push_back({ jwcc2::TacOpcode::Constant, "%t0", "0x1.8p+0", {},
+			"float-constant", floatType, {} });
+		module.functions.front().instructions = function.instructions;
+		if (emitter->emit(module, output, error) ||
+			error != "floating constant '0x1.8p+0' is not supported by the MASM emitter")
+		{
+			return fail(std::format("hexadecimal floating constant was not rejected clearly: {}\n{}", error, output));
 		}
 		module.functions.clear();
 		function = {};
@@ -4979,6 +5145,16 @@ namespace JWcc2Test
 			Assert::IsTrue(TestMasmEmitterTargets());
 		}
 
+		TEST_METHOD(MasmReservedProcedureName)
+		{
+			Assert::IsTrue(TestMasmReservedProcedureName());
+		}
+
+		TEST_METHOD(MasmReservedExternalProcedureName)
+		{
+			Assert::IsTrue(TestMasmReservedExternalProcedureName());
+		}
+
 		TEST_METHOD(MasmGlobalAlignment)
 		{
 			Assert::IsTrue(TestMasmGlobalAlignment());
@@ -5054,6 +5230,11 @@ namespace JWcc2Test
 		TEST_METHOD(CompilerWritesMasmOutput)
 		{
 			Assert::IsTrue(TestCompilerWritesMasmOutput());
+		}
+
+		TEST_METHOD(CompilerFloatingLiterals)
+		{
+			Assert::IsTrue(TestCompilerFloatingLiterals());
 		}
 	};
 }
