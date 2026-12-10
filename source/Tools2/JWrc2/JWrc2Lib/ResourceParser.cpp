@@ -148,12 +148,20 @@ namespace jwrc2
 
 			void parse_resource_attributes(ResourceDefinition& resource)
 			{
+				if (current().kind == TokenKind::identifier &&
+					(equals_ignore_case(current().text, "MOVEABLE") || equals_ignore_case(current().text, "FIXED") ||
+					 equals_ignore_case(current().text, "PURE") || equals_ignore_case(current().text, "IMPURE") ||
+					 equals_ignore_case(current().text, "PRELOAD") || equals_ignore_case(current().text, "LOADONCALL") ||
+					 equals_ignore_case(current().text, "DISCARDABLE") || equals_ignore_case(current().text, "NONDISCARDABLE")))
+				{
+					resource.metadata.memory_flags = 0x0030;
+				}
 				while (!at_end() && current().kind == TokenKind::identifier)
 				{
-					if (accept_keyword("MOVEABLE")) resource.metadata.memory_flags &= static_cast<std::uint16_t>(~0x0010U);
-					else if (accept_keyword("FIXED")) resource.metadata.memory_flags |= 0x0010;
-					else if (accept_keyword("PURE")) resource.metadata.memory_flags &= static_cast<std::uint16_t>(~0x0020U);
-					else if (accept_keyword("IMPURE")) resource.metadata.memory_flags |= 0x0020;
+					if (accept_keyword("MOVEABLE")) resource.metadata.memory_flags |= 0x0010;
+					else if (accept_keyword("FIXED")) resource.metadata.memory_flags &= static_cast<std::uint16_t>(~0x0010U);
+					else if (accept_keyword("PURE")) resource.metadata.memory_flags |= 0x0020;
+					else if (accept_keyword("IMPURE")) resource.metadata.memory_flags &= static_cast<std::uint16_t>(~0x0020U);
 					else if (accept_keyword("PRELOAD")) resource.metadata.memory_flags |= 0x0040;
 					else if (accept_keyword("LOADONCALL")) resource.metadata.memory_flags &= static_cast<std::uint16_t>(~0x0040U);
 					else if (accept_keyword("DISCARDABLE")) resource.metadata.memory_flags |= 0x1000;
@@ -550,6 +558,11 @@ namespace jwrc2
 				resource.name = std::move(*name);
 				resource.metadata = resource_metadata;
 				resource.location = location;
+				const bool has_resource_attributes = current().kind == TokenKind::identifier &&
+					(equals_ignore_case(current().text, "MOVEABLE") || equals_ignore_case(current().text, "FIXED") ||
+					 equals_ignore_case(current().text, "PURE") || equals_ignore_case(current().text, "IMPURE") ||
+					 equals_ignore_case(current().text, "PRELOAD") || equals_ignore_case(current().text, "LOADONCALL") ||
+					 equals_ignore_case(current().text, "DISCARDABLE") || equals_ignore_case(current().text, "NONDISCARDABLE"));
 				if (type_name.empty() || (!equals_ignore_case(type_name, "RCDATA") && !equals_ignore_case(type_name, "MENU") &&
 					!equals_ignore_case(type_name, "DIALOG") && !equals_ignore_case(type_name, "DIALOGEX") &&
 					!equals_ignore_case(type_name, "ACCELERATORS") && !equals_ignore_case(type_name, "VERSIONINFO") &&
@@ -575,7 +588,9 @@ namespace jwrc2
 						}
 						else resource.type = ResourceIdentifier{ type_name };
 					}
+				{
 					parse_resource_attributes(resource);
+				}
 					if (current().kind == TokenKind::string_literal)
 					{
 						auto file = parse_string();
@@ -620,6 +635,7 @@ namespace jwrc2
 				else if (equals_ignore_case(type_name, "ACCELERATORS"))
 				{
 					resource.type = std::uint16_t{ 9 };
+					if (!has_resource_attributes) resource.metadata.memory_flags = 0x0030;
 					resource.payload = parse_accelerators();
 				}
 				else if (equals_ignore_case(type_name, "VERSIONINFO"))
@@ -836,6 +852,7 @@ namespace jwrc2
 			{
 				DialogResource dialog;
 				dialog.extended = extended;
+				dialog.style = 0x80c80000;
 				std::int64_t value = 0;
 				auto x = parse_number();
 				if (!x)
@@ -884,6 +901,7 @@ namespace jwrc2
 					}
 					else if (accept_keyword("FONT"))
 					{
+						dialog.style |= 0x40;
 						DialogFont font;
 						auto size = parse_number();
 						if (size) font.point_size = static_cast<std::uint16_t>(*size);

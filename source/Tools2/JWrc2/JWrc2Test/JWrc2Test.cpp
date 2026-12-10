@@ -165,7 +165,7 @@ namespace JWrc2Test
 			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
 			Assert::IsTrue(parsed.succeeded());
 			const auto& resource = parsed.document.resources[0];
-			Assert::AreEqual(0x1060U, static_cast<unsigned int>(resource.metadata.memory_flags));
+			Assert::AreEqual(0x0070U, static_cast<unsigned int>(resource.metadata.memory_flags));
 			const auto& menu = std::get<jwrc2::MenuResource>(resource.payload);
 			Assert::AreEqual(static_cast<int>(jwrc2::MenuItemKind::separator), static_cast<int>(menu.items[1].children[0].kind));
 			Assert::AreEqual(0x0800U, menu.items[1].children[0].flags);
@@ -185,7 +185,7 @@ namespace JWrc2Test
 			Assert::IsTrue(parsed.succeeded());
 			Assert::AreEqual(2U, static_cast<unsigned int>(parsed.document.resources.size()));
 			Assert::AreEqual(3U, static_cast<unsigned int>(std::get<std::uint16_t>(parsed.document.resources[0].type)));
-			Assert::AreEqual(0x1020U, static_cast<unsigned int>(parsed.document.resources[1].metadata.memory_flags));
+			Assert::AreEqual(0x1030U, static_cast<unsigned int>(parsed.document.resources[1].metadata.memory_flags));
 		}
 
 		TEST_METHOD(ParserPreservesLanguageAcrossResources)
@@ -396,6 +396,27 @@ namespace JWrc2Test
 			Assert::AreEqual(32U, static_cast<unsigned int>(malformed.bytes.size()));
 		}
 
+		TEST_METHOD(ResourceWriterPreservesWin16NamedResourceReferences)
+		{
+			jwrc2::ResourceDefinition resource;
+			resource.type = std::string{ "CUSTOMTYPE" };
+			resource.name = std::string{ "CUSTOMNAME" };
+			resource.payload = jwrc2::RawResource{
+				{
+					{ std::int64_t{ 0x1234 }, jwrc2::RawElementWidth::word, false }
+				}
+			};
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(resource);
+
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, "named.rc");
+			const std::array<std::uint8_t, 10> type_text{ 'C', 'U', 'S', 'T', 'O', 'M', 'T', 'Y', 'P', 'E' };
+			const std::array<std::uint8_t, 10> name_text{ 'C', 'U', 'S', 'T', 'O', 'M', 'N', 'A', 'M', 'E' };
+			Assert::IsTrue(result.succeeded());
+			Assert::IsTrue(std::search(result.bytes.begin(), result.bytes.end(), type_text.begin(), type_text.end()) != result.bytes.end());
+			Assert::IsTrue(std::search(result.bytes.begin(), result.bytes.end(), name_text.begin(), name_text.end()) != result.bytes.end());
+		}
+
 		TEST_METHOD(ResourceWriterMatchesWin16MenuReference)
 		{
 			jwrc2::MenuItem exit_item;
@@ -426,6 +447,27 @@ namespace JWrc2Test
 			}
 		}
 
+		TEST_METHOD(ResourceWriterMatchesWin16NamedAndAttributeReferences)
+		{
+			const std::string source =
+				"\"Named Resource\" \"Custom Type\" MOVEABLE PRELOAD BEGIN 0x1234 END\n"
+				"2 RCDATA FIXED IMPURE DISCARDABLE BEGIN 1 END\n";
+			const auto lexed = jwrc2::lex_source(source, "names.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "names.rc");
+			const std::vector<std::uint8_t> expected{
+				'C', 'u', 's', 't', 'o', 'm', ' ', 'T', 'y', 'p', 'e', 0,
+				'N', 'a', 'm', 'e', 'd', ' ', 'R', 'e', 's', 'o', 'u', 'r', 'c', 'e', 0,
+				0x70, 0, 2, 0, 0, 0, 0x34, 0x12,
+				0xff, 0x0a, 0, 0xff, 2, 0, 0, 0x10, 2, 0, 0, 0, 1, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
 		TEST_METHOD(ResourceWriterMatchesWin16RawReference)
 		{
 			jwrc2::ResourceDefinition resource;
@@ -453,6 +495,27 @@ namespace JWrc2Test
 			{
 				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
 			}
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16AcceleratorReference)
+		{
+			const std::string source =
+				"1 ACCELERATORS BEGIN\n"
+				"    \"A\", 100\n"
+				"    0x70, 101, VIRTKEY, CONTROL\n"
+				"END\n";
+			const auto lexed = jwrc2::lex_source(source, "accelerator.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "accelerator.rc");
+			const std::vector<std::uint8_t> expected{
+				0xff, 0x09, 0, 0xff, 0x01, 0, 0x30, 0, 10, 0, 0, 0,
+				0, 0x41, 0, 100, 0, 0x89, 0x70, 0, 101, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
 		}
 
 		TEST_METHOD(RunCompilesRawResourceFile)
@@ -507,6 +570,135 @@ namespace JWrc2Test
 			Assert::IsTrue(std::search(output.bytes.begin(), output.bytes.end(), string_block_one.begin(), string_block_one.end()) != output.bytes.end());
 			Assert::IsTrue(std::search(output.bytes.begin(), output.bytes.end(), string_block_two.begin(), string_block_two.end()) != output.bytes.end());
 			Assert::IsTrue(std::search(output.bytes.begin(), output.bytes.end(), accelerator_type.begin(), accelerator_type.end()) != output.bytes.end());
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16SparseStringTableReference)
+		{
+			const std::string source =
+				"STRINGTABLE BEGIN\n"
+				"    0 \"zero\"\n"
+				"    1 \"A\"\n"
+				"    15 \"last\"\n"
+				"    16 \"next\"\n"
+				"    18 \"\"\n"
+				"    31 \"end\"\n"
+				"    256 \"block17\"\n"
+				"END\n";
+			const auto lexed = jwrc2::lex_source(source, "strings.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "strings.rc");
+			std::vector<std::uint8_t> expected;
+			const auto append_word = [&](std::uint16_t value) {
+				expected.push_back(static_cast<std::uint8_t>(value));
+				expected.push_back(static_cast<std::uint8_t>(value >> 8));
+			};
+			const auto append_block = [&](std::uint16_t block, const std::array<std::string_view, 16>& entries) {
+				expected.insert(expected.end(), { 0xff, 0x06, 0, 0xff });
+				append_word(block);
+				append_word(0x1030);
+				append_word(0);
+				expected.insert(expected.end(), { 0, 0 });
+				const std::size_t size_offset = expected.size() - 4;
+				for (std::string_view entry : entries)
+				{
+					expected.push_back(static_cast<std::uint8_t>(entry.size()));
+					expected.insert(expected.end(), entry.begin(), entry.end());
+				}
+				const std::uint32_t size = static_cast<std::uint32_t>(expected.size() - (size_offset + 4));
+				for (unsigned shift = 0; shift < 4; ++shift)
+					expected[size_offset + shift] = static_cast<std::uint8_t>(size >> (shift * 8));
+			};
+			std::array<std::string_view, 16> block_one{};
+			block_one[0] = "zero";
+			block_one[1] = "A";
+			block_one[15] = "last";
+			std::array<std::string_view, 16> block_two{};
+			block_two[0] = "next";
+			block_two[2] = "";
+			block_two[15] = "end";
+			std::array<std::string_view, 16> block_seventeen{};
+			block_seventeen[0] = "block17";
+			append_block(1, block_one);
+			append_block(2, block_two);
+			append_block(17, block_seventeen);
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16DialogReference)
+		{
+			const std::string source =
+				"1 DIALOG 1, 2, 100, 50\n"
+				"STYLE 0x00C00000\n"
+				"CAPTION \"Hi\"\n"
+				"BEGIN\n"
+				"    PUSHBUTTON \"OK\", 1, 4, 5, 40, 14\n"
+				"END\n";
+			const auto lexed = jwrc2::lex_source(source, "dialog.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "dialog.rc");
+			const std::vector<std::uint8_t> expected{
+				0xff, 5, 0, 0xff, 1, 0, 0x30, 0x10, 0x25, 0, 0, 0,
+				0, 0, 0xc0, 0, 1, 1, 0, 2, 0, 100, 0, 50, 0,
+				0, 0, 'H', 'i', 0,
+				4, 0, 5, 0, 40, 0, 14, 0, 1, 0, 0x00, 0x00, 0x01, 0x50, 0x80, 'O', 'K', 0, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16DialogFontReference)
+		{
+			const std::string source =
+				"1 DIALOG 0, 0, 40, 20\n"
+				"STYLE 0x00C00000\n"
+				"CAPTION \"Font\"\n"
+				"FONT 8, \"MS Sans Serif\"\n"
+				"BEGIN\nEND\n";
+			const auto lexed = jwrc2::lex_source(source, "font.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "font.rc");
+			const std::vector<std::uint8_t> expected{
+				0xff, 5, 0, 0xff, 1, 0, 0x30, 0x10, 0x24, 0, 0, 0,
+				0x40, 0, 0xc0, 0, 0, 0, 0, 0, 0, 40, 0, 20, 0, 0, 0,
+				'F', 'o', 'n', 't', 0, 8, 0,
+				'M', 'S', ' ', 'S', 'a', 'n', 's', ' ', 'S', 'e', 'r', 'i', 'f', 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16DialogIdentifierReference)
+		{
+			const std::string source =
+				"1 DIALOG 0, 0, 40, 20\n"
+				"STYLE 0x80C80000\n"
+				"MENU 7\n"
+				"CLASS \"CUSTOMDLG\"\n"
+				"CAPTION \"IDs\"\n"
+				"BEGIN\nEND\n";
+			const auto lexed = jwrc2::lex_source(source, "identifiers.rc");
+			const auto parsed = jwrc2::parse_resource_script(lexed.tokens);
+			Assert::IsTrue(parsed.succeeded());
+			const auto result = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "identifiers.rc");
+			const std::vector<std::uint8_t> expected{
+				0xff, 5, 0, 0xff, 1, 0, 0x30, 0x10, 0x1e, 0, 0, 0,
+				0, 0, 0xc8, 0x80, 0, 0, 0, 0, 0, 40, 0, 20, 0,
+				0xff, 7, 0, 'C', 'U', 'S', 'T', 'O', 'M', 'D', 'L', 'G', 0, 'I', 'D', 's', 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
 		}
 
 		TEST_METHOD(RunCompilesNestedMenu)

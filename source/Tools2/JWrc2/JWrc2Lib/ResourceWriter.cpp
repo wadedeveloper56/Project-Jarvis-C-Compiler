@@ -253,6 +253,11 @@ namespace jwrc2
 				}
 				if (const auto* dialog = std::get_if<DialogResource>(&resource.payload))
 				{
+					if (target_ == Target::ne && dialog->controls.size() > 0xff)
+					{
+						output_.diagnostics.push_back({ resource.location, "Win16 dialogs cannot contain more than 255 controls" });
+						return false;
+					}
 					append_dialog(data, *dialog);
 					return true;
 				}
@@ -274,7 +279,7 @@ namespace jwrc2
 						std::uint16_t flags = entry.flags;
 						if (index + 1 == accelerators->entries.size()) flags |= 0x0080;
 						data.push_back(static_cast<std::uint8_t>(flags));
-						data.push_back(0);
+						if (target_ != Target::ne) data.push_back(0);
 						std::uint16_t key = 0;
 						if (const auto* ordinal = std::get_if<std::uint16_t>(&entry.key)) key = *ordinal;
 						else
@@ -389,25 +394,44 @@ namespace jwrc2
 				if (target_ == Target::ne)
 				{
 					append_dword(data, dialog.style);
-					append_word(data, static_cast<std::uint16_t>(dialog.controls.size()));
+					data.push_back(static_cast<std::uint8_t>(dialog.controls.size()));
 					append_word(data, static_cast<std::uint16_t>(dialog.x));
 					append_word(data, static_cast<std::uint16_t>(dialog.y));
 					append_word(data, static_cast<std::uint16_t>(dialog.width));
 					append_word(data, static_cast<std::uint16_t>(dialog.height));
-					if (dialog.menu) append_identifier(data, *dialog.menu); else append_word(data, 0);
-					if (dialog.window_class) append_identifier(data, *dialog.window_class); else append_word(data, 0);
+					if (dialog.menu) append_ne_dialog_identifier(data, *dialog.menu); else data.push_back(0);
+					if (dialog.window_class) append_ne_dialog_identifier(data, *dialog.window_class); else data.push_back(0);
 					append_menu_text(data, dialog.caption);
+					if (dialog.font)
+					{
+						append_word(data, dialog.font->point_size);
+						data.insert(data.end(), dialog.font->face.begin(), dialog.font->face.end());
+						data.push_back(0);
+					}
 					for (const DialogControl& control : dialog.controls)
 					{
-						append_dword(data, control.style);
 						append_word(data, static_cast<std::uint16_t>(control.x));
 						append_word(data, static_cast<std::uint16_t>(control.y));
 						append_word(data, static_cast<std::uint16_t>(control.width));
 						append_word(data, static_cast<std::uint16_t>(control.height));
 						append_word(data, static_cast<std::uint16_t>(control.id));
-						append_dialog_class(data, control.class_name);
+						append_dword(data, control.style);
+						append_ne_dialog_class(data, control.class_name);
 						append_menu_text(data, control.text);
-						append_word(data, 0);
+						std::vector<std::uint8_t> creation_data;
+						for (const RawDataElement& element : control.creation_data)
+						{
+							if (const auto* number = std::get_if<std::int64_t>(&element.value))
+								append_word(creation_data, static_cast<std::uint16_t>(*number));
+							else
+							{
+								const std::string& value = std::get<std::string>(element.value);
+								creation_data.insert(creation_data.end(), value.begin(), value.end());
+								creation_data.push_back(0);
+							}
+						}
+						data.push_back(static_cast<std::uint8_t>(creation_data.size()));
+						data.insert(data.end(), creation_data.begin(), creation_data.end());
 					}
 					return;
 				}
@@ -573,6 +597,35 @@ namespace jwrc2
 					append_word(data, found->second);
 				}
 			}
+			void append_ne_dialog_identifier(std::vector<std::uint8_t>& data, const ResourceIdentifier& identifier)
+			{
+				if (const auto* ordinal = std::get_if<std::uint16_t>(&identifier))
+				{
+					data.push_back(0xff);
+					append_word(data, *ordinal);
+				}
+				else
+				{
+					const std::string& value = std::get<std::string>(identifier);
+					data.insert(data.end(), value.begin(), value.end());
+					data.push_back(0);
+				}
+			}
+			void append_ne_dialog_class(std::vector<std::uint8_t>& data, std::string_view class_name)
+			{
+				static const std::unordered_map<std::string, std::uint8_t> ordinals{
+					{ "BUTTON", std::uint8_t{ 0x80 } }, { "EDIT", std::uint8_t{ 0x81 } },
+					{ "STATIC", std::uint8_t{ 0x82 } }, { "LISTBOX", std::uint8_t{ 0x83 } },
+					{ "SCROLLBAR", std::uint8_t{ 0x84 } }, { "COMBOBOX", std::uint8_t{ 0x85 } }
+				};
+				const auto found = ordinals.find(std::string(class_name));
+				if (found != ordinals.end()) data.push_back(found->second);
+				else
+				{
+					data.insert(data.end(), class_name.begin(), class_name.end());
+					data.push_back(0);
+				}
+			}
 			void append_string_table_text(std::vector<std::uint8_t>& data, std::string_view text)
 			{
 				std::vector<std::uint8_t> encoded;
@@ -584,11 +637,18 @@ namespace jwrc2
 				{
 					for (unsigned char character : text) append_word(encoded, character);
 				}
-				append_word(data, static_cast<std::uint16_t>(encoded.size() / (target_ == Target::ne ? 1 : 2)));
+				if (target_ == Target::ne) data.push_back(static_cast<std::uint8_t>(encoded.size()));
+				else append_word(data, static_cast<std::uint16_t>(encoded.size() / 2));
 				data.insert(data.end(), encoded.begin(), encoded.end());
 			}
 			void write_string_table(const ResourceDefinition& resource, const StringTableResource& strings)
 			{
+				if (target_ == Target::ne && std::any_of(strings.entries.begin(), strings.entries.end(),
+					[](const StringTableEntry& entry) { return entry.text.size() > 0xff; }))
+				{
+					output_.diagnostics.push_back({ resource.location, "Win16 string table entries cannot exceed 255 bytes" });
+					return;
+				}
 				std::map<std::uint16_t, std::array<const std::string*, 16>> blocks;
 				for (const StringTableEntry& entry : strings.entries)
 				{
@@ -600,7 +660,11 @@ namespace jwrc2
 					std::vector<std::uint8_t> data;
 					for (const std::string* text : entries)
 					{
-						if (text == nullptr) append_word(data, 0);
+						if (text == nullptr)
+						{
+							if (target_ == Target::ne) data.push_back(0);
+							else append_word(data, 0);
+						}
 						else append_string_table_text(data, *text);
 					}
 					ResourceDefinition block_resource = resource;
