@@ -3,20 +3,20 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|solutionrelative:JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|solutionrelative:JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceParser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\ResourceParser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceWriter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\ResourceWriter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceParser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\ResourceParser.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
+      "RelativeMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|solutionrelative:JWrc2\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,7 +26,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 12,
+          "SelectedChildIndex": 11,
           "Children": [
             {
               "$type": "Bookmark",
@@ -66,7 +66,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 1,
               "Title": "ResourceParser.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceParser.cpp",
               "RelativeDocumentMoniker": "JWrc2\\JWrc2Lib\\ResourceParser.cpp",
@@ -94,13 +94,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "JWrc2Test.cpp",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
               "RelativeDocumentMoniker": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
               "RelativeToolTip": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
-              "ViewState": "AgIAABMDAAAAAAAAAAAUwIwBAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAANABAAAAAAAAAAAUwIwBAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
               "WhenOpened": "2026-12-10T15:42:15.08Z",
               "EditorCaption": "",
@@ -108,13 +108,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 3,
               "Title": "missing-pieces.md",
               "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md",
               "RelativeDocumentMoniker": "JWrc2\\missing-pieces.md",
               "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\missing-pieces.md",
               "RelativeToolTip": "JWrc2\\missing-pieces.md",
-              "ViewState": "AgIAADEAAAAAAAAAAAAxwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAADcAAAAAAAAAAAAxwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
               "WhenOpened": "2026-12-10T15:33:52.39Z",
               "EditorCaption": "",

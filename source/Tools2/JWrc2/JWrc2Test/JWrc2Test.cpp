@@ -397,6 +397,438 @@ namespace JWrc2Test
 				Assert::AreEqual(static_cast<unsigned int>(expected_cursor[index]), static_cast<unsigned int>(cursor_result.bytes[index]));
 		}
 
+		TEST_METHOD(ResourceWriterMatchesWin16TwentyFourBitIconReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_24bit_icon_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(48, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 24;
+			image[20] = 4;
+			image[40] = 0x33;
+			image[41] = 0x22;
+			image[42] = 0x11;
+			image[43] = 0xff;
+			std::vector<std::uint8_t> ico{ 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 24, 0, 48, 0, 0, 0, 22, 0, 0, 0 };
+			ico.insert(ico.end(), image.begin(), image.end());
+			{
+				std::ofstream icon_file(directory / "image.ico", std::ios::binary);
+				icon_file.write(reinterpret_cast<const char*>(ico.data()), static_cast<std::streamsize>(ico.size()));
+			}
+			jwrc2::ResourceDefinition icon;
+			icon.type = std::uint16_t{ 3 };
+			icon.name = std::uint16_t{ 200 };
+			icon.payload = jwrc2::FileResource{ "image.ico" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(icon);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "icon.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			const std::vector<std::uint8_t> expected{
+				0xff, 3, 0, 0xff, 1, 0, 0x10, 0x10, 0x30, 0, 0, 0,
+				0x28, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0x18, 0, 0, 0, 0, 0,
+				4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+				0, 0, 0, 0, 0x33, 0x22, 0x11, 0xff, 0, 0, 0, 0,
+				0xff, 0x0e, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0x18, 0, 0x30, 0, 0, 0, 1, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16SixteenBitIconReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_16bit_icon_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(48, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 16;
+			image[20] = 4;
+			image[41] = 0x7c;
+			std::vector<std::uint8_t> ico{ 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 16, 0, 48, 0, 0, 0, 22, 0, 0, 0 };
+			ico.insert(ico.end(), image.begin(), image.end());
+			{
+				std::ofstream icon_file(directory / "image.ico", std::ios::binary);
+				icon_file.write(reinterpret_cast<const char*>(ico.data()), static_cast<std::streamsize>(ico.size()));
+			}
+			jwrc2::ResourceDefinition icon;
+			icon.type = std::uint16_t{ 3 };
+			icon.name = std::uint16_t{ 200 };
+			icon.payload = jwrc2::FileResource{ "image.ico" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(icon);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "icon.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 3, 0, 0xff, 1, 0, 0x10, 0x10, 0x30, 0, 0, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0e, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 16, 0, 0x30, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16EightBitPaletteIconReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_8bit_icon_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(56, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 8;
+			image[20] = 8;
+			image[32] = 2;
+			image[42] = 0xff;
+			image[44] = 0xff;
+			image[48] = 1;
+			std::vector<std::uint8_t> ico{ 0, 0, 1, 0, 1, 0, 1, 1, 2, 0, 1, 0, 8, 0, 56, 0, 0, 0, 22, 0, 0, 0 };
+			ico.insert(ico.end(), image.begin(), image.end());
+			{
+				std::ofstream icon_file(directory / "image.ico", std::ios::binary);
+				icon_file.write(reinterpret_cast<const char*>(ico.data()), static_cast<std::streamsize>(ico.size()));
+			}
+			jwrc2::ResourceDefinition icon;
+			icon.type = std::uint16_t{ 3 };
+			icon.name = std::uint16_t{ 200 };
+			icon.payload = jwrc2::FileResource{ "image.ico" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(icon);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "icon.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			const std::vector<std::uint8_t> expected{
+				0xff, 3, 0, 0xff, 1, 0, 0x10, 0x10, 0x38, 0, 0, 0,
+				0x28, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 8, 0, 0, 0, 0, 0,
+				8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0,
+				0, 0, 0, 0, 0, 0, 0xff, 0, 0xff, 0, 0, 0, 1, 0, 0, 0,
+				0, 0, 0, 0, 0xff, 0x0e, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 1, 0, 1, 0, 1, 1, 2, 0, 1, 0, 8, 0, 0x38, 0, 0, 0, 1, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16FourBitPaletteIconReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_4bit_icon_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(120, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 4;
+			image[20] = 8;
+			image[32] = 16;
+			image[42] = 0xff;
+			image[44] = 0xff;
+			image[49] = 0xff;
+			image[52] = 0xff;
+			image[56] = 0xff;
+			image[57] = 0xff;
+			image[58] = 0xff;
+			image[104] = 0x10;
+			image[108] = 0x80;
+			std::vector<std::uint8_t> ico{ 0, 0, 1, 0, 1, 0, 1, 1, 16, 0, 1, 0, 4, 0, 120, 0, 0, 0, 22, 0, 0, 0 };
+			ico.insert(ico.end(), image.begin(), image.end());
+			{
+				std::ofstream icon_file(directory / "image.ico", std::ios::binary);
+				icon_file.write(reinterpret_cast<const char*>(ico.data()), static_cast<std::streamsize>(ico.size()));
+			}
+			jwrc2::ResourceDefinition icon;
+			icon.type = std::uint16_t{ 3 };
+			icon.name = std::uint16_t{ 200 };
+			icon.payload = jwrc2::FileResource{ "image.ico" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(icon);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "icon.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 3, 0, 0xff, 1, 0, 0x10, 0x10, 0x78, 0, 0, 0
+			};
+			std::vector<std::uint8_t> expected_image(120, 0);
+			expected_image[0] = 40;
+			expected_image[4] = 1;
+			expected_image[8] = 2;
+			expected_image[12] = 1;
+			expected_image[14] = 4;
+			expected_image[20] = 8;
+			expected_image[32] = 16;
+			expected_image[42] = 0xff;
+			expected_image[44] = 0xff;
+			expected_image[49] = 0xff;
+			expected_image[52] = 0xff;
+			expected_image[56] = 0xff;
+			expected_image[57] = 0xff;
+			expected_image[58] = 0xff;
+			expected_image[104] = 0x10;
+			expected_image[108] = 0x80;
+			expected.insert(expected.end(), expected_image.begin(), expected_image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0e, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 1, 0, 1, 0, 1, 1, 16, 0, 1, 0, 4, 0, 0x78, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16MonochromeIconReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_1bit_icon_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(56, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 1;
+			image[20] = 8;
+			image[32] = 2;
+			image[45] = 0xff;
+			image[46] = 0xff;
+			image[47] = 0xff;
+			image[48] = 0x80;
+			std::vector<std::uint8_t> ico{ 0, 0, 1, 0, 1, 0, 1, 1, 2, 0, 1, 0, 1, 0, 56, 0, 0, 0, 22, 0, 0, 0 };
+			ico.insert(ico.end(), image.begin(), image.end());
+			{
+				std::ofstream icon_file(directory / "image.ico", std::ios::binary);
+				icon_file.write(reinterpret_cast<const char*>(ico.data()), static_cast<std::streamsize>(ico.size()));
+			}
+			jwrc2::ResourceDefinition icon;
+			icon.type = std::uint16_t{ 3 };
+			icon.name = std::uint16_t{ 200 };
+			icon.payload = jwrc2::FileResource{ "image.ico" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(icon);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "icon.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 3, 0, 0xff, 1, 0, 0x10, 0x10, 0x38, 0, 0, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0e, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 1, 0, 1, 0, 1, 1, 2, 0, 1, 0, 1, 0, 0x38, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16MonochromeCursorReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_1bit_cursor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(56, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 1;
+			image[20] = 8;
+			image[32] = 2;
+			image[45] = 0xff;
+			image[46] = 0xff;
+			image[47] = 0xff;
+			image[48] = 0x80;
+			std::vector<std::uint8_t> cur{ 0, 0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1, 0, 56, 0, 0, 0, 22, 0, 0, 0 };
+			cur.insert(cur.end(), image.begin(), image.end());
+			{
+				std::ofstream cursor_file(directory / "image.cur", std::ios::binary);
+				cursor_file.write(reinterpret_cast<const char*>(cur.data()), static_cast<std::streamsize>(cur.size()));
+			}
+			jwrc2::ResourceDefinition cursor;
+			cursor.type = std::uint16_t{ 1 };
+			cursor.name = std::uint16_t{ 200 };
+			cursor.payload = jwrc2::FileResource{ "image.cur" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(cursor);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "cursor.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 1, 0, 0xff, 1, 0, 0x10, 0x10, 0x3c, 0, 0, 0, 2, 0, 1, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0c, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 1, 0, 0x3c, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16EightBitPaletteCursorReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_8bit_cursor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(56, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 8;
+			image[20] = 8;
+			image[32] = 2;
+			image[42] = 0xff;
+			image[44] = 0xff;
+			image[48] = 1;
+			std::vector<std::uint8_t> cur{ 0, 0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 8, 0, 56, 0, 0, 0, 22, 0, 0, 0 };
+			cur.insert(cur.end(), image.begin(), image.end());
+			{
+				std::ofstream cursor_file(directory / "image.cur", std::ios::binary);
+				cursor_file.write(reinterpret_cast<const char*>(cur.data()), static_cast<std::streamsize>(cur.size()));
+			}
+			jwrc2::ResourceDefinition cursor;
+			cursor.type = std::uint16_t{ 1 };
+			cursor.name = std::uint16_t{ 200 };
+			cursor.payload = jwrc2::FileResource{ "image.cur" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(cursor);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "cursor.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 1, 0, 0xff, 1, 0, 0x10, 0x10, 0x3c, 0, 0, 0, 2, 0, 8, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0c, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 8, 0, 0x3c, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16FourBitPaletteCursorReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_4bit_cursor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(120, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 4;
+			image[20] = 8;
+			image[32] = 16;
+			image[42] = 0xff;
+			image[44] = 0xff;
+			image[49] = 0xff;
+			image[52] = 0xff;
+			image[56] = 0xff;
+			image[57] = 0xff;
+			image[58] = 0xff;
+			image[104] = 0x10;
+			image[108] = 0x80;
+			std::vector<std::uint8_t> cur{ 0, 0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 4, 0, 120, 0, 0, 0, 22, 0, 0, 0 };
+			cur.insert(cur.end(), image.begin(), image.end());
+			{
+				std::ofstream cursor_file(directory / "image.cur", std::ios::binary);
+				cursor_file.write(reinterpret_cast<const char*>(cur.data()), static_cast<std::streamsize>(cur.size()));
+			}
+			jwrc2::ResourceDefinition cursor;
+			cursor.type = std::uint16_t{ 1 };
+			cursor.name = std::uint16_t{ 200 };
+			cursor.payload = jwrc2::FileResource{ "image.cur" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(cursor);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "cursor.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 1, 0, 0xff, 1, 0, 0x10, 0x10, 0x7c, 0, 0, 0, 2, 0, 4, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0c, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 4, 0, 0x7c, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
+		TEST_METHOD(ResourceWriterMatchesWin16TwentyFourBitCursorReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_24bit_cursor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(48, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 24;
+			image[20] = 4;
+			image[40] = 0x33;
+			image[41] = 0x22;
+			image[42] = 0x11;
+			image[43] = 0xff;
+			std::vector<std::uint8_t> cur{ 0, 0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 24, 0, 48, 0, 0, 0, 22, 0, 0, 0 };
+			cur.insert(cur.end(), image.begin(), image.end());
+			{
+				std::ofstream cursor_file(directory / "image.cur", std::ios::binary);
+				cursor_file.write(reinterpret_cast<const char*>(cur.data()), static_cast<std::streamsize>(cur.size()));
+			}
+			jwrc2::ResourceDefinition cursor;
+			cursor.type = std::uint16_t{ 1 };
+			cursor.name = std::uint16_t{ 200 };
+			cursor.payload = jwrc2::FileResource{ "image.cur" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(cursor);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "cursor.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			const std::vector<std::uint8_t> expected{
+				0xff, 1, 0, 0xff, 1, 0, 0x10, 0x10, 0x34, 0, 0, 0, 2, 0, 0x18, 0,
+				0x28, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0x18, 0, 0, 0, 0, 0, 4, 0, 0, 0,
+				0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x33, 0x22, 0x11, 0xff, 0, 0, 0, 0,
+				0xff, 0x0c, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0, 0, 0, 2, 0,
+				1, 0, 1, 0, 2, 0, 1, 0, 0x18, 0, 0x34, 0, 0, 0, 1, 0
+			};
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
 		TEST_METHOD(ResourceWriterAssignsWin16MultiImageIdsWithoutGroupCollision)
 		{
 			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
