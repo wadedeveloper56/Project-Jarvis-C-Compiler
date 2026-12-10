@@ -1,0 +1,3 @@
+ Assembling: C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-plain32.asm
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-plain32.asm(3) : error A2008:syntax error : add
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-plain32.asm(6) : error A2008:syntax error : add

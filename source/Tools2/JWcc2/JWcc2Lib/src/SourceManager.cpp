@@ -6,6 +6,15 @@
 
 namespace jwcc2
 {
+	SourceLocation MappedSource::locationAt(std::size_t offset) const noexcept
+	{
+		if (origins.empty())
+		{
+			return {};
+		}
+		return origins[std::min(offset, origins.size() - 1)];
+	}
+
 	SourceFileId SourceManager::addSource(const std::filesystem::path& path, std::string_view source)
 	{
 		SourceFile file;
@@ -53,6 +62,19 @@ namespace jwcc2
 	{
 		const auto* source = find(file);
 		return source == nullptr ? std::string_view{} : std::string_view(source->contents);
+	}
+
+	MappedSource SourceManager::makeMappedSource(SourceFileId file) const
+	{
+		MappedSource mapped;
+		const auto source = contents(file);
+		mapped.text.assign(source);
+		mapped.origins.reserve(source.size() + 1);
+		for (std::size_t offset = 0; offset <= source.size(); ++offset)
+		{
+			mapped.origins.push_back({ file, static_cast<std::uint32_t>(offset) });
+		}
+		return mapped;
 	}
 
 	const std::filesystem::path* SourceManager::path(SourceFileId file) const noexcept
