@@ -27,6 +27,7 @@
     <File Path="JWcc2/agent mode prompts.md" />
     <File Path="JWcc2/copilot-instructions.md" />
     <File Path="JWcc2/plan mode prompt.md" />
+    <File Path="JWcc2/README.md" />
     <Project Path="JWcc2/JWcc2/JWcc2.vcxproj" Id="1ed949b6-2b06-4001-9b80-f62d0b471f30" />
     <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
