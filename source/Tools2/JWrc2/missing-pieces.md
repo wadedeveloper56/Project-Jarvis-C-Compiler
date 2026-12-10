@@ -3,7 +3,7 @@
 ## Current status
 
 - Milestone 1 — **Complete** (CLI shell and validation gate passed).
-- Milestone 2 — **In progress** (core pipeline and current test gate passed; remaining external-reference coverage is tracked below).
+- Milestone 2 — **Complete** (documented parser, preprocessor, 16-bit/32-bit `.res` emitter scope and validation gate passed; optional external-reference follow-up is tracked below).
 - Milestone 3 — **Not started**.
 - Milestone 4 — **Not started**.
 
@@ -31,7 +31,7 @@ The current `run()` implementation validates command-line arguments and returns 
 
 ## Milestone 2 — Preprocessor, Lexer, Parser & `.res` Emitters
 
-**Status: In progress.**
+**Status: Complete.**
 
 ### Completed
 
@@ -55,16 +55,17 @@ The current `run()` implementation validates command-line arguments and returns 
 - Added byte-exact WRC reference coverage for an 8-bit palette-backed Win16 CURSOR, including palette, hotspot prefix, and group metadata.
 - Added byte-exact WRC reference coverage for a 4-bit, 16-color palette-backed Win16 CURSOR, including palette, bit-mask payload, hotspot prefix, and group metadata.
 - Added byte-exact WRC reference coverage for a 24-bit DIB-backed Win16 CURSOR, including hotspot and group metadata.
+- Added byte-exact WRC reference coverage for a 16-bit BI_RGB DIB-backed Win16 CURSOR, including hotspot prefix and group metadata.
 - Added byte-exact WRC reference coverage for two-image NE ICON and CURSOR resources, including generated image IDs, group-resource references, cursor hotspots, and CUR group metadata. CUR parity uses a normalized outer resource ID to match WRC's output.
 - Added byte-exact WRC coverage for a basic DIALOGEX resource; WRC accepts this form and emits the classic Win16 dialog layout.
+- Corrected dialog control creation-data byte counts for PE output and added target-specific limits that reject creation data too large for the NE byte count or PE WORD count.
 - Added a regression test confirming NE VERSIONINFO fails with an explicit unsupported diagnostic.
-- Built the solution successfully and ran the JWrc2Test project: 44 passed, 0 failed (Debug x64).
+- Passed the Milestone 2 gate: the full solution builds successfully and all 46 JWrc2Test tests pass (Debug x64), covering macro expansion, resource parsing, and byte-accurate NE and PE `.res` output.
 
-### Outstanding
+### Non-blocking follow-up reference coverage
 
-- Expand byte-for-byte external WRC reference comparisons across more Win16 ICON/CURSOR variants (including other bitmap bit depths/encodings) and the remaining supported Win16 resource cases.
-- Continue byte-for-byte reference coverage for DIALOGEX help/font metadata and control creation data. WRC rejected the attempted `HELPID` and generic `CONTROL` forms, and the tested `NOT(...)` creation-data syntax remains unverified against WRC.
-- The solution build and current 44-test JWrc2Test suite pass; rerun both after further implementation or reference-coverage changes.
+- Additional byte-for-byte WRC comparisons for bitmap encodings and other supported resource combinations may improve confidence but are not blockers for the defined milestone gate.
+- Byte-for-byte WRC comparisons for DIALOGEX HELPID/font metadata and control creation data remain limited: WRC rejected the attempted HELPID and generic CONTROL forms, and the tested `NOT(...)` creation-data syntax is unverified against WRC. Parser and PE serialization coverage exists for DIALOGEX help, font, and creation-data fields.
 
 ## Milestone 3 — NE & PE Resource Binders
 

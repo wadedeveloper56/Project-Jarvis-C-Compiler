@@ -829,6 +829,48 @@ namespace JWrc2Test
 				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
 		}
 
+		TEST_METHOD(ResourceWriterMatchesWin16SixteenBitCursorReference)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_ne_16bit_cursor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			std::vector<std::uint8_t> image(48, 0);
+			image[0] = 40;
+			image[4] = 1;
+			image[8] = 2;
+			image[12] = 1;
+			image[14] = 16;
+			image[20] = 4;
+			image[41] = 0x7c;
+			std::vector<std::uint8_t> cur{ 0, 0, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 16, 0, 48, 0, 0, 0, 22, 0, 0, 0 };
+			cur.insert(cur.end(), image.begin(), image.end());
+			{
+				std::ofstream cursor_file(directory / "image.cur", std::ios::binary);
+				cursor_file.write(reinterpret_cast<const char*>(cur.data()), static_cast<std::streamsize>(cur.size()));
+			}
+			jwrc2::ResourceDefinition cursor;
+			cursor.type = std::uint16_t{ 1 };
+			cursor.name = std::uint16_t{ 200 };
+			cursor.payload = jwrc2::FileResource{ "image.cur" };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(cursor);
+			const auto result = jwrc2::write_resource_file(document, jwrc2::Target::ne, directory / "cursor.rc");
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+			std::vector<std::uint8_t> expected{
+				0xff, 1, 0, 0xff, 1, 0, 0x10, 0x10, 0x34, 0, 0, 0, 2, 0, 16, 0
+			};
+			expected.insert(expected.end(), image.begin(), image.end());
+			expected.insert(expected.end(), {
+				0xff, 0x0c, 0, 0xff, 0xc8, 0, 0x30, 0x10, 0x14, 0, 0, 0,
+				0, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 16, 0, 0x34, 0, 0, 0, 1, 0
+			});
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<unsigned int>(expected.size()), static_cast<unsigned int>(result.bytes.size()));
+			for (std::size_t index = 0; index < expected.size(); ++index)
+				Assert::AreEqual(static_cast<unsigned int>(expected[index]), static_cast<unsigned int>(result.bytes[index]));
+		}
+
 		TEST_METHOD(ResourceWriterAssignsWin16MultiImageIdsWithoutGroupCollision)
 		{
 			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
@@ -1392,6 +1434,38 @@ namespace JWrc2Test
 			Assert::IsTrue(pe.bytes.size() > 100);
 			const std::array<std::uint8_t, 4> help_id{ 77, 0, 0, 0 };
 			Assert::IsTrue(std::search(pe.bytes.begin(), pe.bytes.end(), help_id.begin(), help_id.end()) != pe.bytes.end());
+			const std::array<std::uint8_t, 10> pe_creation_data{ 'X', 0, 0, 0, 4, 0, 1, 0, 2, 0 };
+			Assert::IsTrue(std::search(pe.bytes.begin(), pe.bytes.end(), pe_creation_data.begin(), pe_creation_data.end()) != pe.bytes.end());
+
+			const auto ne = jwrc2::write_resource_file(parsed.document, jwrc2::Target::ne, "dialog.rc");
+			Assert::IsTrue(ne.succeeded());
+			const std::array<std::uint8_t, 7> ne_creation_data{ 'X', 0, 4, 1, 0, 2, 0 };
+			Assert::IsTrue(std::search(ne.bytes.begin(), ne.bytes.end(), ne_creation_data.begin(), ne_creation_data.end()) != ne.bytes.end());
+		}
+
+		TEST_METHOD(ResourceWriterRejectsOversizedDialogCreationData)
+		{
+			jwrc2::DialogResource dialog;
+			jwrc2::DialogControl control;
+			control.creation_data.push_back({ std::string(255, 'A'), jwrc2::RawElementWidth::word, false });
+			dialog.controls.push_back(control);
+			jwrc2::ResourceDefinition resource;
+			resource.type = std::uint16_t{ 5 };
+			resource.name = std::uint16_t{ 1 };
+			resource.payload = dialog;
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(resource);
+
+			const auto ne = jwrc2::write_resource_file(document, jwrc2::Target::ne, "dialog.rc");
+			Assert::IsFalse(ne.succeeded());
+			Assert::AreEqual(0, ne.diagnostics[0].message.compare("Win16 dialog control creation data cannot exceed 255 bytes"));
+
+			control.creation_data[0].value = std::string(65535, 'A');
+			dialog.controls[0] = control;
+			document.resources[0].payload = dialog;
+			const auto pe = jwrc2::write_resource_file(document, jwrc2::Target::pe32, "dialog.rc");
+			Assert::IsFalse(pe.succeeded());
+			Assert::AreEqual(0, pe.diagnostics[0].message.compare("dialog control creation data cannot exceed 65535 bytes"));
 		}
 	};
 }

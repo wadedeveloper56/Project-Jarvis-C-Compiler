@@ -264,6 +264,38 @@ namespace jwrc2
 						output_.diagnostics.push_back({ resource.location, "Win16 dialogs cannot contain more than 255 controls" });
 						return false;
 					}
+					for (const DialogControl& control : dialog->controls)
+					{
+						std::size_t creation_data_size = 0;
+						const std::size_t creation_data_limit = target_ == Target::ne ? 0xffU : 0xffffU;
+						for (const RawDataElement& element : control.creation_data)
+						{
+							const auto* text = std::get_if<std::string>(&element.value);
+							if (text == nullptr)
+						{
+								if (creation_data_limit - creation_data_size < 2)
+								{
+									output_.diagnostics.push_back({ resource.location, target_ == Target::ne ?
+										"Win16 dialog control creation data cannot exceed 255 bytes" :
+										"dialog control creation data cannot exceed 65535 bytes" });
+									return false;
+								}
+								creation_data_size += 2;
+						}
+							else
+						{
+								const std::size_t remaining = creation_data_limit - creation_data_size;
+								if (text->size() >= remaining)
+								{
+									output_.diagnostics.push_back({ resource.location, target_ == Target::ne ?
+										"Win16 dialog control creation data cannot exceed 255 bytes" :
+										"dialog control creation data cannot exceed 65535 bytes" });
+									return false;
+								}
+								creation_data_size += text->size() + 1;
+						}
+					}
+					}
 					append_dialog(data, *dialog);
 					return true;
 				}
@@ -499,7 +531,12 @@ namespace jwrc2
 					append_word(data, 0);
 					if (!control.creation_data.empty())
 					{
-						const std::uint16_t extra_size = static_cast<std::uint16_t>(control.creation_data.size());
+						std::size_t extra_size = 0;
+						for (const RawDataElement& element : control.creation_data)
+						{
+							if (const auto* text = std::get_if<std::string>(&element.value)) extra_size += text->size() + 1;
+							else extra_size += 2;
+						}
 						data[extra_offset] = static_cast<std::uint8_t>(extra_size);
 						data[extra_offset + 1] = static_cast<std::uint8_t>(extra_size >> 8);
 						for (const RawDataElement& element : control.creation_data)
