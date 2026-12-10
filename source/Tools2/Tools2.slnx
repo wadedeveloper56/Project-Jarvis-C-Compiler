@@ -48,6 +48,11 @@
     <Project Path="JWlink2/JWlink2Test/JWlink2Test.vcxproj" Id="f59433d4-b996-4f03-847b-1955ad171a52" />
   </Folder>
   <Folder Name="/Resource Compiler/">
+    <File Path="../../.copilot/plans/jwrc2-architecture.md" />
+    <File Path=".github/instructions/jwrc2.instructions.md" />
+    <File Path="JWrc2/agent mode prompts.md" />
+    <File Path="JWrc2/copilot-instructions.md" />
+    <File Path="JWrc2/plan mode prompt.md" />
     <Project Path="JWrc2/JWrc2/JWrc2.vcxproj" Id="e450daaa-b64c-425a-91b6-c02fa5c79676" />
     <Project Path="JWrc2/JWrc2Lib/JWrc2Lib.vcxproj" Id="5f339236-bc7d-4b9c-b344-f621cdb605b4" />
     <Project Path="JWrc2/JWrc2Test/JWrc2Test.vcxproj" Id="57727791-5e1d-4b18-817a-3dbe7b3b45f0" />
