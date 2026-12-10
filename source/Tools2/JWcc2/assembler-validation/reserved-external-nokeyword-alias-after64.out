@@ -1,0 +1,4 @@
+ Assembling: C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-nokeyword-alias-after64.asm
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-nokeyword-alias-after64.asm(9) : error A2008:syntax error : rsp
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-nokeyword-alias-after64.asm(12) : error A2008:syntax error : KEYWORD
+C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools2\JWcc2\assembler-validation\reserved-external-nokeyword-alias-after64.asm(13) : error A2006:undefined symbol : add

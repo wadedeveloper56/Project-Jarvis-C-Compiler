@@ -1,9 +1,0 @@
-﻿#include <jwlink2/driver/Driver.h>
-
-namespace jwlink2
-{
-	int Driver::run(int, char*[])
-	{
-		return 1;
-	}
-}

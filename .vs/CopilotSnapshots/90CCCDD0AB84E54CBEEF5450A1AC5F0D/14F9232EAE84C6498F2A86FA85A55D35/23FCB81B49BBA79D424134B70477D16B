@@ -1,3 +1,0 @@
-﻿volatile int a, b, c;
-__declspec(thread) int value=7;
-int main(void) { return a+b+c+value; }

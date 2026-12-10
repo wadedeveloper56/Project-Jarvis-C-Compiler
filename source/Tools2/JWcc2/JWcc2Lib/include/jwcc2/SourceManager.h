@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -29,6 +30,14 @@ namespace jwcc2
 		std::uint32_t column{ 1 };
 	};
 
+	struct MappedSource
+	{
+		std::string text;
+		std::vector<SourceLocation> origins;
+
+		[[nodiscard]] SourceLocation locationAt(std::size_t offset) const noexcept;
+	};
+
 	class SourceManager
 	{
 	public:
@@ -37,6 +46,7 @@ namespace jwcc2
 		[[nodiscard]] std::optional<SourceFileId> loadFile(const std::filesystem::path& path);
 
 		[[nodiscard]] std::string_view contents(SourceFileId file) const noexcept;
+		[[nodiscard]] MappedSource makeMappedSource(SourceFileId file) const;
 		[[nodiscard]] const std::filesystem::path* path(SourceFileId file) const noexcept;
 		[[nodiscard]] SourcePosition position(SourceLocation location) const noexcept;
 		[[nodiscard]] std::string_view lineText(SourceLocation location) const noexcept;
