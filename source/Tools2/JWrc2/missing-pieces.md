@@ -46,14 +46,16 @@ The current `run()` implementation validates command-line arguments and returns 
 - Matched WRC's Win16 memory-attribute behavior for explicit attributes, including named custom resources: MOVEABLE PRELOAD emits `0x0070`, FIXED IMPURE DISCARDABLE emits `0x1000`, MOVEABLE DISCARDABLE emits `0x1030`, and MOVEABLE PRELOAD on MENU emits `0x0070`.
 - Added byte-for-byte WRC coverage for string resource type/name identifiers and explicit memory attributes in NE output.
 - Added byte-for-byte WRC coverage for a DIB-backed Win16 ICON and CURSOR, including the NE group records and CURSOR hotspot/group metadata.
+- Added byte-exact WRC reference coverage for two-image NE ICON and CURSOR resources, including generated image IDs, group-resource references, cursor hotspots, and CUR group metadata. CUR parity uses a normalized outer resource ID to match WRC's output.
+- Added byte-exact WRC coverage for a basic DIALOGEX resource; WRC accepts this form and emits the classic Win16 dialog layout.
 - Added a regression test confirming NE VERSIONINFO fails with an explicit unsupported diagnostic.
-- Built the solution successfully and ran the JWrc2Test project: 32 passed, 0 failed (Debug x64).
+- Built the solution successfully and ran the JWrc2Test project: 35 passed, 0 failed (Debug x64).
 
 ### Outstanding
 
-- Expand byte-for-byte external WRC reference comparisons across more Win16 ICON/CURSOR variants (including multiple images and additional bitmap encodings) and the remaining supported Win16 resource cases.
-- Continue byte-for-byte reference coverage for extended dialogs and control creation data. Existing DIALOGEX creation-data coverage validates parsing and PE serialization but not WRC parity; WRC rejected the tested `NOT(...)` creation-data syntax, so that syntax remains unverified.
-- Milestone 2's full three-project build and current 32-test suite pass; rerun both after further implementation or reference-coverage changes.
+- Expand byte-for-byte external WRC reference comparisons across more Win16 ICON/CURSOR variants (including additional bitmap encodings) and the remaining supported Win16 resource cases.
+- Continue byte-for-byte reference coverage for DIALOGEX help/font metadata and control creation data. WRC rejected the attempted `HELPID` and generic `CONTROL` forms, and the tested `NOT(...)` creation-data syntax remains unverified against WRC.
+- The solution build and current 35-test JWrc2Test suite pass; rerun both after further implementation or reference-coverage changes.
 
 ## Milestone 3 — NE & PE Resource Binders
 

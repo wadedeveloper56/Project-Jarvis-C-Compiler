@@ -21,8 +21,9 @@ namespace jwrc2
 					const auto* type = std::get_if<std::uint16_t>(&resource.type);
 					const auto* name = std::get_if<std::uint16_t>(&resource.name);
 					if (type == nullptr || name == nullptr) continue;
-					if (*type == 3) used_icon_ids_.push_back(*name);
-					if (*type == 1) used_cursor_ids_.push_back(*name);
+					const bool is_container = std::holds_alternative<FileResource>(resource.payload);
+					if (*type == 3 && !is_container) used_icon_ids_.push_back(*name);
+					if (*type == 1 && !is_container) used_cursor_ids_.push_back(*name);
 				}
 				if (target_ != Target::ne)
 				{
