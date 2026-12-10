@@ -3,7 +3,7 @@
 ## Current status
 
 - Milestone 1 — **Complete** (CLI shell and validation gate passed).
-- Milestone 2 — **Not started**.
+- Milestone 2 — **In progress** (core pipeline and current test gate passed; resource-format gaps remain).
 - Milestone 3 — **Not started**.
 - Milestone 4 — **Not started**.
 
@@ -31,9 +31,23 @@ The current `run()` implementation validates command-line arguments and returns 
 
 ## Milestone 2 — Preprocessor, Lexer, Parser & `.res` Emitters
 
-**Status: Not started.**
+**Status: In progress.**
 
-Outstanding work includes include/macro/conditional preprocessing and diagnostics; resource lexer, parser, and AST; support for the requested resource types; and byte-accurate 16-bit and 32-bit `.res` emitters with unit tests.
+### Completed
+
+- Added preprocessing, lexing, parsing, the shared resource model, and the `run()` pipeline that reads `.rc`, resolves resources, serializes `.res`, and reports diagnostics.
+- Added support for raw/file resources, menus, dialogs including DIALOGEX, string tables, accelerators, PE VERSIONINFO, resource attributes, language settings, EQU constants, and numeric/string custom resource types.
+- Added PE ICON/CURSOR container expansion: validated ICO/CUR directories produce image resources and matching group resources, with generated image IDs avoiding collisions. Cursor hotspots are carried into CURSOR payloads.
+- Added NE ICON/CURSOR conversion using Open Watcom WRC `-zm -bt=windows` reference behavior: emit one direct image resource per directory entry, omit PE group resources, and prepend cursor hotspot WORDs to CURSOR image data.
+- Added NE and PE `.res` serialization. Win16 raw, MENU, ICON, and CURSOR record layouts have byte-level regression coverage; raw and MENU outputs match WRC reference records.
+- Built the solution successfully and ran the JWrc2Test project: 24 passed, 0 failed (Debug x64).
+
+### Outstanding
+
+- Expand byte-for-byte external WRC reference comparisons to ICON/CURSOR and the rest of the supported Win16 resource set; current ICON/CURSOR tests assert against WRC-observed layout using synthetic inputs.
+- NE VERSIONINFO is unsupported and must produce a diagnostic.
+- Expand byte-for-byte reference coverage beyond Win16 raw and MENU records, and verify serialization for the full supported resource set and PE targets.
+- Re-run the full three-project build and complete test suite after the remaining implementation work.
 
 ## Milestone 3 — NE & PE Resource Binders
 

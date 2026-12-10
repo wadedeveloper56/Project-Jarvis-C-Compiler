@@ -1,0 +1,163 @@
+﻿#include "pch.h"
+#include "CppUnitTest.h"
+#include "JWrc2Lib.h"
+#include "Preprocessor.h"
+#include "ResourceLexer.h"
+#include "ResourceParser.h"
+
+#include <array>
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+
+namespace JWrc2Test
+{
+	TEST_CLASS(JWrc2Test)
+	{
+	public:
+		TEST_METHOD(RunAcceptsRcCompatibleOptions)
+		{
+			const std::array<std::string_view, 13> args{
+				"/fo", "output.res", "/i", "include", "/d", "DEBUG=1", "/r", "/v",
+				"--target", "pe64", "--bind", "program.exe", "input.rc"
+			};
+
+			Assert::AreEqual(0, jwrc2::run(args));
+		}
+
+		TEST_METHOD(ParserStoresOptionsAndDefaultsOutputExtension)
+		{
+			const std::array<std::string_view, 6> args{
+				"input.rc", "--target=pe32", "/isdk", "/dTRACE", "/v", "/r"
+			};
+			const jwrc2::ParseResult result = jwrc2::parse_arguments(args);
+
+			Assert::IsTrue(static_cast<bool>(result));
+			Assert::AreEqual(0, result.options->input_file.compare("input.rc"));
+			Assert::AreEqual(0, result.options->output_file->compare("input.res"));
+			Assert::AreEqual(0, result.options->include_paths.at(0).compare("sdk"));
+			Assert::AreEqual(0, result.options->definitions.at("TRACE").compare("1"));
+			Assert::AreEqual(static_cast<int>(jwrc2::Target::pe32), static_cast<int>(*result.options->target));
+			Assert::IsTrue(result.options->resource_only);
+			Assert::IsTrue(result.options->verbose);
+		}
+
+		TEST_METHOD(ParserRequiresInputAndTarget)
+		{
+			const std::array<std::string_view, 1> args{ "input.rc" };
+			const jwrc2::ParseResult result = jwrc2::parse_arguments(args);
+
+			Assert::IsFalse(static_cast<bool>(result));
+			Assert::IsFalse(result.error.empty());
+			Assert::AreEqual(2, jwrc2::run(args));
+		}
+
+		TEST_METHOD(PreprocessorExpandsMacrosConditionalsAndBuiltins)
+		{
+			const std::string source =
+				"#define BASE 100\n"
+				"#define SCALE(x) ((x) * 2)\n"
+				"#ifdef ENABLED\n"
+				"VALUE SCALE(BASE) // trailing comment\n"
+				"#else\n"
+				"WRONG\n"
+				"#endif\n"
+				"#ifndef MISSING\n"
+				"RESULT (IDOK | DS_SETFONT)\n"
+				"#endif\n"
+				"TEXT \"BASE\" /* comment */\n";
+			jwrc2::PreprocessorOptions options;
+			options.definitions.emplace("ENABLED", "1");
+			const jwrc2::PreprocessOutput result = jwrc2::preprocess_source(source, "memory.rc", options);
+
+			Assert::IsTrue(result.succeeded());
+			Assert::IsTrue(result.text.find("VALUE ((100) * 2)") != std::string::npos);
+			Assert::IsTrue(result.text.find("RESULT (1 | 0x0040L)") != std::string::npos);
+			Assert::IsTrue(result.text.find("WRONG") == std::string::npos);
+			Assert::IsTrue(result.text.find("TEXT \"BASE\"") != std::string::npos);
+			Assert::IsTrue(result.line_locations.size() > 0);
+		}
+
+		TEST_METHOD(PreprocessorSearchesIncludeDirectories)
+		{
+			const std::filesystem::path directory = std::filesystem::temp_directory_path() /
+				("jwrc2_preprocessor_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(directory);
+			{
+				std::ofstream included(directory / "defs.h", std::ios::binary);
+				included << "#define INCLUDED_VALUE 42\n";
+			}
+			{
+				std::ofstream root(directory / "main.rc", std::ios::binary);
+				root << "#include <defs.h>\nINCLUDED_VALUE\n";
+			}
+
+			jwrc2::PreprocessorOptions options;
+			options.include_paths.push_back(directory);
+			const jwrc2::PreprocessOutput result = jwrc2::preprocess_file(directory / "main.rc", options);
+			std::error_code error;
+			std::filesystem::remove_all(directory, error);
+
+			Assert::IsTrue(result.succeeded());
+			Assert::IsTrue(result.text.find("42") != std::string::npos);
+		}
+
+		TEST_METHOD(LexerRecognizesNumbersStringsAndSourceLocations)
+		{
+			const std::string source = "RESOURCE 0x20UL\nL\"wide\"";
+			const std::array<jwrc2::SourceLocation, 2> locations{
+				jwrc2::SourceLocation{ "root.rc", 4, 1 },
+				jwrc2::SourceLocation{ "included.h", 18, 1 }
+			};
+			const jwrc2::LexOutput result = jwrc2::lex_source(source, "fallback.rc", locations);
+
+			Assert::IsTrue(result.succeeded());
+			Assert::AreEqual(static_cast<int>(jwrc2::TokenKind::identifier), static_cast<int>(result.tokens[0].kind));
+			Assert::AreEqual(0, result.tokens[0].text.compare("RESOURCE"));
+			Assert::AreEqual(static_cast<int>(jwrc2::TokenKind::number), static_cast<int>(result.tokens[1].kind));
+			Assert::AreEqual(0, result.tokens[1].text.compare("0x20UL"));
+			Assert::AreEqual(static_cast<int>(jwrc2::TokenKind::string_literal), static_cast<int>(result.tokens[3].kind));
+			Assert::IsTrue(result.tokens[3].wide);
+			Assert::AreEqual(18U, static_cast<unsigned int>(result.tokens[3].location.line));
+			Assert::IsTrue(result.tokens[3].location.file.string().find("included.h") != std::string::npos);
+		}
+
+		TEST_METHOD(ParserBuildsRawAndNumericCustomResources)
+		{
+			const std::string source =
+				"101 RCDATA BEGIN 1, 0x1234, 0x12345678L END\n"
+				"7 10 BEGIN 9 END\n";
+			const jwrc2::LexOutput lexed = jwrc2::lex_source(source, "parser.rc");
+			const jwrc2::ResourceParseOutput parsed = jwrc2::parse_resource_script(lexed.tokens);
+
+			Assert::IsTrue(lexed.succeeded());
+			Assert::IsTrue(parsed.succeeded());
+			Assert::AreEqual(2U, static_cast<unsigned int>(parsed.document.resources.size()));
+			Assert::AreEqual(static_cast<int>(10), static_cast<int>(std::get<std::uint16_t>(parsed.document.resources[0].type)));
+			const auto& raw = std::get<jwrc2::RawResource>(parsed.document.resources[0].payload);
+			Assert::AreEqual(3U, static_cast<unsigned int>(raw.elements.size()));
+			Assert::AreEqual(static_cast<int>(jwrc2::RawElementWidth::word), static_cast<int>(raw.elements[1].width));
+			Assert::AreEqual(static_cast<int>(jwrc2::RawElementWidth::dword), static_cast<int>(raw.elements[2].width));
+			Assert::AreEqual(static_cast<int>(10), static_cast<int>(std::get<std::uint16_t>(parsed.document.resources[1].type)));
+		}
+
+		TEST_METHOD(ParserBuildsNestedMenu)
+		{
+			const std::string source =
+				"5 MENU BEGIN\n"
+				"POPUP \"&File\" BEGIN\n"
+				"MENUITEM \"E&xit\", 1\n"
+				"END\nEND\n";
+			const jwrc2::LexOutput lexed = jwrc2::lex_source(source, "menu.rc");
+			const jwrc2::ResourceParseOutput parsed = jwrc2::parse_resource_script(lexed.tokens);
+
+			Assert::IsTrue(lexed.succeeded());
+			Assert::IsTrue(parsed.succeeded());
+			Assert::AreEqual(1U, static_cast<unsigned int>(parsed.document.resources.size()));
+			const auto& menu = std::get<jwrc2::MenuResource>(parsed.document.resources[0].payload);
+			Assert::AreEqual(1U, static_cast<unsigned int>(menu.items.size()));
+			Assert::AreEqual(static_cast<int>(jwrc2::MenuItemKind::popup), static_cast<int>(menu.items[0].kind));
+			Assert::AreEqual(1U, static_cast<unsigned int>(menu.items[0].children.size()));
+			Assert::AreEqual(1U, menu.items[0].children[0].command_id);
+		}
+	};
+}

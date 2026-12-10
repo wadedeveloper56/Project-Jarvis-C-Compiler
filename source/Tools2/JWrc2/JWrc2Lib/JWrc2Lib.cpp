@@ -2,6 +2,10 @@
 #include "pch.h"
 #include "framework.h"
 #include "JWrc2Lib.h"
+#include "Preprocessor.h"
+#include "ResourceLexer.h"
+#include "ResourceParser.h"
+#include "ResourceWriter.h"
 
 namespace jwrc2
 {
@@ -280,6 +284,57 @@ namespace jwrc2
 			return 2;
 		}
 
+		PreprocessorOptions preprocessor_options;
+		for (const std::string& path : result.options->include_paths)
+		{
+			preprocessor_options.include_paths.emplace_back(path);
+		}
+		preprocessor_options.definitions = result.options->definitions;
+		const std::filesystem::path input_path(result.options->input_file);
+		const PreprocessOutput preprocessed = preprocess_file(input_path, preprocessor_options);
+		for (const Diagnostic& diagnostic : preprocessed.diagnostics)
+		{
+			std::cerr << diagnostic.location.file.string() << ':' << diagnostic.location.line << ':'
+				<< diagnostic.location.column << ": error: " << diagnostic.message << '\n';
+		}
+		if (!preprocessed.succeeded()) return 1;
+
+		const LexOutput lexed = lex_source(preprocessed.text, input_path, preprocessed.line_locations);
+		for (const Diagnostic& diagnostic : lexed.diagnostics)
+		{
+			std::cerr << diagnostic.location.file.string() << ':' << diagnostic.location.line << ':'
+				<< diagnostic.location.column << ": error: " << diagnostic.message << '\n';
+		}
+		if (!lexed.succeeded()) return 1;
+
+		const ResourceParseOutput parsed = parse_resource_script(lexed.tokens);
+		for (const Diagnostic& diagnostic : parsed.diagnostics)
+		{
+			std::cerr << diagnostic.location.file.string() << ':' << diagnostic.location.line << ':'
+				<< diagnostic.location.column << ": error: " << diagnostic.message << '\n';
+		}
+		if (!parsed.succeeded()) return 1;
+
+		const ResourceWriteOutput written = write_resource_file(parsed.document, *result.options->target, input_path);
+		for (const Diagnostic& diagnostic : written.diagnostics)
+		{
+			std::cerr << diagnostic.location.file.string() << ':' << diagnostic.location.line << ':'
+				<< diagnostic.location.column << ": error: " << diagnostic.message << '\n';
+		}
+		if (!written.succeeded()) return 1;
+
+		std::ofstream output(*result.options->output_file, std::ios::binary);
+		if (!output)
+		{
+			std::cerr << "jwrc2: cannot create output file: " << *result.options->output_file << '\n';
+			return 1;
+		}
+		output.write(reinterpret_cast<const char*>(written.bytes.data()), static_cast<std::streamsize>(written.bytes.size()));
+		if (!output)
+		{
+			std::cerr << "jwrc2: failed while writing output file: " << *result.options->output_file << '\n';
+			return 1;
+		}
 		return 0;
 	}
 }
