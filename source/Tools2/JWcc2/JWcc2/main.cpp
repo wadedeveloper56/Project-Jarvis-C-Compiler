@@ -37,6 +37,8 @@ namespace
 
 int main(int argc, char* argv[])
 {
+	std::cout << "JWcc2 -- C Compiler (x86/x64) v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.\n";
+
 	if (argc == 1)
 	{
 		printUsage();

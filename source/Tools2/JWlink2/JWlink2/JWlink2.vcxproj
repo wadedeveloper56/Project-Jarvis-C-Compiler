@@ -68,6 +68,9 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="JWlink2.rc" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\jwlink2lib\jwlink2lib.vcxproj">
       <Project>{E4C92437-0E61-4B5C-9C59-5199D1F73CF0}</Project>
     </ProjectReference>

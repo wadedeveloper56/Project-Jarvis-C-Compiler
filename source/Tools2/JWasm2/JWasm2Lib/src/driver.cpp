@@ -14,6 +14,8 @@ namespace jwasm2lib
 {
 	int Driver::run(int argc, char* argv[])
 	{
+		std::cout << "JWasm2 -- MASM Assembler (x86/x64) v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.\n";
+
 		if (argc < 0 || (argc > 0 && argv == nullptr))
 		{
 			return 1;

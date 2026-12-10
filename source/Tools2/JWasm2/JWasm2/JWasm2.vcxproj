@@ -170,6 +170,9 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="JWasm2.rc" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\JWasm2Lib\JWasm2Lib.vcxproj">
       <Project>{82ec4c24-297c-4259-87cd-2eb204d1493b}</Project>
     </ProjectReference>
