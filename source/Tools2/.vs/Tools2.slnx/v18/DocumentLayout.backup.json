@@ -1,11 +1,7 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [
-    {
-      "AbsoluteMoniker": "D:0:0:{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|Resource Compiler{FD00BD31-387A-540D-CE1F-51E7ECDBFCEC}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    }
-  ],
+  "Documents": [],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -13,7 +9,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -50,20 +46,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "jwrc2-architecture.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md",
-              "RelativeDocumentMoniker": "..\\..\\.copilot\\plans\\jwrc2-architecture.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\.copilot\\plans\\jwrc2-architecture.md",
-              "RelativeToolTip": "..\\..\\.copilot\\plans\\jwrc2-architecture.md",
-              "ViewState": "AgIAACQAAAAAAAAAAAAAADAAAAAIAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-10T05:18:43.963Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }
