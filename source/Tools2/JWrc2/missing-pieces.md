@@ -90,3 +90,24 @@ The current `run()` implementation validates command-line arguments and returns 
 **Status: Not started; target unresolved.**
 
 The plan currently retains `#YourGuiProject` as the requested placeholder. Identify the actual GUI project before adding build dependencies or resource compilation/binding rules for Win16, Win32, and x64.
+
+## Improvement backlog
+
+These are follow-up opportunities beyond the completed Milestone 1–3 gates; they do not change the recorded milestone status.
+
+### Compatibility and command-line behavior
+
+- Implement and test broader RC preprocessor compatibility, including `#if`/`#elif` expressions and other commonly used directives. These directives are not currently implemented; unsupported directives produce diagnostics.
+- Decide whether `/r` and `/v` should gain behavior or be rejected/documented as compatibility-only switches; they currently have no effect.
+- Expand parser and dialog-control coverage based on representative real-world `.rc` files, with clear diagnostics for unsupported syntax.
+
+### Serialization and interoperability
+
+- Extend byte-for-byte WRC reference comparisons to additional supported resource combinations, bitmap encodings, and DIALOGEX metadata/control-creation-data forms. Existing WRC comparisons for HELPID and generic CONTROL creation-data syntax are incomplete or inconclusive.
+- Add broader regression coverage for resource records that are implemented but do not yet have reference-output comparisons, while preserving the separately tested NE and PE serialization rules.
+
+### Binding and integration
+
+- Extend binder validation with representative real-world NE, PE32, and PE32+ executables in addition to the current synthetic-image tests.
+- Consider optional replacement or merging of existing PE resource directories; the current binder intentionally rejects images that already contain one.
+- Complete Milestone 4 after identifying the GUI project, then add and validate the appropriate resource build/binding integration for its supported target architectures.
