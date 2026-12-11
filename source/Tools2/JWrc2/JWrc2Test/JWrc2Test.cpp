@@ -5,6 +5,7 @@
 #include "ResourceLexer.h"
 #include "ResourceParser.h"
 #include "ResourceWriter.h"
+#include "ResourceBinder.h"
 
 #include <array>
 #include <iomanip>
@@ -23,19 +24,55 @@ namespace JWrc2Test
 				("jwrc2_options_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 			std::filesystem::create_directories(directory);
 			const std::filesystem::path input = directory / "input.rc";
-			const std::filesystem::path output = directory / "output.res";
+			const std::filesystem::path output = directory / "output.exe";
+			const std::filesystem::path target = directory / "program.exe";
 			{
 				std::ofstream source(input, std::ios::binary);
 				source << "1 RCDATA BEGIN 1 END\n";
 			}
+			{
+				std::vector<std::uint8_t> executable(0x400, 0);
+				auto put_word = [&executable](std::size_t offset, std::uint16_t value)
+				{
+					executable[offset] = static_cast<std::uint8_t>(value);
+					executable[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+				};
+				auto put_dword = [&executable](std::size_t offset, std::uint32_t value)
+				{
+					for (unsigned shift = 0; shift < 32; shift += 8)
+						executable[offset + shift / 8] = static_cast<std::uint8_t>(value >> shift);
+				};
+				put_word(0, 0x5a4d);
+				put_dword(0x3c, 0x80);
+				put_dword(0x80, 0x00004550);
+				put_word(0x80 + 6, 1);
+				put_word(0x80 + 20, 224);
+				const std::size_t optional = 0x80 + 24;
+				put_word(optional, 0x10b);
+				put_dword(optional + 32, 0x1000);
+				put_dword(optional + 36, 0x200);
+				put_dword(optional + 56, 0x2000);
+				put_dword(optional + 60, 0x200);
+				put_dword(optional + 92, 16);
+				const std::size_t section = optional + 224;
+				std::copy_n(".text", 5, executable.begin() + static_cast<std::ptrdiff_t>(section));
+				put_dword(section + 8, 0x100);
+				put_dword(section + 12, 0x1000);
+				put_dword(section + 16, 0x200);
+				put_dword(section + 20, 0x200);
+				std::ofstream program(target, std::ios::binary);
+				program.write(reinterpret_cast<const char*>(executable.data()), static_cast<std::streamsize>(executable.size()));
+			}
 			const std::array<std::string, 13> owned_args{
 				"/fo", output.string(), "/i", directory.string(), "/d", "DEBUG=1", "/r", "/v",
-				"--target", "pe64", "--bind", "program.exe", input.string()
+				"--target", "pe32", "--bind", target.string(), input.string()
 			};
 			std::array<std::string_view, 13> args;
 			for (std::size_t index = 0; index < args.size(); ++index) args[index] = owned_args[index];
 
 			const int result = jwrc2::run(args);
+			Assert::IsTrue(std::filesystem::exists(output));
+			Assert::IsTrue(std::filesystem::exists(directory / "input.res"));
 			std::error_code error;
 			std::filesystem::remove_all(directory, error);
 			Assert::AreEqual(0, result);
@@ -1466,6 +1503,239 @@ namespace JWrc2Test
 			const auto pe = jwrc2::write_resource_file(document, jwrc2::Target::pe32, "dialog.rc");
 			Assert::IsFalse(pe.succeeded());
 			Assert::AreEqual(0, pe.diagnostics[0].message.compare("dialog control creation data cannot exceed 65535 bytes"));
+		}
+
+		TEST_METHOD(NeBinderWritesResourceTableAndAlignedPayload)
+		{
+			std::vector<std::uint8_t> executable(0x80, 0);
+			auto write_word = [&executable](std::size_t offset, std::uint16_t value)
+			{
+				executable[offset] = static_cast<std::uint8_t>(value);
+				executable[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+			};
+			auto write_dword = [&executable](std::size_t offset, std::uint32_t value)
+			{
+				for (unsigned shift = 0; shift < 32; shift += 8)
+					executable[offset + shift / 8] = static_cast<std::uint8_t>(value >> shift);
+			};
+			write_word(0, 0x5a4d);
+			write_dword(0x3c, 0x40);
+			write_word(0x40, 0x454e);
+			write_word(0x40 + 0x32, 4);
+
+			jwrc2::ResourceDefinition resource;
+			resource.type = std::uint16_t{ 10 };
+			resource.name = std::uint16_t{ 1 };
+			resource.payload = jwrc2::RawResource{ {
+				{ std::int64_t{ 0x2211 }, jwrc2::RawElementWidth::word, false },
+				{ std::int64_t{ 0x0033 }, jwrc2::RawElementWidth::word, false }
+			} };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(resource);
+			const auto res = jwrc2::write_resource_file(document, jwrc2::Target::ne, "bind.rc");
+			Assert::IsTrue(res.succeeded());
+
+			const auto bound = jwrc2::bind_resources(jwrc2::Target::ne, executable, res.bytes);
+			Assert::IsTrue(bound.succeeded());
+			const std::size_t ne_offset = 0x40;
+			const std::uint16_t resource_table = static_cast<std::uint16_t>(bound.bytes[ne_offset + 0x24] |
+				(static_cast<std::uint16_t>(bound.bytes[ne_offset + 0x25]) << 8));
+			const std::size_t table = ne_offset + resource_table;
+			const std::uint16_t alignment = static_cast<std::uint16_t>(bound.bytes[table] | (bound.bytes[table + 1] << 8));
+			Assert::AreEqual(static_cast<std::uint16_t>(4), alignment);
+			const std::uint16_t type_id = static_cast<std::uint16_t>(bound.bytes[table + 2] | (bound.bytes[table + 3] << 8));
+			Assert::AreEqual(static_cast<std::uint16_t>(0x800a), type_id);
+			const std::uint16_t resource_offset = static_cast<std::uint16_t>(bound.bytes[table + 10] |
+				(static_cast<std::uint16_t>(bound.bytes[table + 11]) << 8));
+			const std::array<std::uint8_t, 4> expected_data{ 0x11, 0x22, 0x33, 0 };
+			const auto payload_iterator = std::search(bound.bytes.begin(), bound.bytes.end(), expected_data.begin(), expected_data.end());
+			Assert::IsTrue(payload_iterator != bound.bytes.end());
+			const std::size_t payload_file_offset = static_cast<std::size_t>(payload_iterator - bound.bytes.begin());
+			Assert::AreEqual(static_cast<std::size_t>(resource_offset) << alignment, payload_file_offset);
+			Assert::AreEqual(static_cast<std::uint8_t>(0x11), bound.bytes[payload_file_offset]);
+			Assert::AreEqual(static_cast<std::uint8_t>(0x22), bound.bytes[payload_file_offset + 1]);
+			Assert::AreEqual(static_cast<std::uint8_t>(0x33), bound.bytes[payload_file_offset + 2]);
+		}
+
+		TEST_METHOD(NeBinderPreservesNamedTypeAndResourceNames)
+		{
+			std::vector<std::uint8_t> executable(0x80, 0);
+			executable[0] = 'M';
+			executable[1] = 'Z';
+			executable[0x3c] = 0x40;
+			executable[0x40] = 'N';
+			executable[0x41] = 'E';
+			executable[0x40 + 0x32] = 4;
+			jwrc2::ResourceDefinition resource;
+			resource.type = std::string("CUSTOM");
+			resource.name = std::string("ENTRY");
+			resource.payload = jwrc2::RawResource{ {
+				{ std::int64_t{ 0x1234 }, jwrc2::RawElementWidth::word, false }
+			} };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(resource);
+			const auto res = jwrc2::write_resource_file(document, jwrc2::Target::ne, "named-bind.rc");
+			Assert::IsTrue(res.succeeded());
+			const auto bound = jwrc2::bind_resources(jwrc2::Target::ne, executable, res.bytes);
+			Assert::IsTrue(bound.succeeded());
+			const std::size_t table_relative_offset = static_cast<std::size_t>(bound.bytes[0x40 + 0x24] |
+				(static_cast<std::size_t>(bound.bytes[0x40 + 0x25]) << 8));
+			const std::size_t table = 0x40 + table_relative_offset;
+			const std::size_t type_name_relative_offset = static_cast<std::size_t>(bound.bytes[table + 2] |
+				(static_cast<std::size_t>(bound.bytes[table + 3]) << 8));
+			const std::array<std::uint8_t, 7> expected_type_name{ 6, 'C', 'U', 'S', 'T', 'O', 'M' };
+			const auto type_name_iterator = std::search(bound.bytes.begin(), bound.bytes.end(), expected_type_name.begin(), expected_type_name.end());
+			Assert::IsTrue(type_name_iterator != bound.bytes.end());
+			const std::size_t type_name_offset = static_cast<std::size_t>(type_name_iterator - bound.bytes.begin());
+			Assert::AreEqual(type_name_relative_offset, type_name_offset - table);
+			const std::size_t name_info = table + 10;
+			const std::size_t resource_name_relative_offset = static_cast<std::size_t>(bound.bytes[name_info + 6] |
+				(static_cast<std::size_t>(bound.bytes[name_info + 7]) << 8));
+			const std::array<std::uint8_t, 6> expected_resource_name{ 5, 'E', 'N', 'T', 'R', 'Y' };
+			const auto resource_name_iterator = std::search(bound.bytes.begin(), bound.bytes.end(), expected_resource_name.begin(), expected_resource_name.end());
+			Assert::IsTrue(resource_name_iterator != bound.bytes.end());
+			const std::size_t resource_name_offset = static_cast<std::size_t>(resource_name_iterator - bound.bytes.begin());
+			Assert::AreEqual(resource_name_relative_offset, resource_name_offset - table);
+		}
+
+		TEST_METHOD(NeBinderRejectsTruncatedExecutable)
+		{
+			const std::array<std::uint8_t, 4> executable{ 'M', 'Z', 0, 0 };
+			const std::array<std::uint8_t, 0> resources{};
+			const auto result = jwrc2::bind_resources(jwrc2::Target::ne, executable, resources);
+			Assert::IsFalse(result.succeeded());
+			Assert::IsTrue(result.bytes.empty());
+		}
+
+		TEST_METHOD(PeBinderWritesPe32AndPe64ResourceSections)
+		{
+			jwrc2::ResourceDefinition resource;
+			resource.type = std::uint16_t{ 10 };
+			resource.name = std::uint16_t{ 7 };
+			resource.metadata.language_id = 0x0409;
+			resource.payload = jwrc2::RawResource{ {
+				{ std::int64_t{ 0x2211 }, jwrc2::RawElementWidth::word, false },
+				{ std::int64_t{ 0x0033 }, jwrc2::RawElementWidth::word, false }
+			} };
+			jwrc2::ResourceDocument document;
+			document.resources.push_back(resource);
+			const auto res = jwrc2::write_resource_file(document, jwrc2::Target::pe32, "bind.rc");
+			Assert::IsTrue(res.succeeded());
+
+			auto verify = [&res](bool pe64)
+			{
+				std::vector<std::uint8_t> executable(0x400, 0);
+				auto put_word = [&executable](std::size_t offset, std::uint16_t value)
+				{
+					executable[offset] = static_cast<std::uint8_t>(value);
+					executable[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+				};
+				auto put_dword = [&executable](std::size_t offset, std::uint32_t value)
+				{
+					for (unsigned shift = 0; shift < 32; shift += 8)
+						executable[offset + shift / 8] = static_cast<std::uint8_t>(value >> shift);
+				};
+				put_word(0, 0x5a4d);
+				put_dword(0x3c, 0x80);
+				put_dword(0x80, 0x00004550);
+				put_word(0x80 + 6, 1);
+				put_word(0x80 + 20, static_cast<std::uint16_t>(pe64 ? 240 : 224));
+				const std::size_t optional = 0x80 + 24;
+				put_word(optional, static_cast<std::uint16_t>(pe64 ? 0x20b : 0x10b));
+				put_dword(optional + 32, 0x1000);
+				put_dword(optional + 36, 0x200);
+				put_dword(optional + 56, 0x2000);
+				put_dword(optional + 60, 0x200);
+				put_dword(optional + (pe64 ? 108 : 92), 16);
+				const std::size_t section_header = optional + (pe64 ? 240 : 224);
+				std::copy_n(".text", 5, executable.begin() + static_cast<std::ptrdiff_t>(section_header));
+				put_dword(section_header + 8, 0x100);
+				put_dword(section_header + 12, 0x1000);
+				put_dword(section_header + 16, 0x200);
+				put_dword(section_header + 20, 0x200);
+				put_dword(section_header + 36, 0x60000020);
+
+				const auto bound = jwrc2::bind_resources(pe64 ? jwrc2::Target::pe64 : jwrc2::Target::pe32, executable, res.bytes);
+				Assert::IsTrue(bound.succeeded());
+				auto get_word = [&bound](std::size_t offset)
+				{
+					return static_cast<std::uint16_t>(bound.bytes[offset] | (static_cast<std::uint16_t>(bound.bytes[offset + 1]) << 8));
+				};
+				auto get_dword = [&bound](std::size_t offset)
+				{
+					return static_cast<std::uint32_t>(bound.bytes[offset]) |
+						(static_cast<std::uint32_t>(bound.bytes[offset + 1]) << 8) |
+						(static_cast<std::uint32_t>(bound.bytes[offset + 2]) << 16) |
+						(static_cast<std::uint32_t>(bound.bytes[offset + 3]) << 24);
+				};
+				Assert::AreEqual(static_cast<std::uint16_t>(2), get_word(0x80 + 6));
+				Assert::AreEqual(static_cast<std::uint32_t>(0x3000), get_dword(optional + 56));
+				const std::size_t resource_section = section_header + 40;
+				Assert::AreEqual(static_cast<std::uint8_t>('.'), bound.bytes[resource_section]);
+				Assert::AreEqual(static_cast<std::uint8_t>('r'), bound.bytes[resource_section + 1]);
+				const std::uint32_t resource_rva = get_dword(optional + (pe64 ? 112 : 96) + 16);
+				const std::uint32_t resource_size = get_dword(optional + (pe64 ? 112 : 96) + 20);
+				const std::uint32_t resource_raw = get_dword(resource_section + 20);
+				Assert::AreEqual(get_dword(resource_section + 12), resource_rva);
+				Assert::IsTrue(resource_size > 0);
+				const std::size_t root = resource_raw + resource_rva - get_dword(resource_section + 12);
+				Assert::AreEqual(static_cast<std::uint16_t>(0), get_word(root + 12));
+				Assert::AreEqual(static_cast<std::uint16_t>(1), get_word(root + 14));
+				const std::uint32_t type_directory = get_dword(root + 20) & 0x7fffffffU;
+				Assert::AreEqual(static_cast<std::uint32_t>(10), get_dword(root + 16));
+				const std::uint32_t name_directory = get_dword(root + type_directory + 20) & 0x7fffffffU;
+				const std::uint32_t data_entry = get_dword(root + name_directory + 20);
+				Assert::AreEqual(static_cast<std::uint32_t>(72), data_entry);
+				const std::uint32_t payload_rva = get_dword(root + data_entry);
+				Assert::AreEqual(resource_rva + data_entry + 16, payload_rva);
+				const std::size_t payload = resource_raw + payload_rva - resource_rva;
+				Assert::AreEqual(static_cast<std::uint8_t>(0x11), bound.bytes[payload]);
+				Assert::AreEqual(static_cast<std::uint8_t>(0x22), bound.bytes[payload + 1]);
+				Assert::AreEqual(static_cast<std::uint8_t>(0x33), bound.bytes[payload + 2]);
+			};
+			verify(false);
+			verify(true);
+		}
+
+		TEST_METHOD(PeBinderRejectsMalformedResourceStreamAndExistingDirectory)
+		{
+			std::vector<std::uint8_t> executable(0x400, 0);
+			auto put_word = [&executable](std::size_t offset, std::uint16_t value)
+			{
+				executable[offset] = static_cast<std::uint8_t>(value);
+				executable[offset + 1] = static_cast<std::uint8_t>(value >> 8);
+			};
+			auto put_dword = [&executable](std::size_t offset, std::uint32_t value)
+			{
+				for (unsigned shift = 0; shift < 32; shift += 8)
+					executable[offset + shift / 8] = static_cast<std::uint8_t>(value >> shift);
+			};
+			put_word(0, 0x5a4d);
+			put_dword(0x3c, 0x80);
+			put_dword(0x80, 0x00004550);
+			put_word(0x80 + 20, 224);
+			const std::size_t optional = 0x80 + 24;
+			put_word(optional, 0x10b);
+			put_dword(optional + 32, 0x1000);
+			put_dword(optional + 36, 0x200);
+			put_dword(optional + 60, 0x200);
+			put_dword(optional + 92, 16);
+			const std::array<std::uint8_t, 4> malformed{ 0, 0, 0, 0 };
+			const auto malformed_result = jwrc2::bind_resources(jwrc2::Target::pe32, executable, malformed);
+			Assert::IsFalse(malformed_result.succeeded());
+			Assert::IsTrue(malformed_result.bytes.empty());
+
+			std::array<std::uint8_t, 32> empty_res{};
+			empty_res[4] = 32;
+			empty_res[8] = 0xff;
+			empty_res[9] = 0xff;
+			empty_res[12] = 0xff;
+			empty_res[13] = 0xff;
+			put_dword(optional + 96 + 16, 0x3000);
+			put_dword(optional + 96 + 20, 0x100);
+			const auto existing_result = jwrc2::bind_resources(jwrc2::Target::pe32, executable, empty_res);
+			Assert::IsFalse(existing_result.succeeded());
+			Assert::IsTrue(existing_result.bytes.empty());
 		}
 	};
 }

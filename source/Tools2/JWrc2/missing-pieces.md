@@ -4,7 +4,7 @@
 
 - Milestone 1 — **Complete** (CLI shell and validation gate passed).
 - Milestone 2 — **Complete** (documented parser, preprocessor, 16-bit/32-bit `.res` emitter scope and validation gate passed; optional external-reference follow-up is tracked below).
-- Milestone 3 — **Not started**.
+- Milestone 3 — **Complete** (NE, PE32, and PE32+ binders, CLI binding, and synthetic-image gate passed).
 - Milestone 4 — **Not started**.
 
 ## Milestone 1 — Solution Scaffolding & Thin CLI Shell
@@ -69,9 +69,21 @@ The current `run()` implementation validates command-line arguments and returns 
 
 ## Milestone 3 — NE & PE Resource Binders
 
-**Status: Not started.**
+**Status: Complete.**
 
-Outstanding work includes the 16-bit NE resource-table binder; PE32 and PE32+ `.rsrc` directory construction and section/header updates; bounds/error handling; and synthetic in-memory executable tests.
+### Completed
+
+- Added a bounds-checked in-memory binder API in `JWrc2Lib` for NE, PE32, and PE32+ executable images.
+- Added the NE resource-table binder: parses NE `.res` records, groups TYPEINFO and NAMEINFO records, emits ordinal and length-prefixed names, aligns resource payloads by `rscAlignShift`, and updates the NE resource-table offset.
+- Added PE32 and PE32+ binding: validates DOS/NT/optional headers, parses PE `.res` records, builds type/name/language resource directories with UTF-16 names and data entries, appends an aligned `.rsrc` section, and updates section count, `SizeOfImage`, and the resource data-directory RVA/size.
+- Rejects malformed resource streams, truncated or inconsistent executable structures, existing PE resource directories, invalid alignment, unsupported ranges, and output-path collisions without returning partial bound images.
+- Integrated `--bind`: the specified executable is read as input, `/fo` receives the bound executable, and the compiled `.res` intermediate is always written beside the `.rc` input.
+- Added synthetic in-memory tests for NE ordinal and named resources, PE32/PE32+ section and directory layout, payload RVA/data, malformed input, existing resource-directory rejection, and CLI outputs.
+
+### Gate results
+
+- Full solution build succeeded (Debug x64).
+- All 51 JWrc2Test tests passed (Debug x64).
 
 ## Milestone 4 — GUI Executable Build Integration
 

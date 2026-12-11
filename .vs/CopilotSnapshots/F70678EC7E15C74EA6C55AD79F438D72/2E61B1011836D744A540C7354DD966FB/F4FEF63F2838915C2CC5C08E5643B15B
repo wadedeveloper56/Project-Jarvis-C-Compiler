@@ -1,0 +1,16 @@
+﻿#include "pch.h"
+#include "ResourceBinder.h"
+
+namespace jwrc2
+{
+	ResourceBindOutput bind_resources(
+		Target target,
+		std::span<const std::uint8_t> executable,
+		std::span<const std::uint8_t> resource_file)
+	{
+		(void)target;
+		(void)executable;
+		(void)resource_file;
+		return { {}, "resource binding is not supported for this target yet" };
+	}
+}

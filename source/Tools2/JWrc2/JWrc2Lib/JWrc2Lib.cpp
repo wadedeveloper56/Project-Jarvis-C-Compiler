@@ -6,6 +6,7 @@
 #include "ResourceLexer.h"
 #include "ResourceParser.h"
 #include "ResourceWriter.h"
+#include "ResourceBinder.h"
 
 namespace jwrc2
 {
@@ -323,16 +324,52 @@ namespace jwrc2
 		}
 		if (!written.succeeded()) return 1;
 
-		std::ofstream output(*result.options->output_file, std::ios::binary);
-		if (!output)
+		const auto write_file = [](const std::filesystem::path& path, std::span<const std::uint8_t> bytes)
 		{
-			std::cerr << "jwrc2: cannot create output file: " << *result.options->output_file << '\n';
+			std::ofstream output(path, std::ios::binary | std::ios::trunc);
+			if (!output) return false;
+			output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+			return static_cast<bool>(output);
+		};
+
+		std::filesystem::path resource_output_path(*result.options->output_file);
+		std::filesystem::path bound_output_path;
+		if (result.options->bind_target)
+		{
+			bound_output_path = resource_output_path;
+			resource_output_path = input_path;
+			resource_output_path.replace_extension(".res");
+			if (resource_output_path.lexically_normal() == bound_output_path.lexically_normal())
+			{
+				std::cerr << "jwrc2: resource intermediate and bound executable output paths must differ\n";
+				return 1;
+			}
+		}
+		if (!write_file(resource_output_path, written.bytes))
+		{
+			std::cerr << "jwrc2: cannot write resource output file: " << resource_output_path.string() << '\n';
 			return 1;
 		}
-		output.write(reinterpret_cast<const char*>(written.bytes.data()), static_cast<std::streamsize>(written.bytes.size()));
-		if (!output)
+		if (!result.options->bind_target) return 0;
+
+		std::ifstream target_input(*result.options->bind_target, std::ios::binary);
+		if (!target_input)
 		{
-			std::cerr << "jwrc2: failed while writing output file: " << *result.options->output_file << '\n';
+			std::cerr << "jwrc2: cannot open bind target: " << *result.options->bind_target << '\n';
+			return 1;
+		}
+		const std::vector<char> target_file_bytes{
+			std::istreambuf_iterator<char>(target_input), std::istreambuf_iterator<char>() };
+		const std::vector<std::uint8_t> target_bytes(target_file_bytes.begin(), target_file_bytes.end());
+		const ResourceBindOutput bound = bind_resources(*result.options->target, target_bytes, written.bytes);
+		if (!bound.succeeded())
+		{
+			std::cerr << "jwrc2: bind failed: " << bound.error << '\n';
+			return 1;
+		}
+		if (!write_file(bound_output_path, bound.bytes))
+		{
+			std::cerr << "jwrc2: cannot write bound executable output file: " << bound_output_path.string() << '\n';
 			return 1;
 		}
 		return 0;

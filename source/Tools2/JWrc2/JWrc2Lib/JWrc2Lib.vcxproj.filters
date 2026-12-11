@@ -18,16 +18,51 @@
     <ClInclude Include="framework.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="JWrc2Lib.h"><Filter>Header Files</Filter></ClInclude><ClInclude Include="ResourceModel.h"><Filter>Header Files</Filter></ClInclude><ClInclude Include="Preprocessor.h"><Filter>Header Files</Filter></ClInclude><ClInclude Include="ResourceLexer.h"><Filter>Header Files</Filter></ClInclude><ClInclude Include="ResourceParser.h"><Filter>Header Files</Filter></ClInclude><ClInclude Include="ResourceWriter.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="JWrc2Lib.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceModel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Preprocessor.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceLexer.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceParser.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceWriter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="pch.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceBinder.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Preprocessor.cpp"><Filter>Source Files</Filter></ClCompile><ClCompile Include="ResourceLexer.cpp"><Filter>Source Files</Filter></ClCompile><ClCompile Include="ResourceParser.cpp"><Filter>Source Files</Filter></ClCompile><ClCompile Include="ResourceWriter.cpp"><Filter>Source Files</Filter></ClCompile><ClCompile Include="JWrc2Lib.cpp">
+    <ClCompile Include="Preprocessor.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceLexer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceParser.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceWriter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="JWrc2Lib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="pch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceBinder.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
