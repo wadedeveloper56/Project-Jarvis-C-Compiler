@@ -105,6 +105,34 @@ namespace JWrc2Test
 			Assert::AreEqual(2, jwrc2::run(args));
 		}
 
+		TEST_METHOD(RunDisplaysDetailedUsageWithoutArguments)
+		{
+			std::ostringstream output;
+			std::streambuf* previous_output = std::cout.rdbuf(output.rdbuf());
+			const int result = jwrc2::run({});
+			std::cout.rdbuf(previous_output);
+
+			Assert::AreEqual(0, result);
+			Assert::IsTrue(output.str().find("JWrc2 -- Resource Compiler (x86/x64) v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.") != std::string::npos);
+			Assert::IsTrue(output.str().find("Usage: jwrc2") != std::string::npos);
+			Assert::IsTrue(output.str().find("--target <ne|pe32|pe64>") != std::string::npos);
+			Assert::IsTrue(output.str().find("--bind <executable>") != std::string::npos);
+			Assert::IsTrue(output.str().find("/i <directory>") != std::string::npos);
+			Assert::IsTrue(output.str().find("/d <name>[=<value>]") != std::string::npos);
+		}
+
+		TEST_METHOD(RunDisplaysHelpForHelpSwitch)
+		{
+			const std::array<std::string_view, 1> args{ "--help" };
+			std::ostringstream output;
+			std::streambuf* previous_output = std::cout.rdbuf(output.rdbuf());
+			const int result = jwrc2::run(args);
+			std::cout.rdbuf(previous_output);
+
+			Assert::AreEqual(0, result);
+			Assert::IsTrue(output.str().find("Usage: jwrc2") != std::string::npos);
+		}
+
 		TEST_METHOD(PreprocessorExpandsMacrosConditionalsAndBuiltins)
 		{
 			const std::string source =

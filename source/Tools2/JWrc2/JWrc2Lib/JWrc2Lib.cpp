@@ -27,6 +27,7 @@ namespace jwrc2
 				{
 					return false;
 				}
+
 			}
 
 			return true;
@@ -115,6 +116,29 @@ namespace jwrc2
 				return true;
 			}
 			return false;
+		}
+
+		void write_usage(std::ostream& output)
+		{
+			output <<
+				"Usage: jwrc2 [options] <input.rc>\n"
+				"Compile a Windows resource script to a .res file, or bind its resources into an executable.\n\n"
+				"Required option:\n"
+				"  --target <ne|pe32|pe64>  Select the output resource format: 16-bit NE, 32-bit PE, or 64-bit PE.\n\n"
+				"Options:\n"
+				"  /fo <file>               Set the output file. Without this option, the input name is used with a .res extension.\n"
+				"                           With --bind, this is the bound executable output path; the .res intermediate is still\n"
+				"                           written beside the input .rc file. Specify /fo when using --bind.\n"
+				"  /i <directory>           Add a directory to search for included files. May be specified more than once.\n"
+				"  /d <name>[=<value>]      Define a preprocessor symbol; the value defaults to 1.\n"
+				"  /r                       Accept the resource-only compatibility switch; it currently has no additional effect.\n"
+				"  /v                       Accept the verbose compatibility switch; it currently has no additional effect.\n"
+				"  --bind <executable>      Bind compiled resources into the specified NE, PE32, or PE32+ executable.\n"
+				"  /?, -h, --help           Display this help.\n\n"
+				"Option values may be separated by a space or attached with '=' or ':' (for example, /fo:output.res, /i=include).\n"
+				"Examples:\n"
+				"  jwrc2 --target pe32 app.rc\n"
+				"  jwrc2 --target pe64 --bind app.exe /fo app-with-resources.exe app.rc\n";
 		}
 	}
 
@@ -278,6 +302,16 @@ namespace jwrc2
 
 	int run(std::span<const std::string_view> args)
 	{
+		std::cout << "JWrc2 -- Resource Compiler (x86/x64) v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.\n";
+
+		if (args.empty() || (args.size() == 1 &&
+			(equals_ignore_case(args.front(), "/?") || equals_ignore_case(args.front(), "-h") ||
+				equals_ignore_case(args.front(), "--help"))))
+		{
+			write_usage(std::cout);
+			return 0;
+		}
+
 		ParseResult result = parse_arguments(args);
 		if (!result)
 		{

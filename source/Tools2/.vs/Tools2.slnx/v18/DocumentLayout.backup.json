@@ -1,16 +1,7 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [
-    {
-      "AbsoluteMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceBinder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{5F339236-BC7D-4B9C-B344-F621CDB605B4}|JWrc2\\JWrc2Lib\\JWrc2Lib.vcxproj|solutionrelative:JWrc2\\JWrc2Lib\\ResourceBinder.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{57727791-5E1D-4B18-817A-3DBE7B3B45F0}|JWrc2\\JWrc2Test\\JWrc2Test.vcxproj|solutionrelative:JWrc2\\JWrc2Test\\JWrc2Test.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    }
-  ],
+  "Documents": [],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -18,7 +9,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -55,34 +46,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "ResourceBinder.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceBinder.cpp",
-              "RelativeDocumentMoniker": "JWrc2\\JWrc2Lib\\ResourceBinder.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Lib\\ResourceBinder.cpp",
-              "RelativeToolTip": "JWrc2\\JWrc2Lib\\ResourceBinder.cpp",
-              "ViewState": "AgIAAE0AAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-11T13:53:46.688Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "JWrc2Test.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
-              "RelativeDocumentMoniker": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWrc2\\JWrc2Test\\JWrc2Test.cpp",
-              "RelativeToolTip": "JWrc2\\JWrc2Test\\JWrc2Test.cpp",
-              "ViewState": "AgIAAAQGAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-11T13:53:17.278Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }
