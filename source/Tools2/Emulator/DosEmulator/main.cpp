@@ -7,7 +7,12 @@
 #include "RealModeServices.h"
 #include "VgaRenderer.h"
 
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <winver.h>
 #include <SDL2/SDL.h>
+#include <array>
 #include <cstdint>
 #include <cctype>
 #include <filesystem>
@@ -15,10 +20,39 @@
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace
 {
+	std::wstring_view fileVersion()
+	{
+		std::array<wchar_t, 32768> path{};
+		const DWORD pathLength = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+		if (pathLength == 0 || pathLength >= path.size()) throw std::runtime_error("Unable to resolve the emulator executable path.");
+
+		DWORD ignored = 0;
+		const DWORD versionSize = GetFileVersionInfoSizeW(path.data(), &ignored);
+		if (versionSize == 0) throw std::runtime_error("The emulator executable has no version resource.");
+
+		std::vector<std::uint8_t> versionData(versionSize);
+		if (GetFileVersionInfoW(path.data(), 0, versionSize, versionData.data()) == 0)
+		{
+			throw std::runtime_error("Unable to read the emulator version resource.");
+		}
+
+		wchar_t* resourceVersion = nullptr;
+		UINT resourceVersionLength = 0;
+		if (VerQueryValueW(versionData.data(), L"\\StringFileInfo\\040904B0\\FileVersion", reinterpret_cast<void**>(&resourceVersion), &resourceVersionLength) == 0 ||
+			resourceVersion == nullptr || resourceVersionLength == 0)
+		{
+			throw std::runtime_error("The emulator version resource does not contain FileVersion.");
+		}
+
+		return std::wstring_view(resourceVersion, resourceVersionLength - 1);
+	}
+
 	struct SdlResources
 	{
 		SDL_Window* window = nullptr;
@@ -110,6 +144,16 @@ namespace
 
 int main(int argc, char* argv[])
 {
+	try
+	{
+		std::wcout << L"DosEmulator -- a dos emulation utility v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade." << std::endl;
+	}
+	catch (const std::exception& error)
+	{
+		std::cerr << "Unable to read emulator version: " << error.what() << '\n';
+		return 1;
+	}
+
 	SDL_SetMainReady();
 	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0)
 	{

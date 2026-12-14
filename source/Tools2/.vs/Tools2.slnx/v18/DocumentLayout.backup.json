@@ -3,12 +3,8 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\README.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Emulator\\README.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{9E271C1C-156B-E290-2358-266DFCAC9164}|Emulator{9E271C1C-156B-E290-2358-266DFCAC9164}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{9E271C1C-156B-E290-2358-266DFCAC9164}|Emulator{9E271C1C-156B-E290-2358-266DFCAC9164}|solutionrelative:Emulator\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{80D066D7-BC7F-4F91-B5FB-2F14E85B4F67}|Emulator\\DosEmulator\\DosEmulator.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{80D066D7-BC7F-4F91-B5FB-2F14E85B4F67}|Emulator\\DosEmulator\\DosEmulator.vcxproj|solutionrelative:Emulator\\DosEmulator\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,7 +14,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 10,
+          "SelectedChildIndex": 9,
           "Children": [
             {
               "$type": "Bookmark",
@@ -58,29 +54,15 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "missing-pieces.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\missing-pieces.md",
-              "RelativeDocumentMoniker": "Emulator\\missing-pieces.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\missing-pieces.md",
-              "RelativeToolTip": "Emulator\\missing-pieces.md",
-              "ViewState": "AgIAABYAAAAAAAAAAABBwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-14T23:37:55.977Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "README.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\README.md",
-              "RelativeDocumentMoniker": "Emulator\\README.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\README.md",
-              "RelativeToolTip": "Emulator\\README.md",
-              "ViewState": "AgIAABkAAAAAAAAAAAAAACcAAABFAgAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-14T23:37:49.601Z",
+              "Title": "main.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp",
+              "RelativeDocumentMoniker": "Emulator\\DosEmulator\\main.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp",
+              "RelativeToolTip": "Emulator\\DosEmulator\\main.cpp",
+              "ViewState": "AgIAAIoAAAAAAAAAAAAmwJQAAABBAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T23:49:53.262Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }
