@@ -48,6 +48,7 @@
     <File Path=".github/instructions/emulator.instructions.md" />
     <File Path="Emulator/agent mode prompts.md" />
     <File Path="Emulator/copilot-instructions.md" />
+    <File Path="Emulator/missing-pieces.md" />
     <File Path="Emulator/plan mode prompt.md" />
     <Project Path="Emulator/DosEmulator/DosEmulator.vcxproj" Id="80d066d7-bc7f-4f91-b5fb-2f14e85b4f67" />
     <Project Path="Emulator/EmulatorLib/EmulatorLib.vcxproj" Id="bc2c5385-4bb5-40ac-a506-f0c6cf2d259d" />
