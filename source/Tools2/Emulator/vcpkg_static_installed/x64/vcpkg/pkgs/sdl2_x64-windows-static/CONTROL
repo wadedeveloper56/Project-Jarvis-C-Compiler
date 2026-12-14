@@ -1,0 +1,8 @@
+Package: sdl2
+Version: 2.32.10
+Port-Version: 1
+Depends: vcpkg-cmake:x64-windows, vcpkg-cmake-config:x64-windows
+Architecture: x64-windows-static
+Multi-Arch: same
+Abi: 911e52f9368728615ccf5a65842af7bfabcea4b2d1a2b4a9ba2bb46e4de5f468
+Description: Simple DirectMedia Layer is a cross-platform development library designed to provide low level access to audio, keyboard, mouse, joystick, and graphics hardware via OpenGL and Direct3D.

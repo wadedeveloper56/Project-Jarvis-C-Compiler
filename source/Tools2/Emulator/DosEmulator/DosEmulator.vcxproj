@@ -27,8 +27,10 @@
   </PropertyGroup>
   <PropertyGroup Label="Vcpkg">
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
-    <VcpkgTriplet Condition="'$(Platform)'=='x64'">x64-windows</VcpkgTriplet>
-    <VcpkgTriplet Condition="'$(Platform)'=='Win32'">x86-windows</VcpkgTriplet>
+    <VcpkgTriplet Condition="'$(Platform)'=='x64'">x64-windows-static</VcpkgTriplet>
+    <EmulatorVcpkgRoot Condition="'$(Platform)'=='x64'">$(ProjectDir)..\vcpkg_static_installed\x64\</EmulatorVcpkgRoot>
+    <VcpkgTriplet Condition="'$(Platform)'=='Win32'">x86-windows-static</VcpkgTriplet>
+    <EmulatorVcpkgRoot Condition="'$(Platform)'=='Win32'">$(ProjectDir)..\vcpkg_static_installed\x86\</EmulatorVcpkgRoot>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
@@ -100,15 +102,15 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EmulatorVcpkgRoot)include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2d.lib;SDL2maind.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(EmulatorVcpkgRoot)debug\lib;$(EmulatorVcpkgRoot)debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(EmulatorVcpkgRoot)lib;$(EmulatorVcpkgRoot)lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2-staticd.lib;SDL2maind.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2-static.lib;SDL2main.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -126,15 +128,15 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EmulatorVcpkgRoot)include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2d.lib;SDL2maind.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(EmulatorVcpkgRoot)debug\lib;$(EmulatorVcpkgRoot)debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(EmulatorVcpkgRoot)lib;$(EmulatorVcpkgRoot)lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2-staticd.lib;SDL2maind.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2-static.lib;SDL2main.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -150,15 +152,15 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EmulatorVcpkgRoot)include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2d.lib;SDL2maind.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(EmulatorVcpkgRoot)debug\lib;$(EmulatorVcpkgRoot)debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(EmulatorVcpkgRoot)lib;$(EmulatorVcpkgRoot)lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2-staticd.lib;SDL2maind.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2-static.lib;SDL2main.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
@@ -176,15 +178,15 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(EmulatorVcpkgRoot)include;$(ProjectDir)..\EmulatorLib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib;$(ProjectDir)..\vcpkg_installed\$(VcpkgTriplet)\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2d.lib;SDL2maind.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2.lib;SDL2main.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Debug'">$(EmulatorVcpkgRoot)debug\lib;$(EmulatorVcpkgRoot)debug\lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories Condition="'$(Configuration)'=='Release'">$(EmulatorVcpkgRoot)lib;$(EmulatorVcpkgRoot)lib\manual-link;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Debug'">SDL2-staticd.lib;SDL2maind.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies Condition="'$(Configuration)'=='Release'">SDL2-static.lib;SDL2main.lib;winmm.lib;imm32.lib;version.lib;setupapi.lib;dinput8.lib;cfgmgr32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <Manifest>
