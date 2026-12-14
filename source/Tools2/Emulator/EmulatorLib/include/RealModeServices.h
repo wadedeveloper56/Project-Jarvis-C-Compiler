@@ -2,8 +2,9 @@
 
 #include <cstdint>
 #include <cstddef>
-#include <deque>
 #include <string>
+#include <stdexcept>
+#include <array>
 #include <vector>
 
 namespace emulatorlib
@@ -17,10 +18,18 @@ namespace emulatorlib
 		std::uint8_t scanCode;
 	};
 
+	class KeyboardInputUnavailable : public std::runtime_error
+	{
+	public:
+		KeyboardInputUnavailable() : std::runtime_error("Real-mode keyboard input is not queued.") {}
+	};
+
 	class RealModeServices
 	{
 	public:
 		void queueKey(std::uint8_t ascii, std::uint8_t scanCode);
+		bool tryQueueKey(std::uint8_t ascii, std::uint8_t scanCode) noexcept;
+		bool tryDequeueKey(KeyStroke& key) noexcept;
 		void handleInterrupt(std::uint8_t vector, CPU386& cpu, MemoryBus& memory);
 
 		const std::string& consoleOutput() const noexcept;
@@ -38,7 +47,9 @@ namespace emulatorlib
 		void handleDpmiInterrupt(CPU386& cpu, MemoryBus& memory);
 		void handleDpmiSelectorServices(CPU386& cpu);
 
-		std::deque<KeyStroke> keyboard_;
+		std::array<KeyStroke, 64> keyboard_{};
+		std::size_t keyboardHead_ = 0;
+		std::size_t keyboardCount_ = 0;
 		std::string consoleOutput_;
 		bool terminated_ = false;
 		std::uint8_t exitCode_ = 0;

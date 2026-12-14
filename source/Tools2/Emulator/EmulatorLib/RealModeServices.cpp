@@ -46,7 +46,25 @@ namespace emulatorlib
 
 	void RealModeServices::queueKey(std::uint8_t ascii, std::uint8_t scanCode)
 	{
-		keyboard_.push_back({ascii, scanCode});
+		if (!tryQueueKey(ascii, scanCode)) throw std::runtime_error("Real-mode keyboard queue is full.");
+	}
+
+	bool RealModeServices::tryQueueKey(std::uint8_t ascii, std::uint8_t scanCode) noexcept
+	{
+		if (keyboardCount_ == keyboard_.size()) return false;
+		const std::size_t tail = (keyboardHead_ + keyboardCount_) % keyboard_.size();
+		keyboard_[tail] = {ascii, scanCode};
+		++keyboardCount_;
+		return true;
+	}
+
+	bool RealModeServices::tryDequeueKey(KeyStroke& key) noexcept
+	{
+		if (keyboardCount_ == 0) return false;
+		key = keyboard_[keyboardHead_];
+		keyboardHead_ = (keyboardHead_ + 1) % keyboard_.size();
+		--keyboardCount_;
+		return true;
 	}
 
 	void RealModeServices::handleInterrupt(std::uint8_t vector, CPU386& cpu, MemoryBus& memory)
@@ -89,13 +107,13 @@ namespace emulatorlib
 				return;
 			}
 			case 0x01:
-				if (keyboard_.empty())
+				if (keyboardCount_ == 0)
 				{
 					setZeroFlag(cpu, true);
 				}
 				else
 				{
-					const KeyStroke& key = keyboard_.front();
+					const KeyStroke& key = keyboard_[keyboardHead_];
 					setAx(cpu, static_cast<std::uint16_t>((static_cast<std::uint16_t>(key.scanCode) << 8) | key.ascii));
 					setZeroFlag(cpu, false);
 				}
@@ -196,13 +214,14 @@ namespace emulatorlib
 
 	KeyStroke RealModeServices::readKey()
 	{
-		if (keyboard_.empty())
+		if (keyboardCount_ == 0)
 		{
-			throw std::runtime_error("Real-mode keyboard input is not queued.");
+			throw KeyboardInputUnavailable();
 		}
 
-		const KeyStroke key = keyboard_.front();
-		keyboard_.pop_front();
+		const KeyStroke key = keyboard_[keyboardHead_];
+		keyboardHead_ = (keyboardHead_ + 1) % keyboard_.size();
+		--keyboardCount_;
 		return key;
 	}
 

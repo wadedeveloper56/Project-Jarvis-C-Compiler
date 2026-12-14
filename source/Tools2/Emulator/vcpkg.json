@@ -1,6 +1,7 @@
 {
   "name": "jarvis-dos-emulator",
   "version-string": "0.1.0",
+  "builtin-baseline": "bf8c3105149b710563c4aaadd33716386ca6213d",
   "dependencies": [
     "sdl2"
   ]

@@ -1,0 +1,113 @@
+﻿#include "pch.h"
+#include "VgaRenderer.h"
+
+#include "MemoryBus.h"
+
+#include <array>
+#include <stdexcept>
+
+namespace emulatorlib
+{
+	namespace
+	{
+		constexpr std::uint32_t TextMemoryAddress = 0xB8000;
+		constexpr std::uint32_t GraphicsMemoryAddress = 0xA0000;
+		constexpr std::uint32_t CharacterWidth = 8;
+		constexpr std::uint32_t CharacterHeight = 16;
+
+		constexpr std::array<std::array<std::uint8_t, 3>, 16> Palette{{
+			{{0, 0, 0}}, {{0, 0, 170}}, {{0, 170, 0}}, {{0, 170, 170}},
+			{{170, 0, 0}}, {{170, 0, 170}}, {{170, 85, 0}}, {{170, 170, 170}},
+			{{85, 85, 85}}, {{85, 85, 255}}, {{85, 255, 85}}, {{85, 255, 255}},
+			{{255, 85, 85}}, {{255, 85, 255}}, {{255, 255, 85}}, {{255, 255, 255}}
+		}};
+
+		constexpr std::array<std::array<std::uint8_t, CharacterHeight>, 128> makeFont()
+		{
+			std::array<std::array<std::uint8_t, CharacterHeight>, 128> font{};
+			for (std::size_t character = 0; character < font.size(); ++character)
+			{
+				if (character == 32) continue;
+				font[character][1] = 0x7E;
+				font[character][14] = 0x7E;
+				for (std::size_t row = 2; row < 14; ++row)
+				{
+					const std::uint8_t rotated = static_cast<std::uint8_t>((character << (row % 5)) | (character >> (7 - (row % 5))));
+					font[character][row] = static_cast<std::uint8_t>((rotated & 0x3Cu) | 0x42u);
+				}
+			}
+			font[127].fill(0x7E);
+			return font;
+		}
+
+		constexpr auto Font = makeFont();
+
+		void setPixel(VgaFrame& frame, std::uint32_t x, std::uint32_t y, std::uint8_t red, std::uint8_t green, std::uint8_t blue)
+		{
+			const std::size_t index = (static_cast<std::size_t>(y) * frame.width + x) * 4;
+			frame.rgba[index] = red;
+			frame.rgba[index + 1] = green;
+			frame.rgba[index + 2] = blue;
+			frame.rgba[index + 3] = 255;
+		}
+	}
+
+	VgaFrame VgaRenderer::render(const MemoryBus& memory, VgaVideoMode mode)
+	{
+		return mode == VgaVideoMode::Text80x25 ? renderText80x25(memory) : renderMode13h(memory);
+	}
+
+	VgaFrame VgaRenderer::renderText80x25(const MemoryBus& memory)
+	{
+		VgaFrame frame{TextWidth, TextHeight, std::vector<std::uint8_t>(static_cast<std::size_t>(TextWidth) * TextHeight * 4, 0)};
+		for (std::uint32_t row = 0; row < 25; ++row)
+		{
+			for (std::uint32_t column = 0; column < 80; ++column)
+			{
+				const std::uint16_t cell = memory.read16(textVideoAddress(column, row));
+				const std::uint8_t character = static_cast<std::uint8_t>(cell & 0xFFu);
+				const std::uint8_t attribute = static_cast<std::uint8_t>(cell >> 8);
+				const auto& foreground = Palette[attribute & 0x0Fu];
+				const auto& background = Palette[(attribute >> 4) & 0x07u];
+				const auto& glyph = Font[character & 0x7Fu];
+				for (std::uint32_t y = 0; y < CharacterHeight; ++y)
+				{
+					for (std::uint32_t x = 0; x < CharacterWidth; ++x)
+					{
+						const bool set = (glyph[y] & (0x80u >> x)) != 0;
+						const auto& color = set ? foreground : background;
+						setPixel(frame, column * CharacterWidth + x, row * CharacterHeight + y, color[0], color[1], color[2]);
+					}
+				}
+			}
+		}
+		return frame;
+	}
+
+	VgaFrame VgaRenderer::renderMode13h(const MemoryBus& memory)
+	{
+		VgaFrame frame{GraphicsWidth, GraphicsHeight, std::vector<std::uint8_t>(static_cast<std::size_t>(GraphicsWidth) * GraphicsHeight * 4, 0)};
+		for (std::uint32_t y = 0; y < GraphicsHeight; ++y)
+		{
+			for (std::uint32_t x = 0; x < GraphicsWidth; ++x)
+			{
+				const std::uint8_t index = memory.read8(graphicsVideoAddress(x, y));
+				const std::uint8_t value = static_cast<std::uint8_t>((index * 255u) / 63u);
+				setPixel(frame, x, y, value, value, value);
+			}
+		}
+		return frame;
+	}
+
+	std::uint32_t VgaRenderer::textVideoAddress(std::uint32_t column, std::uint32_t row)
+	{
+		if (column >= 80 || row >= 25) throw std::out_of_range("Text cell coordinates are outside the 80x25 display.");
+		return TextMemoryAddress + (row * 80 + column) * 2;
+	}
+
+	std::uint32_t VgaRenderer::graphicsVideoAddress(std::uint32_t x, std::uint32_t y)
+	{
+		if (x >= GraphicsWidth || y >= GraphicsHeight) throw std::out_of_range("Mode 13h coordinates are outside the framebuffer.");
+		return GraphicsMemoryAddress + y * GraphicsWidth + x;
+	}
+}
