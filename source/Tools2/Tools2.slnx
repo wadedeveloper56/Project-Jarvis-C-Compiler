@@ -43,7 +43,11 @@
     <Project Path="Dump/DumpLib/DumpLib.vcxproj" Id="7e9f21be-4d26-40af-bd22-9cd66e97831d" />
     <Project Path="Dump/DumpTest/DumpTest.vcxproj" />
   </Folder>
-  <Folder Name="/Emulator/" />
+  <Folder Name="/Emulator/">
+    <Project Path="Emulator/DosEmulator/DosEmulator.vcxproj" Id="80d066d7-bc7f-4f91-b5fb-2f14e85b4f67" />
+    <Project Path="Emulator/EmulatorLib/EmulatorLib.vcxproj" Id="bc2c5385-4bb5-40ac-a506-f0c6cf2d259d" />
+    <Project Path="Emulator/EmulatorTest/EmulatorTest.vcxproj" Id="b4c47ce6-77d6-2750-cca9-0219c72c64ce" />
+  </Folder>
   <Folder Name="/Jarvis IDE/" />
   <Folder Name="/Linker/">
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
