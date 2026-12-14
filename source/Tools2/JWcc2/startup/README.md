@@ -7,8 +7,15 @@ The command examples below assume the current directory is `source/Tools2/JWcc2/
 | File | Target | Entry | Command-line source |
 | --- | --- | --- | --- |
 | `dos16.asm` | 16-bit real-mode DOS, OMF/MZ | `Dos16Startup` (the MASM `END` entry) | DOS PSP command tail |
+| `win16.asm` | 16-bit Windows GUI (Win16) | `WinMain` | Win16 `lpCmdLine` parameter |
 
 ## 16-bit DOS
 
 Assemble with a MASM version that supports 16-bit OMF output (`/omf`) and link with a DOS MZ linker. `dos16.asm` declares the DOS module entry through `END Dos16Startup`; include this object with the JWcc2 `-m16` object. The startup obtains `argv[0]` from the DOS environment block and parses the PSP tail. Quotes group whitespace and are removed; backslashes are ordinary characters. The PSP tail is limited to 127 bytes. The startup supports up to 64 command-line arguments in addition to `argv[0]`.
+
+## 16-bit Windows
+
+`win16.asm` is for a Win16 GUI executable and a Win16-capable OMF linker/import library. Link `WinMain` as the application entry and resolve the `GetModuleFileName` import from the Win16 KERNEL library. It obtains `argv[0]` from that API and parses the `lpCmdLine` argument using quote-delimited whitespace grouping. The fixed argument buffers assume the Win16 command-line limit (at most 127 bytes) and support up to 64 arguments in addition to `argv[0]`.
+
+Win16 linkers and runtimes use historical conventions that differ from PE linkers; this source was assembled with current MASM in 16-bit OMF mode, but executable linking requires a compatible Win16 toolchain.
 
