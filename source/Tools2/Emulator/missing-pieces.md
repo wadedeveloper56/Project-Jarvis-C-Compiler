@@ -12,3 +12,12 @@
 ## Current Outstanding Work
 
 Milestone 6 remains outstanding. Keep subsequent implementation and status updates confined to `source/Tools2/Emulator`; do not touch sibling projects. Update this file as milestones are completed and note any blockers or deferred items.
+
+## Possible Future Improvements
+
+- Add a real command-line interface with `--help`, explicit image-type selection, and clear argument validation. `DosEmulator` currently accepts a COM/MZ image path as its first argument but always opens the SDL window; it is not a DOS command prompt or a headless CLI.
+- Add a headless execution mode with configurable instruction limits, deterministic handling of guest keyboard reads, and terminal reporting of guest output and exit status.
+- Improve SDL keyboard translation and guest input semantics, including queued input while a program waits, broader scan-code coverage, and explicit handling for full input queues.
+- Expand VGA behavior beyond the current basic text/Mode 13h framebuffer renderer, including BIOS mode tracking, font coverage, DAC palette state, and guest-controlled mode transitions.
+- Copy or package static SDL2's applicable license notices with distributable builds and document exact vcpkg setup/build prerequisites for clean environments.
+- Expand the supported x86 instruction, BIOS, DOS, protected-mode, and DPMI subsets with regression tests; currently unsupported instructions/services remain errors or deferred functionality.
