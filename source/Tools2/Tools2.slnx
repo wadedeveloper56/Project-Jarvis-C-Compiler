@@ -50,6 +50,7 @@
     <File Path="Emulator/copilot-instructions.md" />
     <File Path="Emulator/missing-pieces.md" />
     <File Path="Emulator/plan mode prompt.md" />
+    <File Path="Emulator/README.md" />
     <Project Path="Emulator/DosEmulator/DosEmulator.vcxproj" Id="80d066d7-bc7f-4f91-b5fb-2f14e85b4f67" />
     <Project Path="Emulator/EmulatorLib/EmulatorLib.vcxproj" Id="bc2c5385-4bb5-40ac-a506-f0c6cf2d259d" />
     <Project Path="Emulator/EmulatorTest/EmulatorTest.vcxproj" Id="b4c47ce6-77d6-2750-cca9-0219c72c64ce" />
