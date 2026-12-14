@@ -13,6 +13,9 @@
 ## jwrc2 Guidelines
 - Maintain jwrc2/missing-pieces.md with each milestone's completion status and outstanding items for jwrc2 milestone work.
 
+## Dump Project Guidelines
+- Track project/milestone status in source/Tools2/Dump/missing-pieces.md.
+
 ## Phase 6 Assembler Semantics
 - Define a bounded core acceptance scope: support labels/constants, data, alignment/reservations, named sections/groups, public/external symbols.
 - Explicitly defer PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.

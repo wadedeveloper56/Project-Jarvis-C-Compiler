@@ -32,7 +32,17 @@
     <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
   </Folder>
-  <Folder Name="/Dump/" />
+  <Folder Name="/Dump/">
+    <File Path="../../.copilot/plans/dump-architecture.md" />
+    <File Path=".github/instructions/dump.instructions.md" />
+    <File Path="Dump/agent mode prompts.md" />
+    <File Path="Dump/copilot-instructions.md" />
+    <File Path="Dump/missing-pieces.md" />
+    <File Path="Dump/plan mode prompt.md" />
+    <Project Path="Dump/Dump/Dump.vcxproj" Id="1ffdb22a-655a-411c-880e-ea608c06b471" />
+    <Project Path="Dump/DumpLib/DumpLib.vcxproj" Id="7e9f21be-4d26-40af-bd22-9cd66e97831d" />
+    <Project Path="Dump/DumpTest/DumpTest.vcxproj" />
+  </Folder>
   <Folder Name="/Emulator/" />
   <Folder Name="/Jarvis IDE/" />
   <Folder Name="/Linker/">

@@ -1,7 +1,16 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|solutionrelative:Dump\\DumpLib\\src\\driver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1FFDB22A-655A-411C-880E-EA608C06B471}|Dump\\Dump\\Dump.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\Dump\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{1FFDB22A-655A-411C-880E-EA608C06B471}|Dump\\Dump\\Dump.vcxproj|solutionrelative:Dump\\Dump\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,8 +18,36 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 0,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "driver.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp",
+              "RelativeDocumentMoniker": "Dump\\DumpLib\\src\\driver.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp",
+              "RelativeToolTip": "Dump\\DumpLib\\src\\driver.cpp",
+              "ViewState": "AgIAAAgAAAAAAAAAAAAmwA4AAAAVAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T18:08:48.204Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "main.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\Dump\\main.cpp",
+              "RelativeDocumentMoniker": "Dump\\Dump\\main.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\Dump\\main.cpp",
+              "RelativeToolTip": "Dump\\Dump\\main.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAUAAAAdAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T18:08:41.749Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
             {
               "$type": "Bookmark",
               "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"

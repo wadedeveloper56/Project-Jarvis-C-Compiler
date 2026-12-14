@@ -1,0 +1,943 @@
+﻿#include "pch.h"
+
+#include <algorithm>
+#include <bit>
+#include <charconv>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <ostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <dumplib/dumplib.hpp>
+
+namespace dumplib
+{
+	namespace
+	{
+		constexpr std::uint64_t dosHeaderSize = 64;
+		constexpr std::uint64_t peSignatureSize = 4;
+		constexpr std::uint64_t coffHeaderSize = 20;
+		constexpr std::uint64_t sectionHeaderSize = 40;
+
+		bool HasRange(std::span<const std::byte> bytes, std::uint64_t offset, std::uint64_t length) noexcept
+		{
+			const auto bufferSize = static_cast<std::uint64_t>(bytes.size());
+			return offset <= bufferSize && length <= bufferSize - offset;
+		}
+
+		std::uint8_t ReadU8(std::span<const std::byte> bytes, std::uint64_t offset) noexcept
+		{
+			return std::to_integer<std::uint8_t>(bytes[static_cast<std::size_t>(offset)]);
+		}
+
+		std::uint16_t ReadU16(std::span<const std::byte> bytes, std::uint64_t offset) noexcept
+		{
+			const auto low = static_cast<std::uint16_t>(ReadU8(bytes, offset));
+			const auto high = static_cast<std::uint16_t>(ReadU8(bytes, offset + 1));
+			return static_cast<std::uint16_t>(low | static_cast<std::uint16_t>(high << 8));
+		}
+
+		std::int16_t ReadI16(std::span<const std::byte> bytes, std::uint64_t offset) noexcept
+		{
+			return static_cast<std::int16_t>(ReadU16(bytes, offset));
+		}
+
+		std::uint32_t ReadU32(std::span<const std::byte> bytes, std::uint64_t offset) noexcept
+		{
+			const auto byte0 = static_cast<std::uint32_t>(ReadU8(bytes, offset));
+			const auto byte1 = static_cast<std::uint32_t>(ReadU8(bytes, offset + 1));
+			const auto byte2 = static_cast<std::uint32_t>(ReadU8(bytes, offset + 2));
+			const auto byte3 = static_cast<std::uint32_t>(ReadU8(bytes, offset + 3));
+			return byte0 | (byte1 << 8) | (byte2 << 16) | (byte3 << 24);
+		}
+
+		std::uint64_t ReadU64(std::span<const std::byte> bytes, std::uint64_t offset) noexcept
+		{
+			const auto low = static_cast<std::uint64_t>(ReadU32(bytes, offset));
+			const auto high = static_cast<std::uint64_t>(ReadU32(bytes, offset + 4));
+			return low | (high << 32);
+		}
+
+		std::string ReadFixedString(std::span<const std::byte> bytes, std::uint64_t offset, std::size_t length)
+		{
+			std::string value;
+			value.reserve(length);
+			for (std::size_t index = 0; index < length; ++index)
+			{
+				const auto character = ReadU8(bytes, offset + index);
+				if (character == 0)
+				{
+					break;
+				}
+				value.push_back(static_cast<char>(character));
+			}
+			return value;
+		}
+
+		ParseResult Failure(FileFormat format, ParseStatus status, std::string diagnostic)
+		{
+			return { status, format, std::move(diagnostic) };
+		}
+
+		bool ParseDosHeader(std::span<const std::byte> bytes, DosHeader& dos, std::string& diagnostic)
+		{
+			if (!HasRange(bytes, 0, dosHeaderSize))
+			{
+				diagnostic = "Truncated DOS header.";
+				return false;
+			}
+
+			dos.magic = ReadU16(bytes, 0);
+			dos.bytesInLastPage = ReadU16(bytes, 2);
+			dos.pagesInFile = ReadU16(bytes, 4);
+			dos.relocationCount = ReadU16(bytes, 6);
+			dos.headerParagraphs = ReadU16(bytes, 8);
+			dos.minimumExtraParagraphs = ReadU16(bytes, 10);
+			dos.maximumExtraParagraphs = ReadU16(bytes, 12);
+			dos.initialSs = ReadU16(bytes, 14);
+			dos.initialSp = ReadU16(bytes, 16);
+			dos.checksum = ReadU16(bytes, 18);
+			dos.initialIp = ReadU16(bytes, 20);
+			dos.initialCs = ReadU16(bytes, 22);
+			dos.relocationTableOffset = ReadU16(bytes, 24);
+			dos.overlayNumber = ReadU16(bytes, 26);
+			dos.peHeaderOffset = ReadU32(bytes, 60);
+			if (dos.magic != 0x5A4D)
+			{
+				diagnostic = "Invalid DOS MZ signature.";
+				return false;
+			}
+			return true;
+		}
+
+		bool ParseCoffHeader(
+			std::span<const std::byte> bytes,
+			std::uint64_t offset,
+			CoffFileHeader& header,
+			std::string& diagnostic)
+		{
+			if (!HasRange(bytes, offset, coffHeaderSize))
+			{
+				diagnostic = "Truncated COFF file header.";
+				return false;
+			}
+
+			header.machine = ReadU16(bytes, offset);
+			header.sectionCount = ReadU16(bytes, offset + 2);
+			header.symbolTableOffset = ReadU32(bytes, offset + 8);
+			header.symbolCount = ReadU32(bytes, offset + 12);
+			header.optionalHeaderSize = ReadU16(bytes, offset + 16);
+			header.characteristics = ReadU16(bytes, offset + 18);
+			return true;
+		}
+
+		bool ParseSections(
+			std::span<const std::byte> bytes,
+			std::uint64_t sectionTableOffset,
+			const CoffFileHeader& header,
+			std::vector<CoffSectionHeader>& sections,
+			std::string& diagnostic)
+		{
+			const std::uint64_t sectionTableLength =
+				static_cast<std::uint64_t>(header.sectionCount) * sectionHeaderSize;
+			if (!HasRange(bytes, sectionTableOffset, sectionTableLength))
+			{
+				diagnostic = "COFF section table extends beyond the input.";
+				return false;
+			}
+
+			sections.reserve(header.sectionCount);
+			for (std::uint16_t index = 0; index < header.sectionCount; ++index)
+			{
+				const std::uint64_t offset = sectionTableOffset +
+					static_cast<std::uint64_t>(index) * sectionHeaderSize;
+				CoffSectionHeader section;
+				section.name = ReadFixedString(bytes, offset, 8);
+				section.virtualSize = ReadU32(bytes, offset + 8);
+				section.virtualAddress = ReadU32(bytes, offset + 12);
+				section.rawDataSize = ReadU32(bytes, offset + 16);
+				section.rawDataOffset = ReadU32(bytes, offset + 20);
+				section.relocationOffset = ReadU32(bytes, offset + 24);
+				section.lineNumberOffset = ReadU32(bytes, offset + 28);
+				section.relocationCount = ReadU16(bytes, offset + 32);
+				section.lineNumberCount = ReadU16(bytes, offset + 34);
+				section.characteristics = ReadU32(bytes, offset + 36);
+
+				if (section.rawDataSize != 0 &&
+					!HasRange(bytes, section.rawDataOffset, section.rawDataSize))
+				{
+					diagnostic = "Section raw data extends beyond the input.";
+					return false;
+				}
+				if (section.relocationCount != 0 &&
+					!HasRange(bytes, section.relocationOffset,
+						static_cast<std::uint64_t>(section.relocationCount) * 10))
+				{
+					diagnostic = "Section relocation table extends beyond the input.";
+					return false;
+				}
+				if (section.lineNumberCount != 0 &&
+					!HasRange(bytes, section.lineNumberOffset,
+						static_cast<std::uint64_t>(section.lineNumberCount) * 6))
+				{
+					diagnostic = "Section line-number table extends beyond the input.";
+					return false;
+				}
+
+				sections.push_back(std::move(section));
+			}
+			return true;
+		}
+
+		bool ParseOptionalHeader(
+			std::span<const std::byte> bytes,
+			std::uint64_t optionalOffset,
+			const CoffFileHeader& coff,
+			PeImage& image,
+			std::string& diagnostic)
+		{
+			const std::uint64_t optionalSize = coff.optionalHeaderSize;
+			if (!HasRange(bytes, optionalOffset, optionalSize) || optionalSize < 2)
+			{
+				diagnostic = "Truncated PE optional header.";
+				return false;
+			}
+
+			const std::uint16_t magic = ReadU16(bytes, optionalOffset);
+			std::uint64_t directoryCountOffset = 0;
+			std::uint64_t directoryEntriesOffset = 0;
+			if (magic == 0x010B)
+			{
+				image.optionalHeaderKind = OptionalHeaderKind::Pe32;
+				if (optionalSize < 96)
+				{
+					diagnostic = "PE32 optional header is too small.";
+					return false;
+				}
+				image.imageBase = ReadU32(bytes, optionalOffset + 28);
+				directoryCountOffset = 92;
+				directoryEntriesOffset = 96;
+			}
+			else if (magic == 0x020B)
+			{
+				image.optionalHeaderKind = OptionalHeaderKind::Pe32Plus;
+				if (optionalSize < 112)
+				{
+					diagnostic = "PE32+ optional header is too small.";
+					return false;
+				}
+				image.imageBase = ReadU64(bytes, optionalOffset + 24);
+				directoryCountOffset = 108;
+				directoryEntriesOffset = 112;
+			}
+			else
+			{
+				diagnostic = "Unsupported PE optional-header magic.";
+				return false;
+			}
+
+			image.sizeOfHeaders = ReadU32(bytes, optionalOffset + 60);
+			const std::uint32_t directoryCount = ReadU32(bytes, optionalOffset + directoryCountOffset);
+			const std::uint64_t directoryBytes = optionalSize - directoryEntriesOffset;
+			if (directoryCount > directoryBytes / 8)
+			{
+				diagnostic = "PE data-directory table exceeds the optional header.";
+				return false;
+			}
+
+			image.dataDirectories.reserve(directoryCount);
+			for (std::uint32_t index = 0; index < directoryCount; ++index)
+			{
+				const std::uint64_t entryOffset = optionalOffset + directoryEntriesOffset +
+					static_cast<std::uint64_t>(index) * 8;
+				image.dataDirectories.push_back({ ReadU32(bytes, entryOffset), ReadU32(bytes, entryOffset + 4) });
+			}
+			return true;
+		}
+
+        struct CoffStringTable
+        {
+            std::uint64_t offset{};
+            std::uint32_t size{};
+        };
+
+        bool LoadCoffStringTable(
+            std::span<const std::byte> bytes,
+            const CoffFileHeader& header,
+            std::uint64_t minimumOffset,
+            CoffStringTable& table,
+            std::string& diagnostic)
+        {
+            if (header.symbolCount == 0)
+            {
+                return true;
+            }
+            if (header.symbolTableOffset < minimumOffset)
+            {
+                diagnostic = "COFF symbol table overlaps its headers.";
+                return false;
+            }
+
+            const std::uint64_t symbolBytes = static_cast<std::uint64_t>(header.symbolCount) * 18;
+            if (!HasRange(bytes, header.symbolTableOffset, symbolBytes))
+            {
+                diagnostic = "COFF symbol table extends beyond the input.";
+                return false;
+            }
+            table.offset = static_cast<std::uint64_t>(header.symbolTableOffset) + symbolBytes;
+            if (!HasRange(bytes, table.offset, 4))
+            {
+                diagnostic = "COFF string table length is missing or truncated.";
+                return false;
+            }
+            table.size = ReadU32(bytes, table.offset);
+            if (table.size < 4 || !HasRange(bytes, table.offset, table.size))
+            {
+                diagnostic = "COFF string table has an invalid length.";
+                return false;
+            }
+            return true;
+        }
+
+        bool ReadStringTableName(
+            std::span<const std::byte> bytes,
+            const CoffStringTable& table,
+            std::uint32_t stringOffset,
+            std::string& name,
+            std::string& diagnostic)
+        {
+            if (stringOffset < 4 || stringOffset >= table.size)
+            {
+                diagnostic = "COFF string-table offset is out of range.";
+                return false;
+            }
+
+            const std::uint64_t start = table.offset + stringOffset;
+            const std::uint64_t available = table.size - stringOffset;
+            for (std::uint64_t index = 0; index < available; ++index)
+            {
+                const auto character = ReadU8(bytes, start + index);
+                if (character == 0)
+                {
+                    return true;
+                }
+                name.push_back(static_cast<char>(character));
+            }
+            diagnostic = "COFF string-table name is not null terminated.";
+            return false;
+        }
+
+        bool ParseSymbols(
+            std::span<const std::byte> bytes,
+            const CoffFileHeader& header,
+            std::uint64_t minimumTableOffset,
+            std::vector<CoffSectionHeader>& sections,
+            std::vector<CoffSymbol>& symbols,
+            std::string& diagnostic)
+        {
+            if (header.symbolCount == 0)
+            {
+                return true;
+            }
+
+            CoffStringTable stringTable;
+            if (!LoadCoffStringTable(bytes, header, minimumTableOffset, stringTable, diagnostic))
+            {
+                return false;
+            }
+
+            constexpr std::uint32_t maxSymbolsToReport = 4096;
+            std::uint32_t recordIndex = 0;
+            bool truncated = false;
+            while (recordIndex < header.symbolCount && symbols.size() < maxSymbolsToReport)
+            {
+                const std::uint64_t offset = static_cast<std::uint64_t>(header.symbolTableOffset) +
+                    static_cast<std::uint64_t>(recordIndex) * 18;
+                CoffSymbol symbol;
+                const std::uint32_t firstNameWord = ReadU32(bytes, offset);
+                if (firstNameWord == 0)
+                {
+                    if (!ReadStringTableName(bytes, stringTable, ReadU32(bytes, offset + 4), symbol.name, diagnostic))
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    symbol.name = ReadFixedString(bytes, offset, 8);
+                }
+                symbol.value = ReadU32(bytes, offset + 8);
+                symbol.sectionNumber = std::bit_cast<std::int16_t>(ReadU16(bytes, offset + 12));
+                symbol.type = ReadU16(bytes, offset + 14);
+                symbol.storageClass = ReadU8(bytes, offset + 16);
+                symbol.auxiliaryRecordCount = ReadU8(bytes, offset + 17);
+                if (symbol.auxiliaryRecordCount > header.symbolCount - recordIndex - 1)
+                {
+                    diagnostic = "COFF auxiliary symbol count exceeds the symbol table.";
+                    return false;
+                }
+                symbols.push_back(std::move(symbol));
+                recordIndex += 1 + symbols.back().auxiliaryRecordCount;
+            }
+            truncated = recordIndex < header.symbolCount;
+
+            for (CoffSectionHeader& section : sections)
+            {
+                if (section.name.size() < 2 || section.name[0] != '/')
+                {
+                    continue;
+                }
+                std::uint32_t stringOffset = 0;
+                const char* firstDigit = section.name.data() + 1;
+                const char* lastDigit = section.name.data() + section.name.size();
+                const auto conversion = std::from_chars(firstDigit, lastDigit, stringOffset);
+                if (conversion.ec == std::errc{} && conversion.ptr == lastDigit)
+                {
+                    std::string resolvedName;
+                    if (!ReadStringTableName(bytes, stringTable, stringOffset, resolvedName, diagnostic))
+                    {
+                        return false;
+                    }
+                    section.name = std::move(resolvedName);
+                }
+            }
+            return true;
+        }
+
+        bool RvaToFileOffset(
+            std::span<const std::byte> bytes,
+            const PeImage& image,
+            std::uint32_t rva,
+            std::uint64_t requiredLength,
+            std::uint64_t& fileOffset,
+            std::uint64_t& availableLength) noexcept
+        {
+            if (rva < image.sizeOfHeaders)
+            {
+                const std::uint64_t available = static_cast<std::uint64_t>(image.sizeOfHeaders) - rva;
+                if (requiredLength <= available && HasRange(bytes, rva, requiredLength))
+                {
+                    fileOffset = rva;
+                    availableLength = available;
+                    return true;
+                }
+                return false;
+            }
+
+            for (const CoffSectionHeader& section : image.sections)
+            {
+                if (rva < section.virtualAddress)
+                {
+                    continue;
+                }
+                const std::uint64_t delta = static_cast<std::uint64_t>(rva) - section.virtualAddress;
+                if (delta >= section.rawDataSize)
+                {
+                    continue;
+                }
+                const std::uint64_t available = static_cast<std::uint64_t>(section.rawDataSize) - delta;
+                const std::uint64_t candidateOffset = static_cast<std::uint64_t>(section.rawDataOffset) + delta;
+                if (requiredLength <= available && HasRange(bytes, candidateOffset, requiredLength))
+                {
+                    fileOffset = candidateOffset;
+                    availableLength = available;
+                    return true;
+                }
+                return false;
+            }
+            return false;
+        }
+
+        bool ReadRvaString(
+            std::span<const std::byte> bytes,
+            const PeImage& image,
+            std::uint32_t rva,
+            std::string& value,
+            std::string& diagnostic)
+        {
+            std::uint64_t fileOffset = 0;
+            std::uint64_t available = 0;
+            if (!RvaToFileOffset(bytes, image, rva, 1, fileOffset, available))
+            {
+                diagnostic = "PE string RVA cannot be mapped to file data.";
+                return false;
+            }
+
+            constexpr std::uint64_t maxStringLength = 4096;
+            const std::uint64_t length = std::min(available, maxStringLength);
+            for (std::uint64_t index = 0; index < length; ++index)
+            {
+                const auto character = ReadU8(bytes, fileOffset + index);
+                if (character == 0)
+                {
+                    return true;
+                }
+                value.push_back(static_cast<char>(character));
+            }
+            diagnostic = "PE string is not null terminated within its mapped data.";
+            return false;
+        }
+
+		bool ParseExportDirectory(
+			std::span<const std::byte> bytes,
+			const PeImage& image,
+			std::ostream& output,
+			std::string& diagnostic)
+		{
+			if (image.dataDirectories.empty() ||
+				(image.dataDirectories[0].virtualAddress == 0 && image.dataDirectories[0].size == 0))
+			{
+				output << "Exports: none\n";
+				return true;
+			}
+			const DataDirectory& directory = image.dataDirectories[0];
+			if (directory.virtualAddress == 0 || directory.size < 40)
+			{
+				diagnostic = "PE export directory has an invalid RVA or size.";
+				return false;
+			}
+
+			std::uint64_t directoryOffset = 0;
+			std::uint64_t available = 0;
+			if (!RvaToFileOffset(bytes, image, directory.virtualAddress, 40, directoryOffset, available))
+			{
+				diagnostic = "PE export directory cannot be mapped to file data.";
+				return false;
+			}
+
+			const std::uint32_t moduleNameRva = ReadU32(bytes, directoryOffset + 12);
+			const std::uint32_t ordinalBase = ReadU32(bytes, directoryOffset + 16);
+			const std::uint32_t functionCount = ReadU32(bytes, directoryOffset + 20);
+			const std::uint32_t nameCount = ReadU32(bytes, directoryOffset + 24);
+			const std::uint32_t functionsRva = ReadU32(bytes, directoryOffset + 28);
+			const std::uint32_t namesRva = ReadU32(bytes, directoryOffset + 32);
+			const std::uint32_t ordinalsRva = ReadU32(bytes, directoryOffset + 36);
+			if (nameCount > functionCount)
+			{
+				diagnostic = "PE export name count exceeds the function count.";
+				return false;
+			}
+
+			std::uint64_t functionsOffset = 0;
+			std::uint64_t namesOffset = 0;
+			std::uint64_t ordinalsOffset = 0;
+			if ((functionCount != 0 &&
+				 !RvaToFileOffset(bytes, image, functionsRva,
+					 static_cast<std::uint64_t>(functionCount) * 4, functionsOffset, available)) ||
+				(nameCount != 0 &&
+				 (!RvaToFileOffset(bytes, image, namesRva,
+					 static_cast<std::uint64_t>(nameCount) * 4, namesOffset, available) ||
+				  !RvaToFileOffset(bytes, image, ordinalsRva,
+					 static_cast<std::uint64_t>(nameCount) * 2, ordinalsOffset, available))))
+			{
+				diagnostic = "PE export address/name tables cannot be mapped to file data.";
+				return false;
+			}
+
+			std::string moduleName;
+			if (moduleNameRva != 0 && !ReadRvaString(bytes, image, moduleNameRva, moduleName, diagnostic))
+			{
+				return false;
+			}
+			output << "Exports:\n"
+				<< "  Module: " << moduleName << '\n'
+				<< "  Ordinal base: " << ordinalBase << '\n'
+				<< "  Function count: " << functionCount << '\n'
+				<< "  Named export count: " << nameCount << '\n';
+
+			constexpr std::uint32_t maxEntriesToReport = 4096;
+			const std::uint32_t entriesToReport = std::min(nameCount, maxEntriesToReport);
+			const std::uint64_t directoryEnd = static_cast<std::uint64_t>(directory.virtualAddress) + directory.size;
+			for (std::uint32_t index = 0; index < entriesToReport; ++index)
+			{
+				const std::uint32_t nameRva = ReadU32(bytes, namesOffset + static_cast<std::uint64_t>(index) * 4);
+				const std::uint16_t functionIndex = ReadU16(bytes, ordinalsOffset + static_cast<std::uint64_t>(index) * 2);
+				if (functionIndex >= functionCount)
+				{
+					diagnostic = "PE export ordinal index exceeds the function table.";
+					return false;
+				}
+
+				std::string name;
+				if (!ReadRvaString(bytes, image, nameRva, name, diagnostic))
+				{
+					return false;
+				}
+				const std::uint32_t functionRva = ReadU32(bytes,
+					functionsOffset + static_cast<std::uint64_t>(functionIndex) * 4);
+				const std::uint64_t ordinal = static_cast<std::uint64_t>(ordinalBase) + functionIndex;
+				output << "  Export: " << name << " (ordinal " << ordinal << ") RVA " << functionRva;
+				if (functionRva >= directory.virtualAddress && functionRva < directoryEnd)
+				{
+					std::string forwarder;
+					if (!ReadRvaString(bytes, image, functionRva, forwarder, diagnostic))
+					{
+						return false;
+					}
+					output << " forwarder " << forwarder;
+				}
+				output << '\n';
+			}
+			if (nameCount > entriesToReport)
+			{
+				output << "  Export listing limited to " << maxEntriesToReport << " entries.\n";
+			}
+			return true;
+		}
+
+		bool ParseImportThunkTable(
+			std::span<const std::byte> bytes,
+			const PeImage& image,
+			std::uint32_t thunkRva,
+			std::uint32_t pointerSize,
+			const std::string& libraryName,
+			std::ostream& output,
+			std::string& diagnostic)
+		{
+			if (thunkRva == 0)
+			{
+				diagnostic = "PE import descriptor has no thunk table.";
+				return false;
+			}
+
+			std::uint64_t thunkOffset = 0;
+			std::uint64_t available = 0;
+			if (!RvaToFileOffset(bytes, image, thunkRva, pointerSize, thunkOffset, available))
+			{
+				diagnostic = "PE import thunk table cannot be mapped to file data.";
+				return false;
+			}
+
+			constexpr std::uint64_t maxThunksToReport = 4096;
+			const std::uint64_t availableEntries = available / pointerSize;
+			const std::uint64_t entriesToRead = std::min(availableEntries, maxThunksToReport);
+			bool terminated = false;
+			for (std::uint64_t index = 0; index < entriesToRead; ++index)
+			{
+				const std::uint64_t entryOffset = thunkOffset + index * pointerSize;
+				const std::uint64_t value = (pointerSize == 8)
+					? ReadU64(bytes, entryOffset)
+					: ReadU32(bytes, entryOffset);
+				if (value == 0)
+				{
+					terminated = true;
+					break;
+				}
+
+				const std::uint64_t ordinalFlag = (pointerSize == 8)
+					? 0x8000000000000000ULL
+					: 0x80000000ULL;
+				if ((value & ordinalFlag) != 0)
+				{
+					output << "    Import: " << libraryName << "!ordinal " << (value & 0xFFFF) << '\n';
+					continue;
+				}
+				if (value > std::numeric_limits<std::uint32_t>::max() - 2ULL)
+				{
+					diagnostic = "PE import-by-name RVA exceeds the supported range.";
+					return false;
+				}
+
+				const std::uint32_t nameRva = static_cast<std::uint32_t>(value + 2);
+				std::uint64_t hintOffset = 0;
+				if (!RvaToFileOffset(bytes, image, static_cast<std::uint32_t>(value), 2, hintOffset, available))
+				{
+					diagnostic = "PE import hint/name record cannot be mapped to file data.";
+					return false;
+				}
+				const std::uint16_t hint = ReadU16(bytes, hintOffset);
+				std::string name;
+				if (!ReadRvaString(bytes, image, nameRva, name, diagnostic))
+				{
+					return false;
+				}
+				output << "    Import: " << libraryName << '!' << name << " (hint " << hint << ")\n";
+			}
+
+			if (!terminated && availableEntries <= maxThunksToReport)
+			{
+				diagnostic = "PE import thunk table has no null terminator.";
+				return false;
+			}
+			if (!terminated)
+			{
+				output << "    Import listing limited to " << maxThunksToReport << " entries.\n";
+			}
+			return true;
+		}
+
+		bool ParseImportDirectory(
+			std::span<const std::byte> bytes,
+			const PeImage& image,
+			std::ostream& output,
+			std::string& diagnostic)
+		{
+			if (image.dataDirectories.size() < 2 ||
+				(image.dataDirectories[1].virtualAddress == 0 && image.dataDirectories[1].size == 0))
+			{
+				output << "Imports: none\n";
+				return true;
+			}
+			const DataDirectory& directory = image.dataDirectories[1];
+			if (directory.virtualAddress == 0 || directory.size < 20)
+			{
+				diagnostic = "PE import directory has an invalid RVA or size.";
+				return false;
+			}
+
+			std::uint64_t directoryOffset = 0;
+			std::uint64_t available = 0;
+			if (!RvaToFileOffset(bytes, image, directory.virtualAddress, directory.size,
+				 directoryOffset, available))
+			{
+				diagnostic = "PE import descriptor table cannot be mapped to file data.";
+				return false;
+			}
+
+			const std::uint64_t descriptorCount = directory.size / 20;
+			constexpr std::uint64_t maxDescriptorsToRead = 4096;
+			const std::uint64_t descriptorsToRead = std::min(descriptorCount, maxDescriptorsToRead);
+			output << "Imports:\n";
+		 bool terminated = false;
+			for (std::uint64_t index = 0; index < descriptorsToRead; ++index)
+			{
+				const std::uint64_t offset = directoryOffset + index * 20;
+				const std::uint32_t originalThunk = ReadU32(bytes, offset);
+				const std::uint32_t nameRva = ReadU32(bytes, offset + 12);
+				const std::uint32_t firstThunk = ReadU32(bytes, offset + 16);
+				if (originalThunk == 0 && ReadU32(bytes, offset + 4) == 0 &&
+					ReadU32(bytes, offset + 8) == 0 && nameRva == 0 && firstThunk == 0)
+				{
+					terminated = true;
+					break;
+				}
+
+				std::string libraryName;
+				if (nameRva == 0 || !ReadRvaString(bytes, image, nameRva, libraryName, diagnostic))
+				{
+					if (diagnostic.empty())
+					{
+						diagnostic = "PE import descriptor has no library name.";
+					}
+					return false;
+				}
+				output << "  Library: " << libraryName << '\n';
+				const std::uint32_t thunkRva = originalThunk != 0 ? originalThunk : firstThunk;
+				const std::uint32_t pointerSize = image.optionalHeaderKind == OptionalHeaderKind::Pe32Plus ? 8 : 4;
+				if (!ParseImportThunkTable(bytes, image, thunkRva, pointerSize, libraryName, output, diagnostic))
+				{
+					return false;
+				}
+			}
+
+			if (!terminated && descriptorCount <= maxDescriptorsToRead)
+			{
+				diagnostic = "PE import descriptor table has no null terminator.";
+				return false;
+			}
+			if (!terminated)
+			{
+				output << "  Import descriptor listing limited to " << maxDescriptorsToRead << " entries.\n";
+			}
+			return true;
+		}
+
+		ParseResult ParseCoffObject(std::span<const std::byte> bytes, std::ostream& output)
+		{
+			CoffObject object;
+			std::string diagnostic;
+			if (!ParseCoffHeader(bytes, 0, object.header, diagnostic))
+			{
+				return Failure(FileFormat::CoffObject, ParseStatus::Malformed, std::move(diagnostic));
+			}
+
+			const std::uint64_t sectionTableOffset = coffHeaderSize + object.header.optionalHeaderSize;
+			if (!HasRange(bytes, coffHeaderSize, object.header.optionalHeaderSize) ||
+				!ParseSections(bytes, sectionTableOffset, object.header, object.sections, diagnostic))
+			{
+				if (diagnostic.empty())
+				{
+					diagnostic = "COFF optional header extends beyond the input.";
+				}
+				return Failure(FileFormat::CoffObject, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			const std::uint64_t sectionTableEnd = sectionTableOffset +
+				static_cast<std::uint64_t>(object.header.sectionCount) * sectionHeaderSize;
+			bool symbolListingTruncated = false;
+			if (!ParseSymbols(bytes, object.header, sectionTableEnd, object.sections,
+				object.symbols, diagnostic, symbolListingTruncated))
+			{
+				return Failure(FileFormat::CoffObject, ParseStatus::Malformed, std::move(diagnostic));
+			}
+
+			output << "COFF File Header\n"
+				<< "  Machine: " << object.header.machine << '\n'
+				<< "  Sections: " << object.header.sectionCount << '\n'
+				<< "  Symbol table offset: " << object.header.symbolTableOffset << '\n'
+				<< "  Symbol count: " << object.header.symbolCount << '\n'
+				<< "  Optional header size: " << object.header.optionalHeaderSize << '\n'
+				<< "  Characteristics: " << object.header.characteristics << '\n';
+			for (std::size_t index = 0; index < object.sections.size(); ++index)
+			{
+				const auto& section = object.sections[index];
+				output << "Section[" << index << "]: " << section.name << '\n'
+					<< "  Virtual address: " << section.virtualAddress << '\n'
+					<< "  Virtual size: " << section.virtualSize << '\n'
+					<< "  Raw data offset: " << section.rawDataOffset << '\n'
+					<< "  Raw data size: " << section.rawDataSize << '\n'
+					<< "  Characteristics: " << section.characteristics << '\n';
+			}
+			output << "Symbols: " << object.symbols.size() << " parsed\n";
+			for (const CoffSymbol& symbol : object.symbols)
+			{
+				output << "  Symbol: " << symbol.name << " value " << symbol.value
+					<< " section " << symbol.sectionNumber << " type " << symbol.type
+					<< " storage class " << static_cast<unsigned int>(symbol.storageClass)
+					<< " auxiliary records " << static_cast<unsigned int>(symbol.auxiliaryRecordCount) << '\n';
+			}
+			if (symbolListingTruncated)
+			{
+				output << "  Symbol listing limited to 4096 primary entries.\n";
+			}
+			return { ParseStatus::Success, FileFormat::CoffObject, {} };
+		}
+
+		ParseResult ParsePeImage(std::span<const std::byte> bytes, std::ostream& output)
+		{
+			PeImage image;
+			std::string diagnostic;
+			if (!ParseDosHeader(bytes, image.dosHeader, diagnostic))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			if (image.dosHeader.peHeaderOffset == 0)
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Unsupported,
+					"MZ image does not contain a PE header.");
+			}
+			if (image.dosHeader.peHeaderOffset < dosHeaderSize)
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed,
+					"PE header offset points inside the DOS header.");
+			}
+			image.peHeaderOffset = image.dosHeader.peHeaderOffset;
+			if (!HasRange(bytes, image.peHeaderOffset, peSignatureSize))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, "Truncated PE signature.");
+			}
+			if (ReadU32(bytes, image.peHeaderOffset) != 0x00004550)
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Unsupported,
+					"MZ image does not contain a PE signature at e_lfanew.");
+			}
+
+			const std::uint64_t coffOffset = static_cast<std::uint64_t>(image.peHeaderOffset) + peSignatureSize;
+			if (!ParseCoffHeader(bytes, coffOffset, image.coffHeader, diagnostic))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			if (image.coffHeader.optionalHeaderSize == 0)
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, "PE image has no optional header.");
+			}
+
+			const std::uint64_t optionalOffset = coffOffset + coffHeaderSize;
+			if (!ParseOptionalHeader(bytes, optionalOffset, image.coffHeader, image, diagnostic))
+			{
+				return Failure(FileFormat::Pe,
+					diagnostic == "Unsupported PE optional-header magic." ? ParseStatus::Unsupported : ParseStatus::Malformed,
+					std::move(diagnostic));
+			}
+
+			const std::uint64_t sectionTableOffset = optionalOffset + image.coffHeader.optionalHeaderSize;
+			if (!ParseSections(bytes, sectionTableOffset, image.coffHeader, image.sections, diagnostic))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			const std::uint64_t sectionTableEnd = sectionTableOffset +
+				static_cast<std::uint64_t>(image.coffHeader.sectionCount) * sectionHeaderSize;
+			if (image.sizeOfHeaders < sectionTableEnd || image.sizeOfHeaders > bytes.size())
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed,
+					"PE SizeOfHeaders does not cover the headers or exceeds the input.");
+			}
+
+			bool symbolListingTruncated = false;
+			if (!ParseSymbols(bytes, image.coffHeader, sectionTableEnd, image.sections,
+				image.symbols, diagnostic, symbolListingTruncated))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+
+			output << "DOS Header\n"
+				<< "  Magic: " << image.dosHeader.magic << '\n'
+				<< "  e_lfanew: " << image.dosHeader.peHeaderOffset << '\n'
+				<< "PE Signature: valid\n"
+				<< "COFF File Header\n"
+				<< "  Machine: " << image.coffHeader.machine << '\n'
+				<< "  Sections: " << image.coffHeader.sectionCount << '\n'
+				<< "  Symbol table offset: " << image.coffHeader.symbolTableOffset << '\n'
+				<< "  Symbol count: " << image.coffHeader.symbolCount << '\n'
+				<< "  Optional header size: " << image.coffHeader.optionalHeaderSize << '\n'
+				<< "  Characteristics: " << image.coffHeader.characteristics << '\n'
+				<< "Optional Header: "
+				<< (image.optionalHeaderKind == OptionalHeaderKind::Pe32 ? "PE32\n" : "PE32+\n")
+				<< "  Image base: " << image.imageBase << '\n'
+				<< "  Size of headers: " << image.sizeOfHeaders << '\n'
+				<< "  Data directories: " << image.dataDirectories.size() << '\n';
+			for (std::size_t index = 0; index < image.sections.size(); ++index)
+			{
+				const auto& section = image.sections[index];
+				output << "Section[" << index << "]: " << section.name << '\n'
+					<< "  Virtual address: " << section.virtualAddress << '\n'
+					<< "  Virtual size: " << section.virtualSize << '\n'
+					<< "  Raw data offset: " << section.rawDataOffset << '\n'
+					<< "  Raw data size: " << section.rawDataSize << '\n'
+					<< "  Characteristics: " << section.characteristics << '\n';
+			}
+			output << "Symbols: " << image.symbols.size() << " parsed\n";
+			for (const CoffSymbol& symbol : image.symbols)
+			{
+				output << "  Symbol: " << symbol.name << " value " << symbol.value
+					<< " section " << symbol.sectionNumber << " type " << symbol.type
+					<< " storage class " << static_cast<unsigned int>(symbol.storageClass)
+					<< " auxiliary records " << static_cast<unsigned int>(symbol.auxiliaryRecordCount) << '\n';
+			}
+			if (symbolListingTruncated)
+			{
+				output << "  Symbol listing limited to 4096 primary entries.\n";
+			}
+			if (!ParseExportDirectory(bytes, image, output, diagnostic))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			if (!ParseImportDirectory(bytes, image, output, diagnostic))
+			{
+				return Failure(FileFormat::Pe, ParseStatus::Malformed, std::move(diagnostic));
+			}
+			return { ParseStatus::Success, FileFormat::Pe, {} };
+		}
+	}
+
+	ParseResult ParseCoffPe(std::span<const std::byte> bytes, std::ostream& output)
+	{
+		const FormatDetection detection = DetectFormat(bytes);
+		if (detection.status == DetectionStatus::Malformed)
+		{
+			return Failure(detection.format, ParseStatus::Malformed, detection.diagnostic);
+		}
+		if (detection.status != DetectionStatus::Detected ||
+			(detection.format != FileFormat::Pe && detection.format != FileFormat::CoffObject))
+		{
+			return Failure(detection.format, ParseStatus::Unsupported,
+				"Input is not a supported PE image or COFF object.");
+		}
+
+		return detection.format == FileFormat::Pe
+			? ParsePeImage(bytes, output)
+			: ParseCoffObject(bytes, output);
+	}
+}
