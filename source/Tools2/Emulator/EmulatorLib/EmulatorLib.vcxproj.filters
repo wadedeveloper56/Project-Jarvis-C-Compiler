@@ -27,6 +27,9 @@
     <ClInclude Include="include\SegmentRegister.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\CPU386.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EmulatorLib.cpp">
@@ -39,6 +42,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="SegmentRegister.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CPU386.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
