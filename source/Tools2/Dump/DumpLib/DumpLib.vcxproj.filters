@@ -26,11 +26,22 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\driver.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="src\file_loader.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="src\hex_dump.cpp"><Filter>Source Files</Filter></ClCompile>
-    <ClCompile Include="src\format_router.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\driver.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\file_loader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\hex_dump.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\format_router.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="pch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\coff_pe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

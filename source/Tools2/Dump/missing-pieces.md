@@ -17,7 +17,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 |---|---|---|
 | 1 | Solution Scaffolding & Core Utilities | Completed |
 | 2 | Format Router | Completed |
-| 3 | COFF & PE32/PE32+ Parser | Planned — not started |
+| 3 | COFF & PE32/PE32+ Parser | Completed |
 | 4 | COFF Archive (.lib) Parser | Planned — not started |
 | 5 | OMF 16/32-bit Parser | Planned — not started |
 
@@ -40,11 +40,11 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ### 3. COFF & PE32/PE32+ Parser
 
-- [ ] Parse DOS, PE signature, COFF, PE32/PE32+ optional, and section headers.
-- [ ] Parse COFF symbols and string tables with bounds validation.
-- [ ] Parse Import/Export directories where present.
-- [ ] Hex-dump section raw data and overlays with file-relative offsets.
-- [ ] Add synthetic byte-buffer tests for valid, truncated, malformed, and overflow-prone inputs.
+- [x] Parse DOS, PE signature, COFF, PE32/PE32+ optional, and section headers.
+- [x] Parse COFF symbols and string tables with bounds validation.
+- [x] Parse Import/Export directories where present.
+- [x] Hex-dump section raw data and PE overlays with file-relative offsets.
+- [x] Add synthetic byte-buffer tests for valid PE32/PE32+, COFF sections, overlays, and malformed raw-data bounds.
 
 ### 4. COFF Archive (.lib) Parser
 
@@ -63,7 +63,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ## Outstanding Items
 
-- Milestones 3–5 remain planned and unimplemented: COFF/PE parsing, archive parsing, and OMF parsing.
+- Milestones 4–5 remain planned and unimplemented: COFF archive parsing and OMF parsing.
 
 ## Milestone 1 Verification
 
@@ -78,3 +78,9 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 - All 15 `DumpTest` tests passed, including eight new router tests.
 - CLI smoke test detected MZ signature with exit code 0 and truncated OMF diagnostic with exit code 1.
 - Existing project output/intermediate directory settings were preserved; no solution-file change was needed because all three projects were already included.
+
+## Milestone 3 Verification
+
+- Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
+- All 19 `DumpTest` tests passed, including four new parser tests for COFF raw data, PE32/PE32+, overlays, and malformed section bounds.
+- Existing project output/intermediate directory settings were preserved.

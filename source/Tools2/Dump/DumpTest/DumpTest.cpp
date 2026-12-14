@@ -34,11 +34,48 @@ namespace
         }
     }
 
+    void WriteText(std::vector<std::byte>& bytes, std::size_t offset, std::string_view value)
+    {
+        for (std::size_t index = 0; index < value.size(); ++index)
+        {
+            bytes[offset + index] = static_cast<std::byte>(value[index]);
+        }
+    }
+
     std::vector<std::byte> MakeCoffObject(std::uint16_t machine, std::uint16_t sectionCount = 1)
     {
         std::vector<std::byte> bytes(20 + static_cast<std::size_t>(sectionCount) * 40);
         WriteU16(bytes, 0, machine);
         WriteU16(bytes, 2, sectionCount);
+        return bytes;
+    }
+
+    std::vector<std::byte> MakePeImage(bool pe32Plus, bool withOverlay = false)
+    {
+        const std::size_t optionalSize = pe32Plus ? 112 : 96;
+        const std::size_t sectionOffset = 88 + optionalSize;
+        const std::size_t dataOffset = sectionOffset + 40;
+        std::vector<std::byte> bytes(dataOffset + 2 + (withOverlay ? 1 : 0));
+        WriteText(bytes, 0, "MZ");
+        WriteU32(bytes, 60, 64);
+        WriteU32(bytes, 64, 0x00004550);
+        WriteU16(bytes, 68, pe32Plus ? 0x8664 : 0x014C);
+        WriteU16(bytes, 70, 1);
+        WriteU16(bytes, 84, static_cast<std::uint16_t>(optionalSize));
+        WriteU16(bytes, 88, pe32Plus ? 0x020B : 0x010B);
+        WriteU32(bytes, 88 + 60, static_cast<std::uint32_t>(dataOffset));
+        WriteU32(bytes, 88 + (pe32Plus ? 108 : 92), 0);
+        WriteText(bytes, sectionOffset, ".text");
+        WriteU32(bytes, sectionOffset + 8, 2);
+        WriteU32(bytes, sectionOffset + 12, 0x1000);
+        WriteU32(bytes, sectionOffset + 16, 2);
+        WriteU32(bytes, sectionOffset + 20, static_cast<std::uint32_t>(dataOffset));
+        bytes[dataOffset] = std::byte{ 0x41 };
+        bytes[dataOffset + 1] = std::byte{ 0x42 };
+        if (withOverlay)
+        {
+            bytes[dataOffset + 2] = std::byte{ 0x5A };
+        }
         return bytes;
     }
 }
@@ -231,6 +268,61 @@ namespace DumpTest
         {
             Assert::IsTrue(dumplib::FormatName(dumplib::FileFormat::CoffObject) == "COFF object");
             Assert::IsTrue(dumplib::FormatName(dumplib::FileFormat::Unknown) == "Unknown");
+        }
+    };
+
+    TEST_CLASS(CoffPeParserTests)
+    {
+    public:
+        TEST_METHOD(ParsesCoffSectionAndDumpsRawDataAtFileOffset)
+        {
+            auto bytes = MakeCoffObject(0x014C);
+            WriteText(bytes, 20, ".text");
+            WriteU32(bytes, 20 + 16, 2);
+            WriteU32(bytes, 20 + 20, static_cast<std::uint32_t>(bytes.size()));
+            bytes.push_back(std::byte{ 0x43 });
+            bytes.push_back(std::byte{ 0x44 });
+
+            std::ostringstream output;
+            const auto result = dumplib::ParseCoffPe(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Section data: .text") != std::string::npos);
+            Assert::IsTrue(output.str().find("0000003C  43 44") != std::string::npos);
+        }
+
+        TEST_METHOD(ParsesPe32AndReportsOverlay)
+        {
+            const auto bytes = MakePeImage(false, true);
+            std::ostringstream output;
+            const auto result = dumplib::ParseCoffPe(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Optional Header: PE32") != std::string::npos);
+            Assert::IsTrue(output.str().find("Overlay: offset 226 size 1") != std::string::npos);
+            Assert::IsTrue(output.str().find("000000E2  5A") != std::string::npos);
+        }
+
+        TEST_METHOD(ParsesPe32Plus)
+        {
+            const auto bytes = MakePeImage(true);
+            std::ostringstream output;
+            const auto result = dumplib::ParseCoffPe(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Optional Header: PE32+") != std::string::npos);
+        }
+
+        TEST_METHOD(RejectsCoffSectionDataOutsideInput)
+        {
+            auto bytes = MakeCoffObject(0x014C);
+            WriteU32(bytes, 20 + 16, 4);
+            WriteU32(bytes, 20 + 20, static_cast<std::uint32_t>(bytes.size()));
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseCoffPe(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Malformed);
         }
     };
 }

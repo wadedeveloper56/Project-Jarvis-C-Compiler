@@ -1,0 +1,47 @@
+﻿#include "pch.h"
+
+#include <dumplib/dumplib.hpp>
+
+#include <ostream>
+
+namespace dumplib
+{
+	int Driver::run(int argc, char* argv[], std::ostream& output, std::ostream& error)
+	{
+		if (argc != 2 || argv == nullptr || argv[1] == nullptr)
+		{
+			error << "Usage: dump <file>\n";
+			return 2;
+		}
+
+		const FileLoadResult loadedFile = LoadFile(std::filesystem::path(argv[1]));
+		if (!loadedFile)
+		{
+			error << "error: " << loadedFile.diagnostic << '\n';
+			return 1;
+		}
+
+        const FormatDetection detection = DetectFormat(loadedFile.bytes);
+        if (detection.status == DetectionStatus::Malformed)
+        {
+            error << "error: " << detection.diagnostic << '\n';
+            return 1;
+        }
+
+        output << "Format: " << FormatName(detection.format) << '\n';
+
+        if (detection.format == ImageFormat::Pe || detection.format == ImageFormat::CoffObject)
+        {
+            const ParseResult result = ParseCoffPe(loadedFile.bytes, output);
+            if (result.status != ParseStatus::Success)
+            {
+                error << "error: " << result.diagnostic << '\n';
+                return 1;
+            }
+            return 0;
+        }
+
+		HexDump(loadedFile.bytes, 0, output);
+		return 0;
+	}
+}

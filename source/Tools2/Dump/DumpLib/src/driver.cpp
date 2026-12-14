@@ -29,6 +29,18 @@ namespace dumplib
         }
 
         output << "Format: " << FormatName(detection.format) << '\n';
+
+        if (detection.format == FileFormat::Pe || detection.format == FileFormat::CoffObject)
+        {
+            const ParseResult result = ParseCoffPe(loadedFile.bytes, output);
+            if (result.status != ParseStatus::Success)
+            {
+                error << "error: " << result.diagnostic << '\n';
+                return 1;
+            }
+            return 0;
+        }
+
 		HexDump(loadedFile.bytes, 0, output);
 		return 0;
 	}

@@ -180,6 +180,7 @@
     <ClInclude Include="include\dumplib\dumplib.hpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\coff_pe.cpp" />
     <ClCompile Include="src\driver.cpp" />
     <ClCompile Include="src\file_loader.cpp" />
     <ClCompile Include="src\hex_dump.cpp" />
