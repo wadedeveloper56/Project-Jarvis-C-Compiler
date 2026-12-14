@@ -6,9 +6,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <optional>
+#include <vector>
 
 namespace emulatorlib
 {
+	class MemoryBus;
+	class RealModeServices;
+
 	enum class Gpr32 : std::uint8_t
 	{
 		Eax = 0,
@@ -19,6 +24,14 @@ namespace emulatorlib
 		Ebp = 5,
 		Esi = 6,
 		Edi = 7
+	};
+
+	struct SegmentDescriptor
+	{
+		std::uint32_t base = 0;
+		std::uint32_t limit = 0xFFFF;
+		std::uint8_t access = 0x92;
+		std::uint8_t flags = 0;
 	};
 
 	enum class Gpr8 : std::uint8_t
@@ -83,6 +96,7 @@ namespace emulatorlib
 	{
 	public:
 		CPU386() noexcept;
+		void reset() noexcept;
 
 		std::uint32_t read32(Gpr32 index) const;
 		std::uint16_t read16(Gpr32 index) const;
@@ -98,16 +112,32 @@ namespace emulatorlib
 
 		std::uint32_t controlRegister(std::uint8_t index) const;
 		void setControlRegister(std::uint8_t index, std::uint32_t value);
+		void setControlRegister(MemoryBus& memory, std::uint8_t index, std::uint32_t value);
 		const DescriptorTableRegister& gdtr() const noexcept;
 		void setGdtr(DescriptorTableRegister value) noexcept;
 		const DescriptorTableRegister& idtr() const noexcept;
 		void setIdtr(DescriptorTableRegister value) noexcept;
+		void loadSegmentSelector(MemoryBus& memory, SegmentRegisterId id, std::uint16_t selector);
+		void farJump(MemoryBus& memory, std::uint16_t selector, std::uint32_t offset);
+		std::uint16_t allocateLdtDescriptor();
+		std::uint16_t allocateLdtDescriptors(std::uint16_t count);
+		void freeLdtDescriptor(std::uint16_t selector);
+		SegmentDescriptor ldtDescriptor(std::uint16_t selector) const;
+		void setLdtDescriptor(std::uint16_t selector, SegmentDescriptor descriptor);
+		void setLdtDescriptorBase(std::uint16_t selector, std::uint32_t base);
+		void setLdtDescriptorLimit(std::uint16_t selector, std::uint32_t limit);
+		void setLdtDescriptorAccess(std::uint16_t selector, std::uint8_t access, std::uint8_t flags);
 
 		SegmentRegister& segment(SegmentRegisterId id);
 		const SegmentRegister& segment(SegmentRegisterId id) const;
 
 		InstructionSizes decodePrefixes(std::span<const std::uint8_t> instruction, bool defaultOperand32, bool defaultAddress32) const;
 		ModRMDecode decodeModRM(std::span<const std::uint8_t> encoded, bool address32) const;
+
+		bool halted() const noexcept;
+		void resetExecutionState() noexcept;
+		void step(MemoryBus& memory, RealModeServices& services);
+		std::size_t run(MemoryBus& memory, RealModeServices& services, std::size_t instructionLimit = 1000000);
 
 	private:
 		std::array<Register32, 8> registers_{};
@@ -117,5 +147,7 @@ namespace emulatorlib
 		DescriptorTableRegister gdtr_{};
 		DescriptorTableRegister idtr_{};
 		std::array<SegmentRegister, 6> segments_{};
+		std::vector<std::optional<SegmentDescriptor>> ldtDescriptors_;
+		bool halted_ = false;
 	};
 }

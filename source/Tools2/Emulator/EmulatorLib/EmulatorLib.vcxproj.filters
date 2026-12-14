@@ -30,6 +30,12 @@
     <ClInclude Include="include\CPU386.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\RealModeServices.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\DosProgramLoader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="EmulatorLib.cpp">
@@ -45,6 +51,15 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="CPU386.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="RealModeServices.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="DosProgramLoader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="CPU386Execution.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

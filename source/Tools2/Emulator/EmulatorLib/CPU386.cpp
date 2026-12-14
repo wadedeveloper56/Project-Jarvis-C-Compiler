@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "CPU386.h"
 
+#include "MemoryBus.h"
+
 #include <stdexcept>
 
 namespace emulatorlib
@@ -68,7 +70,28 @@ namespace emulatorlib
 		}
 	}
 
-	CPU386::CPU386() noexcept = default;
+	CPU386::CPU386() noexcept
+	{
+		ldtDescriptors_.resize(1);
+	}
+
+	void CPU386::reset() noexcept
+	{
+		registers_ = {};
+		eip_ = 0;
+		eflags_ = 0x202;
+		controlRegisters_ = {};
+		gdtr_ = {};
+		idtr_ = {};
+		ldtDescriptors_.clear();
+		ldtDescriptors_.resize(1);
+		for (SegmentRegister& segmentRegister : segments_)
+		{
+			segmentRegister.loadRealMode(0);
+		}
+		segments_[static_cast<std::size_t>(SegmentRegisterId::Cs)].loadDescriptor(0, 0, 0xFFFF, false, 0x9B);
+		halted_ = false;
+	}
 
 	std::uint32_t CPU386::read32(Gpr32 index) const
 	{
@@ -140,6 +163,12 @@ namespace emulatorlib
 		controlRegisters_.at(index) = value;
 	}
 
+	void CPU386::setControlRegister(MemoryBus& memory, std::uint8_t index, std::uint32_t value)
+	{
+		static_cast<void>(memory);
+		controlRegisters_.at(index) = value;
+	}
+
 	const DescriptorTableRegister& CPU386::gdtr() const noexcept
 	{
 		return gdtr_;
@@ -158,6 +187,179 @@ namespace emulatorlib
 	void CPU386::setIdtr(DescriptorTableRegister value) noexcept
 	{
 		idtr_ = value;
+	}
+
+	void CPU386::loadSegmentSelector(MemoryBus& memory, SegmentRegisterId id, std::uint16_t selector)
+	{
+		const std::uint32_t tableOffset = selector & 0xFFF8u;
+		if ((selector & 0x04u) != 0)
+		{
+			const std::size_t index = tableOffset / 8u;
+			if (index >= ldtDescriptors_.size() || !ldtDescriptors_[index].has_value())
+			{
+				throw std::runtime_error("LDT selector does not identify an allocated descriptor.");
+			}
+			const SegmentDescriptor& descriptor = *ldtDescriptors_[index];
+			const bool codeSegment = (descriptor.access & 0x08u) != 0;
+			const std::uint8_t selectorPrivilege = static_cast<std::uint8_t>(selector & 0x03u);
+			const std::uint8_t descriptorPrivilege = static_cast<std::uint8_t>((descriptor.access >> 5) & 0x03u);
+			if ((descriptor.access & 0x80u) == 0 || (descriptor.access & 0x10u) == 0 ||
+				(id != SegmentRegisterId::Cs && selectorPrivilege < descriptorPrivilege) ||
+				(id == SegmentRegisterId::Cs && !codeSegment) ||
+				(id == SegmentRegisterId::Ss && (codeSegment || (descriptor.access & 0x02u) == 0)))
+			{
+				throw std::runtime_error("LDT descriptor is not valid for the target segment register.");
+			}
+			if (id == SegmentRegisterId::Cs)
+			{
+				const std::uint8_t currentPrivilege = static_cast<std::uint8_t>(segment(SegmentRegisterId::Cs).selector() & 0x03u);
+				if (descriptorPrivilege != currentPrivilege || selectorPrivilege != currentPrivilege)
+				{
+					throw std::runtime_error("Privilege-changing far control transfers are unsupported.");
+				}
+			}
+			std::uint32_t limit = descriptor.limit;
+			if ((descriptor.flags & 0x08u) != 0) limit = (limit << 12) | 0xFFFu;
+			segment(id).loadDescriptor(selector, descriptor.base, limit, (descriptor.flags & 0x04u) != 0, descriptor.access);
+			return;
+		}
+
+		const DescriptorTableRegister& table = gdtr_;
+		if (tableOffset + 7u > table.limit)
+		{
+			throw std::out_of_range("Segment selector exceeds descriptor table limit.");
+		}
+		const std::uint64_t descriptorAddress64 = static_cast<std::uint64_t>(table.base) + tableOffset;
+		if (descriptorAddress64 + 7u > std::numeric_limits<std::uint32_t>::max())
+		{
+			throw std::out_of_range("Segment descriptor address exceeds linear address range.");
+		}
+		const std::uint32_t descriptorAddress = static_cast<std::uint32_t>(descriptorAddress64);
+		const std::uint64_t descriptorEnd = static_cast<std::uint64_t>(descriptorAddress) + 7u;
+		if (descriptorEnd > std::numeric_limits<std::uint32_t>::max())
+		{
+			throw std::out_of_range("Segment descriptor address exceeds linear address range.");
+		}
+
+		const std::uint64_t raw = memory.read32(descriptorAddress) |
+			(static_cast<std::uint64_t>(memory.read32(descriptorAddress + 4u)) << 32);
+		std::uint32_t limit = static_cast<std::uint32_t>((raw & 0xFFFFu) | (((raw >> 48) & 0x0Fu) << 16));
+		const std::uint32_t base = static_cast<std::uint32_t>(((raw >> 16) & 0xFFFFu) | (((raw >> 32) & 0xFFu) << 16) | (((raw >> 56) & 0xFFu) << 24));
+		const std::uint8_t access = static_cast<std::uint8_t>((raw >> 40) & 0xFFu);
+		const std::uint8_t flags = static_cast<std::uint8_t>((raw >> 52) & 0x0Fu);
+		const std::uint8_t selectorPrivilege = static_cast<std::uint8_t>(selector & 0x03u);
+		const std::uint8_t descriptorPrivilege = static_cast<std::uint8_t>((access >> 5) & 0x03u);
+		if ((access & 0x10u) == 0 || (access & 0x80u) == 0)
+		{
+			throw std::runtime_error("Segment descriptor is not a present code/data descriptor.");
+		}
+		if (id != SegmentRegisterId::Cs && selectorPrivilege < descriptorPrivilege)
+		{
+			throw std::runtime_error("Selector privilege is insufficient for the descriptor DPL.");
+		}
+		const bool codeSegment = (access & 0x08u) != 0;
+		if (id == SegmentRegisterId::Cs)
+		{
+			const std::uint8_t currentPrivilege = static_cast<std::uint8_t>(segment(SegmentRegisterId::Cs).selector() & 0x03u);
+			if (descriptorPrivilege != currentPrivilege || selectorPrivilege != currentPrivilege)
+			{
+				throw std::runtime_error("Privilege-changing far control transfers are unsupported.");
+			}
+		}
+		if (id == SegmentRegisterId::Cs && !codeSegment)
+		{
+			throw std::runtime_error("CS requires a code-segment descriptor.");
+		}
+		if (id == SegmentRegisterId::Ss && (codeSegment || (access & 0x02u) == 0))
+		{
+			throw std::runtime_error("SS requires a writable data-segment descriptor.");
+		}
+		if ((flags & 0x08u) != 0)
+		{
+			limit = (limit << 12) | 0xFFFu;
+		}
+		segment(id).loadDescriptor(selector, base, limit, (flags & 0x04u) != 0, access);
+	}
+
+	std::uint16_t CPU386::allocateLdtDescriptor()
+	{
+		return allocateLdtDescriptors(1);
+	}
+
+	std::uint16_t CPU386::allocateLdtDescriptors(std::uint16_t count)
+	{
+		if (count == 0) throw std::invalid_argument("LDT descriptor allocation count must be non-zero.");
+		for (std::size_t start = 1; start + count <= ldtDescriptors_.size(); ++start)
+		{
+			bool available = true;
+			for (std::size_t offset = 0; offset < count; ++offset)
+			{
+				if (ldtDescriptors_[start + offset].has_value()) available = false;
+			}
+			if (available)
+			{
+				for (std::size_t offset = 0; offset < count; ++offset) ldtDescriptors_[start + offset] = SegmentDescriptor{};
+				return static_cast<std::uint16_t>((start << 3) | 0x07u);
+			}
+		}
+		if (ldtDescriptors_.size() + count > 8192) throw std::runtime_error("LDT descriptor table is full.");
+		const std::size_t start = ldtDescriptors_.size();
+		ldtDescriptors_.resize(start + count);
+		for (std::size_t offset = 0; offset < count; ++offset) ldtDescriptors_[start + offset] = SegmentDescriptor{};
+		return static_cast<std::uint16_t>((start << 3) | 0x07u);
+	}
+
+	void CPU386::freeLdtDescriptor(std::uint16_t selector)
+	{
+		if ((selector & 0x07u) != 0x07u) throw std::invalid_argument("Selector is not an allocated ring-3 LDT descriptor.");
+		const std::size_t index = (selector & 0xFFF8u) / 8u;
+		if (index == 0 || index >= ldtDescriptors_.size() || !ldtDescriptors_[index].has_value()) throw std::out_of_range("LDT descriptor is not allocated.");
+		ldtDescriptors_[index].reset();
+	}
+
+	SegmentDescriptor CPU386::ldtDescriptor(std::uint16_t selector) const
+	{
+		if ((selector & 0x04u) == 0) throw std::invalid_argument("Selector does not reference the LDT.");
+		const std::size_t index = (selector & 0xFFF8u) / 8u;
+		if (index >= ldtDescriptors_.size() || !ldtDescriptors_[index].has_value()) throw std::out_of_range("LDT descriptor is not allocated.");
+		return *ldtDescriptors_[index];
+	}
+
+	void CPU386::setLdtDescriptor(std::uint16_t selector, SegmentDescriptor descriptor)
+	{
+		if ((selector & 0x04u) == 0) throw std::invalid_argument("Selector does not reference the LDT.");
+		const std::size_t index = (selector & 0xFFF8u) / 8u;
+		if (index >= ldtDescriptors_.size() || !ldtDescriptors_[index].has_value()) throw std::out_of_range("LDT descriptor is not allocated.");
+		ldtDescriptors_[index] = descriptor;
+	}
+
+	void CPU386::setLdtDescriptorBase(std::uint16_t selector, std::uint32_t base)
+	{
+		SegmentDescriptor descriptor = ldtDescriptor(selector);
+		descriptor.base = base;
+		setLdtDescriptor(selector, descriptor);
+	}
+
+	void CPU386::setLdtDescriptorLimit(std::uint16_t selector, std::uint32_t limit)
+	{
+		SegmentDescriptor descriptor = ldtDescriptor(selector);
+		descriptor.limit = limit;
+		setLdtDescriptor(selector, descriptor);
+	}
+
+	void CPU386::setLdtDescriptorAccess(std::uint16_t selector, std::uint8_t access, std::uint8_t flags)
+	{
+		SegmentDescriptor descriptor = ldtDescriptor(selector);
+		descriptor.access = access;
+		descriptor.flags = static_cast<std::uint8_t>(flags & 0x0Fu);
+		setLdtDescriptor(selector, descriptor);
+	}
+
+	void CPU386::farJump(MemoryBus& memory, std::uint16_t selector, std::uint32_t offset)
+	{
+		loadSegmentSelector(memory, SegmentRegisterId::Cs, selector);
+		static_cast<void>(segment(SegmentRegisterId::Cs).translate(offset, 1, SegmentOperation::Execute));
+		eip_ = segment(SegmentRegisterId::Cs).is_32bit() ? offset : static_cast<std::uint16_t>(offset);
 	}
 
 	SegmentRegister& CPU386::segment(SegmentRegisterId id)
