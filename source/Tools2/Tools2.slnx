@@ -33,6 +33,7 @@
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
   </Folder>
   <Folder Name="/Dump/">
+    <File Path="../../.copilot/plans/dump-architecture.md" />
     <File Path=".github/instructions/dump.instructions.md" />
     <File Path="Dump/agent mode prompts.md" />
     <File Path="Dump/copilot-instructions.md" />
