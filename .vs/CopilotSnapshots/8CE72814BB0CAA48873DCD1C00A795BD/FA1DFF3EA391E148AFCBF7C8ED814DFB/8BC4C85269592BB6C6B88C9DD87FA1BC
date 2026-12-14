@@ -1,0 +1,15 @@
+﻿static int equal(const char *left, const char *right)
+{
+	while (*left != 0 && *left == *right)
+	{
+		++left;
+		++right;
+	}
+	return *left == *right;
+}
+
+int main(int argc, char **argv)
+{
+	return argc == 3 && argv[0][0] != 0 && equal(argv[1], "alpha") &&
+		equal(argv[2], "two words") ? 0 : 41;
+}
