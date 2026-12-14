@@ -1,4 +1,4 @@
-// DumpLib.cpp : Defines the functions for the static library.
+﻿// DumpLib.cpp : Defines the functions for the static library.
 //
 
 #include "pch.h"

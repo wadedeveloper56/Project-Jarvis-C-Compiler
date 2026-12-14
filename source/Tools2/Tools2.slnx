@@ -37,6 +37,7 @@
     <File Path=".github/instructions/dump.instructions.md" />
     <File Path="Dump/agent mode prompts.md" />
     <File Path="Dump/copilot-instructions.md" />
+    <File Path="Dump/missing-pieces.md" />
     <File Path="Dump/plan mode prompt.md" />
     <Project Path="Dump/Dump/Dump.vcxproj" Id="1ffdb22a-655a-411c-880e-ea608c06b471" />
     <Project Path="Dump/DumpLib/DumpLib.vcxproj" Id="7e9f21be-4d26-40af-bd22-9cd66e97831d" />
