@@ -19,7 +19,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 | 2 | Format Router | Completed |
 | 3 | COFF & PE32/PE32+ Parser | Completed |
 | 4 | COFF Archive (.lib) Parser | Completed |
-| 5 | OMF 16/32-bit Parser | Planned — not started |
+| 5 | OMF 16/32-bit Parser | Completed |
 
 ## Milestone Details
 
@@ -55,15 +55,15 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ### 5. OMF 16/32-bit Parser
 
-- [ ] Implement bounded record iteration and record-length/checksum handling.
-- [ ] Parse/report THEADR, LNAMES, SEGDEF, PUBDEF, EXTDEF, LEDATA, LIDATA, FIXUPP, and MODEND.
-- [ ] Hex-dump LEDATA and unknown-record payloads with file-relative offsets.
-- [ ] Add synthetic 16/32-bit tests for supported records, checksums, truncation, and unsupported forms.
-- [ ] Run the full test suite and verify project output/intermediate settings remain unchanged.
+- [x] Implement bounded record iteration and record-length/checksum handling.
+- [x] Parse/report THEADR, LNAMES, SEGDEF, PUBDEF, EXTDEF, LEDATA, LIDATA, FIXUPP, and MODEND.
+- [x] Hex-dump LEDATA and unknown-record payloads with file-relative offsets.
+- [x] Add synthetic 16/32-bit tests for supported records, checksums, truncation, and unsupported forms.
+- [x] Run the Dump test suite and verify project output/intermediate settings remain unchanged.
 
 ## Outstanding Items
 
-- Milestone 5 remains planned and unimplemented: OMF parsing.
+- All five planned Dump milestones are implemented and validated.
 
 ## Milestone 1 Verification
 
@@ -83,6 +83,12 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 - Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
 - All 19 `DumpTest` tests passed, including four new parser tests for COFF raw data, PE32/PE32+, overlays, and malformed section bounds.
+- Existing project output/intermediate directory settings were preserved.
+
+## Milestone 5 Verification
+
+- Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
+- All 28 `DumpTest` tests passed, including five new OMF tests for 16-/32-bit records, LEDATA/LIDATA file offsets, checksums, truncation, malformed names, and unknown-record payloads.
 - Existing project output/intermediate directory settings were preserved.
 
 ## Milestone 4 Verification

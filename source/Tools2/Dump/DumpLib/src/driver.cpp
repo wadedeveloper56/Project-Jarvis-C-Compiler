@@ -31,11 +31,13 @@ namespace dumplib
         output << "Format: " << FormatName(detection.format) << '\n';
 
         if (detection.format == FileFormat::Pe || detection.format == FileFormat::CoffObject ||
-            detection.format == FileFormat::CoffArchive)
+            detection.format == FileFormat::CoffArchive || detection.format == FileFormat::Omf)
         {
             const ParseResult result = detection.format == FileFormat::CoffArchive
                 ? ParseCoffArchive(loadedFile.bytes, output)
-                : ParseCoffPe(loadedFile.bytes, output);
+                : detection.format == FileFormat::Omf
+                    ? ParseOmf(loadedFile.bytes, output)
+                    : ParseCoffPe(loadedFile.bytes, output);
             if (result.status != ParseStatus::Success)
             {
                 error << "error: " << result.diagnostic << '\n';

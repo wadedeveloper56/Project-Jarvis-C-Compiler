@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <initializer_list>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -122,6 +123,32 @@ namespace
     {
         std::vector<std::byte> bytes(20);
         WriteU16(bytes, 0, 0x014C);
+        return bytes;
+    }
+
+    std::vector<std::byte> MakeOmfRecord(std::uint8_t type, std::span<const std::byte> payload)
+    {
+        const auto length = static_cast<std::uint16_t>(payload.size() + 1);
+        std::vector<std::byte> record(payload.size() + 4);
+        record[0] = static_cast<std::byte>(type);
+        WriteU16(record, 1, length);
+        std::copy(payload.begin(), payload.end(), record.begin() + 3);
+        std::uint8_t sum = 0;
+        for (std::size_t index = 0; index + 1 < record.size(); ++index)
+        {
+            sum = static_cast<std::uint8_t>(sum + std::to_integer<std::uint8_t>(record[index]));
+        }
+        record.back() = static_cast<std::byte>(static_cast<std::uint8_t>(0 - sum));
+        return record;
+    }
+
+    std::vector<std::byte> MakeOmfRecords(std::initializer_list<std::vector<std::byte>> records)
+    {
+        std::vector<std::byte> bytes;
+        for (const auto& record : records)
+        {
+            bytes.insert(bytes.end(), record.begin(), record.end());
+        }
         return bytes;
     }
 }
@@ -450,6 +477,95 @@ namespace DumpTest
             const auto result = dumplib::ParseCoffArchive(archive, output);
 
             Assert::IsTrue(result.status == dumplib::ParseStatus::Malformed);
+        }
+    };
+
+    TEST_CLASS(OmfParserTests)
+    {
+    public:
+        TEST_METHOD(ParsesTheadrLnamesExtdefAndModend)
+        {
+            const std::array theadr{ std::byte{ 0x05 }, std::byte{ 'm' }, std::byte{ 'o' }, std::byte{ 'd' },
+                std::byte{ 'u' }, std::byte{ 'l' } };
+            const std::array names{ std::byte{ 0x03 }, std::byte{ 's' }, std::byte{ 'e' }, std::byte{ 'g' } };
+            const std::array external{ std::byte{ 0x01 }, std::byte{ 'x' }, std::byte{ 0x01 } };
+            const std::array modend{ std::byte{ 0x00 } };
+            const auto bytes = MakeOmfRecords({ MakeOmfRecord(0x80, theadr), MakeOmfRecord(0x96, names),
+                MakeOmfRecord(0x8C, external), MakeOmfRecord(0x8A, modend) });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseOmf(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Module name: modul") != std::string::npos);
+            Assert::IsTrue(output.str().find("Record: LNAMES") != std::string::npos);
+            Assert::IsTrue(output.str().find("Record: EXTDEF") != std::string::npos);
+        }
+
+        TEST_METHOD(ParsesThirtyTwoBitRecordsAndDumpsLedataAtFileOffset)
+        {
+            const std::array segdef{ std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x01 } };
+            const std::array pubdef{ std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 },
+                std::byte{ 0x01 }, std::byte{ 'p' }, std::byte{ 0x01 }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 } };
+            const std::array ledata{ std::byte{ 0x01 }, std::byte{ 0x00 }, std::byte{ 0x00 }, std::byte{ 0x00 },
+                std::byte{ 0x00 }, std::byte{ 0x41 }, std::byte{ 0x42 } };
+            const std::array fixupp{ std::byte{ 0x00 } };
+            const std::array modend{ std::byte{ 0x00 } };
+            const auto bytes = MakeOmfRecords({ MakeOmfRecord(0x99, segdef), MakeOmfRecord(0x91, pubdef),
+                MakeOmfRecord(0xA1, ledata), MakeOmfRecord(0x9D, fixupp), MakeOmfRecord(0x8B, modend) });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseOmf(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Record: SEGDEF32") != std::string::npos);
+            Assert::IsTrue(output.str().find("Record: PUBDEF32") != std::string::npos);
+            Assert::IsTrue(output.str().find("Record: LEDATA32") != std::string::npos);
+            Assert::IsTrue(output.str().find("0000001E  41 42") != std::string::npos);
+        }
+
+        TEST_METHOD(ParsesSixteenBitLedataAndLidataPayloads)
+        {
+            const std::array ledata{ std::byte{ 0x01 }, std::byte{ 0x34 }, std::byte{ 0x12 }, std::byte{ 0x41 } };
+            const std::array lidata{ std::byte{ 0x01 }, std::byte{ 0x00 }, std::byte{ 0x00 },
+                std::byte{ 0x01 }, std::byte{ 0x01 }, std::byte{ 'Z' } };
+            const auto bytes = MakeOmfRecords({ MakeOmfRecord(0xA0, ledata), MakeOmfRecord(0xA2, lidata) });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseOmf(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Record: LEDATA ") != std::string::npos);
+            Assert::IsTrue(output.str().find("00000006  41") != std::string::npos);
+            Assert::IsTrue(output.str().find("LIDATA encoded payload") != std::string::npos);
+        }
+
+        TEST_METHOD(RejectsBadChecksumAndTruncatedRecord)
+        {
+            const std::array payload{ std::byte{ 0x01 }, std::byte{ 'm' } };
+            auto invalidChecksum = MakeOmfRecord(0x80, payload);
+            invalidChecksum.back() ^= std::byte{ 0x01 };
+            std::ostringstream output;
+            Assert::IsTrue(dumplib::ParseOmf(invalidChecksum, output).status == dumplib::ParseStatus::Malformed);
+
+            auto truncated = MakeOmfRecord(0x80, payload);
+            truncated.pop_back();
+            std::ostringstream truncatedOutput;
+            Assert::IsTrue(dumplib::ParseOmf(truncated, truncatedOutput).status == dumplib::ParseStatus::Malformed);
+        }
+
+        TEST_METHOD(RejectsMalformedNameAndReportsUnknownRecordPayload)
+        {
+            const std::array invalidNames{ std::byte{ 0x05 }, std::byte{ 'x' } };
+            std::ostringstream invalidOutput;
+            Assert::IsTrue(dumplib::ParseOmf(MakeOmfRecord(0x96, invalidNames), invalidOutput).status == dumplib::ParseStatus::Malformed);
+
+            const std::array unknown{ std::byte{ 0xAB }, std::byte{ 0xCD } };
+            std::ostringstream unknownOutput;
+            const auto result = dumplib::ParseOmf(MakeOmfRecord(0x70, unknown), unknownOutput);
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(unknownOutput.str().find("Unknown record payload at file offset 3") != std::string::npos);
+            Assert::IsTrue(unknownOutput.str().find("Record: Unknown") != std::string::npos);
         }
     };
 }

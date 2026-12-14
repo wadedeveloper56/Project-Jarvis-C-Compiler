@@ -1,12 +1,7 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [
-    {
-      "AbsoluteMoniker": "D:0:0:{0552D333-496A-5ED4-78D5-C90A2A092DA0}|Dump{0552D333-496A-5ED4-78D5-C90A2A092DA0}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{0552D333-496A-5ED4-78D5-C90A2A092DA0}|Dump{0552D333-496A-5ED4-78D5-C90A2A092DA0}|solutionrelative:Dump\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
-    }
-  ],
+  "Documents": [],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -14,7 +9,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -51,20 +46,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "missing-pieces.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md",
-              "RelativeDocumentMoniker": "Dump\\missing-pieces.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md",
-              "RelativeToolTip": "Dump\\missing-pieces.md",
-              "ViewState": "AgIAAAoAAAAAAAAAAAAMwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-14T16:10:59.301Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }
