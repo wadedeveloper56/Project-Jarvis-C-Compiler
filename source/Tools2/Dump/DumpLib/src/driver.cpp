@@ -12,8 +12,7 @@ namespace dumplib
 
         void PrintUsage(std::ostream& error)
         {
-            error << "Dump 1.00.00 - binary file inspection utility\n"
-                << "Usage: dump <file>\n\n"
+            error << "Usage: dump <file>\n\n"
                 << "Parameters:\n"
                 << "  <file>  Path to the binary file to inspect.\n\n"
                 << "Supported formats:\n"
