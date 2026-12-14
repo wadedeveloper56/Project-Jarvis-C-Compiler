@@ -26,6 +26,7 @@ This file tracks outstanding work only. Completed milestone history and validati
 
 ## Symbols, ABI, and runtime interoperability
 
+- [ ] Complete cross-target validation for the new startup modules: assemble, link, and run DOS16, Win16, Win32, and Win64 samples, including representative quoted arguments; record exact toolchain/configuration and test evidence.
 - [ ] Investigate safe cross-target handling for external C symbols that collide with MASM instruction keywords; preserve clear rejection until syntax, object, link, and runtime behavior are proven.
 - [ ] Expand ordinary external-function interoperability beyond the single tested x64 integer call, including additional argument and return types.
 - [ ] Add calling-convention runtime coverage for Masm32 and, where supported, Masm16; distinguish assembler-only and executable tests.
