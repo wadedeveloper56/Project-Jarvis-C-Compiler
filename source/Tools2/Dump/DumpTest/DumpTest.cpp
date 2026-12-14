@@ -3,6 +3,7 @@
 
 #include <dumplib/dumplib.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <sstream>
@@ -76,6 +77,51 @@ namespace
         {
             bytes[dataOffset + 2] = std::byte{ 0x5A };
         }
+        return bytes;
+    }
+
+    std::vector<std::byte> MakeArchiveMember(std::string_view name, std::span<const std::byte> payload)
+    {
+        std::vector<std::byte> member(60 + payload.size() + (payload.size() & 1), std::byte{ ' ' });
+        WriteText(member, 0, name);
+        const std::string size = std::to_string(payload.size());
+        WriteText(member, 48, size);
+        WriteText(member, 58, "`\n");
+        std::copy(payload.begin(), payload.end(), member.begin() + 60);
+        if ((payload.size() & 1) != 0)
+        {
+            member.back() = std::byte{ '\n' };
+        }
+        return member;
+    }
+
+    std::vector<std::byte> MakeArchive(const std::vector<std::vector<std::byte>>& members)
+    {
+        std::vector<std::byte> archive;
+        constexpr std::string_view signature = "!<arch>\n";
+        for (const char character : signature)
+        {
+            archive.push_back(static_cast<std::byte>(character));
+        }
+        for (const auto& member : members)
+        {
+            archive.insert(archive.end(), member.begin(), member.end());
+        }
+        return archive;
+    }
+
+    void WriteBigEndianU32(std::vector<std::byte>& bytes, std::size_t offset, std::uint32_t value)
+    {
+        bytes[offset] = static_cast<std::byte>((value >> 24) & 0xFF);
+        bytes[offset + 1] = static_cast<std::byte>((value >> 16) & 0xFF);
+        bytes[offset + 2] = static_cast<std::byte>((value >> 8) & 0xFF);
+        bytes[offset + 3] = static_cast<std::byte>(value & 0xFF);
+    }
+
+    std::vector<std::byte> MakeEmptyCoffObject()
+    {
+        std::vector<std::byte> bytes(20);
+        WriteU16(bytes, 0, 0x014C);
         return bytes;
     }
 }
@@ -321,6 +367,87 @@ namespace DumpTest
             std::ostringstream output;
 
             const auto result = dumplib::ParseCoffPe(bytes, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Malformed);
+        }
+    };
+
+    TEST_CLASS(CoffArchiveParserTests)
+    {
+    public:
+        TEST_METHOD(ParsesObjectMemberAndLongNameTableWithOddPadding)
+        {
+            const auto object = MakeEmptyCoffObject();
+            const std::string longName = "very_long_object_name.obj/\n";
+            const auto names = std::span(reinterpret_cast<const std::byte*>(longName.data()), longName.size());
+            const auto archive = MakeArchive({
+                MakeArchiveMember("//", names),
+                MakeArchiveMember("/0", object)
+            });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseCoffArchive(archive, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("Member: very_long_object_name.obj") != std::string::npos);
+            Assert::IsTrue(output.str().find("Object member: very_long_object_name.obj") != std::string::npos);
+        }
+
+        TEST_METHOD(ParsesFirstAndSecondLinkerMembers)
+        {
+            std::vector<std::byte> first(10);
+            WriteBigEndianU32(first, 0, 1);
+            WriteBigEndianU32(first, 4, static_cast<std::uint32_t>(8 + 60 + first.size() + (first.size() & 1)));
+            first[8] = std::byte{ 's' };
+            first[9] = std::byte{ 0 };
+
+            const std::size_t secondMemberHeader = 8 + 60 + first.size();
+            std::vector<std::byte> second(16);
+            WriteU32(second, 0, 1);
+            WriteU32(second, 4, static_cast<std::uint32_t>(secondMemberHeader));
+            WriteU32(second, 8, 1);
+            WriteU16(second, 12, 1);
+            second[14] = std::byte{ 's' };
+            second[15] = std::byte{ 0 };
+            const auto object = MakeEmptyCoffObject();
+            const auto secondMember = MakeArchiveMember("/", second);
+            const std::size_t objectHeader = 8 + (60 + first.size()) + (first.size() & 1) + secondMember.size();
+            WriteBigEndianU32(first, 4, static_cast<std::uint32_t>(objectHeader));
+            const auto archive = MakeArchive({
+                MakeArchiveMember("/", first), secondMember, MakeArchiveMember("obj/", object)
+            });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseCoffArchive(archive, output);
+
+            Assert::IsTrue(result.status == dumplib::ParseStatus::Success);
+            Assert::IsTrue(output.str().find("First linker member: 1 symbols") != std::string::npos);
+            Assert::IsTrue(output.str().find("Second linker member: 1 members, 1 symbols") != std::string::npos);
+        }
+
+        TEST_METHOD(RejectsInvalidMemberTrailerAndBounds)
+        {
+            const auto payload = MakeEmptyCoffObject();
+            auto invalidTrailer = MakeArchive({ MakeArchiveMember("obj/", payload) });
+            invalidTrailer[8 + 58] = std::byte{ '!' };
+            std::ostringstream output;
+            Assert::IsTrue(dumplib::ParseCoffArchive(invalidTrailer, output).status == dumplib::ParseStatus::Malformed);
+
+            auto invalidSize = MakeArchive({ MakeArchiveMember("obj/", payload) });
+            WriteText(invalidSize, 8 + 48, "9999999999");
+            std::ostringstream secondOutput;
+            Assert::IsTrue(dumplib::ParseCoffArchive(invalidSize, secondOutput).status == dumplib::ParseStatus::Malformed);
+        }
+
+        TEST_METHOD(RejectsInvalidLongNameReference)
+        {
+            const std::string nameTable = "short.obj/\n";
+            const auto names = std::span(reinterpret_cast<const std::byte*>(nameTable.data()), nameTable.size());
+            const auto object = MakeEmptyCoffObject();
+            const auto archive = MakeArchive({ MakeArchiveMember("//", names), MakeArchiveMember("/99", object) });
+            std::ostringstream output;
+
+            const auto result = dumplib::ParseCoffArchive(archive, output);
 
             Assert::IsTrue(result.status == dumplib::ParseStatus::Malformed);
         }

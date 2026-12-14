@@ -164,4 +164,5 @@ namespace dumplib
 	};
 
 	[[nodiscard]] ParseResult ParseCoffPe(std::span<const std::byte> bytes, std::ostream& output);
+	[[nodiscard]] ParseResult ParseCoffArchive(std::span<const std::byte> bytes, std::ostream& output);
 }

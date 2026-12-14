@@ -18,7 +18,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 | 1 | Solution Scaffolding & Core Utilities | Completed |
 | 2 | Format Router | Completed |
 | 3 | COFF & PE32/PE32+ Parser | Completed |
-| 4 | COFF Archive (.lib) Parser | Planned — not started |
+| 4 | COFF Archive (.lib) Parser | Completed |
 | 5 | OMF 16/32-bit Parser | Planned — not started |
 
 ## Milestone Details
@@ -48,10 +48,10 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ### 4. COFF Archive (.lib) Parser
 
-- [ ] Parse 60-byte member headers, validating trailer, size, bounds, and alignment.
-- [ ] Parse/report first and second linker members and the `//` longnames table.
-- [ ] Route embedded object spans to the COFF parser without copying member payloads.
-- [ ] Add synthetic tests for names, linker members, embedded objects, padding, and malformed inputs.
+- [x] Parse 60-byte member headers, validating trailer, size, bounds, and alignment.
+- [x] Parse/report first and second linker members and the `//` longnames table.
+- [x] Route embedded object spans to the COFF parser without copying member payloads.
+- [x] Add synthetic tests for names, linker members, embedded objects, padding, and malformed inputs.
 
 ### 5. OMF 16/32-bit Parser
 
@@ -63,7 +63,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ## Outstanding Items
 
-- Milestones 4–5 remain planned and unimplemented: COFF archive parsing and OMF parsing.
+- Milestone 5 remains planned and unimplemented: OMF parsing.
 
 ## Milestone 1 Verification
 
@@ -83,4 +83,10 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 - Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
 - All 19 `DumpTest` tests passed, including four new parser tests for COFF raw data, PE32/PE32+, overlays, and malformed section bounds.
+- Existing project output/intermediate directory settings were preserved.
+
+## Milestone 4 Verification
+
+- Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
+- All 23 `DumpTest` tests passed, including four new archive tests for both linker members, long-name resolution, embedded COFF objects, padding, and malformed member records.
 - Existing project output/intermediate directory settings were preserved.

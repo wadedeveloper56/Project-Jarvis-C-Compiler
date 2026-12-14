@@ -3,8 +3,12 @@
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{0552D333-496A-5ED4-78D5-C90A2A092DA0}|Dump{0552D333-496A-5ED4-78D5-C90A2A092DA0}|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}",
-      "RelativeMoniker": "D:0:0:{0552D333-496A-5ED4-78D5-C90A2A092DA0}|Dump{0552D333-496A-5ED4-78D5-C90A2A092DA0}|solutionrelative:Dump\\missing-pieces.md||{24510B54-A648-4D69-A6C5-F68CBDF07546}"
+      "AbsoluteMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\coff_archive.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|solutionrelative:Dump\\DumpLib\\src\\coff_archive.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{581F6B02-83E7-AB98-021C-C6FE83EE23AF}|Dump\\DumpTest\\DumpTest.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{581F6B02-83E7-AB98-021C-C6FE83EE23AF}|Dump\\DumpTest\\DumpTest.vcxproj|solutionrelative:Dump\\DumpTest\\DumpTest.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -55,14 +59,28 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "missing-pieces.md",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md",
-              "RelativeDocumentMoniker": "Dump\\missing-pieces.md",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\missing-pieces.md",
-              "RelativeToolTip": "Dump\\missing-pieces.md",
-              "ViewState": "AgIAAAkAAAAAAAAAAAAMwAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
-              "WhenOpened": "2026-12-14T15:55:39.826Z",
+              "Title": "coff_archive.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\coff_archive.cpp",
+              "RelativeDocumentMoniker": "Dump\\DumpLib\\src\\coff_archive.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\coff_archive.cpp",
+              "RelativeToolTip": "Dump\\DumpLib\\src\\coff_archive.cpp",
+              "ViewState": "AgIAAPQAAAAAAAAAAAAEwAIBAAArAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T16:09:51.979Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "DumpTest.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp",
+              "RelativeDocumentMoniker": "Dump\\DumpTest\\DumpTest.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp",
+              "RelativeToolTip": "Dump\\DumpTest\\DumpTest.cpp",
+              "ViewState": "AgIAAIkBAAAAAAAAAAAEwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T16:06:18.931Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             }
