@@ -44,6 +44,7 @@
     <Project Path="Dump/DumpTest/DumpTest.vcxproj" />
   </Folder>
   <Folder Name="/Emulator/">
+    <File Path="../../.copilot/plans/emulator-architecture.md" />
     <File Path=".github/instructions/emulator.instructions.md" />
     <File Path="Emulator/agent mode prompts.md" />
     <File Path="Emulator/copilot-instructions.md" />
