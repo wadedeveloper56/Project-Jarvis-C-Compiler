@@ -155,6 +155,42 @@ namespace
 
 namespace DumpTest
 {
+    TEST_CLASS(DriverTests)
+    {
+    public:
+        TEST_METHOD(NoArgumentsPrintsDetailedUsage)
+        {
+            char executable[] = "dump";
+            char* arguments[]{ executable };
+            std::ostringstream output;
+            std::ostringstream error;
+
+            const int exitCode = dumplib::Driver::run(1, arguments, output, error);
+
+            Assert::AreEqual(2, exitCode);
+            Assert::IsTrue(output.str().find("Dump -- a file info dump facility v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.") != std::string::npos);
+            Assert::IsTrue(error.str().find("Usage: dump <file>") != std::string::npos);
+            Assert::IsTrue(error.str().find("Parameters:") != std::string::npos);
+            Assert::IsTrue(error.str().find("Supported formats:") != std::string::npos);
+            Assert::IsTrue(error.str().find("Exit codes:") != std::string::npos);
+        }
+
+        TEST_METHOD(BannerPrintsBeforeFileLoadErrors)
+        {
+            char executable[] = "dump";
+            char missingFile[] = "missing-dump-banner-fixture.bin";
+            char* arguments[]{ executable, missingFile };
+            std::ostringstream output;
+            std::ostringstream error;
+
+            const int exitCode = dumplib::Driver::run(2, arguments, output, error);
+
+            Assert::AreEqual(1, exitCode);
+            Assert::IsTrue(output.str().starts_with("Dump -- a file info dump facility v1.00.00"));
+            Assert::IsTrue(error.str().starts_with("error:"));
+        }
+    };
+
     TEST_CLASS(HexDumpTests)
     {
     public:

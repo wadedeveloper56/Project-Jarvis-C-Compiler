@@ -6,11 +6,38 @@
 
 namespace dumplib
 {
+    namespace
+    {
+        constexpr char banner[] = "Dump -- a file info dump facility v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.\n";
+
+        void PrintUsage(std::ostream& error)
+        {
+            error << "Dump 1.00.00 - binary file inspection utility\n"
+                << "Usage: dump <file>\n\n"
+                << "Parameters:\n"
+                << "  <file>  Path to the binary file to inspect.\n\n"
+                << "Supported formats:\n"
+                << "  PE/DOS images       Headers, sections, symbols, imports, exports, and overlay\n"
+                << "  COFF objects        File/section headers, symbols, and raw section data\n"
+                << "  COFF archives (.lib) Members, linker tables, long names, and embedded objects\n"
+                << "  OMF modules         Records, checksums, and LEDATA/LIDATA payloads\n"
+                << "  Other files         16-byte hexadecimal and ASCII dump\n\n"
+                << "Examples:\n"
+                << "  dump program.exe\n"
+                << "  dump library.lib\n\n"
+                << "Exit codes:\n"
+                << "  0  File inspected successfully\n"
+                << "  1  File could not be loaded or is malformed/unsupported\n"
+                << "  2  Invalid command-line arguments\n";
+        }
+    }
+
 	int Driver::run(int argc, char* argv[], std::ostream& output, std::ostream& error)
 	{
+        output << banner;
 		if (argc != 2 || argv == nullptr || argv[1] == nullptr)
 		{
-			error << "Usage: dump <file>\n";
+            PrintUsage(error);
 			return 2;
 		}
 

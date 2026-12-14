@@ -1,7 +1,20 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{7E9F21BE-4D26-40AF-BD22-9CD66E97831D}|Dump\\DumpLib\\DumpLib.vcxproj|solutionrelative:Dump\\DumpLib\\src\\driver.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{581F6B02-83E7-AB98-021C-C6FE83EE23AF}|Dump\\DumpTest\\DumpTest.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{581F6B02-83E7-AB98-021C-C6FE83EE23AF}|Dump\\DumpTest\\DumpTest.vcxproj|solutionrelative:Dump\\DumpTest\\DumpTest.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{486C7DC3-AC83-414D-9409-09D893202671}|JWlink2\\JWlink2\\JWlink2.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{486C7DC3-AC83-414D-9409-09D893202671}|JWlink2\\JWlink2\\JWlink2.vcxproj|solutionrelative:JWlink2\\JWlink2\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -9,8 +22,50 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": -1,
+          "SelectedChildIndex": 1,
           "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "DumpTest.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp",
+              "RelativeDocumentMoniker": "Dump\\DumpTest\\DumpTest.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpTest\\DumpTest.cpp",
+              "RelativeToolTip": "Dump\\DumpTest\\DumpTest.cpp",
+              "ViewState": "AgIAAJ8AAAAAAAAAAAAmwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T18:05:55.238Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "driver.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp",
+              "RelativeDocumentMoniker": "Dump\\DumpLib\\src\\driver.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Dump\\DumpLib\\src\\driver.cpp",
+              "RelativeToolTip": "Dump\\DumpLib\\src\\driver.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAEwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T18:05:49.757Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "main.cpp",
+              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2\\main.cpp",
+              "RelativeDocumentMoniker": "JWlink2\\JWlink2\\main.cpp",
+              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\JWlink2\\JWlink2\\main.cpp",
+              "RelativeToolTip": "JWlink2\\JWlink2\\main.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABEAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-14T18:03:38.667Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
             {
               "$type": "Bookmark",
               "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"

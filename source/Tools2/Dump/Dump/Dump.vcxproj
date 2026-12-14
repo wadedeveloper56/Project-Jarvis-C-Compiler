@@ -167,6 +167,9 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ResourceCompile Include="Dump.rc" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\DumpLib\DumpLib.vcxproj">
       <Project>{7e9f21be-4d26-40af-bd22-9cd66e97831d}</Project>
     </ProjectReference>
