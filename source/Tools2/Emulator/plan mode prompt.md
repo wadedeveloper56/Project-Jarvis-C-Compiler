@@ -9,4 +9,5 @@ Structure the plan into 6 sequential milestones:
 5. 32-Bit Protected Mode & DPMI (emulatorlib + emulatortest): Implement LGDT, LIDT, MOV CR0, far jumps, GDT descriptor loading, 32-bit stack/call frames, and basic INT 31h DPMI services. Add Protected Mode unit tests to emulatortest.
 6. VGA Renderer & Entry Point (emulatorlib + emulator.exe): Implement headless framebuffer rendering in emulatorlib (80x25 text mode at 0xB8000 + Mode 13h 320x200 at 0xA0000) and wire SDL2 window presentation + input inside emulator/main.cpp.
  
-Inspect the existing .vcxproj files first and ask any clarifying questions before generating the plan.```
+Inspect the existing .vcxproj files first and ask any clarifying questions before generating the plan.
+```
