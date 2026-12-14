@@ -21,6 +21,14 @@ namespace dumplib
 			return 1;
 		}
 
+        const FormatDetection detection = DetectFormat(loadedFile.bytes);
+        if (detection.status == DetectionStatus::Malformed)
+        {
+            error << "error: " << detection.diagnostic << '\n';
+            return 1;
+        }
+
+        output << "Format: " << FormatName(detection.format) << '\n';
 		HexDump(loadedFile.bytes, 0, output);
 		return 0;
 	}

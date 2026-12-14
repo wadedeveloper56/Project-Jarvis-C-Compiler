@@ -16,7 +16,7 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Solution Scaffolding & Core Utilities | Completed |
-| 2 | Format Router | Planned — not started |
+| 2 | Format Router | Completed |
 | 3 | COFF & PE32/PE32+ Parser | Planned — not started |
 | 4 | COFF Archive (.lib) Parser | Planned — not started |
 | 5 | OMF 16/32-bit Parser | Planned — not started |
@@ -34,9 +34,9 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ### 2. Format Router
 
-- [ ] Detect MZ/PE candidates, `!<arch>\n`, supported COFF machine types, and OMF `0x80` THEADR / `0xF0` library-header markers using bounded reads.
-- [ ] Return format detection results and stream diagnostics for unsupported, ambiguous, or truncated inputs.
-- [ ] Add router tests, including short buffers and invalid lookalikes.
+- [x] Detect MZ/PE candidates, `!<arch>\n`, supported COFF machine types, and OMF `0x80` THEADR / `0xF0` library-header markers using bounded reads.
+- [x] Return structured results for unknown formats and report malformed/truncated-input diagnostics through the caller-supplied streams.
+- [x] Add router tests, including short buffers and invalid lookalikes.
 
 ### 3. COFF & PE32/PE32+ Parser
 
@@ -63,11 +63,18 @@ Status is tracked per milestone. Update each entry as implementation, tests, and
 
 ## Outstanding Items
 
-- Milestones 2–5 remain planned and unimplemented: format routing, COFF/PE parsing, archive parsing, and OMF parsing.
+- Milestones 3–5 remain planned and unimplemented: COFF/PE parsing, archive parsing, and OMF parsing.
 
 ## Milestone 1 Verification
 
 - Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
 - All seven `DumpTest` HexDump tests passed.
 - CLI smoke test produced a hex dump for a valid file and a diagnostic with exit code 1 for a missing input.
+- Existing project output/intermediate directory settings were preserved; no solution-file change was needed because all three projects were already included.
+
+## Milestone 2 Verification
+
+- Debug x64 builds succeeded for `DumpTest` (including its `DumpLib` dependency) and `Dump`.
+- All 15 `DumpTest` tests passed, including eight new router tests.
+- CLI smoke test detected MZ signature with exit code 0 and truncated OMF diagnostic with exit code 1.
 - Existing project output/intermediate directory settings were preserved; no solution-file change was needed because all three projects were already included.

@@ -183,6 +183,7 @@
     <ClCompile Include="src\driver.cpp" />
     <ClCompile Include="src\file_loader.cpp" />
     <ClCompile Include="src\hex_dump.cpp" />
+    <ClCompile Include="src\format_router.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
