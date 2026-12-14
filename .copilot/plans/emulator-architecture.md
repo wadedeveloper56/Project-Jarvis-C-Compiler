@@ -8,21 +8,22 @@ Implement the emulator solution in six sequential milestones. The target archite
   - `EmulatorLib/EmulatorLib.vcxproj`
   - `EmulatorTest/EmulatorTest.vcxproj`
   - `DosEmulator/DosEmulator.vcxproj`
-- The solution file is elsewhere in the repository; locate it during milestone 1 before changing its membership or configurations.
+- The solution is `source/Tools2/Tools2.slnx`. Inspect or update only its emulator registration/configuration as strictly necessary; do not inspect or modify sibling project files.
+- Keep all implementation, test, and dependency configuration changes within emulator-owned files/directories. Do not change shared manifests, sibling projects, or other solution projects; if SDL2 integration cannot be done emulator-locally, document the blocker instead of changing shared configuration.
 - Preserve all current output/intermediate directory settings.
-- Use the solution's existing vcpkg conventions for SDL2.
+- Configure SDL2 with vcpkg using emulator-owned configuration only.
 - `DosEmulator/main.cpp` handles only process startup and SDL integration; emulation behavior remains in `EmulatorLib`.
 
 ## Existing Project Findings
 - `EmulatorLib.vcxproj` is already a C++20 static library with Win32/x64 Debug/Release configurations and PCH enabled. It currently builds only starter implementation code.
-- `EmulatorTest.vcxproj` is a Native Unit Test dynamic library using `CppUnitTest.h`, with an empty starter test. Its project reference currently points to `..\Emulator\EmulatorLib\EmulatorLib.vcxproj`, which does not match the provided EmulatorLib location and needs correction.
+- `EmulatorTest.vcxproj` is a Native Unit Test dynamic library using `CppUnitTest.h`, with an empty starter test. Its project reference currently points to `..\Emulator\EmulatorLib\EmulatorLib.vcxproj`, which does not match the provided EmulatorLib location and needs correction. Limit the correction to this emulator-owned project file.
 - `DosEmulator.vcxproj` is a C++20 console application that builds only `main.cpp` and references EmulatorLib. It currently preserves shared `bin/tools` and `bin/intermediate` output paths.
 - EmulatorLib and EmulatorTest also use shared `bin` output/intermediate directories; keep these settings unchanged.
 
 ## Milestones
 
 ### 1. Solution & Project Wiring
-Locate and inspect the solution outside `source/Tools2/Emulator`; verify project membership, configurations, and platform mappings. Configure EmulatorLib include directories and project references so DosEmulator and EmulatorTest build/link against it in all supported configurations. Correct EmulatorTest's currently mismatched EmulatorLib reference. Integrate SDL2 through vcpkg without moving core functionality out of EmulatorLib. Preserve all current output/intermediate paths and confirm clean solution builds.
+Inspect `source/Tools2/Tools2.slnx` only as needed to check emulator registration; do not inspect or modify sibling project files. Make only strictly necessary solution-level edits for emulator registration, and otherwise keep all changes in emulator-owned project files/directories. Configure EmulatorLib include directories and project references so DosEmulator and EmulatorTest build/link against it in all supported configurations. Correct EmulatorTest's currently mismatched EmulatorLib reference. Integrate SDL2 through vcpkg using emulator-owned configuration only; do not change shared dependency manifests or sibling projects. Preserve all current output/intermediate paths and validate emulator projects without building or changing sibling projects.
 
 ### 2. 32-Bit Memory & Segment Translation (EmulatorLib)
 Replace the library starter implementation with a `MemoryBus` backed by `std::vector<uint8_t>`, defaulting to 16 MiB, with configurable A20 behavior and bounds-safe little-endian `read8/16/32` and `write8/16/32` operations. Add segment-register hidden descriptor caches for selector, base, limit, `is_32bit`, and access attributes. Centralize translation and ensure the same cache/translation model supports both 16-bit Real Mode and 32-bit Protected Mode. Cover address limits, A20 wrapping/enabling, and access/width behavior as applicable.
@@ -40,5 +41,5 @@ Implement LGDT, LIDT, MOV CR0, protected-mode far jumps, GDT descriptor loading 
 Implement headless framebuffer generation in EmulatorLib for 80×25 text mode at `0xB8000` and Mode 13h (320×200) at `0xA0000`, independently testable without SDL. In `DosEmulator/main.cpp`, initialize SDL2, present library-produced frames in a window, forward keyboard/input events to the emulator, and handle shutdown/errors. Keep `main.cpp` as the sole executable translation unit and confirm the emulator executable and Native Unit Test project build and run with vcpkg SDL2 available.
 
 ## Risks & Open Questions
-- The solution file path/name has not yet been provided; milestone 1 must locate and inspect it before wiring changes.
+- SDL2 may currently rely on shared vcpkg configuration; do not modify that shared configuration. If emulator-local SDL2 integration cannot be achieved, record the dependency as a blocker for user direction.
 - The desired supported 16-bit and 32-bit instruction/service subsets need explicit acceptance coverage as implementation milestones are executed.
