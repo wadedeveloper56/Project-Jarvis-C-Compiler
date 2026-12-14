@@ -1,25 +1,15 @@
-Step 0: Copilot Architectural Plan Prompt (Run First)
-
-Run this prompt first so Copilot reads your instructions, maps out the module interfaces inside jwasm2/, and confirms its plan without touching any sibling projects in your solution.
 ```
-Save the complete architectural plan to .copilot/plans/jwasm2-architecture.md.
-Read `.github/instructions/jwasm2.instructions.md` carefully. Note that this Visual Studio 2026 solution contains other existing projects outside `jwasm2/`—do not inspect, touch, modify, or link against any files outside `jwasm2/`.
-Before creating any files, produce a detailed technical architecture plan for `jwasm2`, `jwasm2lib`, and `jwasm2test` inside `jwasm2/`:
+Inspect the root .sln and an existing .vcxproj in this repository to match our Platform Toolset, Windows SDK version, and folder conventions. Create an implementation plan across three projects (dump/, dumplib/, dumptest/) using C++20 (/std:c++20, /W4) and zero external dependencies:
+• dump: Console .exe containing only main.cpp, linking dumplib.
+• dumplib: Static .lib containing all parsing and hex-dump functionality, writing all output to a caller-supplied std::ostream&.
+• dumptest: Microsoft Native Unit Test project (CppUnitTest.h) linking dumplib.
 
-Enforce this exact 3-project structure:
-1. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2/ — Contains only main.cpp with main(), forwarding CLI args to jwasm2lib.
-2. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2lib/ — Static library containing all linker headers and implementation (include/... and src/...).
-3. C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/jwasm2/jwasm2test/ — Standalone native unit test runner executable containing unit and integration tests exercising jwasm2lib.
+Organize the plan into 5 milestones:
+1. Solution Scaffolding & Core Utilities: Configure dumplib.vcxproj, dump.vcxproj, and dumptest.vcxproj in the .sln. Implement safe file loading, canonical 16-byte HexDump(std::span<const std::byte>, size_t, std::ostream&), dump/main.cpp, and initial dumptest unit tests for HexDump.
+2. Format Router: Magic-byte detector (MZ, !<arch>\n, COFF machine types, OMF 0x80 THEADR / 0xF0 library header) in dumplib with unit tests in dumptest.
+3. COFF & PE32/PE32+ Parser: DOS, COFF, Optional (32/64-bit), and Section headers, Symbol/String tables, Import/Export directories, plus HexDump of section data and overlays, with synthetic byte-buffer unit tests in dumptest.
+4. COFF Archive (.lib) Parser: 60-byte member headers, 1st/2nd linker members, // longnames table, routing embedded .obj spans to the COFF parser, plus unit tests in dumptest.
+5. OMF 16/32-bit Parser: Variable-length record loop (THEADR, LNAMES, SEGDEF, PUBDEF, EXTDEF, LEDATA, LIDATA, FIXUPP, MODEND), HexDump of data payloads and unknown records, plus unit tests in dumptest.
 
-Break the plan into 8 concrete implementation phases:
-1. Project Scaffolding, Diagnostics & Isolated Build Pipeline
-2. Data-Driven ISA Table Generator (tools/ & data/)
-3. Front-End (Lexer, Macro Preprocessor & MASM v8 Parser)
-4. Core Instruction Encoder Engine (16-bit, 32-bit, 64-bit & VEX)
-5. Populate Full ISA Definitions (x86_isa.def)
-6. Multi-Pass Layout Engine & Branch Relaxation
-7. Object Emitters (OMF, COFF) & Optional .map Generator
-8. Differential Verification Against ml.exe & ml64.exe
-
-List the exact file tree under jwasm2/, jwasm2lib/, and jwasm2test/ and define the core C++20 structs and DiagCode catalog.
+List the exact file tree under dump/, dumplib/, and dumptest/ and define the core C++20 structs and DiagCode catalog.
 ```
