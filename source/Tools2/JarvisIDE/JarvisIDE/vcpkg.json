@@ -2,6 +2,7 @@
   "$schema": "https://githubusercontent.com",
   "name": "jarvis-ide",
   "version-string": "0.1.0",
+  "builtin-baseline": "356b92879a465679ddbd3d67eb18f7aa5486ad5e",
   "description": "Jarvis C++20 Desktop IDE",
   "dependencies": [
     {

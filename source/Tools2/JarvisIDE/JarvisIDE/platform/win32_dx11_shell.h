@@ -4,6 +4,8 @@
 #include <windows.h>
 #include <wrl/client.h>
 
+#include "../ui/ide_ui.h"
+
 class Win32Dx11Shell final
 {
 public:
@@ -18,6 +20,8 @@ private:
 	static LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 
 	bool CreateMainWindow(int showCommand);
+	bool InitializeImGui();
+	void ShutdownImGui();
 	HRESULT CreateDeviceResources();
 	HRESULT CreateRenderTarget();
 	HRESULT Resize(UINT width, UINT height);
@@ -29,7 +33,10 @@ private:
 	HWND window_{};
 	bool classRegistered_{};
 	bool minimized_{};
+	bool win32BackendReady_{};
+	bool dx11BackendReady_{};
 	HRESULT renderFailure_{S_OK};
+	IdeUi ui_;
 	Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain_;
 	Microsoft::WRL::ComPtr<ID3D11Device> device_;
 	Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;

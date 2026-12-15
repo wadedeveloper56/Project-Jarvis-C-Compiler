@@ -5,6 +5,11 @@
 #include <cwchar>
 
 #include <dxgi.h>
+#include <imgui.h>
+#include <imgui_impl_dx11.h>
+#include <imgui_impl_win32.h>
+
+extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 
 namespace
 {
@@ -17,6 +22,8 @@ constexpr float kClearColor[] = { 0.075f, 0.082f, 0.105f, 1.0f };
 
 Win32Dx11Shell::~Win32Dx11Shell()
 {
+	ShutdownImGui();
+
 	if (window_ != nullptr)
 	{
 		DestroyWindow(window_);
@@ -127,9 +134,55 @@ bool Win32Dx11Shell::CreateMainWindow(int showCommand)
 		return false;
 	}
 
+	if (!InitializeImGui())
+	{
+		ReportFailure(L"Initializing the ImGui backends", E_FAIL);
+		return false;
+	}
+
 	ShowWindow(window_, showCommand);
 	UpdateWindow(window_);
 	return true;
+}
+
+bool Win32Dx11Shell::InitializeImGui()
+{
+	if (!ui_.Initialize())
+	{
+		return false;
+	}
+
+	if (!ImGui_ImplWin32_Init(window_))
+	{
+		ShutdownImGui();
+		return false;
+	}
+	win32BackendReady_ = true;
+
+	if (!ImGui_ImplDX11_Init(device_.Get(), context_.Get()))
+	{
+		ShutdownImGui();
+		return false;
+	}
+	dx11BackendReady_ = true;
+	return true;
+}
+
+void Win32Dx11Shell::ShutdownImGui()
+{
+	if (dx11BackendReady_)
+	{
+		ImGui_ImplDX11_Shutdown();
+		dx11BackendReady_ = false;
+	}
+
+	if (win32BackendReady_)
+	{
+		ImGui_ImplWin32_Shutdown();
+		win32BackendReady_ = false;
+	}
+
+	ui_.Shutdown();
 }
 
 HRESULT Win32Dx11Shell::CreateDeviceResources()
@@ -230,8 +283,15 @@ HRESULT Win32Dx11Shell::Render()
 		return E_FAIL;
 	}
 
+	ImGui_ImplDX11_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ImGui::NewFrame();
+	ui_.Draw();
+	ImGui::Render();
+
 	context_->OMSetRenderTargets(1, renderTarget_.GetAddressOf(), nullptr);
 	context_->ClearRenderTargetView(renderTarget_.Get(), kClearColor);
+	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
 	return swapChain_->Present(1, 0);
 }
 
@@ -254,6 +314,11 @@ LRESULT CALLBACK Win32Dx11Shell::WindowProc(HWND window, UINT message, WPARAM wP
 	if (shell == nullptr)
 	{
 		return DefWindowProcW(window, message, wParam, lParam);
+	}
+
+	if (shell->win32BackendReady_ && ImGui_ImplWin32_WndProcHandler(window, message, wParam, lParam) != 0)
+	{
+		return 1;
 	}
 
 	const LRESULT result = shell->HandleMessage(message, wParam, lParam);

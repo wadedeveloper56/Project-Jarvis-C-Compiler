@@ -1,0 +1,18 @@
+﻿{
+  "$schema": "https://githubusercontent.com",
+  "name": "jarvis-ide",
+  "version-string": "0.1.0",
+  "builtin-baseline": "51bf87ca6e9bf3e622d84ff323bd202ab1ca0c0b",
+  "description": "Jarvis C++20 Desktop IDE",
+  "dependencies": [
+    {
+      "name": "imgui",
+      "features": [
+        "docking-experimental",
+        "win32-binding",
+        "dx11-binding"
+      ]
+    },
+    "nlohmann-json"
+  ]
+}

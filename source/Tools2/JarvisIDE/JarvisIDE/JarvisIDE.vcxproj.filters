@@ -16,6 +16,9 @@
     <Filter Include="Platform">
       <UniqueIdentifier>{A5ACB3B7-A18D-4F6A-B681-9A2E3A9A7B25}</UniqueIdentifier>
     </Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{D8D40CAB-8EE8-4D05-B6D9-5A61B5BD86D7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h">
@@ -33,6 +36,9 @@
     <ClInclude Include="platform\win32_dx11_shell.h">
       <Filter>Platform</Filter>
     </ClInclude>
+    <ClInclude Include="ui\ide_ui.h">
+      <Filter>UI</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -40,6 +46,9 @@
     </ClCompile>
     <ClCompile Include="platform\win32_dx11_shell.cpp">
       <Filter>Platform</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\ide_ui.cpp">
+      <Filter>UI</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
