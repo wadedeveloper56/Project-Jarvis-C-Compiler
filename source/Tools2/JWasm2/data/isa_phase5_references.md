@@ -44,3 +44,27 @@ The explicit string forms exercised are `MOVS`, `STOS`, `LODS`, `SCAS`, `CMPS`, 
 The 15 additional declared forms are `pfadd`, `pfsub`, `pfsubr`, `pfmul`, `pfmin`, `pfmax`, `pfcmpge`, `pfcmpgt`, `pfcmpeq`, `pf2id`, `pf2iw`, `pfnacc`, `pfacc`, `pswapd`, and `pavgusb`. AMD APM Vol. 5, publication 26569 Rev. 3.13 (May 2013), instruction-reference pages: PAVGUSB 70–71; PF2ID 88–89; PF2IW 90–91; PFCMPEQ 96–97; PFCMPGE 98–99; PFCMPGT 100–101; PFMAX 103–104; PFMIN 105–106; PFMUL 107–108; PFACC 92–93; PFADD 94–95; PFNACC 109–111; PFSUB 130–131; PFSUBR 132–133; PSWAPD 200–202 (printed pages). The reference identifies the 64-bit MMX register/memory operands. The source definitions carry each trailing selector in `data/x86_isa.def`.
 
 **Independent evidence:** `data/isa_coverage.json`, family `mmx-3dnow`, requires the forms; `JWasm2Test/Phase3Tests.cpp`, `EncoderCoversThreeDNowInstructionVectors`, checks register and memory exact-byte forms for every declared K3D selector. Together with `P5-K3D-RECIP-01`, this covers all K3D rows currently declared in the seed, not all 3DNow! instructions documented by AMD. In particular, broader extension-completeness and CPU-generation/feature-gating claims remain outside this batch.
+
+## Manual-derived catalog schema
+
+`data/isa_manual_requirements.json` is the authoritative input catalog for the agreed Phase 5 scope. Unlike `isa_coverage.json`, it must include documented requirements even when no corresponding `x86_isa.def` row exists. The generated `isa_requirement_inventory.json` reconciles this catalog with implementation and named test evidence; do not edit the generated inventory directly.
+
+Each catalog requirement represents one instruction-table row: mnemonic, operand signature, encoding variant, mode support, feature requirement, and citation. Encode each operand/addressing alternative and each distinct opcode/prefix/ModR/M/VEX form as a separate requirement. Keep the table's exact syntax and encoding text so a normalization error cannot erase the primary evidence. The inventory builder may add normalized fields only when they are derivable and verified. Required fields are:
+
+- `category`: one of the explicitly scoped ISA categories.
+- `mnemonic`, `operand_signature`, and `encoding_variant`: mnemonic and exact operand/encoding notation from the manual's instruction table. Do not combine distinct rows into one record.
+- `mode_support` and `mode_column`: preserve the table's exact support notation and the heading that defines its mode columns; do not silently map it to 16/32/64-bit modes.
+- `required_feature`, `earliest_generation`, and `generation_status`: record the manual's feature flag; use a null generation and an explicit pending status rather than guessing when first-generation availability is not established.
+- `aliases`: documented equivalent mnemonic spellings for this exact form; use an empty array when none is established.
+- `manual_citation`: catalogued manual ID, volume, instruction entry, and printed page locator. Citations are locators, not audit status.
+- `audit_status` and `audit_note`: `not audited` until the locator and every recorded form/availability field have been checked against the cited primary manual.
+
+The catalog header records the bounded scope, manual edition/file metadata, and `complete_manual_inventory: false`. `tools/build_manual_simd_candidates.py` currently generates 762 candidates: Intel SDM SSE-through-SSE4.2 and AVX VEX forms, plus AMD APM Volume 5 MMX/3DNow!/related SIMD and x87 instruction-table rows. The AMD media pass found 73 rows (20 3DNow!, 45 MMX, 6 SSE2, and 2 SSE); the x87 pass found 138 table rows across 80 mnemonics. The current candidate data has normalized operands and printed-page locators, but remains unaudited and is not a complete Phase 5 enumeration. Bookmark/table extraction is a review aid, not proof that every row or family entry was found. Generic Intel `reg`/`mem` forms can retain unspecified widths (`null`). Mode support is preserved as raw manual notation where available; AMD mode legality and earliest generation remain unresolved. `audit_status` stays `not audited` until independent review. Implementation and exact-form testing remain separate derived states in the generated inventory. Keep manual descriptions concise and factual; do not copy explanatory prose from the manuals.
+
+### In-scope local references
+
+- Intel SDM combined edition `325462-093`: Volume 1 for feature/mode context, Volumes 2A–2D for instruction forms and encoding, and Volume 3A–3D for system/VMX applicability. Use the combined edition as the canonical Intel citation source rather than mixing pagination from the older standalone Volume 2A–2C PDFs.
+- AMD APM Volume 1 (`24592`, Rev. 3.25), Volume 2 (`24593`, Rev. 3.46), and Volume 3 (`24594`, Rev. 3.39) for AMD64 architecture, instruction definitions, and mode/feature context.
+- AMD APM Volume 4 (`26568`, Rev. 3.11) and Volume 5 (`26569`, Rev. 3.13) for the applicable 128-/256-bit media, 3DNow!, MMX, and x87 instruction entries not fully represented by the newer general-purpose volume.
+
+All cited PDFs are staged under `references/`. Record their exact local filename and printed volume/page locator in each requirement. Intel/AMD duplicate definitions should be linked as corroborating citations or aliases, not counted as separate requirements unless their encodings or applicability differ.

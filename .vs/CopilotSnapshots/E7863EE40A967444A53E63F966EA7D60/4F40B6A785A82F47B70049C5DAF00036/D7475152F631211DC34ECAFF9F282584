@@ -1,0 +1,56 @@
+﻿#!/usr/bin/env python3
+"""Self-tests for the manual form candidate extractor."""
+
+from __future__ import annotations
+
+import unittest
+
+from manual_form_extract import extract_feature_rows, merge_candidates, parse_operand_signature
+
+
+class ManualFormExtractTests(unittest.TestCase):
+	def test_extracts_scoped_legacy_sse_and_vex_rows(self) -> None:
+		text = """\
+Opcode/Instruction
+Op/En 64/32 bit Mode Support CPUID Feature Flag Description
+66 0F 38 10 /r
+PBLENDVB xmm1, xmm2/m128, <XMM0>
+RM V/V SSE4_1 Select bytes.
+VEX.128.66.0F3A.W0 4C /r /is4
+VPBLENDVB xmm1, xmm2, xmm3/m128, xmm4
+RVMR V/V AVX Select bytes.
+VEX.256.66.0F3A.W0 4C /r /is4
+VPBLENDVB ymm1, ymm2, ymm3/m256, ymm4
+RVMR V/V AVX2 Select bytes.
+EVEX.512.66.0F3A.W0 4C /r /is4
+VPBLENDVB zmm1, zmm2, zmm3/m512, zmm4
+C V/V AVX512BW Select bytes.
+"""
+		rows = extract_feature_rows(text, "intel-sdm-325462-093", "2A", "3-595")
+		self.assertEqual([
+			("pblendvb", "SSE4_1", "66 0F 38 10 /r"),
+			("vpblendvb", "AVX", "VEX.128.66.0F3A.W0 4C /r /is4"),
+		], [(row["mnemonic"], row["required_feature"], row["encoding_variant"]) for row in rows])
+		self.assertEqual("xmm1, xmm2/m128, <XMM0>", rows[0]["operand_signature"])
+		self.assertEqual([["xmm", 128], ["rm", 128], ["xmm", 128]], rows[0]["operands"])
+		self.assertEqual("V/V", rows[0]["mode_support"])
+		self.assertEqual("3-595", rows[0]["manual_citation"]["printed_page"])
+		self.assertEqual("not audited", rows[0]["audit_status"])
+
+	def test_deduplicates_only_identical_requirement_rows(self) -> None:
+		base = {
+			"mnemonic": "vaddps", "operand_signature": "xmm1, xmm2, xmm3/m128",
+			"encoding_variant": "VEX.128.0F.WIG 58 /r", "mode_support": "V/V",
+			"required_feature": "AVX",
+		}
+		other = {**base, "encoding_variant": "VEX.256.0F.WIG 58 /r"}
+		self.assertEqual(2, len(merge_candidates([[base, base], [other]])))
+
+	def test_operand_normalization_preserves_order_and_reports_unknown_syntax(self) -> None:
+		self.assertEqual([["xmm", 128], ["rm", 128], ["imm", 8]],
+			parse_operand_signature("xmm1, xmm2/m128, imm8"))
+		self.assertIsNone(parse_operand_signature("ymm1 {k1}{z}, m512"))
+
+
+if __name__ == "__main__":
+	unittest.main()

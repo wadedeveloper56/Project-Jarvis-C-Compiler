@@ -1,0 +1,17 @@
+JWasm2 section-relative map
+Module: test16.asm
+Entry point: START (CODE16:00000000)
+Addresses are section-relative offsets; load addresses and RVAs are unavailable before linking.
+
+Sections (name-sorted)
+Name                 Length   Align  Class                Type
+CODE16              00000007       1  CODE                initialized
+FLAT                00000000       1  <none>              initialized
+
+Public symbols (name-sorted)
+Name                 Section              Offset
+START               CODE16               00000000
+
+Public symbols (section/offset-sorted)
+Section              Offset   Name
+CODE16               00000000   START
