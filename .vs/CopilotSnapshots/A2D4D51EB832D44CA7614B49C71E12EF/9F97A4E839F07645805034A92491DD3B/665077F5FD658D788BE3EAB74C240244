@@ -1,0 +1,16 @@
+﻿# JarvisIDE Architecture Blueprint
+
+## Purpose and Scope
+
+Evolve the existing `JarvisIDE/JarvisIDE/JarvisIDE.vcxproj` into **Jarvis**, a Visual Studio 2026-inspired C++20 desktop IDE. Keep the application as one project registered in `source/Tools2/Tools2.slnx`; isolate implementation in `JarvisIDE/src/platform/`, `JarvisIDE/src/ui/`, and `JarvisIDE/src/core/`. This blueprint follows the requested desktop/ImGui scope, as confirmed by the user, over conflicting legacy JarvisIDE instructions describing a console-only, standard-library-only program.
+
+This document is an architecture and delivery plan, not an implementation change. Do not modify sibling projects or their settings. Build the JarvisIDE project directly rather than building the entire solution. Preserve the existing Win32 and x64 configurations and verify both.
+
+## Inspected Baseline
+
+- `source/Tools2/Tools2.slnx` already registers `JarvisIDE/JarvisIDE/JarvisIDE.vcxproj` and declares `x86` and `x64` solution platforms.
+- The project has Debug and Release configurations for Win32 and x64, C++20, Level 4 warnings, conformance mode, Windows subsystem settings, and Direct3D 11, DXGI, D3DCompiler, and WinHTTP link libraries.
+- The project currently sets `OutDir` to `..\..\..\..\bin\tools\$(Configuration)\$(Platform)\` and `IntDir` to `..\..\..\..\bin\intermediate\$(ProjectName)\$(Configuration)\$(Platform)\`. The inspected JWasm2 project uses the same output layout.
+- The project’s `ImportGroup Label="Shared"` is empty. It imports the optional Visual Studio per-user platform property sheet. No solution-wide `.props` import or root `vcpkg.json` was found in the inspected solution/project files; do not assume one exists.
+- The project enables vcpkg manifest mode and selects `x86-windows` for Win32 and `x64-windows` for x64. `JarvisIDE/JarvisIDE/vcpkg.json` currently lists Dear ImGui with docking, Win32, and DX11 features plus nlohmann-json.
+- `main.cpp` is currently the generated Win32 `wWinMain` window/message-loop template.

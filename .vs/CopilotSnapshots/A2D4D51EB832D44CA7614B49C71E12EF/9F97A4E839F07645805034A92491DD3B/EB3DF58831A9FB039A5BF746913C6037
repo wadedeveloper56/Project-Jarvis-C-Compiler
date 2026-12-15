@@ -1,0 +1,36 @@
+﻿# JarvisIDE Architecture Blueprint
+
+## Purpose and Scope
+
+Evolve the existing `JarvisIDE/JarvisIDE/JarvisIDE.vcxproj` into **Jarvis**, a Visual Studio 2026-inspired C++20 desktop IDE. Keep the application as one project registered in `source/Tools2/Tools2.slnx`; isolate implementation in `JarvisIDE/src/platform/`, `JarvisIDE/src/ui/`, and `JarvisIDE/src/core/`. This blueprint follows the requested desktop/ImGui scope, as confirmed by the user, over conflicting legacy JarvisIDE instructions describing a console-only, standard-library-only program.
+
+This document is an architecture and delivery plan, not an implementation change. Do not modify sibling projects or their settings. Build the JarvisIDE project directly rather than building the entire solution. Preserve the existing Win32 and x64 configurations and verify both.
+
+## Inspected Baseline
+
+- `source/Tools2/Tools2.slnx` already registers `JarvisIDE/JarvisIDE/JarvisIDE.vcxproj` and declares `x86` and `x64` solution platforms.
+- The project has Debug and Release configurations for Win32 and x64, C++20, Level 4 warnings, conformance mode, Windows subsystem settings, and Direct3D 11, DXGI, D3DCompiler, and WinHTTP link libraries.
+- The project currently sets `OutDir` to `..\..\..\..\bin\tools\$(Configuration)\$(Platform)\` and `IntDir` to `..\..\..\..\bin\intermediate\$(ProjectName)\$(Configuration)\$(Platform)\`. The inspected JWasm2 project uses the same output layout.
+- The project’s `ImportGroup Label="Shared"` is empty. It imports the optional Visual Studio per-user platform property sheet. No solution-wide `.props` import or root `vcpkg.json` was found in the inspected solution/project files; do not assume one exists.
+- The project enables vcpkg manifest mode and selects `x86-windows` for Win32 and `x64-windows` for x64. `JarvisIDE/JarvisIDE/vcpkg.json` currently lists Dear ImGui with docking, Win32, and DX11 features plus nlohmann-json.
+- `main.cpp` is currently the generated Win32 `wWinMain` window/message-loop template.
+
+## Solution Integration
+
+Keep `JarvisIDE.vcxproj` registered as the existing project in `Tools2.slnx`; do not add a second project or change sibling project entries. Keep the existing four project configurations and match solution platform naming: `Win32` is the Visual Studio platform name for x86, while `x64` is the 64-bit platform name.
+
+Preserve the project’s current effective output layout:
+
+- `$(OutDir)`: `..\..\..\..\bin\tools\$(Configuration)\$(Platform)\`
+- `$(IntDir)`: `..\..\..\..\bin\intermediate\$(ProjectName)\$(Configuration)\$(Platform)\`
+
+These are project-level values today, rather than values supplied by an observed shared solution property sheet. Keep them unchanged unless a later inspection establishes an actual solution-level property contract; do not modify sibling projects to centralize paths. The `Shared` import group is empty, so there is no shared `.props` sheet to depend on. If Jarvis later needs common IDE-specific settings, keep a property sheet under `JarvisIDE/` and import it only from this project; do not imply that a shared sheet already exists.
+
+Continue using the project-local `JarvisIDE/vcpkg.json` in manifest mode, with `x86-windows` and `x64-windows` triplets as already configured. ImGui is required for the docking UI and Win32/DX11 backend; use only the libraries required by implemented functionality and update this manifest when a dependency is adopted. Keep native Windows libraries such as D3D11, DXGI, D3DCompiler, and WinHTTP in the JarvisIDE project's link settings. Do not move or duplicate dependency manifests at the solution root.
+
+For every milestone, build the project file directly so no sibling project is needlessly rebuilt. Example invocations (run separately):
+
+- `msbuild source/Tools2/JarvisIDE/JarvisIDE/JarvisIDE.vcxproj /t:Build /p:Configuration=Debug /p:Platform=Win32`
+- `msbuild source/Tools2/JarvisIDE/JarvisIDE/JarvisIDE.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64`
+
+Use the same direct-project form for Release in final matrix verification. Do not build `Tools2.slnx` as part of these milestones.
