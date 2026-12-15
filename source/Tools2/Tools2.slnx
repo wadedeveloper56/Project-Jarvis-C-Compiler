@@ -55,7 +55,9 @@
     <Project Path="Emulator/EmulatorLib/EmulatorLib.vcxproj" Id="bc2c5385-4bb5-40ac-a506-f0c6cf2d259d" />
     <Project Path="Emulator/EmulatorTest/EmulatorTest.vcxproj" Id="b4c47ce6-77d6-2750-cca9-0219c72c64ce" />
   </Folder>
-  <Folder Name="/Jarvis IDE/" />
+  <Folder Name="/Jarvis IDE/">
+    <Project Path="JarvisIDE/JarvisIDE/JarvisIDE.vcxproj" Id="2222bd8e-5f3c-4889-820b-b24ab4c89c05" />
+  </Folder>
   <Folder Name="/Linker/">
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
     <File Path=".github/instructions/jwlink2.instructions.md" />
