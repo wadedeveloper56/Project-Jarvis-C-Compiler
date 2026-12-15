@@ -1,0 +1,18 @@
+-- Using cached libsdl-org-SDL-release-2.32.10.tar.gz
+-- Cleaning sources at C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/src/se-2.32.10-89f6bbf859.clean. Use --editable to skip cleaning for the packages you specify.
+-- Extracting source C:/Users/wade4/AppData/Local/vcpkg/downloads/libsdl-org-SDL-release-2.32.10.tar.gz
+-- Applying patch deps.patch
+-- Applying patch alsa-dep-fix.patch
+-- Applying patch cxx-linkage-pkgconfig.diff
+-- Using source at C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/src/se-2.32.10-89f6bbf859.clean
+-- Configuring x86-windows
+-- Building x86-windows-dbg
+-- Building x86-windows-rel
+-- Fixing pkgconfig file: C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/pkgs/sdl2_x86-windows/lib/pkgconfig/sdl2.pc
+-- Using cached msys2-mingw-w64-x86_64-pkgconf-1~2.5.1-1-any.pkg.tar.zst
+-- Using cached msys2-msys2-runtime-3.6.5-1-x86_64.pkg.tar.zst
+-- Using msys root at C:/Users/wade4/AppData/Local/vcpkg/downloads/tools/msys2/3e71d1f8e22ab23f
+-- Fixing pkgconfig file: C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/pkgs/sdl2_x86-windows/debug/lib/pkgconfig/sdl2.pc
+-- Installing: C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/pkgs/sdl2_x86-windows/share/sdl2/usage
+-- Installing: C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/pkgs/sdl2_x86-windows/share/sdl2/copyright
+-- Performing post-build validation

@@ -16,6 +16,10 @@
 ## Dump Project Guidelines
 - Track project/milestone status in source/Tools2/Dump/missing-pieces.md.
 
+## Emulator Guidelines
+- Keep the emulator separate from all sibling projects in the solution; do not inspect, modify, or otherwise touch sibling project files. Confine work to emulator-specific files and only make solution-level changes strictly needed to register/build the emulator.
+- Maintain emulator project milestone status and outstanding work in source/Tools2/Emulator/missing-pieces.md, updating it as milestones are completed; keep emulator status tracking separate from sibling projects.
+
 ## Phase 6 Assembler Semantics
 - Define a bounded core acceptance scope: support labels/constants, data, alignment/reservations, named sections/groups, public/external symbols.
 - Explicitly defer PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
