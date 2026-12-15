@@ -1,12 +1,7 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\",
-  "Documents": [
-    {
-      "AbsoluteMoniker": "D:0:0:{80D066D7-BC7F-4F91-B5FB-2F14E85B4F67}|Emulator\\DosEmulator\\DosEmulator.vcxproj|C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{80D066D7-BC7F-4F91-B5FB-2F14E85B4F67}|Emulator\\DosEmulator\\DosEmulator.vcxproj|solutionrelative:Emulator\\DosEmulator\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    }
-  ],
+  "Documents": [],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
@@ -14,7 +9,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 9,
+          "SelectedChildIndex": -1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -51,20 +46,6 @@
             {
               "$type": "Bookmark",
               "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "main.cpp",
-              "DocumentMoniker": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp",
-              "RelativeDocumentMoniker": "Emulator\\DosEmulator\\main.cpp",
-              "ToolTip": "C:\\projects\\OSDev\\Project-Jarvis-C-Compiler\\source\\Tools2\\Emulator\\DosEmulator\\main.cpp",
-              "RelativeToolTip": "Emulator\\DosEmulator\\main.cpp",
-              "ViewState": "AgIAAIoAAAAAAAAAAAAmwJQAAABBAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-14T23:49:53.262Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
             }
           ]
         }
