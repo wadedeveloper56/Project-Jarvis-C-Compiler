@@ -18,6 +18,10 @@ The Intel core parser also joins detached opcode and instruction-signature lines
 
 Intel SDM VEX table cells can split an instruction's operand signature across adjacent extracted-text lines, with the feature/mode cell appearing afterward. The SIMD/AVX extractor now joins those wrapped operands. The regenerated candidate catalog retains VADDPD VEX.128 and VEX.256, VADDSD and VADDSS VEX.LIG forms, and VANDPS VEX.128 and VEX.256. VPERMD was inspected but its VEX.256 table row is marked AVX2, outside this task's AVX scope, so it was not added. The catalog currently has 2,443 candidate records; none of these extraction results establishes a manual audit or inventory completeness.
 
+## Extraction-gap follow-up — AMD APM Volume 4 encoding tokens
+
+AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` markers before opcode bytes, and AVX immediate-shift rows use `/digit ib` rather than `/r`. The extractor now preserves these tokens as part of the encoding variant and normalizes equal-width `regN/memN` operands. Verified CVTSI2SS rows retain `F3 (W0)/(W1) 0F 2A /r`; VPSLLW retains its C4 encoding and `71 /6 ib`. Six AMD Volume 4 candidates remain unresolved (including alternate operand spellings) and require separate review. The catalog remains a candidate set, not an audit.
+
 ## Manual-derived base-core candidate slice
 
 The review-only Intel SDM base-core slice currently records 642 candidates across 142 mnemonics, including CLC, CLD, CLI, CMC, STC, STD, and STI. Each flag-control instruction contributes one zero-operand (`ZO`) row with `Valid Valid` mode cells; privilege and operation semantics for CLI/STI still require their separate manual audit. The slice also includes grouped CMOVcc/SETcc rows, bit-test/scan and BSWAP forms, Jcc/loop and control-transfer rows, stack, multiply/divide, and shift/rotate forms. Conditional aliases are not inferred. All candidates remain unaudited; mode legality, generation, and agreed-scope inclusion still require manual verification. The count is diagnostic only and does not imply exhaustive base-x86 coverage.

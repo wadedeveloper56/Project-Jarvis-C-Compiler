@@ -54,6 +54,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 			(r"moffs(8|16|32|64)\d*", "mem"),
 			(r"r(16|32|64)/r(16|32|64)/m(16|32|64)", "rm"),
 			(r"(?:cr|dr)\d+[–-](?:cr|dr)?\d+", "reg"),
+			(r"reg(8|16|32|64)/(?:m|mem)\1", "rm"),
 			(r"r/m(8|16|32|64)", "rm"),
 		(r"r/m(16|32|64)/m(16|32|64)", "rm"),
 			(r"r(8|16|32|64)", "reg"),
@@ -393,8 +394,9 @@ def extract_amd_apm_media_forms(reader: object,
 	}
 	row_pattern = re.compile(
 		r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.+?)\s+"
-		r"(?P<encoding>(?:C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/r)|"
-		r"(?:(?:[0-9A-F]{2}\s+)+/[0-7r](?:\s+[A-Z0-9]+)*))\s+(?P<description>.+)$",
+		r"(?P<encoding>(?:C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/[0-7r](?(?=\s+ib\s)\s+ib))|"
+		r"(?:(?:(?:66|F2|F3|F0)(?:\s+\(W[01]\))?\s+)*"
+		r"(?:[0-9A-F]{2}\s+)+/[0-7r](?:\s+ib)?))\s+(?P<description>.+)$",
 		re.IGNORECASE)
 	rows = []
 	for page in reader.pages:

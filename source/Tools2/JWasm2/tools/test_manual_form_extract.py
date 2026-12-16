@@ -235,6 +235,31 @@ VADDPS ymm1, ymm2, ymm3/mem256 C4 RXB.00001 X.src.1.00 58 /r Adds packed values.
 		self.assertTrue(all(row["manual_citation"]["printed_page"] == "46" for row in rows))
 		self.assertEqual(["xmm", 128], rows[0]["operands"][0])
 
+	def test_amd_apm_volume4_keeps_prefix_w_marker_and_immediate_shift_encoding(self) -> None:
+		class Page:
+			def extract_text(self) -> str:
+				return """Instruction Reference CVTSI2SS, VCVTSI2SS 118
+CVTSI2SS is an SSE instruction and VCVTSI2SS is an AVX instruction.
+Mnemonic Opcode Description
+CVTSI2SS xmm1, reg32/mem32 F3 (W0) 0F 2A /r Converts integer.
+CVTSI2SS xmm1, reg64/mem64 F3 (W1) 0F 2A /r Converts integer.
+VPSLLW is an AVX instruction.
+VPSLLW xmm1, xmm2, imm8 C4 RXB.00001 X.dest.0.01 71 /6 ib Shift words.
+"""
+
+		class Reader:
+			pages = [Page()]
+
+		rows = extract_amd_apm_media_forms(Reader())
+		forms = {(row["mnemonic"], row["operand_signature"], tuple(tuple(x) for x in row["operands"]), row["encoding_variant"])
+			for row in rows}
+		self.assertEqual({
+			("cvtsi2ss", "xmm1, reg32/mem32", (("xmm", 128), ("rm", 32)), "F3 (W0) 0F 2A /r"),
+			("cvtsi2ss", "xmm1, reg64/mem64", (("xmm", 128), ("rm", 64)), "F3 (W1) 0F 2A /r"),
+			("vpsllw", "xmm1, xmm2, imm8", (("xmm", 128), ("xmm", 128), ("imm", 8)),
+				"C4 RXB.00001 X.dest.0.01 71 /6 ib"),
+		}, forms)
+
 	def test_extracts_amd_apm_volume3_general_instruction_forms(self) -> None:
 		class Destination(dict):
 			pass
