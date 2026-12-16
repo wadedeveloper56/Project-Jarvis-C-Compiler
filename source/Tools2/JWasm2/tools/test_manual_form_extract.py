@@ -361,6 +361,62 @@ MR Valid Valid Move r8 to r/m8.
 		self.assertEqual("4-28", rows[0]["manual_citation"]["printed_page"])
 		self.assertEqual("not audited", rows[0]["audit_status"])
 
+	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "RCL/RCR/ROL/ROR—Rotate", "page": 0}),
+				Destination({"/Title": "SAL/SAR/SHL/SHR—Shift", "page": 1}),
+				Destination({"/Title": "SHLD—Double Precision Shift Left", "page": 2}),
+				Destination({"/Title": "SHRD—Double Precision Shift Right", "page": 3}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-478
+D0 /2 RCL r/m8, 1 M1 Valid Valid Rotate through carry once.
+D2 /2 RCL r/m8, CL MC Valid Valid Rotate through carry by CL.
+D0 /3 RCR r/m8, 1 M1 Valid Valid Rotate through carry once.
+D0 /1 ROR r/m8, 1 M1 Valid Valid Rotate right once.
+D0 /0 ROL r/m8, 1 M1 Valid Valid Rotate once.
+D2 /0 ROL r/m8, CL MC Valid Valid Rotate CL times.
+C0 /0 ib ROL r/m8, imm8 MI Valid Valid Rotate imm8 times.
+REX.W + D1 /0 ROL r/m64, 1 M1 Valid N.E. Rotate once.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-685
+D0 /4 SAL r/m8, 1 M1 Valid Valid Shift left once.
+D0 /7 SAR r/m8, 1 M1 Valid Valid Shift right arithmetically.
+D0 /5 SHR r/m8, 1 M1 Valid Valid Shift right logically.
+D0 /4 SHL r/m8, 1 M1 Valid Valid Shift once.
+D2 /4 SHL r/m8, CL MC Valid Valid Shift CL times.
+C0 /4 ib SHL r/m8, imm8 MI Valid Valid Shift imm8 times.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-693
+0F A4 /r ib SHLD r/m32, r32, imm8 MRI Valid Valid Shift immediate.
+REX.W + 0F A5 /r SHLD r/m64, r64, CL MRC Valid N.E. Shift by CL.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-696
+0F AC /r ib SHRD r/m32, r32, imm8 MRI Valid Valid Shift immediate.
+REX.W + 0F AD /r SHRD r/m64, r64, CL MRC Valid N.E. Shift by CL.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader())
+		self.assertEqual({"rcl", "rcr", "rol", "ror", "sal", "sar", "shl", "shr", "shld", "shrd"},
+			{row["mnemonic"] for row in rows})
+		self.assertEqual({"r/m8, 1", "r/m8, CL", "r/m8, imm8", "r/m64, 1"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "rol"})
+		self.assertIn("sal", next(row for row in rows if row["mnemonic"] == "shl")["aliases"])
+		self.assertIn("shl", next(row for row in rows if row["mnemonic"] == "sal")["aliases"])
+		self.assertIn("r/m64, r64, CL", {row["operand_signature"] for row in rows if row["mnemonic"] == "shld"})
+		self.assertEqual({"4-693"}, {row["manual_citation"]["printed_page"] for row in rows if row["mnemonic"] == "shld"})
+		self.assertEqual({"4-696"}, {row["manual_citation"]["printed_page"] for row in rows if row["mnemonic"] == "shrd"})
+		self.assertTrue(all(row["manual_citation"]["printed_page"] for row in rows))
+
 
 if __name__ == "__main__":
 	unittest.main()

@@ -103,6 +103,7 @@ def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str)
 			continue
 		operand_text = operands.strip() if separator else ""
 		normalized_operands = parse_operand_signature(operand_text)
+		aliases = []
 		rows.append({
 			"category": feature,
 			"mnemonic": mnemonic.lower(),
@@ -115,7 +116,7 @@ def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str)
 			"earliest_generation": None,
 			"generation_status": "not established from this instruction-table row",
 			"required_feature": feature,
-			"aliases": [],
+			"aliases": aliases,
 			"manual_citation": {
 				"manual": manual,
 				"volume": volume,
@@ -283,60 +284,66 @@ def extract_amd_apm_bookmarked_forms(reader: object, manual: str, section_title:
 
 
 def extract_intel_core_entry(text: str, manual: str, volume: str,
-		instruction_entry: str) -> list[dict]:
+		instruction_entry: str, aliases: tuple[str, ...] = ()) -> list[dict]:
 	"""Extract candidate forms from one Intel core entry; generation/scope stay unaudited."""
-	mnemonic = re.split(r"[—–-]", instruction_entry, maxsplit=1)[0].strip().upper()
+	entry_mnemonic = re.split(r"[—–-]", instruction_entry, maxsplit=1)[0].strip().upper()
+	entry_mnemonics = set(entry_mnemonic.split("/"))
 	lines = [line.strip() for line in text.splitlines() if line.strip()]
 	rows = []
 	for index, line in enumerate(lines):
-		row_match = re.match(
-			rf"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{{2}}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{{2}}|i[bwd]|/r|/[0-7]))*)\s+"
-			rf"{re.escape(mnemonic)}\s+(?P<tail>.+)$", line, re.IGNORECASE)
-		if not row_match:
+		row_prefix = re.match(
+			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7]))*)\s+"
+			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)\s+(?P<tail>.+)$", line, re.IGNORECASE)
+		if not row_prefix:
 			continue
-		encoding = row_match.group("encoding").strip()
-		tail = row_match.group("tail")
+		row_mnemonics = row_prefix.group("mnemonic").upper().split("/")
+		matched_mnemonics = row_mnemonics
+		if not entry_mnemonics.intersection(matched_mnemonics):
+			continue
+		encoding = row_prefix.group("encoding").strip()
+		tail = row_prefix.group("tail")
 		operand_text = re.split(
-			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO)\s+(?=(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)\b)",
-			tail, maxsplit=1)[0]
-		operand_text = operand_text.rstrip(" ,")
+			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC)\s+(?=(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)\b)",
+			tail, maxsplit=1)[0].rstrip(" ,")
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
 			continue
-		mode_support = next((candidate for candidate in ("RM", "MR", "MI", "OI")
-			if candidate in tail), None)
-		if mode_support is None and index + 1 < len(lines) and re.match(r"^(?:I|O|MI|MR|RM|M|D|FD|TD|OI|ZO)\s+", lines[index + 1]):
-			mode_support = lines[index + 1]
-		rows.append({
-			"category": "base-core-candidate",
-			"mnemonic": mnemonic.lower(),
-			"operand_signature": operand_text,
-			"operands": parse_operand_signature(operand_text),
-			"operand_parse_status": "normalized" if parse_operand_signature(operand_text) is not None else "unparsed; manual review required",
-			"encoding_variant": encoding,
-			"mode_support": mode_support or "Intel SDM mode support not extracted; review required",
-			"mode_column": "Intel SDM instruction table; column interpretation pending review",
-			"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
-			"earliest_generation": None,
-			"generation_status": "not established from this instruction-table row",
-			"required_feature": "base/core candidate; verify manually",
-			"aliases": [],
-			"manual_citation": {
-				"manual": manual,
-				"volume": page_match.group(1),
-				"instruction_entry": mnemonic,
-				"printed_page": page_match.group(2),
-			},
-			"audit_status": "not audited",
-			"audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-		})
+		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC)\s+(?:Valid|N\.E\.|V/V|V/N|N\.P\.|Invalid|NA)", tail)
+		for mnemonic in matched_mnemonics:
+			rows.append({
+				"category": "base-core-candidate",
+				"mnemonic": mnemonic.lower(),
+				"operand_signature": operand_text,
+				"operands": parse_operand_signature(operand_text),
+				"operand_parse_status": "normalized" if parse_operand_signature(operand_text) is not None else "unparsed; manual review required",
+				"encoding_variant": encoding,
+				"mode_support": mode_support.group(0) if mode_support else "Intel SDM mode support not extracted; review required",
+				"mode_column": "Intel SDM instruction table; column interpretation pending review",
+				"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+				"earliest_generation": None,
+				"generation_status": "not established from this instruction-table row",
+				"required_feature": "base/core candidate; verify manually",
+				"aliases": sorted({alias.lower() for alias in ("SAL", "SHL") if alias != mnemonic})
+					if mnemonic in ("SAL", "SHL") else sorted(
+						{alias.lower() for alias in ("SAR", "SHR") if alias != mnemonic})
+					if mnemonic in ("SAR", "SHR") else [],
+				"manual_citation": {
+					"manual": manual,
+					"volume": page_match.group(1),
+					"instruction_entry": instruction_entry.split("—", 1)[0].strip(),
+					"printed_page": page_match.group(2),
+				},
+				"audit_status": "not audited",
+				"audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+			})
 	return merge_candidates([rows])
 
 
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
-			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT"),
+			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
+			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:
@@ -348,7 +355,8 @@ def extract_intel_core_candidates(reader: object,
 			continue
 		title = item.get("/Title", "")
 		mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
-		if mnemonic not in mnemonics:
+		entry_mnemonics = set(mnemonic.split("/"))
+		if not entry_mnemonics.intersection(mnemonics):
 			continue
 		page = reader.get_destination_page_number(item)
 		text = "\n".join((reader.pages[index].extract_text() or "")
