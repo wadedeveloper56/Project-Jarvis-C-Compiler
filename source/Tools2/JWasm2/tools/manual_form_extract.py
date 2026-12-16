@@ -151,7 +151,14 @@ def merge_candidates(groups: Iterable[list[dict]]) -> list[dict]:
 		for row in group:
 			identity = (row["mnemonic"], row["operand_signature"], row["encoding_variant"],
 				row["mode_support"], row["required_feature"])
-			unique.setdefault(identity, row)
+			if identity not in unique:
+				unique[identity] = row
+				continue
+			citation = row.get("manual_citation")
+			if citation and citation != unique[identity].get("manual_citation"):
+				corroborating = unique[identity].setdefault("corroborating_citations", [])
+				if citation not in corroborating:
+					corroborating.append(citation)
 	return [unique[key] for key in sorted(unique)]
 
 
@@ -298,6 +305,134 @@ def extract_amd_apm_bookmarked_forms(reader: object, manual: str, section_title:
 	return merge_candidates([rows])
 
 
+def extract_amd_apm_general_forms(reader: object,
+		manual: str = "amd-apm-vol3-24594-r3.39") -> list[dict]:
+	"""Extract operand/opcode rows from AMD APM Volume 3 instruction references."""
+	def flatten(items: list) -> list:
+		return [item for child in items for item in (flatten(child) if isinstance(child, list) else [child])]
+
+	bookmarks = [item for item in flatten(reader.outline) if hasattr(item, "get")]
+	start = next(index for index, item in enumerate(bookmarks)
+		if item.get("/Title") == "3 General-Purpose Instruction Reference")
+	end = next(index for index in range(start + 1, len(bookmarks))
+		if item_title(bookmarks[index]) == "4 System Instruction Reference")
+	entries = []
+	for item in bookmarks[start + 1:end]:
+		title = item.get("/Title", "")
+		if re.fullmatch(r"[A-Z][A-Z0-9]*(?:\s+[A-Z][A-Z0-9]*)*(?:\s+\([^)]*\))?", title):
+			entries.append((title, reader.get_destination_page_number(item)))
+	rows = []
+	for entry_index, (title, page) in enumerate(entries):
+		page_end = max(page + 1, entries[entry_index + 1][1]) if entry_index + 1 < len(entries) else page + 2
+		text = "\n".join(reader.pages[index].extract_text() or ""
+			for index in range(page, min(page_end, len(reader.pages))))
+		printed_page = re.search(r"General-Purpose\s+(\d+)\s+Instruction Reference", text)
+		if not printed_page:
+			continue
+		entry_names = set(re.findall(r"[A-Z][A-Z0-9]*", re.sub(r"\s*\([^)]*\)", "", title)))
+		for line in text.splitlines():
+			match = re.match(
+				r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.*?)\s+"
+				r"(?P<encoding>(?:REX\.W\s*\+\s*)?(?:0F\s+)?[0-9A-F]{2}"
+				r"(?:\+[a-z0-9]+)?(?:\s+(?:[0-9A-F]{2}|/[0-7r]|i[bwd]|c[bwdp]))*)"
+				r"\s+(?P<description>.+)$",
+				line, re.IGNORECASE)
+			if not match or match.group("mnemonic") not in entry_names:
+				continue
+			mnemonic = match.group("mnemonic")
+			operand_text = re.sub(r"\s*,\s*", ", ", match.group("operands").strip())
+			operands = parse_operand_signature(operand_text)
+			rows.append({
+				"category": "amd64-general-candidate",
+				"mnemonic": mnemonic.lower(),
+				"operand_signature": operand_text,
+				"operands": operands,
+				"operand_parse_status": "normalized" if operands is not None else "unparsed; manual review required",
+				"encoding_variant": " ".join(match.group("encoding").split()),
+				"mode_support": "AMD APM Volume 3 instruction-table scope; mode legality requires audit",
+				"mode_column": "not recorded in AMD instruction-reference table row",
+				"scope_status": "candidate; verify AMD64 Phase 5 inclusion",
+				"earliest_generation": None,
+				"generation_status": "not established from this instruction-table row",
+				"required_feature": "AMD64 candidate; verify manually",
+				"aliases": sorted(alias.lower() for alias in entry_names if alias != mnemonic),
+				"manual_citation": {
+					"manual": manual,
+					"section": "3 General-Purpose Instruction Reference",
+					"instruction_entry": title,
+					"printed_page": printed_page.group(1),
+				},
+				"audit_status": "not audited",
+				"audit_note": "Automatic table extraction is a review aid; verify scope, generation, mode, aliases, and opcode fields against the cited AMD manual.",
+			})
+	return merge_candidates([rows])
+
+
+def extract_amd_apm_media_forms(reader: object,
+		manual: str = "amd-apm-vol4-26568-r3.11") -> list[dict]:
+	"""Extract in-scope MMX/SSE/AVX forms from AMD APM Volume 4 instruction tables."""
+	feature_names = {
+		"MMX": "MMX", "SSE": "SSE", "SSE2": "SSE2", "SSE3": "SSE3",
+		"SSSE3": "SSSE3", "SSE4": "SSE4_1", "SSE4.1": "SSE4_1",
+		"SSE4.2": "SSE4_2", "AVX": "AVX",
+	}
+	row_pattern = re.compile(
+		r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.+?)\s+"
+		r"(?P<encoding>(?:C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/r)|"
+		r"(?:(?:[0-9A-F]{2}\s+)+/[0-7r](?:\s+[A-Z0-9]+)*))\s+(?P<description>.+)$",
+		re.IGNORECASE)
+	rows = []
+	for page in reader.pages:
+		text = page.extract_text() or ""
+		if "Mnemonic Opcode Description" not in text:
+			continue
+		page_match = re.search(r"Instruction Reference\s+(.+?)\s+(\d+)\s*$", text, re.MULTILINE)
+		if not page_match:
+			continue
+		entry_title, printed_page = page_match.groups()
+		feature_by_mnemonic = {
+			mnemonic.upper(): feature_names[feature.upper()]
+			for mnemonic, feature in re.findall(
+				r"\b([A-Z][A-Z0-9]*)\s+is\s+an?\s+(MMX|SSE4\.1|SSE4\.2|SSSE3|SSE2|SSE3|SSE|AVX)\s+instruction\b",
+				text, re.IGNORECASE)
+			if feature.upper() in feature_names
+		}
+		aliases = [name.strip().upper() for name in entry_title.split(",")]
+		for line in text.splitlines():
+			match = row_pattern.match(line)
+			if not match:
+				continue
+			mnemonic = match.group("mnemonic").upper()
+			feature = feature_by_mnemonic.get(mnemonic)
+			if feature is None:
+				continue
+			operand_text = re.sub(r"\s*,\s*", ", ", match.group("operands").strip())
+			operands = parse_operand_signature(operand_text)
+			rows.append({
+				"category": feature,
+				"mnemonic": mnemonic.lower(),
+				"operand_signature": operand_text,
+				"operands": operands,
+				"operand_parse_status": "normalized" if operands is not None else "unparsed; manual review required",
+				"encoding_variant": " ".join(match.group("encoding").split()),
+				"mode_support": "AMD APM Volume 4 instruction-table scope; mode legality requires audit",
+				"mode_column": "not recorded in AMD instruction-reference table row",
+				"earliest_generation": None,
+				"generation_status": "not established from this instruction-table row",
+				"required_feature": feature,
+				"aliases": [alias.lower() for alias in aliases if alias != mnemonic],
+				"manual_citation": {
+					"manual": manual,
+					"section": "2 Instruction Reference",
+					"instruction_entry": entry_title,
+					"printed_page": printed_page,
+				},
+				"audit_status": "not audited",
+				"audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+			})
+	return merge_candidates([rows])
+
+
 def extract_intel_core_entry(text: str, manual: str, volume: str,
 		instruction_entry: str, aliases: tuple[str, ...] = ()) -> list[dict]:
 	"""Extract candidate forms from one Intel core entry; generation/scope stay unaudited."""
@@ -378,8 +513,9 @@ def extract_intel_core_candidates(reader: object,
 			"SETNGE", "SETNL", "SETNLE", "SETNO", "SETNP", "SETNS", "SETNZ", "SETO",
 			"SETP", "SETPE", "SETPO", "SETS", "SETZ",
 			"CLC", "CLD", "CLI", "CMC", "STC", "STD", "STI",
-			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
-		manual: str = "intel-sdm-325462-093") -> list[dict]:
+		"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+		manual: str = "intel-sdm-325462-093",
+		additional_mnemonics: tuple[str, ...] = ()) -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:
 		return [item for child in items for item in (flatten(child) if isinstance(child, list) else [child])]
@@ -391,7 +527,7 @@ def extract_intel_core_candidates(reader: object,
 		title = item.get("/Title", "")
 		mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
 		entry_mnemonics = set(mnemonic.split("/"))
-		if not entry_mnemonics.intersection(mnemonics) and mnemonic not in ("JCC", "LOOP/LOOPCC", "CMOVCC", "SETCC"):
+		if not entry_mnemonics.intersection(set(mnemonics).union(additional_mnemonics)) and mnemonic not in ("JCC", "LOOP/LOOPCC", "CMOVCC", "SETCC"):
 			continue
 		page = reader.get_destination_page_number(item)
 		text = "\n".join((reader.pages[index].extract_text() or "")

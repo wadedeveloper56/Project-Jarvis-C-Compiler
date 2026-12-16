@@ -7,10 +7,13 @@ import unittest
 
 from manual_form_extract import (
 	amd_feature_for_entry, amd_printed_page, extract_amd_apm_bookmarked_forms,
-	extract_amd_x87_forms, extract_feature_rows, extract_intel_vmx_forms, merge_candidates,
+	extract_amd_apm_general_forms, extract_amd_apm_media_forms, extract_amd_x87_forms,
+	extract_feature_rows, extract_intel_vmx_forms,
+	merge_candidates,
 	extract_intel_amd64_candidates, extract_intel_core_candidates, extract_intel_core_entry,
 	parse_operand_signature,
 )
+from build_manual_simd_candidates import annotate_source_definition_status, intel_core_scope_mnemonics
 
 
 class ManualFormExtractTests(unittest.TestCase):
@@ -50,6 +53,92 @@ C V/V AVX512BW Select bytes.
 		}
 		other = {**base, "encoding_variant": "VEX.256.0F.WIG 58 /r"}
 		self.assertEqual(2, len(merge_candidates([[base, base], [other]])))
+
+	def test_identical_manual_forms_keep_corroborating_manual_citations(self) -> None:
+		intel = {
+			"mnemonic": "add", "operand_signature": "r/m32, r32", "encoding_variant": "01 /r",
+			"mode_support": "MR Valid Valid", "required_feature": "base-core",
+			"manual_citation": {"manual": "intel-sdm", "printed_page": "3-14"},
+		}
+		amd = {**intel, "manual_citation": {"manual": "amd-apm", "printed_page": "90"}}
+		self.assertEqual([intel | {"corroborating_citations": [amd["manual_citation"]]}],
+			merge_candidates([[intel], [amd]]))
+
+	def test_source_definition_status_does_not_drop_absent_or_unparsed_forms(self) -> None:
+		rows = [
+			{"mnemonic": "mov", "operands": [["rm", 8]]},
+			{"mnemonic": "add", "operands": [["reg", 32], ["imm", 8]]},
+			{"mnemonic": "unknown", "operands": None},
+		]
+		annotate_source_definition_status(rows, [
+			{"mnemonic": "mov", "operands": (("rm", 8),)},
+		])
+		self.assertEqual("matching operand signature", rows[0]["source_definition_status"])
+		self.assertEqual("no matching operand signature", rows[1]["source_definition_status"])
+		self.assertEqual("unresolved operand signature", rows[2]["source_definition_status"])
+		self.assertEqual(1, rows[0]["source_definition_match_count"])
+		self.assertIsNone(rows[2]["source_definition_match_count"])
+
+	def test_intel_core_candidate_selection_includes_base_generations_only(self) -> None:
+		rows = [
+			{"mnemonic": "aaa", "generation": "I8086", "features": ("8086",)},
+			{"mnemonic": "cmovz", "generation": "PentiumPro", "features": ("686",)},
+			{"mnemonic": "vaddps", "generation": "Unspecified", "features": ("AVX",)},
+			{"mnemonic": "syscall", "generation": "X64", "features": ("X64",)},
+		]
+		self.assertEqual(("AAA", "CMOVZ"), intel_core_scope_mnemonics(rows))
+
+	def test_extracts_amd_apm_volume4_operand_signatures_and_avx_width_variants(self) -> None:
+		class Page:
+			def extract_text(self) -> str:
+				return """Instruction Reference ADDPS, VADDPS 46
+ADDPS is an SSE2 instruction and VADDPS is an AVX instruction.
+Mnemonic Opcode Description
+ADDPS xmm1, xmm2/mem128 0F 58 /r Adds packed values.
+VADDPS xmm1, xmm2, xmm3/mem128 C4 RXB.00001 X.src.0.00 58 /r Adds packed values.
+VADDPS ymm1, ymm2, ymm3/mem256 C4 RXB.00001 X.src.1.00 58 /r Adds packed values.
+"""
+
+		class Reader:
+			pages = [Page()]
+
+		rows = extract_amd_apm_media_forms(Reader())
+		self.assertEqual(3, len(rows))
+		self.assertEqual({"addps", "vaddps"}, {row["mnemonic"] for row in rows})
+		avx_forms = [row for row in rows if row["mnemonic"] == "vaddps"]
+		self.assertEqual({
+			"C4 RXB.00001 X.src.0.00 58 /r",
+			"C4 RXB.00001 X.src.1.00 58 /r",
+		}, {row["encoding_variant"] for row in avx_forms})
+		self.assertEqual({"AVX"}, {row["required_feature"] for row in avx_forms})
+		self.assertTrue(all(row["manual_citation"]["printed_page"] == "46" for row in rows))
+		self.assertEqual(["xmm", 128], rows[0]["operands"][0])
+
+	def test_extracts_amd_apm_volume3_general_instruction_forms(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "3 General-Purpose Instruction Reference", "page": 0}),
+				Destination({"/Title": "ADD", "page": 0}),
+				Destination({"/Title": "4 System Instruction Reference", "page": 1}),
+			]
+			pages = [type("Page", (), {"extract_text": lambda self: """General-Purpose 89
+Instruction Reference
+ADD AL, imm8 04 ib Add imm8 to AL.
+ADD reg/mem8, imm8 80 /0 ib Add imm8 to reg/mem8.
+"""})()]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_amd_apm_general_forms(FakeReader())
+		self.assertEqual([("AL, imm8", "04 ib"), ("reg/mem8, imm8", "80 /0 ib")], [
+			(row["operand_signature"], row["encoding_variant"]) for row in rows
+		])
+		self.assertEqual("candidate; verify AMD64 Phase 5 inclusion", rows[0]["scope_status"])
 
 	def test_extracts_rexw_and_64bit_only_rows_but_excludes_feature_extensions(self) -> None:
 		class Destination(dict):
