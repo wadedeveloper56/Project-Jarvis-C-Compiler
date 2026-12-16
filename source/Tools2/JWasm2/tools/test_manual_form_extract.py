@@ -287,6 +287,44 @@ Vol. 2A 3-75
 		self.assertEqual(("r/m16, r16", [["rm", 16], ["reg", 16]], "MR N. E. Valid"),
 			(forms["arpl"]["operand_signature"], forms["arpl"]["operands"], forms["arpl"]["mode_support"]))
 
+	def test_intel_bound_pair_memory_operand_normalizes_total_width(self) -> None:
+		text = """Vol. 2A 3-106
+62 /r BOUND r16, m16&16 RM Invalid Valid Check index against bounds.
+62 /r BOUND r32, m32&32 RM Invalid Valid Check index against bounds.
+"""
+		rows = extract_intel_core_entry(text, "intel-sdm", "2A", "BOUND—Check Array Index Against Bounds")
+		self.assertEqual({
+			("r16, m16&16", (("reg", 16), ("mem", 32)), "RM Invalid Valid"),
+			("r32, m32&32", (("reg", 32), ("mem", 64)), "RM Invalid Valid"),
+		}, {(row["operand_signature"], tuple(tuple(x) for x in row["operands"]), row["mode_support"])
+			for row in rows})
+
+	def test_intel_relative_branch_signatures_normalize_to_relative_operands(self) -> None:
+		self.assertEqual([["rel", 8]], parse_intel_operand_signature("rel8"))
+		self.assertEqual([["rel", 16]], parse_intel_operand_signature("rel16"))
+		self.assertEqual([["rel", 32]], parse_intel_operand_signature("rel32"))
+
+	def test_intel_core_rows_with_trailing_op_en_marker_exclude_it_from_operands(self) -> None:
+		text = """Vol. 2A 3-111
+0F C8+rd BSWAP r32 O Valid* Valid Reverses byte order.
+0F C8+rd BSWAP r64 O Valid N.E. Reverses byte order.
+Vol. 2A 3-295
+C8 iw 00 ENTER imm16, 0 II Valid Valid Create a stack frame.
+C8 iw ib ENTER imm16, imm8 II Valid Valid Create a stack frame.
+"""
+		bswap = extract_intel_core_entry(text, "intel-sdm", "2A", "BSWAP—Byte Swap")
+		enter = extract_intel_core_entry(text, "intel-sdm", "2A", "ENTER—Make Stack Frame")
+		self.assertEqual({
+			("r32", (("reg", 32),), "O Valid* Valid"),
+			("r64", (("reg", 64),), "O Valid N.E."),
+		}, {(r["operand_signature"], None if r["operands"] is None else tuple(tuple(x) for x in r["operands"]), r["mode_support"])
+			for r in bswap})
+		self.assertEqual({
+			("imm16, 0", None, "II Valid Valid"),
+			("imm16, imm8", (("imm", 16), ("imm", 8)), "II Valid Valid"),
+		}, {(r["operand_signature"], None if r["operands"] is None else tuple(tuple(x) for x in r["operands"]), r["mode_support"])
+			for r in enter})
+
 	def test_extracts_amd_apm_volume4_operand_signatures_and_avx_width_variants(self) -> None:
 		class Page:
 			def extract_text(self) -> str:
@@ -860,6 +898,7 @@ CA iw RET imm16 I Valid Valid Far return and pop immediate bytes.
 		self.assertIn("rel16", {row["operand_signature"] for row in call})
 		self.assertIn("ptr16:32", {row["operand_signature"] for row in call})
 		self.assertEqual("D N.S. Valid", next(row["mode_support"] for row in call if row["operand_signature"] == "rel16"))
+		self.assertEqual([["rel", 16]], next(row["operands"] for row in call if row["operand_signature"] == "rel16"))
 		self.assertIn("m16:64", {row["operand_signature"] for row in jmp})
 		self.assertEqual("S Inv. Valid", next(row["mode_support"] for row in jmp if row["operand_signature"] == "ptr16:16"))
 		self.assertEqual({"C3", "CB", "C2 iw", "CA iw"}, {row["encoding_variant"] for row in ret})

@@ -52,6 +52,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 		value = part.replace(" ", "").strip("<>").lower()
 		patterns = (
 			(r"moffs(8|16|32|64)\d*", "mem"),
+		(r"m(16|32|64)&\1", "mem"),
 			(r"r(16|32|64)/r(16|32|64)/m(16|32|64)", "rm"),
 			(r"(?:cr|dr)\d+[–-](?:cr|dr)?\d+", "reg"),
 			(r"reg(8|16|32|64)/(?:m|mem)\1", "rm"),
@@ -69,7 +70,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 			(r"(?:xmm|ymm|mmx?)\d*/(?:m|mem)(\d+)", "rm"),
 			(r"(?:r\d*|reg)/(?:m|mem)(\d+)", "rm"),
 			(r"reg(8|16|32|64)", "reg"), (r"r(\d+)", "reg"), (r"reg", "reg"),
-			(r"ax", "reg"), (r"imm(\d+)", "imm"),
+			(r"ax", "reg"), (r"imm(\d+)", "imm"), (r"rel(8|16|32)", "rel"),
 			(r"xmm\d*", "xmm"), (r"ymm\d*", "ymm"), (r"mmx?\d*", "mm"),
 			(r"(?:m|mem)(\d+)(?:fp|int|bcd|real|env|dec)?", "mem"),
 			(r"(?:mem|m)\d+/(?:\d+)?env", "mem"), (r"st\(0\)", "st0"),
@@ -88,6 +89,8 @@ def parse_operand_signature(text: str) -> list[list] | None:
 				}.get(group_value, {
 					"xmm": 128, "ymm": 256, "mm": 64, "st": 80, "st0": 80, "cl": 8,
 				}.get(kind))
+				if pattern == r"m(16|32|64)&\1":
+					size *= 2
 				operands.append([kind, size])
 				matched = True
 				break
@@ -498,20 +501,28 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		tail = row_prefix.group("tail") or ""
 		mode_pattern = r"(?:V/N\.E\.|V/V|Valid\*?1?|N\.\s*E\.|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
-			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s*(?=" + mode_pattern + r"(?:\s|$))",
+			r"(?:^|\s+)(?:MRI|MRC|RMI|MI|MR|RM|FD|TD|OI|M1|MC|ZO|II|M|D|I|S|O)\s*(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
 		direct_mode = re.search(r"(?:^|\s)(" + mode_pattern + r")\s+(" + mode_pattern + r")(?:\s|$)", tail)
 		direct_mode_text = None
 		if direct_mode:
-			before_mode = tail[:direct_mode.start()].rstrip(" ,")
-			if not before_mode or not re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)$", before_mode):
+			mode_start = direct_mode.start(1)
+			before_mode = tail[:mode_start].rstrip(" ,")
+			op_en_match = re.search(r"(?:^|\s)(MRI|MRC|RMI|MI|MR|RM|FD|TD|OI|M1|MC|ZO|II|M|D|I|S|O)\b\s*", before_mode)
+			if op_en_match:
+				operand_text = before_mode[:op_en_match.start()].rstrip(" ,")
+				direct_mode_text = " ".join((op_en_match.group(1), *direct_mode.groups()))
+			else:
 				operand_text = before_mode
 				direct_mode_text = " ".join(direct_mode.groups())
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
 			continue
-		mode_support = re.search(r"\b(I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s*"
+		op_en_pattern = r"MRI|MRC|RMI|MI|MR|RM|FD|TD|OI|M1|MC|ZO|II|M|D|I|S|O"
+		compact_mode = re.search(r"\b(" + op_en_pattern + r")(?=" + mode_pattern + r")(" + mode_pattern + r")"
+			r"(?:\s+(" + mode_pattern + r"))?", tail)
+		mode_support = compact_mode or re.search(r"\b(" + op_en_pattern + r")\b\s*"
 			+ "(" + mode_pattern + r")(?:\s+(" + mode_pattern + r"))?", tail)
 		if mode_support:
 			mode_support_text = " ".join(part for part in mode_support.groups() if part)
@@ -522,7 +533,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		if not mode_support and index + 1 < len(lines):
 			for continuation in lines[index + 1:index + 8]:
 				mode_support = re.match(
-					r"^(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern +
+					r"^(?:MRI|MRC|RMI|MI|MR|RM|FD|TD|OI|M1|MC|ZO|II|M|D|I|S|O)\b\s+" + mode_pattern +
 					r"(?:\s+" + mode_pattern + r")?",
 					continuation)
 				if mode_support:

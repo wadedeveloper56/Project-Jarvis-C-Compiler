@@ -18,7 +18,11 @@ The Intel SIMD/AVX extractor now also joins wrapped operand cells in VEX table r
 
 AMD APM Volume 4 extraction now retains mandatory legacy prefixes and W-bit markers preceding opcode bytes and captures AVX `/digit ib` immediate-shift encodings. Operand normalization also handles equal-width `regN/memN` notation and a duplicate slash in the CVTSS2SI memory operand, while preserving the original manual signature. A separate `Mnemonic Encoding` table path now records AVX forms such as VPSLLW that have no description column. The regenerated catalog contains 2,698 candidates; nine AMD Volume 4 unresolved rows remain for separate review. The catalog remains incomplete and unaudited.
 
-Intel SDM core extraction now handles rows without an Op/En column, where mode cells immediately follow the operand text (or instruction mnemonic for implicit forms). It also handles Op/En markers concatenated with mode cells (`MValid`) and the split mode token `N. E.`. These fixes normalize SETS/SETZ/SIDT and ARPL rows; Intel core unresolved candidates are now 214. The total candidate identity count remains 2,698, and all records remain unaudited with the catalog incomplete.
+Intel core unresolved operand signatures were 194 after BOUND normalization. The total candidate identity count remained 2,698, and all records remained unaudited with the catalog incomplete.
+
+Intel core parsing now recognizes Op/En markers that follow operand text, including `O` for BSWAP and `II` for ENTER, without retaining those markers in the operand signature. BSWAP's `r32`/`r64` forms and ENTER's `imm16, 0`, `imm16, imm8`, and `imm16,1` signatures are retained with their table mode cells. These extraction results remain unaudited; the candidate identity count is unchanged and completeness remains false.
+
+Intel relative displacement signatures `rel8`, `rel16`, and `rel32` now normalize to the existing `rel` operand kind at their explicit widths. This reduces unresolved operand signatures to 249 overall and 93 in the Intel base-core slice; the catalog still has 2,698 unique identities and `complete_manual_inventory` remains false. Parsed forms reported as having no matching source signature, such as CALL `rel16`, are still reconciliation items. Far pointers, segment-register names, and immediate constants remain unresolved where the schema mapping is not established.
 
 ### Required work
 
