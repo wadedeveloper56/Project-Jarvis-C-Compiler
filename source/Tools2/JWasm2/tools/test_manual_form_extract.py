@@ -430,6 +430,54 @@ MR Valid Valid Move r8 to r/m8.
 		self.assertEqual("4-28", rows[0]["manual_citation"]["printed_page"])
 		self.assertEqual("not audited", rows[0]["audit_status"])
 
+	def test_extracts_push_pop_stack_and_segment_forms_with_mode_rows(self) -> None:
+		push = extract_intel_core_entry("""Vol. 2B 4-543
+FF /6 PUSH r/m16 M Valid Valid Push r/m16.
+FF /6 PUSH r/m32 M N.E. Valid Push r/m32.
+FF /6 PUSH r/m64 M Valid N.E. Push r/m64.
+50+rw PUSH r16 O Valid Valid Push r16.
+50+rd PUSH r32 O N.E. Valid Push r32.
+50+rd PUSH r64 O Valid N.E. Push r64.
+6A ib PUSH imm8 I Valid Valid Push imm8.
+68 iw PUSH imm16 I Valid Valid Push imm16.
+68 id PUSH imm32 I Valid Valid Push imm32.
+0E PUSH CS ZO Invalid Valid Push CS.
+16 PUSH SS ZO Invalid Valid Push SS.
+1E PUSH DS ZO Invalid Valid Push DS.
+06 PUSH ES ZO Invalid Valid Push ES.
+0F A0 PUSH FS ZO Valid Valid Push FS.
+0F A8 PUSH GS ZO Valid Valid Push GS.
+""", "intel-sdm", "", "PUSH—Push")
+		pop = extract_intel_core_entry("""Vol. 2B 4-500
+8F /0 POP r/m16 M Valid Valid Pop r/m16.
+8F /0 POP r/m32 M N.E. Valid Pop r/m32.
+8F /0 POP r/m64 M Valid N.E. Pop r/m64.
+58+rw POP r16 O Valid Valid Pop r16.
+58+rd POP r32 O N.E. Valid Pop r32.
+58+rd POP r64 O Valid N.E. Pop r64.
+1F POP DS ZO Invalid Valid Pop DS.
+07 POP ES ZO Invalid Valid Pop ES.
+17 POP SS ZO Invalid Valid Pop SS.
+0F A1 POP FS ZO Valid Valid Pop FS.
+0F A1 POP FS ZO N.E. Valid Pop FS.
+0F A1 POP FS ZO Valid N.E. Pop FS.
+0F A9 POP GS ZO Valid Valid Pop GS.
+0F A9 POP GS ZO N.E. Valid Pop GS.
+0F A9 POP GS ZO Valid N.E. Pop GS.
+""", "intel-sdm", "", "POP—Pop")
+		self.assertEqual(15, len(push))
+		self.assertEqual(15, len(pop))
+		self.assertIn("50+rw", {row["encoding_variant"] for row in push})
+		self.assertIn("6A ib", {row["encoding_variant"] for row in push})
+		self.assertEqual({"CS", "SS", "DS", "ES", "FS", "GS"},
+			{row["operand_signature"] for row in push if row["encoding_variant"].startswith(("0E", "16", "1E", "06", "0F"))})
+		self.assertEqual({"0F A1", "0F A9"},
+			{row["encoding_variant"] for row in pop if row["operand_signature"] in ("FS", "GS")})
+		self.assertEqual({"ZO Valid Valid", "ZO N.E. Valid", "ZO Valid N.E."},
+			{row["mode_support"] for row in pop if row["operand_signature"] in ("FS", "GS")})
+		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
+			for row in push + pop))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass
