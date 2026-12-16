@@ -324,7 +324,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		tail = row_prefix.group("tail")
 		mode_pattern = r"(?:V/N\.E\.|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
-			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
+			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
@@ -377,6 +377,7 @@ def extract_intel_core_candidates(reader: object,
 			"SETLE", "SETNA", "SETNAE", "SETNB", "SETNBE", "SETNC", "SETNE", "SETNG",
 			"SETNGE", "SETNL", "SETNLE", "SETNO", "SETNP", "SETNS", "SETNZ", "SETO",
 			"SETP", "SETPE", "SETPO", "SETS", "SETZ",
+			"CLC", "CLD", "CLI", "CMC", "STC", "STD", "STI",
 			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""

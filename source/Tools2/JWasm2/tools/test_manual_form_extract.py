@@ -638,6 +638,27 @@ REX.W + 0F 4F /r CMOVG r64, r/m64 RM V/N.E. N/A Move if greater.
 		self.assertTrue(all(row["audit_status"] == "not audited" and row["manual_citation"]["printed_page"]
 			for row in rows))
 
+	def test_extracts_flag_control_zero_operand_rows(self) -> None:
+		entries = {
+			"CLC": "F8 CLC ZO Valid Valid Clear CF flag.",
+			"CLD": "FC CLD ZO Valid Valid Clear DF flag.",
+			"CLI": "FA CLI ZO Valid Valid Clear interrupt flag.",
+			"CMC": "F5 CMC ZO Valid Valid Complement CF flag.",
+			"STC": "F9 STC ZO Valid Valid Set CF flag.",
+			"STD": "FD STD ZO Valid Valid Set DF flag.",
+			"STI": "FB STI ZO Valid Valid Set interrupt flag.",
+		}
+		rows = [row for mnemonic, text in entries.items()
+			for row in extract_intel_core_entry(("Vol. 2B 4-100\\n" + text).replace("\\n", "\n"),
+				"intel-sdm", "", mnemonic + "—Entry")]
+		self.assertEqual(set(entries), {row["mnemonic"].upper() for row in rows})
+		self.assertEqual({"F8", "FC", "FA", "F5", "F9", "FD", "FB"},
+			{row["encoding_variant"] for row in rows})
+		self.assertTrue(all(row["operand_signature"] == "" for row in rows))
+		self.assertTrue(all(row["mode_support"] == "ZO Valid Valid" for row in rows))
+		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
+			for row in rows))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass
