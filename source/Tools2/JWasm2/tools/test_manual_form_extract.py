@@ -268,6 +268,25 @@ D9 E8 FLD1 Valid Valid Push +1.0 onto the FPU register stack.
 		self.assertEqual(("", [], "Valid Valid"),
 			(fld1[0]["operand_signature"], fld1[0]["operands"], fld1[0]["mode_support"]))
 
+	def test_intel_core_rows_parse_adjacent_op_en_mode_cells_and_split_ne(self) -> None:
+		text = """Vol. 2B 4-550
+0F 98 SETS r/m81 MValid Valid Set byte if sign.
+0F 94 SETZ r/m81 MValid Valid Set byte if zero.
+0F 01 /1 SIDT m MValid Valid Store IDTR to m.
+Vol. 2A 3-75
+63 /r ARPL r/m16, r16 MR N. E. Valid Adjust RPL.
+"""
+		rows = []
+		for mnemonic in ("SETS", "SETZ", "SIDT", "ARPL"):
+			rows.extend(extract_intel_core_entry(text, "intel-sdm", "", mnemonic))
+		forms = {row["mnemonic"]: row for row in rows}
+		self.assertEqual(("r/m81", [["rm", 8]], "M Valid Valid"),
+			(forms["sets"]["operand_signature"], forms["sets"]["operands"], forms["sets"]["mode_support"]))
+		self.assertEqual(("m", None, "M Valid Valid"),
+			(forms["sidt"]["operand_signature"], forms["sidt"]["operands"], forms["sidt"]["mode_support"]))
+		self.assertEqual(("r/m16, r16", [["rm", 16], ["reg", 16]], "MR N. E. Valid"),
+			(forms["arpl"]["operand_signature"], forms["arpl"]["operands"], forms["arpl"]["mode_support"]))
+
 	def test_extracts_amd_apm_volume4_operand_signatures_and_avx_width_variants(self) -> None:
 		class Page:
 			def extract_text(self) -> str:

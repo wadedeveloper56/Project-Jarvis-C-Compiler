@@ -18,7 +18,7 @@ The Intel SIMD/AVX extractor now also joins wrapped operand cells in VEX table r
 
 AMD APM Volume 4 extraction now retains mandatory legacy prefixes and W-bit markers preceding opcode bytes and captures AVX `/digit ib` immediate-shift encodings. Operand normalization also handles equal-width `regN/memN` notation and a duplicate slash in the CVTSS2SI memory operand, while preserving the original manual signature. A separate `Mnemonic Encoding` table path now records AVX forms such as VPSLLW that have no description column. The regenerated catalog contains 2,698 candidates; nine AMD Volume 4 unresolved rows remain for separate review. The catalog remains incomplete and unaudited.
 
-Intel SDM core extraction now handles rows without an Op/En column, where mode cells immediately follow the operand text (or instruction mnemonic for implicit forms). This resolves repeated x87 and implicit-form contamination such as FABS, FLD1, and FADD `m32fp`; the total candidate identity count remains 2,698, while unresolved Intel core candidates decreased to 217. These records remain unaudited and the catalog incomplete.
+Intel SDM core extraction now handles rows without an Op/En column, where mode cells immediately follow the operand text (or instruction mnemonic for implicit forms). It also handles Op/En markers concatenated with mode cells (`MValid`) and the split mode token `N. E.`. These fixes normalize SETS/SETZ/SIDT and ARPL rows; Intel core unresolved candidates are now 214. The total candidate identity count remains 2,698, and all records remain unaudited with the catalog incomplete.
 
 ### Required work
 

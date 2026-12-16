@@ -26,6 +26,8 @@ AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` mark
 
 Some Intel SDM core tables present `Opcode Instruction 64-Bit Mode Compat/Leg Mode Description` without an Op/En column. The core extractor now recognizes the two mode cells directly and excludes them from operand text. This recovers operandless forms such as FABS/FLD1 and memory forms such as FADD `m32fp`; Op/En-based rows continue to be parsed separately. The catalog still has 2,698 candidate identities and remains unaudited/incomplete.
 
+The Intel core parser also recognizes compact extracted Op/En and mode-cell text (`MValid`) and the SDM's split `N. E.` token. This normalizes the SETS/SETZ/SIDT mode rows and ARPL's mode cell without changing its operand signature. These are extraction corrections only; unresolved core candidates remain, and the catalog is still not audited or complete.
+
 ## Manual-derived base-core candidate slice
 
 The review-only Intel SDM base-core slice currently records 642 candidates across 142 mnemonics, including CLC, CLD, CLI, CMC, STC, STD, and STI. Each flag-control instruction contributes one zero-operand (`ZO`) row with `Valid Valid` mode cells; privilege and operation semantics for CLI/STI still require their separate manual audit. The slice also includes grouped CMOVcc/SETcc rows, bit-test/scan and BSWAP forms, Jcc/loop and control-transfer rows, stack, multiply/divide, and shift/rotate forms. Conditional aliases are not inferred. All candidates remain unaudited; mode legality, generation, and agreed-scope inclusion still require manual verification. The count is diagnostic only and does not imply exhaustive base-x86 coverage.

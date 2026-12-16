@@ -496,30 +496,37 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail") or ""
-		mode_pattern = r"(?:V/N\.E\.|V/V|Valid\*?1?|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
+		mode_pattern = r"(?:V/N\.E\.|V/V|Valid\*?1?|N\.\s*E\.|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
-			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
+			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s*(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
 		direct_mode = re.search(r"(?:^|\s)(" + mode_pattern + r")\s+(" + mode_pattern + r")(?:\s|$)", tail)
+		direct_mode_text = None
 		if direct_mode:
 			before_mode = tail[:direct_mode.start()].rstrip(" ,")
-			if before_mode and re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)$", before_mode):
-				direct_mode = None
-			else:
+			if not before_mode or not re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)$", before_mode):
 				operand_text = before_mode
-				mode_support = direct_mode
-				mode_support_text = " ".join(direct_mode.groups())
+				direct_mode_text = " ".join(direct_mode.groups())
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
 			continue
-		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern + r"(?:\s+" + mode_pattern + r")?", tail)
+		mode_support = re.search(r"\b(I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s*"
+			+ "(" + mode_pattern + r")(?:\s+(" + mode_pattern + r"))?", tail)
+		if mode_support:
+			mode_support_text = " ".join(part for part in mode_support.groups() if part)
+		elif direct_mode_text:
+			mode_support_text = direct_mode_text
+		else:
+			mode_support_text = "Intel SDM mode support not extracted; review required"
 		if not mode_support and index + 1 < len(lines):
 			for continuation in lines[index + 1:index + 8]:
 				mode_support = re.match(
 					r"^(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern +
 					r"(?:\s+" + mode_pattern + r")?",
 					continuation)
+				if mode_support:
+					mode_support_text = mode_support.group(0)
 				if mode_support or re.match(r"^(?:REX\.|(?:F2\s+)?(?:0F\s+)?[0-9A-F]{2})", continuation):
 					break
 		for mnemonic in matched_mnemonics:
@@ -530,7 +537,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 				"operands": parse_intel_operand_signature(operand_text),
 				"operand_parse_status": "normalized" if parse_intel_operand_signature(operand_text) is not None else "unparsed; manual review required",
 				"encoding_variant": encoding,
-				"mode_support": mode_support_text if direct_mode else mode_support.group(0) if mode_support else "Intel SDM mode support not extracted; review required",
+				"mode_support": mode_support_text,
 				"mode_column": "Intel SDM instruction table; column interpretation pending review",
 				"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
 				"earliest_generation": None,
