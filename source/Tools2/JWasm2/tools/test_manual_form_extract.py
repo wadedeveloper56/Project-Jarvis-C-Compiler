@@ -594,6 +594,50 @@ E0 cb LOOPNE rel8 D Valid Valid Loop while count nonzero and ZF=0.
 		self.assertTrue(all(row["audit_status"] == "not audited" and row["manual_citation"]["printed_page"]
 			for row in rows))
 
+	def test_extracts_grouped_cmovcc_and_setcc_rows(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "CMOVcc—Conditional Move", "page": 0}),
+				Destination({"/Title": "SETcc—Set Byte on Condition", "page": 1}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-157
+0F 47 /r CMOVA r16, r/m16 RM Valid Valid Move if above.
+0F 47 /r CMOVA r32, r/m32 RM Valid Valid Move if above.
+REX.W + 0F 47 /r CMOVA r64, r/m64 RM Valid N.E. Move if above.
+REX.W + 0F 4F /r CMOVG r64, r/m64 RM V/N.E. N/A Move if greater.
+0F 44 /r CMOVE r32, r/m32 RM Valid Valid Move if equal.
+0F 44 /r CMOVZ r32, r/m32 RM Valid Valid Move if zero.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-623
+0F 97 SETA r/m81 M Valid Valid Set if above.
+0F 93 SETAE r/m81 M Valid Valid Set if above or equal.
+0F 94 SETE r/m81 M Valid Valid Set if equal.
+0F 94 SETZ r/m81 M Valid Valid Set if zero.
+0F 95 SETNE r/m81 M Valid Valid Set if not equal.
+0F 95 SETNZ r/m81 M Valid Valid Set if not zero.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader())
+		self.assertEqual({"cmova", "cmovg", "cmove", "cmovz", "seta", "setae", "sete", "setz", "setne", "setnz"},
+			{row["mnemonic"] for row in rows})
+		self.assertEqual({"r16, r/m16", "r32, r/m32", "r64, r/m64"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "cmova"})
+		self.assertEqual("RM V/N.E. N/A", next(row["mode_support"] for row in rows if row["mnemonic"] == "cmovg"))
+		self.assertEqual("REX.W + 0F 4F /r", next(row["encoding_variant"] for row in rows if row["mnemonic"] == "cmovg"))
+		self.assertEqual({"r/m81"}, {row["operand_signature"] for row in rows if row["mnemonic"].startswith("set")})
+		self.assertTrue(all(row["aliases"] == [] for row in rows))
+		self.assertTrue(all(row["audit_status"] == "not audited" and row["manual_citation"]["printed_page"]
+			for row in rows))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass

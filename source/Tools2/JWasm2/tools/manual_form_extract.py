@@ -19,6 +19,16 @@ INTEL_JCC_MNEMONICS = {
 	"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
 	"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",
 }
+INTEL_CONDITIONAL_MNEMONICS = {
+	"CMOVA", "CMOVAE", "CMOVB", "CMOVBE", "CMOVC", "CMOVE", "CMOVG", "CMOVGE",
+	"CMOVL", "CMOVLE", "CMOVNA", "CMOVNAE", "CMOVNB", "CMOVNBE", "CMOVNC",
+	"CMOVNE", "CMOVNG", "CMOVNGE", "CMOVNL", "CMOVNLE", "CMOVNO", "CMOVNP",
+	"CMOVNS", "CMOVNZ", "CMOVO", "CMOVP", "CMOVPE", "CMOVPO", "CMOVS", "CMOVZ",
+	"SETA", "SETAE", "SETB", "SETBE", "SETC", "SETE", "SETG", "SETGE", "SETL",
+	"SETLE", "SETNA", "SETNAE", "SETNB", "SETNBE", "SETNC", "SETNE", "SETNG",
+	"SETNGE", "SETNL", "SETNLE", "SETNO", "SETNP", "SETNS", "SETNZ", "SETO",
+	"SETP", "SETPE", "SETPO", "SETS", "SETZ",
+}
 
 
 def parse_operand_signature(text: str) -> list[list] | None:
@@ -306,11 +316,13 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		is_jcc_entry = entry_mnemonic == "JCC" and any(mnemonic in INTEL_JCC_MNEMONICS for mnemonic in matched_mnemonics)
 		is_loop_entry = entry_mnemonic.startswith("LOOP/") and any(
 			mnemonic in ("LOOP", "LOOPE", "LOOPNE") for mnemonic in matched_mnemonics)
-		if not entry_mnemonics.intersection(matched_mnemonics) and not is_jcc_entry and not is_loop_entry:
+		is_conditional_entry = entry_mnemonic in ("CMOVCC", "SETCC") and any(
+			mnemonic in INTEL_CONDITIONAL_MNEMONICS for mnemonic in matched_mnemonics)
+		if not entry_mnemonics.intersection(matched_mnemonics) and not is_jcc_entry and not is_loop_entry and not is_conditional_entry:
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail")
-		mode_pattern = r"(?:Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|NA)"
+		mode_pattern = r"(?:V/N\.E\.|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
 			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
@@ -357,6 +369,14 @@ def extract_intel_core_candidates(reader: object,
 			"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
 			"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",
 			"LOOP", "LOOPE", "LOOPNE", "BT", "BTC", "BTR", "BTS", "BSF", "BSR", "BSWAP",
+			"CMOVA", "CMOVAE", "CMOVB", "CMOVBE", "CMOVC", "CMOVE", "CMOVG", "CMOVGE",
+			"CMOVL", "CMOVLE", "CMOVNA", "CMOVNAE", "CMOVNB", "CMOVNBE", "CMOVNC",
+			"CMOVNE", "CMOVNG", "CMOVNGE", "CMOVNL", "CMOVNLE", "CMOVNO", "CMOVNP",
+			"CMOVNS", "CMOVNZ", "CMOVO", "CMOVP", "CMOVPE", "CMOVPO", "CMOVS", "CMOVZ",
+			"SETA", "SETAE", "SETB", "SETBE", "SETC", "SETE", "SETG", "SETGE", "SETL",
+			"SETLE", "SETNA", "SETNAE", "SETNB", "SETNBE", "SETNC", "SETNE", "SETNG",
+			"SETNGE", "SETNL", "SETNLE", "SETNO", "SETNP", "SETNS", "SETNZ", "SETO",
+			"SETP", "SETPE", "SETPO", "SETS", "SETZ",
 			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
@@ -370,7 +390,7 @@ def extract_intel_core_candidates(reader: object,
 		title = item.get("/Title", "")
 		mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
 		entry_mnemonics = set(mnemonic.split("/"))
-		if not entry_mnemonics.intersection(mnemonics) and mnemonic not in ("JCC", "LOOP/LOOPCC"):
+		if not entry_mnemonics.intersection(mnemonics) and mnemonic not in ("JCC", "LOOP/LOOPCC", "CMOVCC", "SETCC"):
 			continue
 		page = reader.get_destination_page_number(item)
 		text = "\n".join((reader.pages[index].extract_text() or "")
