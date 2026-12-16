@@ -1,0 +1,81 @@
+﻿# JWasm2 missing features and completion roadmap
+
+## Phase 5 — Intel/AMD ISA requirements
+
+Phase 5 remains in progress. The durable working register is [`data/isa_requirement_inventory.json`](data/isa_requirement_inventory.json), generated from current source rows by `tools/build_isa_inventory.py`. It expands each source operand signature and encoding variant into execution-mode records, tracks generation/feature requirements, declared aliases, status and rationale, audit citations, and exact-form test evidence. See [`data/isa_phase5_references.md`](data/isa_phase5_references.md) for cited manual batches and the inventory schema/commands.
+
+The current artifact is expressly **not a complete ISA requirements inventory**. It only enumerates forms already in `data/x86_isa.def`; documented forms absent from the source have not yet been added as individual requirements. Most records still need checked primary-manual citations, mode defaults and feature/generation data require independent review, and alias coverage is limited to the curated manifest. Therefore, `complete_manual_inventory` remains false. Entry/mnemonic/source-row counts are diagnostics only and are not acceptance criteria.
+
+A separate `data/isa_manual_requirements.json` now holds 551 automatically extracted Intel SDM candidate forms for SSE through SSE4.2 and AVX VEX.128/VEX.256. These remain unreviewed candidates, not an accepted or exhaustive catalog: mode/generation metadata is not fully established, and the agreed base x86, AMD64, x87, MMX/3DNow!, and VMX families still require manual-derived enumeration. The candidate extractor is a review aid; its output does not change Phase 5 completion status.
+
+### Required work
+
+1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
+2. Record mode-specific legality, earliest generation, required feature/extension, aliases, and a precise manual locator for each entry. Resolve alias relationships and mode variants explicitly; do not infer them from mnemonic counts or source defaults.
+3. Independently audit each citation and each encoding/availability field. Mark an entry `audited` only after review; keep the audit state distinct from `implemented` and `tested`.
+4. Reconcile every audited requirement with implementation. Add named exact-form/mode tests where appropriate; mark intentionally unsupported items only with a specific rationale.
+5. Set `complete_manual_inventory` true only after a documented reconciliation demonstrates every in-scope manual requirement has a record and explicit disposition.
+
+### Local workflow
+
+From the JWasm2 root:
+
+- Regenerate the source-derived snapshot: `python tools/build_isa_inventory.py`
+- Check that the committed snapshot is current: `python tools/build_isa_inventory.py --check`
+- Run Python tooling tests: `python -m unittest discover -s tools -p "test_*.py"`
+
+The JSON is generated; do not edit it manually. A checked-in citation locator is not, by itself, proof that the entry was audited. The generator's mode expansion and test evidence are aids to review, not substitutes for consulting the manuals.
+
+## Phase 6 — bounded assembler semantics
+
+Phase 6 is a separate assembler-semantics milestone, not an extension of the Phase 5 inventory. Its bounded acceptance scope is labels/constants, data, alignment/reservations, named sections/groups, and public/external symbols. `PROC`/`PROTO`/`INVOKE` and `STRUCT`/`UNION`/`RECORD`/`TYPEDEF` layout are explicitly deferred.
+
+### Required work
+
+1. Audit each in-scope construct against the bounded acceptance scope and record whether implementation, diagnostics, and tests are complete. Do not treat parser recognition alone as support.
+2. Verify labels and integer constants, including forward references, duplicate/undefined symbols, checked expressions, and symbol-plus-addend expressions allowed by the output format.
+3. Verify data directives and initializers (`DB`, `DW`, `DD`, `DQ`, supported nested `DUP`, and 16-bit object `FARPTR`), including element widths, range/overflow handling, and emitted bytes.
+4. Verify `ALIGN`, `EVEN`, section alignment, and `RESB`/`RESW`/`RESD`/`RESQ` layout, including recomputation when branch relaxation changes offsets.
+5. Verify named segments/sections, groups, section classes/attributes, and public/external declarations, including local and external instruction/data fixups in each applicable output format.
+6. Add focused positive and negative parser/assembler tests for every supported form, plus end-to-end checks for flat binary, OMF, COFF, and map behavior where applicable. Invalid or unresolved input must produce stable diagnostics and must not leave partial output or truncate existing destination files.
+7. Document any intentionally unsupported form with a precise rationale and a test for its diagnostic. Keep output/intermediate directory settings unchanged and keep implementation, tests, and generated outputs inside JWasm2.
+
+## Phase 7 — object, binary, and map conformance
+
+The README describes these formats as bounded implementations. Future work is to establish and maintain conformance for the supported subset, not to imply complete OMF, COFF, linker-map, or MASM compatibility.
+
+### Required work
+
+1. Expand format tests to cover supported OMF record types, record lengths/checksums, segment/group/public/external records, data and instruction fixups, and start-address records, including invalid-size and unsupported-fixup diagnostics.
+2. Expand COFF tests for I386 and AMD64 headers, section characteristics and alignment, BSS, symbol/string tables, relocation types/addends, and supported AMD64 unwind metadata. Verify malformed or unrepresentable fixups fail cleanly.
+3. Verify flat-binary layout, local-reference resolution, branch relaxation, and error behavior independently of object output.
+4. Verify map output's documented section-relative semantics, deterministic ordering, lengths/alignment/classes, public symbols, and optional entry symbol. Do not describe it as a linker map or claim load addresses/RVAs that the assembler cannot know.
+5. Use available reference tools and independent object readers to validate supported output semantics. Keep external tools optional and never make them build dependencies.
+
+## Phase 8 — differential and regression verification
+
+Differential tests already exist and are optional when reference assemblers are unavailable. Continue using them to find compatibility defects in the explicitly supported subset; a passing subset is not evidence of full MASM compatibility.
+
+### Required work
+
+1. Maintain small, named fixtures that isolate supported syntax and encoding cases for 16-bit OMF, 32-bit I386 COFF, and 64-bit AMD64 COFF.
+2. Compare normalized instruction/data bytes, section layout, symbols, and relocation semantics against compatible reference assemblers for cases both tools accept. Record intentional output differences and unsupported cases rather than weakening assertions.
+3. Add every confirmed defect as a focused regression test, including negative tests for unsupported or invalid inputs.
+4. Keep test outcomes useful without reference tools installed: core unit/integration tests remain mandatory; differential cases report a clear skip when their optional tool is missing.
+
+## Explicitly deferred compatibility work
+
+These constructs are outside the current bounded Phase 6 acceptance scope and must not block its completion. They are candidates for separately scoped future milestones, each requiring design, implementation, diagnostics, format-specific behavior, and tests before being advertised as supported:
+
+- Procedure semantics beyond the currently supported AMD64 `PROC FRAME` unwind subset, including ordinary `PROC`/`ENDP` layout and procedure attributes such as `USES`/`LOCAL`.
+- `PROTO` and `INVOKE`, including calling-convention, argument, and external-call semantics.
+- `STRUCT`/`UNION` member layout, `RECORD` bit-field layout, and `TYPEDEF` type semantics.
+- High-level control-flow directives and other MASM directives not listed as supported in `README.md`.
+- Any instruction forms or encoding extensions not present in the audited Phase 5 inventory; their support must first be explicitly added to scope and the manual-derived inventory.
+
+## Completion and maintenance criteria
+
+- Keep Phase 5's generated inventory and its manual-audit state current; only mark the complete inventory flag after the documented manual reconciliation described above.
+- Keep Phase 6 bounded: every in-scope feature has implementation evidence, focused positive/negative tests, and stable diagnostics; deferred constructs remain explicitly unsupported.
+- Keep format and differential tests scoped to the documented behavior and run the JWasm2 test suite after changes. Preserve existing JWasm2 output/intermediate directory settings, C++20 and warning-level requirements, and project isolation rules.
+- Update this file when a milestone changes status, a new supported limitation is discovered, or a separately approved scope expands. Do not label speculative ideas as confirmed missing implementation.
