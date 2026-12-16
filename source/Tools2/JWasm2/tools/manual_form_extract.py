@@ -448,11 +448,25 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 	entry_mnemonic = re.split(r"[—–-]", instruction_entry, maxsplit=1)[0].strip().upper()
 	entry_mnemonics = set(entry_mnemonic.split("/"))
 	lines = [line.strip() for line in text.splitlines() if line.strip()]
+	joined_lines = []
+	index = 0
+	while index < len(lines):
+		line = lines[index]
+		if (index + 1 < len(lines) and re.fullmatch(
+			r"(?:NP\s+)?(?:(?:REX\.W\s*\+\s*)|(?:66\s+|F2\s+|F3\s+))*"
+			r"[0-9A-F]{2}(?:\s+[0-9A-F]{2})*(?:\s+/(?:r|[0-7]))?", line, re.IGNORECASE)
+			and re.match(r"^[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*(?:\s|$)", lines[index + 1], re.IGNORECASE)):
+			joined_lines.append(line + " " + lines[index + 1])
+			index += 2
+		else:
+			joined_lines.append(line)
+			index += 1
+	lines = joined_lines
 	rows = []
 	for index, line in enumerate(lines):
 		row_prefix = re.match(
-			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7]))*)\s+"
-			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)\s+(?P<tail>.+)$", line, re.IGNORECASE)
+			r"^(?P<encoding>(?:NP\s+)?(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7]))*)\s+"
+			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)(?:\s+(?P<tail>.*))?$", line, re.IGNORECASE)
 		if not row_prefix:
 			continue
 		row_mnemonics = row_prefix.group("mnemonic").upper().split("/")
@@ -465,7 +479,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		if not entry_mnemonics.intersection(matched_mnemonics) and not is_jcc_entry and not is_loop_entry and not is_conditional_entry:
 			continue
 		encoding = row_prefix.group("encoding").strip()
-		tail = row_prefix.group("tail")
+		tail = row_prefix.group("tail") or ""
 		mode_pattern = r"(?:V/N\.E\.|V/V|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
 			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",

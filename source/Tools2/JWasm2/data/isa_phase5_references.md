@@ -10,7 +10,9 @@ These records are unreviewed candidates. They do not prove that a row is in the 
 
 The current extraction retains a manual-only Intel CLTS row and the Intel SDM CRC32 operand forms, including the raw operand signature `r32, r/m81`. The footnote marker is preserved in the manual text while the parsed source operand is normalized to 8 bits. For the 8-bit CRC32 row, mode metadata (`RM Valid Valid`) occurs after the NOTES block in extracted PDF text; the parser now searches the following table text and stops at a subsequent opcode row. AMD APM Volume 3 CRC32 rows retain their F2 prefix and 0F 38 opcode map, including distinct `REX` and `REX.W` encoding rows.
 
-These are parser/catalog findings, not independent scope or mode audits. Regeneration currently produces 2,379 unique candidate records; manual reconciliation remains outstanding and `complete_manual_inventory` remains false.
+These are parser/catalog findings, not independent scope or mode audits. Regeneration currently produces 2,391 unique candidate records; manual reconciliation remains outstanding and `complete_manual_inventory` remains false.
+
+The Intel core parser also joins detached opcode and instruction-signature lines, allowing the table rows for NOP, operandless RDMSR, and the combined VERR/VERW entry to be retained. The current catalog includes NOP's `NP 90` and `NP 0F 1F /0` forms, RDMSR `0F 32`, VERR `0F 00 /4`, and VERW `0F 00 /5`; NOP's multi-byte `r/m16` and `r/m32` signatures remain distinct. This extraction is a review aid only; records remain unaudited, and no completion claim follows from them.
 
 ## Manual-derived base-core candidate slice
 

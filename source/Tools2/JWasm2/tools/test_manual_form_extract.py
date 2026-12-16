@@ -105,6 +105,55 @@ C V/V AVX512BW Select bytes.
 		self.assertEqual(["clts"], [row["mnemonic"] for row in rows])
 		self.assertEqual("0F 06", rows[0]["encoding_variant"])
 
+	def test_intel_core_candidates_join_detached_opcode_and_instruction_rows(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "NOP—No Operation", "page": 0}),
+				Destination({"/Title": "RDMSR—Read Model Specific Register", "page": 1}),
+				Destination({"/Title": "VERR/VERW—Verify Segment", "page": 2}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-160
+NP 90
+NOP
+ZO Valid Valid One byte no-operation.
+NP 0F 1F /0
+NOP r/m16
+M Valid Valid Multi-byte no-operation.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-544
+0F 32
+RDMSR
+ZO Valid Read MSR specified by ECX.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2C 5-163
+0F 00 /4
+VERR r/m16
+M Valid Valid Set ZF if readable.
+0F 00 /5
+VERW r/m16
+M Valid Valid Set ZF if writable.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader(), additional_mnemonics=("NOP", "RDMSR", "VERR", "VERW"))
+		forms = {(row["mnemonic"], row["operand_signature"], row["encoding_variant"], row["mode_support"])
+			for row in rows if row["mnemonic"] in {"nop", "rdmsr", "verr", "verw"}}
+		self.assertEqual({
+			("nop", "", "NP 90", "ZO Valid Valid"),
+			("nop", "r/m16", "NP 0F 1F /0", "M Valid Valid"),
+			("rdmsr", "", "0F 32", "ZO Valid"),
+			("verr", "r/m16", "0F 00 /4", "M Valid Valid"),
+			("verw", "r/m16", "0F 00 /5", "M Valid Valid"),
+		}, forms)
+
 	def test_intel_crc32_form_keeps_sdm_text_and_normalizes_footnote(self) -> None:
 		rows = extract_intel_core_entry("""Vol. 2A 3-205
 F2 0F 38 F0 /r CRC32 r32, r/m81

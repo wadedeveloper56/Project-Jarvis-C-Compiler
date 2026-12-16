@@ -10,7 +10,9 @@ A separate `data/isa_manual_requirements.json` is a source-independent catalog o
 
 This catalog remains a review candidate set, not an accepted or complete manual inventory. Mode/generation/feature applicability and exact manual row boundaries still require independent review, and the full agreed base-x86/AMD64 scope has not been reconciled. The current base-core/AMD64 counts and total candidate count are diagnostic only. `complete_manual_inventory` remains false, and extraction does not change Phase 5 completion status.
 
-Recent extraction-gap fixes added manual-only CLTS and Intel CRC32 forms (including the SDM's footnote-marked `r/m81` text, normalized as an 8-bit source operand) and retained AMD APM Volume 3 CRC32 encoding rows with their prefix/map bytes. The detached Intel CRC32 mode cells are now extracted as `RM Valid Valid`; this is extraction metadata, not an independent mode audit. The generated catalog currently contains 2,379 unique candidate records, remains unreviewed, and remains incomplete. This count is diagnostic and does not establish full manual coverage.
+Recent extraction-gap fixes added manual-only CLTS and Intel CRC32 forms (including the SDM's footnote-marked `r/m81` text, normalized as an 8-bit source operand) and retained AMD APM Volume 3 CRC32 encoding rows with their prefix/map bytes. The detached Intel CRC32 mode cells are now extracted as `RM Valid Valid`; this is extraction metadata, not an independent mode audit. The generated catalog currently contains 2,391 unique candidate records, remains unreviewed, and remains incomplete. This count is diagnostic and does not establish full manual coverage.
+
+Another SDM table-layout gap has been addressed: detached opcode and instruction rows, including `NP`-marked NOP entries and operandless instruction rows, are now joined during Intel core extraction. The regenerated catalog records NOP's one-byte form and multi-byte `r/m16`/`r/m32` variants, operandless RDMSR, and the `r/m16` VERR/VERW forms. These rows remain candidates pending scope and mode audit; the full catalog remains incomplete.
 
 ### Required work
 
