@@ -32,6 +32,10 @@ Intel MOV control/debug-register signatures now parse their explicit CR0–CR7/D
 
 Intel LGDT/LIDT paired memory operands `m16&32` and `m16&64` now normalize to combined widths `mem48` and `mem80`. The catalog's four LGDT/LIDT candidates parse, reducing unresolved signatures to 174 overall and 32 in Intel core candidates. These signatures still have no matching source form; source reconciliation remains outstanding. Candidate count remains 2,698 and the inventory is unaudited and incomplete.
 
+Two Intel SDM PDF footnote-boundary artifacts are now normalized for parsing without altering the raw manual signature: ROL `r/m8,2 1` parses as `rm:8, imm:8`, and XOR `r8,1 r/m81` parses as `reg:8, rm:8`. Both forms now match source signatures. The catalog remains at 2,698 unique identities; unresolved signatures decrease to 172 overall and 30 in Intel core candidates. Far-pointer and other operand forms remain open, and the catalog is still unaudited/incomplete.
+
+Intel ENTER's fixed nesting-level signatures `imm16, 0` and `imm16,1` now parse as the encoded `imm16, imm8` operand widths while retaining their raw literal signatures and distinct opcode encodings. Both rows match the existing source operand form. The catalog remains at 2,698 unique identities; unresolved signatures decrease to 170 overall and 28 in Intel core candidates. Far pointers and un-sized memory operands remain open, and the catalog is still unaudited/incomplete.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.

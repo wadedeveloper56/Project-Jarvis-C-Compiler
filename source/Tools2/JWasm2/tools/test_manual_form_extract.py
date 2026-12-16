@@ -314,13 +314,19 @@ Vol. 2A 3-75
 		self.assertEqual([["rel", 16]], parse_intel_operand_signature("rel16"))
 		self.assertEqual([["rel", 32]], parse_intel_operand_signature("rel32"))
 
+	def test_intel_enter_literal_nesting_level_parses_as_encoded_imm8(self) -> None:
+		self.assertEqual([["imm", 16], ["imm", 8]], parse_intel_operand_signature("imm16, 0"))
+		self.assertEqual([["imm", 16], ["imm", 8]], parse_intel_operand_signature("imm16,1"))
+
 	def test_intel_shift_count_one_signatures_normalize_to_imm8(self) -> None:
 		for width in (8, 16, 32, 64):
 			with self.subTest(width=width):
 				self.assertEqual([["rm", width], ["imm", 8]],
 					parse_intel_operand_signature(f"r/m{width}, 1"))
 		self.assertEqual([["rm", 8], ["imm", 8]], parse_intel_operand_signature("r/m82, 1"))
+		self.assertEqual([["rm", 8], ["imm", 8]], parse_intel_operand_signature("r/m8,2 1"))
 		self.assertEqual([["rm", 16], ["imm", 8]], parse_intel_operand_signature("r/m16, imm8"))
+		self.assertEqual([["reg", 8], ["rm", 8]], parse_intel_operand_signature("r8,1 r/m81"))
 
 	def test_intel_segment_register_names_normalize_to_sreg16(self) -> None:
 		for segment in ("CS", "DS", "ES", "FS", "GS", "SS", "Sreg"):
@@ -357,7 +363,7 @@ C8 iw ib ENTER imm16, imm8 II Valid Valid Create a stack frame.
 		}, {(r["operand_signature"], None if r["operands"] is None else tuple(tuple(x) for x in r["operands"]), r["mode_support"])
 			for r in bswap})
 		self.assertEqual({
-			("imm16, 0", None, "II Valid Valid"),
+			("imm16, 0", (("imm", 16), ("imm", 8)), "II Valid Valid"),
 			("imm16, imm8", (("imm", 16), ("imm", 8)), "II Valid Valid"),
 		}, {(r["operand_signature"], None if r["operands"] is None else tuple(tuple(x) for x in r["operands"]), r["mode_support"])
 			for r in enter})
