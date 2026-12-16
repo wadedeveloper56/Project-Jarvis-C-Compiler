@@ -431,12 +431,12 @@ def extract_amd_apm_media_forms(reader: object,
 			feature = feature_by_mnemonic.get(mnemonic)
 			if feature is None:
 				continue
-			operand_text = re.sub(r"\s*,\s*", ", ", match.group("operands").strip())
-			operands = parse_operand_signature(operand_text)
+			raw_operand_text = re.sub(r"\s*,\s*", ", ", match.group("operands").strip())
+			operands = parse_operand_signature(re.sub(r"/{2,}", "/", raw_operand_text))
 			rows.append({
 				"category": feature,
 				"mnemonic": mnemonic.lower(),
-				"operand_signature": operand_text,
+				"operand_signature": raw_operand_text,
 				"operands": operands,
 				"operand_parse_status": "normalized" if operands is not None else "unparsed; manual review required",
 				"encoding_variant": " ".join(match.group("encoding").split()),
@@ -496,10 +496,19 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail") or ""
-		mode_pattern = r"(?:V/N\.E\.|V/V|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
+		mode_pattern = r"(?:V/N\.E\.|V/V|Valid\*?1?|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
 			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
+		direct_mode = re.search(r"(?:^|\s)(" + mode_pattern + r")\s+(" + mode_pattern + r")(?:\s|$)", tail)
+		if direct_mode:
+			before_mode = tail[:direct_mode.start()].rstrip(" ,")
+			if before_mode and re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)$", before_mode):
+				direct_mode = None
+			else:
+				operand_text = before_mode
+				mode_support = direct_mode
+				mode_support_text = " ".join(direct_mode.groups())
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
@@ -521,7 +530,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 				"operands": parse_intel_operand_signature(operand_text),
 				"operand_parse_status": "normalized" if parse_intel_operand_signature(operand_text) is not None else "unparsed; manual review required",
 				"encoding_variant": encoding,
-				"mode_support": mode_support.group(0) if mode_support else "Intel SDM mode support not extracted; review required",
+				"mode_support": mode_support_text if direct_mode else mode_support.group(0) if mode_support else "Intel SDM mode support not extracted; review required",
 				"mode_column": "Intel SDM instruction table; column interpretation pending review",
 				"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
 				"earliest_generation": None,

@@ -27109,8 +27109,17 @@
       "category": "SSE",
       "mnemonic": "cvtss2si",
       "operand_signature": "reg64, xmm1//mem64",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "reg",
+          64
+        ],
+        [
+          "rm",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "F3 (W1) 0F 2D /r",
       "mode_support": "AMD APM Volume 4 instruction-table scope; mode legality requires audit",
       "mode_column": "not recorded in AMD instruction-reference table row",
@@ -27128,8 +27137,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-5aabc17335fd3d05"
     },
     {
@@ -60893,11 +60902,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "bswap",
-      "operand_signature": "r32 O Valid* Valid Reverses the byte order of a 32-bit register.",
+      "operand_signature": "r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "0F C8+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid* Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -60914,16 +60923,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-a1c7b671b60718e1"
+      "id": "P5M-10503657441c05be"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "bswap",
-      "operand_signature": "r64 O Valid N.E. Reverses the byte order of a 64-bit register.",
+      "operand_signature": "r64 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "REX.W + 0F C8+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -60940,7 +60949,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-a69678525a380b5e"
+      "id": "P5M-244b4256fe989081"
     },
     {
       "category": "base-core-candidate",
@@ -66367,7 +66376,7 @@
       ],
       "operand_parse_status": "normalized",
       "encoding_variant": "0F C7 /1",
-      "mode_support": "M Valid Valid",
+      "mode_support": "M Valid Valid*",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66384,7 +66393,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
-      "id": "P5M-07654d4272d76f3e"
+      "id": "P5M-68264946ec11d99a"
     },
     {
       "category": "base-core-candidate",
@@ -66669,11 +66678,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "dec",
-      "operand_signature": "r16 O N.E. Valid Decrement r16 by 1.",
+      "operand_signature": "r16 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "48+rw",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "N.E. Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66690,16 +66699,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-2e0d7411b2fc734c"
+      "id": "P5M-7b2153612991ddd5"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "dec",
-      "operand_signature": "r32 O N.E. Valid Decrement r32 by 1.",
+      "operand_signature": "r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "48+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "N.E. Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66716,7 +66725,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-6485a416dccb8899"
+      "id": "P5M-42be4bba9f526a0a"
     },
     {
       "category": "base-core-candidate",
@@ -66845,11 +66854,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "enter",
-      "operand_signature": "imm16, 0 II Valid Valid Create a stack frame for a procedure.",
+      "operand_signature": "imm16, 0 II",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "C8 iw 00",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66866,16 +66875,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-34dc39fe72c54cf6"
+      "id": "P5M-bc669e0fe1db55fc"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "enter",
-      "operand_signature": "imm16, imm8 II Valid Valid Create a stack frame with nested pointers for",
+      "operand_signature": "imm16, imm8 II",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "C8 iw ib",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66892,16 +66901,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-c5eaea2a38ddbcfa"
+      "id": "P5M-5938c0fd73cd5a26"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "enter",
-      "operand_signature": "imm16,1 II Valid Valid Create a stack frame with a nested pointer for",
+      "operand_signature": "imm16,1 II",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "C8 iw 01",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66918,16 +66927,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-7509bbfc7c260054"
+      "id": "P5M-66e2320ebe0fec1f"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fabs",
-      "operand_signature": "Valid Valid Replace ST with its absolute value.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 E1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66942,18 +66951,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-1f2590a6ca1e8705"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-59f5f1d809a716a6"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fadd",
-      "operand_signature": "m32fp Valid Valid Add m32fp to ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66968,18 +66982,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-b344f1da3411fc1a"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-61b049ae95f025d6"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fadd",
-      "operand_signature": "m64fp Valid Valid Add m64fp to ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -66994,18 +67013,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-3c9b8dbd9671a7cb"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-2b37e3e16187b5b4"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "faddp",
-      "operand_signature": "Valid Valid Add ST(0) to ST(1), store result in ST(1), and pop the",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE C1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67020,18 +67039,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-396cd60a70888b53"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-b78ba65fe26cc140"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fchs",
-      "operand_signature": "Valid Valid Complements sign of ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 E0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67046,18 +67065,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-1f42d8fc7d5bed99"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-69a110dfac4e59e9"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdiv",
-      "operand_signature": "m32fp Valid Valid Divide ST(0) by m32fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /6",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67072,18 +67096,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-42712d7017d7a5f9"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-2cda36b52b0eb98c"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdiv",
-      "operand_signature": "m64fp Valid Valid Divide ST(0) by m64fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /6",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67098,18 +67127,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-07a97c90f1337714"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-cd5ee464f8917c59"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdivp",
-      "operand_signature": "Valid Valid Divide ST(1) by ST(0), store result in ST(1), and pop",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE F9",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67124,18 +67153,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-ab0945d2f6cf6ef9"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-2317604c656e0ae0"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdivr",
-      "operand_signature": "m32fp Valid Valid Divide m32fp by ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /7",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67150,18 +67184,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-23c48eb370a140bb"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-86f81ab5510c6141"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdivr",
-      "operand_signature": "m64fp Valid Valid Divide m64fp by ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /7",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67176,18 +67215,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-c7baf7d1586855ea"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-b4af5c0a713cd07f"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fdivrp",
-      "operand_signature": "Valid Valid Divide ST(0) by ST(1), store result in ST(1), and pop the",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE F1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67202,18 +67241,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-92378f85b2b3d60e"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-8b1856927d17e1e5"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fiadd",
-      "operand_signature": "m16int Valid Valid Add m16int to ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67228,18 +67272,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-1a1ba8dbf6309e18"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-87abd1b6d7e5c3bf"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fiadd",
-      "operand_signature": "m32int Valid Valid Add m32int to ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67254,18 +67303,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-a010ee49892b663b"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-31764cf05111e6c3"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fidiv",
-      "operand_signature": "m16int Valid Valid Divide ST(0) by m16int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /6",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67280,18 +67334,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-0ae45d35d786e3cd"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-5bc2edf7167f8bde"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fidiv",
-      "operand_signature": "m32int Valid Valid Divide ST(0) by m32int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /6",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67306,18 +67365,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-26c1309ad0d72f4c"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-c70101038e88bbde"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fidivr",
-      "operand_signature": "m16int Valid Valid Divide m16int by ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /7",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67332,18 +67396,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-6489c46071536e59"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-aed699b473074bf7"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fidivr",
-      "operand_signature": "m32int Valid Valid Divide m32int by ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /7",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67358,18 +67427,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-e356cb1bbe1eaceb"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-76f39d0e213d9b12"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fild",
-      "operand_signature": "m16int Valid Valid Push m16int onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DF /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67384,18 +67458,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-b51f91a34fb034f2"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-9981e3f8092e91b9"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fild",
-      "operand_signature": "m32int Valid Valid Push m32int onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DB /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67410,18 +67489,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-98da8f4b77bcd83e"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-8bf3de89fadb5fd8"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fild",
-      "operand_signature": "m64int Valid Valid Push m64int onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64int",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DF /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67436,18 +67520,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-7c64dfb8eda5a7dd"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-cf56f24583ef65fb"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fimul",
-      "operand_signature": "m16int Valid Valid Multiply ST(0) by m16int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67462,18 +67551,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-6b21bf13e1579eb3"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-98f1a8a4bd316540"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fimul",
-      "operand_signature": "m32int Valid Valid Multiply ST(0) by m32int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67488,18 +67582,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-18ab39e41e7cfd6d"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-3d29a6c25ffc7f85"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fisub",
-      "operand_signature": "m16int Valid Valid Subtract m16int from ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /4",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67514,18 +67613,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-f5d94888210e2826"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-98809f149c2dba40"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fisub",
-      "operand_signature": "m32int Valid Valid Subtract m32int from ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /4",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67540,18 +67644,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-d0b1e58648e82a30"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-f1228e19b85cad45"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fisubr",
-      "operand_signature": "m16int Valid Valid Subtract ST(0) from m16int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m16int",
+      "operands": [
+        [
+          "mem",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67566,18 +67675,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-39320fc29c232f4f"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-7cb47ee5f64cf166"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fisubr",
-      "operand_signature": "m32int Valid Valid Subtract ST(0) from m32int and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32int",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DA /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67592,18 +67706,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-bb9534607bfd8b4e"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-beef092dac5ef176"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fld",
-      "operand_signature": "m32fp Valid Valid Push m32fp onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67618,18 +67737,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-a5a31907fb656ac3"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-f8a3f3edada96d76"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fld",
-      "operand_signature": "m64fp Valid Valid Push m64fp onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DD /0",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67644,18 +67768,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-9f479fbff8a8c982"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-87ac18b8cfc973a0"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fld",
-      "operand_signature": "m80fp Valid Valid Push m80fp onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m80fp",
+      "operands": [
+        [
+          "mem",
+          80
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DB /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67670,18 +67799,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-f9f4484ae7582fcb"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-897a277664e8566e"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fld1",
-      "operand_signature": "Valid Valid Push +1.0 onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 E8",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67696,18 +67825,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-aacf2e24e1b6cf49"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-282e3fb0d64084ad"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldl2e",
-      "operand_signature": "Valid Valid Push log2e onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 EA",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67722,18 +67851,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-738833cb97982c63"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-9fd9f87c1838cc29"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldl2t",
-      "operand_signature": "Valid Valid Push log210 onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 E9",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67748,18 +67877,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-ada148c9a9377ce7"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-03929155bde67d4a"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldlg2",
-      "operand_signature": "Valid Valid Push log102 onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 EC",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67774,18 +67903,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-63115d92b8782ff6"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-3e7c3eda06684ed4"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldln2",
-      "operand_signature": "Valid Valid Push loge2 onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 ED",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67800,18 +67929,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-aa48925fceb27007"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-2dc5d689df5063f4"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldpi",
-      "operand_signature": "Valid Valid Push π onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 EB",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67826,18 +67955,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-299c885ee4fc0b4d"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-a50d16484d6c6e6d"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fldz",
-      "operand_signature": "Valid Valid Push +0.0 onto the FPU register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 EE",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67852,18 +67981,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-4cf33ed35992d8c3"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-92c704778d01e8c0"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fmul",
-      "operand_signature": "m32fp Valid Valid Multiply ST(0) by m32fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67878,18 +68012,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-9c04cb987f385458"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-a7e4863eb5172eaf"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fmul",
-      "operand_signature": "m64fp Valid Valid Multiply ST(0) by m64fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67904,18 +68043,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-dfa81f4b4ab4406b"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-78efd630a4be49c9"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fmulp",
-      "operand_signature": "Valid Valid Multiply ST(1) by ST(0), store result in ST(1), and pop",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE C9",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67930,18 +68069,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-b7c1a763a08f2044"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-2d08589edb8bf134"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsqrt",
-      "operand_signature": "Valid Valid Computes square root of ST(0) and stores the result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 FA",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67956,18 +68095,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-f86092718b4cf9d8"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-dfdef403148b162f"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fst",
-      "operand_signature": "m32fp Valid Valid Copy ST(0) to m32fp.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 /2",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -67982,18 +68126,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-f10ae991e25a4eda"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-27b78f9539bcf798"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fst",
-      "operand_signature": "m64fp Valid Valid Copy ST(0) to m64fp.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DD /2",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68008,18 +68157,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-b9919067460a5811"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-fb1c305f8fb2730a"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fstp",
-      "operand_signature": "m32fp Valid Valid Copy ST(0) to m32fp and pop register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 /3",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68034,18 +68188,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-bfb528292efe3765"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-44b0c8e9aaa57238"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fstp",
-      "operand_signature": "m64fp Valid Valid Copy ST(0) to m64fp and pop register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DD /3",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68060,18 +68219,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-bbf7c14032031b8b"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-5e04c7175bd66516"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fstp",
-      "operand_signature": "m80fp Valid Valid Copy ST(0) to m80fp and pop register stack.",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m80fp",
+      "operands": [
+        [
+          "mem",
+          80
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DB /7",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68086,18 +68250,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-c5cd0bd4e149f826"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-95c1bbc77a7702d2"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsub",
-      "operand_signature": "m32fp Valid Valid Subtract m32fp from ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /4",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68112,18 +68281,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-673860c5241f6314"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-3e227f7255f9e978"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsub",
-      "operand_signature": "m64fp Valid Valid Subtract m64fp from ST(0) and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /4",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68138,18 +68312,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-433d9e03d09d74cf"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-a755dbc4facc9e27"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsubp",
-      "operand_signature": "Valid Valid Subtract ST(0) from ST(1), store result in ST(1), and",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE E9",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68164,18 +68338,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-997f3ad92e0854dd"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-9579a743fc37f0eb"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsubr",
-      "operand_signature": "m32fp Valid Valid Subtract ST(0) from m32fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m32fp",
+      "operands": [
+        [
+          "mem",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D8 /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68190,18 +68369,23 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-aad79d0c69080ae1"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-bd820ce3d2734893"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsubr",
-      "operand_signature": "m64fp Valid Valid Subtract ST(0) from m64fp and store result in ST(0).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "m64fp",
+      "operands": [
+        [
+          "mem",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DC /5",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68216,18 +68400,18 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-bbacf1722ba9bbcd"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-0c3ef04b4540f4b9"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "fsubrp",
-      "operand_signature": "Valid Valid Subtract ST(1) from ST(0), store result in ST(1), and",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "DE E1",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68242,9 +68426,9 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-9c78d4e342daae99"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-b30b83441892503f"
     },
     {
       "category": "base-core-candidate",
@@ -68275,11 +68459,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "fxch",
-      "operand_signature": "Valid Valid Exchange the contents of ST(0) and ST(1).",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D9 C9",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -68294,9 +68478,9 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-574c5b788d393a95"
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-23d815ed4a9714d3"
     },
     {
       "category": "base-core-candidate",
@@ -69248,11 +69432,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "inc",
-      "operand_signature": "r32 O N.E. Valid Increment doubleword register by 1.",
+      "operand_signature": "r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "40+ rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "N.E. Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -69269,7 +69453,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-f40e18461c21e82b"
+      "id": "P5M-506546971932b9a6"
     },
     {
       "category": "base-core-candidate",
@@ -72358,11 +72542,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "lahf",
-      "operand_signature": "ZO Valid1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "9F",
-      "mode_support": "ZO Valid",
+      "mode_support": "ZO Valid1",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -72377,9 +72561,9 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-016e10ee04c6875c"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-86f2449acbad4165"
     },
     {
       "category": "base-core-candidate",
@@ -77428,11 +77612,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "pop",
-      "operand_signature": "r16 O Valid Valid Pop top of stack into r16; increment stack pointer.",
+      "operand_signature": "r16 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "58+ rw",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -77449,16 +77633,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-1bd6f42bb4568d90"
+      "id": "P5M-63a5ec5a314e40da"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "pop",
-      "operand_signature": "r32 O N.E. Valid Pop top of stack into r32; increment stack pointer.",
+      "operand_signature": "r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "58+ rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "N.E. Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -77475,16 +77659,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-00d28fc8d239668a"
+      "id": "P5M-4f7b4b475fd5d6d1"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "pop",
-      "operand_signature": "r64 O Valid N.E. Pop top of stack into r64; increment stack pointer. Cannot",
+      "operand_signature": "r64 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "58+ rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -77501,7 +77685,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-17be00652304dfb9"
+      "id": "P5M-008840f37d948be4"
     },
     {
       "category": "base-core-candidate",
@@ -77978,11 +78162,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "push",
-      "operand_signature": "r16 O Valid Valid Push r16.",
+      "operand_signature": "r16 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "50+rw",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -77999,16 +78183,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-3ccabe4e70162d4e"
+      "id": "P5M-ebb5e51d82048435"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "push",
-      "operand_signature": "r32 O N.E. Valid Push r32.",
+      "operand_signature": "r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "50+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "N.E. Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -78025,16 +78209,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-f6d8704658768c26"
+      "id": "P5M-47846a334dbe6e5b"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "push",
-      "operand_signature": "r64 O Valid N.E. Push r64.",
+      "operand_signature": "r64 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "50+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -78051,7 +78235,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-2ba06ac9648724dd"
+      "id": "P5M-cf216bf7ea5f963f"
     },
     {
       "category": "base-core-candidate",
@@ -79940,11 +80124,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "sahf",
-      "operand_signature": "ZO Valid1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
       "encoding_variant": "9E",
-      "mode_support": "ZO Valid",
+      "mode_support": "ZO Valid1",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -79959,9 +80143,9 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
-      "id": "P5M-79954b82cd7bf9ed"
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-494b3ad50b714610"
     },
     {
       "category": "base-core-candidate",
@@ -85809,11 +85993,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "AX, r16 O Valid Valid Exchange r16 with AX.",
+      "operand_signature": "AX, r16 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "90+rw",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -85830,16 +86014,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-e863b918eea94296"
+      "id": "P5M-9daaa2c78d2b5769"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "EAX, r32 O Valid Valid Exchange r32 with EAX.",
+      "operand_signature": "EAX, r32 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "90+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -85856,16 +86040,16 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-aad8e0e34cb6a078"
+      "id": "P5M-39941974e2527cf5"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "RAX, r64 O Valid N.E. Exchange r64 with RAX.",
+      "operand_signature": "RAX, r64 O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "REX.W + 90+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -85882,7 +86066,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-d3a09060b3e98c98"
+      "id": "P5M-4fdc03af10b10de0"
     },
     {
       "category": "base-core-candidate",
@@ -86027,11 +86211,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "r16, AX O Valid Valid Exchange AX with r16.",
+      "operand_signature": "r16, AX O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "90+rw",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -86048,7 +86232,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-c1a3771d4b5b4a5c"
+      "id": "P5M-5153399d64b02148"
     },
     {
       "category": "base-core-candidate",
@@ -86088,11 +86272,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "r32, EAX O Valid Valid Exchange EAX with r32.",
+      "operand_signature": "r32, EAX O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "90+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -86109,7 +86293,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-d330a3168ce26035"
+      "id": "P5M-2caeee179edb2d7e"
     },
     {
       "category": "base-core-candidate",
@@ -86149,11 +86333,11 @@
     {
       "category": "base-core-candidate",
       "mnemonic": "xchg",
-      "operand_signature": "r64, RAX O Valid N.E. Exchange RAX with r64.",
+      "operand_signature": "r64, RAX O",
       "operands": null,
       "operand_parse_status": "unparsed; manual review required",
       "encoding_variant": "REX.W + 90+rd",
-      "mode_support": "Intel SDM mode support not extracted; review required",
+      "mode_support": "Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
       "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
       "earliest_generation": null,
@@ -86170,7 +86354,7 @@
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "unresolved operand signature",
       "source_definition_match_count": null,
-      "id": "P5M-149efad0e2335311"
+      "id": "P5M-5c67957672ebf7f6"
     },
     {
       "category": "base-core-candidate",

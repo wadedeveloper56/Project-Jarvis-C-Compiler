@@ -20,7 +20,11 @@ Intel SDM VEX table cells can split an instruction's operand signature across ad
 
 ## Extraction-gap follow-up — AMD APM Volume 4 encoding tokens
 
-AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` markers before opcode bytes, and AVX immediate-shift rows use `/digit ib` rather than `/r`. The extractor now preserves these tokens as part of the encoding variant and normalizes equal-width `regN/memN` operands. Verified CVTSI2SS rows retain `F3 (W0)/(W1) 0F 2A /r`. A separate `Mnemonic Encoding` table path now captures description-free VPSLLW rows, including C4 `71 /6 ib` immediate-shift encoding. Regeneration produces 2,698 candidates; ten AMD Volume 4 candidates remain unresolved and require separate review. The catalog remains a candidate set, not an audit.
+AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` markers before opcode bytes, and AVX immediate-shift rows use `/digit ib` rather than `/r`. The extractor now preserves these tokens as part of the encoding variant and normalizes equal-width `regN/memN` operands. Verified CVTSI2SS rows retain `F3 (W0)/(W1) 0F 2A /r`; the duplicated slash in the CVTSS2SI `xmm1//mem64` manual text is normalized only for operand parsing, leaving raw text unchanged. A separate `Mnemonic Encoding` table path captures description-free VPSLLW rows, including C4 `71 /6 ib` immediate-shift encoding. Regeneration produces 2,698 candidates; nine AMD Volume 4 candidates remain unresolved and require separate review. The catalog remains a candidate set, not an audit.
+
+## Extraction-gap follow-up — Intel core rows without Op/En
+
+Some Intel SDM core tables present `Opcode Instruction 64-Bit Mode Compat/Leg Mode Description` without an Op/En column. The core extractor now recognizes the two mode cells directly and excludes them from operand text. This recovers operandless forms such as FABS/FLD1 and memory forms such as FADD `m32fp`; Op/En-based rows continue to be parsed separately. The catalog still has 2,698 candidate identities and remains unaudited/incomplete.
 
 ## Manual-derived base-core candidate slice
 

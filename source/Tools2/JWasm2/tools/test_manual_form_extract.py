@@ -196,6 +196,24 @@ M Valid Valid Set ZF if writable.
 			("verw", "r/m16", "0F 00 /5", "M Valid Valid"),
 		}, forms)
 
+	def test_amd_apm_volume4_normalizes_duplicate_slash_without_losing_raw_operand(self) -> None:
+		class Page:
+			def extract_text(self) -> str:
+				return """Instruction Reference CVTSS2SI, VCVTSS2SI 122
+CVTSS2SI is an SSE instruction and VCVTSS2SI is an AVX instruction.
+Mnemonic Opcode Description
+CVTSS2SI reg64, xmm1//mem64 F3 (W1) 0F 2D /r Converts a single-precision value.
+"""
+
+		class Reader:
+			pages = [Page()]
+
+		rows = extract_amd_apm_media_forms(Reader())
+		self.assertEqual(1, len(rows))
+		self.assertEqual("reg64, xmm1//mem64", rows[0]["operand_signature"])
+		self.assertEqual([["reg", 64], ["rm", 64]], rows[0]["operands"])
+		self.assertEqual("F3 (W1) 0F 2D /r", rows[0]["encoding_variant"])
+
 	def test_amd_apm_volume4_extracts_split_vex_mnemonic_encoding_table(self) -> None:
 		class Page:
 			def extract_text(self) -> str:
@@ -232,6 +250,23 @@ RM Valid Valid SSE4_2 Compute CRC32.
 		self.assertEqual([["reg", 32], ["rm", 8]], rows[0]["operands"])
 		self.assertEqual("RM Valid Valid", rows[0]["mode_support"])
 		self.assertEqual("F2 0F 38 F0 /r", rows[0]["encoding_variant"])
+
+	def test_intel_x87_rows_without_operand_encoding_column_parse_mode_cells(self) -> None:
+		text = """Vol. 2A 3-309
+D9 E1 FABS Valid Valid Replace ST with its absolute value.
+Vol. 2A 3-311
+D8 /0 FADD m32fp Valid Valid Add m32fp to ST(0) and store result in ST(0).
+D9 E8 FLD1 Valid Valid Push +1.0 onto the FPU register stack.
+"""
+		fabs = extract_intel_core_entry(text, "intel-sdm", "2A", "FABS—Absolute Value")
+		fadd = extract_intel_core_entry(text, "intel-sdm", "2A", "FADD—Add")
+		fld1 = extract_intel_core_entry(text, "intel-sdm", "2A", "FLD1—Load +1.0")
+		self.assertEqual(("", [], "Valid Valid"),
+			(fabs[0]["operand_signature"], fabs[0]["operands"], fabs[0]["mode_support"]))
+		self.assertEqual(("m32fp", [["mem", 32]], "Valid Valid"),
+			(fadd[0]["operand_signature"], fadd[0]["operands"], fadd[0]["mode_support"]))
+		self.assertEqual(("", [], "Valid Valid"),
+			(fld1[0]["operand_signature"], fld1[0]["operands"], fld1[0]["mode_support"]))
 
 	def test_extracts_amd_apm_volume4_operand_signatures_and_avx_width_variants(self) -> None:
 		class Page:
