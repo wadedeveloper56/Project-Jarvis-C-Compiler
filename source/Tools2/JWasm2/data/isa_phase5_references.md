@@ -14,6 +14,10 @@ These are parser/catalog findings, not independent scope or mode audits. Regener
 
 The Intel core parser also joins detached opcode and instruction-signature lines, allowing the table rows for NOP, operandless RDMSR, and the combined VERR/VERW entry to be retained. The current catalog includes NOP's `NP 90` and `NP 0F 1F /0` forms, RDMSR `0F 32`, VERR `0F 00 /4`, and VERW `0F 00 /5`; NOP's multi-byte `r/m16` and `r/m32` signatures remain distinct. This extraction is a review aid only; records remain unaudited, and no completion claim follows from them.
 
+## Extraction-gap follow-up — wrapped Intel VEX operands
+
+Intel SDM VEX table cells can split an instruction's operand signature across adjacent extracted-text lines, with the feature/mode cell appearing afterward. The SIMD/AVX extractor now joins those wrapped operands. The regenerated candidate catalog retains VADDPD VEX.128 and VEX.256, VADDSD and VADDSS VEX.LIG forms, and VANDPS VEX.128 and VEX.256. VPERMD was inspected but its VEX.256 table row is marked AVX2, outside this task's AVX scope, so it was not added. The catalog currently has 2,443 candidate records; none of these extraction results establishes a manual audit or inventory completeness.
+
 ## Manual-derived base-core candidate slice
 
 The review-only Intel SDM base-core slice currently records 642 candidates across 142 mnemonics, including CLC, CLD, CLI, CMC, STC, STD, and STI. Each flag-control instruction contributes one zero-operand (`ZO`) row with `Valid Valid` mode cells; privilege and operation semantics for CLI/STI still require their separate manual audit. The slice also includes grouped CMOVcc/SETcc rows, bit-test/scan and BSWAP forms, Jcc/loop and control-transfer rows, stack, multiply/divide, and shift/rotate forms. Conditional aliases are not inferred. All candidates remain unaudited; mode legality, generation, and agreed-scope inclusion still require manual verification. The count is diagnostic only and does not imply exhaustive base-x86 coverage.

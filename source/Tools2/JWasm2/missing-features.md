@@ -14,6 +14,8 @@ Recent extraction-gap fixes added manual-only CLTS and Intel CRC32 forms (includ
 
 Another SDM table-layout gap has been addressed: detached opcode and instruction rows, including `NP`-marked NOP entries and operandless instruction rows, are now joined during Intel core extraction. The regenerated catalog records NOP's one-byte form and multi-byte `r/m16`/`r/m32` variants, operandless RDMSR, and the `r/m16` VERR/VERW forms. These rows remain candidates pending scope and mode audit; the full catalog remains incomplete.
 
+The Intel SIMD/AVX extractor now also joins wrapped operand cells in VEX table rows. The catalog includes VADDPD VEX.128/VEX.256, VADDSD and VADDSS VEX.LIG scalar forms, and VANDPS VEX.128/VEX.256. VPERMD remains excluded from the agreed AVX scope because the Intel table identifies its VEX form as AVX2. These are extraction findings only; candidate records are unaudited and the catalog remains incomplete.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.

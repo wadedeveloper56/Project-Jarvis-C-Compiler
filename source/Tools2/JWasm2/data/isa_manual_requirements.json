@@ -739,6 +739,82 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vaddpd",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG 58 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VADDPD",
+        "printed_page": "3-16"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-726d2e2513320f03"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vaddpd",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG 58 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VADDPD",
+        "printed_page": "3-16"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-3171ad08b6890e5b"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vaddps",
       "operand_signature": "xmm1,xmm2, xmm3/m128",
       "operands": [
@@ -812,6 +888,82 @@
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
       "id": "P5M-598e8ec14e91ab8e"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vaddsd",
+      "operand_signature": "xmm1, xmm2,xmm3/m64",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F2.0F.WIG 58 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VADDSD",
+        "printed_page": "3-22"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-09f3ab03a3f5df1c"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vaddss",
+      "operand_signature": "xmm1,xmm2,xmm3/m32",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F3.0F.WIG 58 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VADDSS",
+        "printed_page": "3-24"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-f739bd6805aff37f"
     },
     {
       "category": "AVX",
@@ -967,6 +1119,158 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vandnpd",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F 55 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDNPD",
+        "printed_page": "3-63"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-918a85ea3c91fbd1"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vandnpd",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F 55/r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDNPD",
+        "printed_page": "3-63"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-bde2420bca598850"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vandnps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F 55 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDNPS",
+        "printed_page": "3-66"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-3baf33163aafceec"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vandnps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F 55 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDNPS",
+        "printed_page": "3-66"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-760b9d2df8a08785"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vandpd",
       "operand_signature": "xmm1, xmm2, xmm3/m128",
       "operands": [
@@ -1040,6 +1344,82 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-905c5ae97d7a166e"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vandps",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F 54 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDPS",
+        "printed_page": "3-72"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-0645750b3343aa10"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vandps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F 54 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VANDPS",
+        "printed_page": "3-72"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
+      "id": "P5M-b7412b2f6d3aa705"
     },
     {
       "category": "AVX",
@@ -1683,6 +2063,258 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vcmppd",
+      "operand_signature": "xmm1, xmm2, xmm3/m128,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPPD",
+        "printed_page": "3-168"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-46fc4de8f8d1aa81"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcmppd",
+      "operand_signature": "ymm1, ymm2, ymm3/m256,imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPPD",
+        "printed_page": "3-168"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-1b7ed6672d02ca81"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcmpps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128, imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPPS",
+        "printed_page": "3-175"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-1cab569dfc21e730"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcmpps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256, imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPPS",
+        "printed_page": "3-175"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-d748582996f9fe8c"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcmpsd",
+      "operand_signature": "xmm1, xmm2, xmm3/m64,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F2.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPSD",
+        "printed_page": "3-185"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-fe341e098b5f6520"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcmpss",
+      "operand_signature": "xmm1, xmm2, xmm3/m32,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F3.0F.WIG C2 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCMPSS",
+        "printed_page": "3-189"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-171dc6fef1af443d"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vcomisd",
       "operand_signature": "xmm1, xmm2/m64",
       "operands": [
@@ -2270,6 +2902,44 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-1a05f1637af0deae"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vcvtss2sd",
+      "operand_signature": "xmm1, xmm2,xmm3/m32",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F3.0F.WIG 5A /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VCVTSS2SD",
+        "printed_page": "3-240"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-bb5f51a14ffff407"
     },
     {
       "category": "AVX",
@@ -2891,6 +3561,44 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vextractf128",
+      "operand_signature": "xmm1/m128, ymm2,imm8",
+      "operands": [
+        [
+          "rm",
+          128
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F3A.W0 19 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VEXTRACTF128",
+        "printed_page": "5-168"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-c9eb380329b9f100"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vextractps",
       "operand_signature": "reg/m32, xmm1, imm8",
       "operands": [
@@ -3260,6 +3968,90 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vinsertf128",
+      "operand_signature": "ymm1, ymm2,xmm3/m128, imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F3A.W0 18 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VINSERTF128",
+        "printed_page": "5-406"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-9bbb9e3993b11761"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vinsertps",
+      "operand_signature": "xmm1, xmm2, xmm3/m32,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F3A.WIG 21 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "VINSERTPS",
+        "printed_page": "3-464"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-0b4ee79de5a8195f"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vinsertps",
       "operand_signature": "xmm1, xmm2, xmm3/mem128, imm8",
       "operands": [
@@ -3512,6 +4304,82 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vmaxps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG 5F /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMAXPS",
+        "printed_page": "4-8"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-e7bc20f8b8f5da14"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vmaxps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG 5F /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMAXPS",
+        "printed_page": "4-8"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-1ff2a7a662444c85"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vmaxsd",
       "operand_signature": "xmm1, xmm2, xmm3/m64",
       "operands": [
@@ -3585,6 +4453,158 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-f2479759a14be238"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vminpd",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG 5D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMINPD",
+        "printed_page": "4-16"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-840eb3b3b5cbecb1"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vminpd",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG 5D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMINPD",
+        "printed_page": "4-16"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-1735e2d89732b579"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vminps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG 5D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMINPS",
+        "printed_page": "4-19"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-de5f438bf5a4076d"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vminps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG 5D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VMINPS",
+        "printed_page": "4-19"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-9d1d1f2dc807ec68"
     },
     {
       "category": "AVX",
@@ -6412,6 +7432,44 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vpackusdw",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38 2B /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VPACKUSDW",
+        "printed_page": "4-191"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-65cef7badbf0cd06"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vpackuswb",
       "operand_signature": "xmm1, xmm2, xmm3/m128",
       "operands": [
@@ -6751,6 +7809,48 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-075812b38f2b11fd"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpalignr",
+      "operand_signature": "xmm1, xmm2, xmm3/m128,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F3A.WIG 0F /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VPALIGNR",
+        "printed_page": "4-216"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-4396b7b2a4bf34f3"
     },
     {
       "category": "AVX",
@@ -7615,6 +8715,310 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-7ce351954097a292"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilpd",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38.W0 0D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPD",
+        "printed_page": "5-511"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-354a0a2487db2c58"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilpd",
+      "operand_signature": "xmm1, xmm2/m128,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F3A.W0 05 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPD",
+        "printed_page": "5-511"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-ca7a6d6d0ca43afd"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilpd",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F38.W0 0D /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPD",
+        "printed_page": "5-511"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-a12331baff8618cb"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilpd",
+      "operand_signature": "ymm1, ymm2/m256,imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F3A.W0 05 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPD",
+        "printed_page": "5-511"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-28cd114bd1a1dd33"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38.W0 0C /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPS",
+        "printed_page": "5-517"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-2ce83476aee5b8a7"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilps",
+      "operand_signature": "xmm1, xmm2/m128,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F3A.W0 04 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPS",
+        "printed_page": "5-517"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-40aef39d9f52aa12"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F38.W0 0C /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPS",
+        "printed_page": "5-517"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-6bd6a35565f7afc9"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpermilps",
+      "operand_signature": "ymm1, ymm2/m256,imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F3A.W0 04 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2C",
+        "instruction_entry": "VPERMILPS",
+        "printed_page": "5-517"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-a55ba82a59c79bdf"
     },
     {
       "category": "AVX",
@@ -8770,6 +10174,44 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vpminud",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38.WIG 3B /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VPMINUD",
+        "printed_page": "4-346"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-0f44f0fb7ddbace6"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vpminuw",
       "operand_signature": "xmm1, xmm2, xmm3/m128",
       "operands": [
@@ -9250,6 +10692,44 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vpmuldq",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38.WIG 28 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VPMULDQ",
+        "printed_page": "4-372"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-72984a613c04abef"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vpmulhrsw",
       "operand_signature": "xmm1, xmm2, xmm3/m128",
       "operands": [
@@ -9361,6 +10841,44 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-298872936d19729d"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vpmulld",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F38.WIG 40 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VPMULLD",
+        "printed_page": "4-387"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-e18c3beb88c5f8ef"
     },
     {
       "category": "AVX",
@@ -12009,6 +13527,174 @@
     },
     {
       "category": "AVX",
+      "mnemonic": "vshufpd",
+      "operand_signature": "xmm1, xmm2,xmm3/m128, imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG C6 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VSHUFPD",
+        "printed_page": "4-646"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-db5442246f398ced"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vshufpd",
+      "operand_signature": "ymm1, ymm2,ymm3/m256, imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG C6 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VSHUFPD",
+        "printed_page": "4-646"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-c83b26737840aba1"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vshufps",
+      "operand_signature": "xmm1, xmm2, xmm3/m128,imm8",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG C6 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VSHUFPS",
+        "printed_page": "4-651"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-d6d04e2b56057c56"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vshufps",
+      "operand_signature": "ymm1, ymm2, ymm3/m256,imm8",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG C6 /r ib",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VSHUFPS",
+        "printed_page": "4-651"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-03d4b3e3b6215d0b"
+    },
+    {
+      "category": "AVX",
       "mnemonic": "vsqrtpd",
       "operand_signature": "xmm1, xmm2/m128",
       "operands": [
@@ -12180,6 +13866,44 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-f1f80fb8c4056dea"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vsqrtss",
+      "operand_signature": "xmm1, xmm2,xmm3/m32",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.LIG.F3.0F.WIG 51 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VSQRTSS",
+        "printed_page": "4-669"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-633627140efbac47"
     },
     {
       "category": "AVX",
@@ -12642,6 +14366,297 @@
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
       "id": "P5M-603afea1957e1dac"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpckhpd",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG 15 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKHPD",
+        "printed_page": "4-744"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-6e1e4e5258ff6589"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpckhpd",
+      "operand_signature": "ymm1,ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG 15 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKHPD",
+        "printed_page": "4-744"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-6f30b78988c5ab7b"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpckhps",
+      "operand_signature": "xmm1, xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG 15 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKHPS",
+        "printed_page": "4-748"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-d5ac2579083e0585"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpckhps",
+      "operand_signature": "ymm1, ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG 15 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKHPS",
+        "printed_page": "4-748"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-4428e09c046422e3"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpcklpd",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.66.0F.WIG 14 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKLPD",
+        "printed_page": "4-752"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-8f1b365e011044a0"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpcklpd",
+      "operand_signature": "ymm1,ymm2,ymm3/m256",
+      "operands": [
+        [
+          "ymm",
+          256
+        ],
+        [
+          "ymm",
+          256
+        ],
+        [
+          "rm",
+          256
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.66.0F.WIG 14 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKLPD",
+        "printed_page": "4-752"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-9a01a50c132dd150"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpcklps",
+      "operand_signature": "",
+      "operands": [],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.256.0F.WIG 14 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKLPS",
+        "printed_page": "4-756"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-8c774c388bd6b751"
+    },
+    {
+      "category": "AVX",
+      "mnemonic": "vunpcklps",
+      "operand_signature": "xmm1,xmm2,xmm3/m128",
+      "operands": [
+        [
+          "xmm",
+          128
+        ],
+        [
+          "xmm",
+          128
+        ],
+        [
+          "rm",
+          128
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "VEX.128.0F.WIG 14 /r",
+      "mode_support": "V/V",
+      "mode_column": "Intel SDM 64/32-bit Mode Support",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "AVX",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "VUNPCKLPS",
+        "printed_page": "4-756"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
+      "id": "P5M-e2a357ddb8f339ea"
     },
     {
       "category": "AVX",

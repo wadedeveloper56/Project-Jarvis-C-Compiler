@@ -45,6 +45,48 @@ C V/V AVX512BW Select bytes.
 		self.assertEqual("3-595", rows[0]["manual_citation"]["printed_page"])
 		self.assertEqual("not audited", rows[0]["audit_status"])
 
+	def test_extracts_intel_avx_rows_with_wrapped_operands_and_lig_width(self) -> None:
+		text = """\
+VEX.128.66.0F.WIG 58 /r
+VADDPD xmm1,xmm2,
+xmm3/m128
+B V/V AVX Add packed values.
+VEX.256.66.0F.WIG 58 /r
+VADDPD ymm1, ymm2,
+ymm3/m256
+B V/V AVX Add packed values.
+VEX.LIG.F2.0F.WIG 58 /r
+VADDSD xmm1, xmm2,
+xmm3/m64
+B V/V AVX Add scalar values.
+VEX.LIG.F3.0F.WIG 58 /r
+VADDSS xmm1,xmm2,
+xmm3/m32
+B V/V AVX Add scalar values.
+VEX.128.0F 54 /r
+VANDPS xmm1,xmm2,
+xmm3/m128
+B V/V AVX And packed values.
+VEX.256.0F 54 /r
+VANDPS ymm1, ymm2,
+ymm3/m256
+B V/V AVX And packed values.
+VEX.256.66.0F38.W0 36 /r
+VPERMD ymm1, ymm2, ymm3/m256
+A V/V AVX2 Permute packed values.
+"""
+		rows = extract_feature_rows(text, "intel-sdm", "2A", "3-100")
+		actual = {(row["mnemonic"], row["operand_signature"], row["encoding_variant"])
+			for row in rows}
+		self.assertEqual({
+			("vaddpd", "xmm1,xmm2,xmm3/m128", "VEX.128.66.0F.WIG 58 /r"),
+			("vaddpd", "ymm1, ymm2,ymm3/m256", "VEX.256.66.0F.WIG 58 /r"),
+			("vaddsd", "xmm1, xmm2,xmm3/m64", "VEX.LIG.F2.0F.WIG 58 /r"),
+			("vaddss", "xmm1,xmm2,xmm3/m32", "VEX.LIG.F3.0F.WIG 58 /r"),
+			("vandps", "xmm1,xmm2,xmm3/m128", "VEX.128.0F 54 /r"),
+			("vandps", "ymm1, ymm2,ymm3/m256", "VEX.256.0F 54 /r"),
+		}, actual)
+
 	def test_deduplicates_only_identical_requirement_rows(self) -> None:
 		base = {
 			"mnemonic": "vaddps", "operand_signature": "xmm1, xmm2, xmm3/m128",

@@ -112,10 +112,13 @@ def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str)
 		feature = match.group(1).replace(".", "_")
 		if feature not in SCOPED_FEATURES or index < 2:
 			continue
-		instruction = lines[index - 1]
-		encoding = lines[index - 2]
-		if not ENCODING_ROW.match(encoding):
+		encoding_index = next((candidate for candidate in range(index - 2, max(-1, index - 4), -1)
+			if ENCODING_ROW.match(lines[candidate])), -1)
+		if encoding_index < 0 or encoding_index + 1 >= index:
 			continue
+		instruction_index = encoding_index + 1
+		instruction = lines[instruction_index]
+		encoding = lines[encoding_index]
 		if feature == "AVX" and not encoding.startswith("VEX."):
 			continue
 		if encoding.startswith("EVEX."):
@@ -124,6 +127,9 @@ def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str)
 		if not re.fullmatch(r"[A-Z][A-Z0-9]*", mnemonic):
 			continue
 		operand_text = operands.strip() if separator else ""
+		if operand_text.endswith(",") and instruction_index + 1 < index:
+			continuation = lines[instruction_index + 1]
+			operand_text = operand_text + continuation
 		normalized_operands = parse_operand_signature(operand_text)
 		aliases = []
 		rows.append({
