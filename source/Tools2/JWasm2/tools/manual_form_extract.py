@@ -297,7 +297,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 	rows = []
 	for index, line in enumerate(lines):
 		row_prefix = re.match(
-			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7]))*)\s+"
+			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7]))*)\s+"
 			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)\s+(?P<tail>.+)$", line, re.IGNORECASE)
 		if not row_prefix:
 			continue
@@ -356,7 +356,8 @@ def extract_intel_core_candidates(reader: object,
 			"JA", "JAE", "JB", "JBE", "JC", "JCXZ", "JE", "JECXZ", "JG", "JGE", "JL", "JLE",
 			"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
 			"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",
-			"LOOP", "LOOPE", "LOOPNE", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+			"LOOP", "LOOPE", "LOOPNE", "BT", "BTC", "BTR", "BTS", "BSF", "BSR", "BSWAP",
+			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:

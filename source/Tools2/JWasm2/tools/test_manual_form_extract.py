@@ -569,6 +569,31 @@ E0 cb LOOPNE rel8 D Valid Valid Loop while count nonzero and ZF=0.
 		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
 			for row in rows))
 
+	def test_extracts_bit_test_scan_and_byte_swap_rows(self) -> None:
+		entries = {
+			"BT": "0F A3 /r BT r/m16, r16 MR Valid Valid Test bit.\n0F A3 /r BT r/m32, r32 MR Valid Valid Test bit.\nREX.W + 0F A3 /r BT r/m64, r64 MR Valid N.E. Test bit.\n0F BA /4 ib BT r/m16, imm8 MI Valid Valid Test immediate bit.\n0F BA /4 ib BT r/m32, imm8 MI Valid Valid Test immediate bit.\nREX.W + 0F BA /4 ib BT r/m64, imm8 MI Valid N.E. Test immediate bit.",
+			"BTC": "0F BB /r BTC r/m16, r16 MR Valid Valid Complement bit.\nREX.W + 0F BB /r BTC r/m64, r64 MR Valid N.E. Complement bit.\n0F BA /7 ib BTC r/m16, imm8 MI Valid Valid Complement immediate bit.",
+			"BTR": "0F B3 /r BTR r/m16, r16 MR Valid Valid Reset bit.\nREX.W + 0F B3 /r BTR r/m64, r64 MR Valid N.E. Reset bit.\n0F BA /6 ib BTR r/m32, imm8 MI Valid Valid Reset immediate bit.",
+			"BTS": "0F AB /r BTS r/m16, r16 MR Valid Valid Set bit.\nREX.W + 0F AB /r BTS r/m64, r64 MR Valid N.E. Set bit.\n0F BA /5 ib BTS r/m32, imm8 MI Valid Valid Set immediate bit.",
+			"BSF": "0F BC /r BSF r16, r/m16 RM Valid Valid Scan forward.\n"
+				"0F BC /r BSF r32, r/m32 RM Valid Valid Scan forward.\n"
+				"REX.W + 0F BC /r BSF r64, r/m64 RM Valid N.E. Scan forward.",
+			"BSR": "0F BD /r BSR r16, r/m16 RM Valid Valid Scan reverse.\nREX.W + 0F BD /r BSR r64, r/m64 RM Valid N.E. Scan reverse.",
+			"BSWAP": "0F C8+rd BSWAP r32 O Valid* Valid Reverse bytes.\nREX.W + 0F C8+rd BSWAP r64 O Valid N.E. Reverse bytes.",
+		}
+		rows = [row for mnemonic, text in entries.items()
+			for row in extract_intel_core_entry(("Vol. 2B 4-100\\n" + text).replace("\\n", "\n"),
+				"intel-sdm", "", mnemonic + "—Entry")]
+		self.assertEqual(set(entries), {row["mnemonic"].upper() for row in rows})
+		self.assertEqual({"r/m16, imm8", "r/m32, imm8", "r/m64, imm8"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "bt" and "imm8" in row["operand_signature"]})
+		self.assertEqual({"r16, r/m16", "r32, r/m32", "r64, r/m64"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "bsf"})
+		self.assertEqual({"0F C8+rd", "REX.W + 0F C8+rd"},
+			{row["encoding_variant"] for row in rows if row["mnemonic"] == "bswap"})
+		self.assertTrue(all(row["audit_status"] == "not audited" and row["manual_citation"]["printed_page"]
+			for row in rows))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass
