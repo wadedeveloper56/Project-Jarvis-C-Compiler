@@ -7,7 +7,9 @@ import unittest
 
 from manual_form_extract import (
 	amd_feature_for_entry, amd_printed_page, extract_amd_apm_bookmarked_forms,
-	extract_amd_x87_forms, extract_feature_rows, merge_candidates, parse_operand_signature,
+	extract_amd_x87_forms, extract_feature_rows, extract_intel_vmx_forms, merge_candidates,
+	extract_intel_amd64_candidates, extract_intel_core_candidates, extract_intel_core_entry,
+	parse_operand_signature,
 )
 
 
@@ -48,6 +50,32 @@ C V/V AVX512BW Select bytes.
 		}
 		other = {**base, "encoding_variant": "VEX.256.0F.WIG 58 /r"}
 		self.assertEqual(2, len(merge_candidates([[base, base], [other]])))
+
+	def test_extracts_rexw_and_64bit_only_rows_but_excludes_feature_extensions(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [Destination({"/Title": "ADD—Add", "page": 0}),
+				Destination({"/Title": "SYSCALL—Fast System Call", "page": 1}),
+				Destination({"/Title": "ADCX—Unsigned Integer Addition", "page": 2})]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: "ADD—Add Vol. 2A 3-14\nREX.W + 01 /r ADD r/m64, r64 MR Valid N.E. Add r64.\n"})(),
+				type("Page", (), {"extract_text": lambda self: "SYSCALL—Fast System Call Vol. 2B 4-361\n0F 05 SYSCALL ZO Valid Invalid Fast call.\n"})(),
+				type("Page", (), {"extract_text": lambda self: "ADCX—Unsigned Integer Addition Vol. 2A 3-10\n66 REX.W 0F 38 F6 /r ADCX r64, r/m64 RM V/N.E. ADX Unsigned addition.\n"})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_amd64_candidates(FakeReader())
+		self.assertEqual(["add", "syscall"], [row["mnemonic"] for row in rows])
+		self.assertEqual(2, len(rows))
+		self.assertEqual("REX.W + 01 /r", rows[0]["encoding_variant"])
+		self.assertEqual("r/m64, r64", rows[0]["operand_signature"])
+		self.assertEqual("candidate; verify AMD64-specific and agreed Phase 5 inclusion", rows[0]["scope_status"])
+		self.assertEqual("not audited", rows[1]["audit_status"])
 
 	def test_operand_normalization_preserves_order_and_reports_unknown_syntax(self) -> None:
 		self.assertEqual([["xmm", 128], ["rm", 128], ["imm", 8]],
@@ -163,6 +191,175 @@ FWAIT 9B Check pending exceptions.
 		wait = next(row for row in rows if row["mnemonic"] == "fwait")
 		self.assertEqual("wait", wait["aliases"][0])
 		self.assertEqual("351", wait["manual_citation"]["printed_page"])
+
+	def test_extracts_intel_vmx_mode_forms_and_separate_opcode_variants(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "33.3 VMX Instructions", "page": 0}),
+				Destination({"/Title": "VMREAD—Read Field", "page": 1}),
+				Destination({"/Title": "VMPTRST—Store Pointer", "page": 2}),
+				Destination({"/Title": "VMLAUNCH/VMRESUME—Launch/Resume", "page": 3}),
+				Destination({"/Title": "33.4 VM Instruction Error Numbers", "page": 4}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: ""})(),
+				type("Page", (), {"extract_text": lambda self: """VMREAD—Read Field
+VMX INSTRUCTION REFERENCE
+33-21 Vol. 3C
+Opcode/Instruction
+Op/En Description
+NP 0F 78
+VMREAD r/m64, r64
+MR Reads field.
+NP 0F 78
+VMREAD r/m32, r32
+MR Reads field.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """VMPTRST—Store Pointer
+VMX INSTRUCTION REFERENCE
+33-19 Vol. 3C
+Opcode/Instruction
+NP 0F C7 /7
+VMPTRST
+m64
+M Stores pointer.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """VMLAUNCH/VMRESUME—Launch/Resume
+VMX INSTRUCTION REFERENCE
+33-14 Vol. 3C
+Opcode/Instruction
+0F 01 C2
+VMLAUNCH
+ZO Launch.
+0F 01 C3
+VMRESUME
+ZO Resume.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_vmx_forms(FakeReader())
+		self.assertEqual(5, len(rows))
+		vmreads = [row for row in rows if row["mnemonic"] == "vmread"]
+		self.assertEqual({"r/m32, r32", "r/m64, r64"}, {row["operand_signature"] for row in vmreads})
+		self.assertEqual({"33-21"}, {row["manual_citation"]["printed_page"] for row in vmreads})
+		vmptrst = next(row for row in rows if row["mnemonic"] == "vmptrst")
+		self.assertEqual("m64", vmptrst["operand_signature"])
+		self.assertEqual("NP 0F C7 /7", vmptrst["encoding_variant"])
+		self.assertEqual({"vmlaunch", "vmresume"}, {row["mnemonic"] for row in rows if row["mnemonic"] in ("vmlaunch", "vmresume")})
+
+	def test_extracts_intel_core_arithmetic_forms_and_excludes_unselected_extensions(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "ADD—Add", "page": 0}),
+				Destination({"/Title": "ADCX—Unsigned Integer Addition With Carry", "page": 1}),
+				Destination({"/Title": "MOV—Move", "page": 2}),
+				Destination({"/Title": "ADC—Add With Carry", "page": 3}),
+				Destination({"/Title": "CMP—Compare Two Operands", "page": 4}),
+				Destination({"/Title": "SUB—Subtract", "page": 5}),
+				Destination({"/Title": "AND—Logical AND", "page": 6}),
+				Destination({"/Title": "OR—Logical Inclusive OR", "page": 7}),
+				Destination({"/Title": "XOR—Logical Exclusive OR", "page": 8}),
+				Destination({"/Title": "TEST—Logical Compare", "page": 9}),
+				Destination({"/Title": "NEG—Two's Complement Negation", "page": 10}),
+				Destination({"/Title": "NOT—One's Complement Negation", "page": 11}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-14
+Opcode Instruction Op/En 64-bit Mode Compat/Leg Mode
+04 ib ADD AL, imm8 I Valid Valid Add imm8 to AL.
+REX.W + 05 id ADD RAX, imm32 I Valid N.E. Add sign-extended immediate.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-12
+66 0F 38 F6 /r ADCX r32, r/m32
+RM V/V ADX Unsigned integer addition.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-28
+88 /r MOV r/m81, r81
+MR Valid Valid Move r8 to r/m8.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-14
+11 /r ADC r/m32, r32 MR Valid Valid Add with carry.
+REX.W + 11 /r ADC r/m64, r64 MR Valid N.E. Add with carry.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-14
+39 /r CMP r/m32, r32 MR Valid Valid Compare.
+REX.W + 39 /r CMP r/m64, r64 MR Valid N.E. Compare.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-685
+29 /r SUB r/m32, r32 MR Valid Valid Subtract.
+REX.W + 29 /r SUB r/m64, r64 MR Valid N.E. Subtract.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-32
+80 /4 ib AND r/m8, imm8 MI Valid Valid AND imm8.
+REX.W + 21 /r AND r/m64, r64 MR Valid N.E. AND r64.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-400
+09 /r OR r/m32, r32 MR Valid Valid Performs logical inclusive operation.
+REX.W + 09 /r OR r/m64, r64 MR Valid N.E. Performs logical inclusive operation.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-910
+31 /r XOR r/m32, r32 MR Valid Valid Performs logical exclusive operation.
+REX.W + 31 /r XOR r/m64, r64 MR Valid N.E. Performs logical exclusive operation.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-684
+F7 /0 id TEST r/m32, imm32 MI Valid Valid Test immediate.
+REX.W + F7 /0 id TEST r/m64, imm32 MI Valid N.E. Test immediate.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-510
+F7 /3 NEG r/m32 M Valid Valid Negate.
+REX.W + F7 /3 NEG r/m64 M Valid N.E. Negate.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-511
+F7 /2 NOT r/m32 M Valid Valid Complement.
+REX.W + F7 /2 NOT r/m64 M Valid N.E. Complement.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader())
+		self.assertEqual(21, len(rows))
+		self.assertEqual({"add", "mov", "adc", "cmp", "sub", "and", "or", "xor", "test", "neg", "not"},
+			{row["mnemonic"] for row in rows})
+		self.assertEqual({"AL, imm8", "RAX, imm32"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "add"})
+		self.assertIn("r/m64, r64", {row["operand_signature"] for row in rows if row["mnemonic"] == "adc"})
+		self.assertEqual(1, sum(row["mnemonic"] == "cmp" and "REX.W" in row["encoding_variant"] for row in rows))
+		self.assertIn("r/m8, imm8", {row["operand_signature"] for row in rows if row["mnemonic"] == "and"})
+		self.assertEqual({"r/m32, r32", "r/m64, r64"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "or"})
+		self.assertEqual({"r/m32, r32", "r/m64, r64"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "xor"})
+		self.assertIn("r/m64, imm32", {row["operand_signature"] for row in rows if row["mnemonic"] == "test"})
+		self.assertTrue(all(any("REX.W" in row["encoding_variant"] for row in rows if row["mnemonic"] == name)
+			for name in ("or", "xor", "neg", "not")))
+		self.assertIn("candidate; verify 8086-through-Pentium-Pro inclusion", rows[0]["scope_status"])
+		self.assertTrue(all(row["manual_citation"]["printed_page"] for row in rows))
+		self.assertTrue(all(row["audit_status"] == "not audited" for row in rows))
+
+	def test_core_entry_keeps_full_operand_and_encoding_text(self) -> None:
+		text = """MOV—Move Vol. 2B 4-28
+88 /r MOV r/m81, r81
+MR Valid Valid Move r8 to r/m8.
+"""
+		rows = extract_intel_core_entry(text, "intel-sdm", "", "MOV—Move")
+		self.assertEqual(1, len(rows))
+		self.assertEqual("r/m81, r81", rows[0]["operand_signature"])
+		self.assertEqual("88 /r", rows[0]["encoding_variant"])
+		self.assertEqual("4-28", rows[0]["manual_citation"]["printed_page"])
+		self.assertEqual("not audited", rows[0]["audit_status"])
 
 
 if __name__ == "__main__":

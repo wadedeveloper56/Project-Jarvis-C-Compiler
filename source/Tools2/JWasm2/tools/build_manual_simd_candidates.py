@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build unreviewed Intel SIMD/AVX and AMD media/x87 requirement candidates."""
+"""Build unreviewed Intel SIMD/core/VMX and AMD media/x87 requirement candidates."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ except ImportError as exc:
 
 from manual_form_extract import (
 	extract_amd_apm_bookmarked_forms, extract_amd_x87_forms, extract_intel_sse_avx,
+	extract_intel_amd64_candidates, extract_intel_core_candidates, extract_intel_vmx_forms,
 )
 
 
@@ -39,8 +40,14 @@ def main() -> int:
 			(30, 246),
 		)
 		amd_x87_rows = extract_amd_x87_forms(PdfReader(str(amd_manual_path)))
+		intel_vmx_rows = extract_intel_vmx_forms(PdfReader(str(manual_path)))
+		intel_core_rows = extract_intel_core_candidates(PdfReader(str(manual_path)))
+		intel_amd64_rows = extract_intel_amd64_candidates(PdfReader(str(manual_path)))
 		rows.extend(amd_rows)
 		rows.extend(amd_x87_rows)
+		rows.extend(intel_vmx_rows)
+		rows.extend(intel_core_rows)
+		rows.extend(intel_amd64_rows)
 		rows.sort(key=lambda row: (row["category"], row["mnemonic"], row["operand_signature"], row["encoding_variant"], row["manual_citation"]["manual"]))
 		for row in rows:
 			identity = "|".join((row["category"], row["mnemonic"], row["operand_signature"],
@@ -58,7 +65,7 @@ def main() -> int:
 	except (OSError, ValueError, KeyError, TypeError) as exc:
 		print(exc, file=sys.stderr)
 		return 2
-	print(f"recorded {len(rows)} unreviewed Intel/AMD SIMD/media/x87 table forms; completeness remains false")
+	print(f"recorded {len(rows)} unreviewed Intel/AMD SIMD/core/AMD64/media/x87/VMX table forms; completeness remains false")
 	return 0
 
 

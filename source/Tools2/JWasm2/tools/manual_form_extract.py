@@ -36,6 +36,19 @@ def parse_operand_signature(text: str) -> list[list] | None:
 	for part in parts:
 		value = part.replace(" ", "").strip("<>").lower()
 		patterns = (
+			(r"moffs(8|16|32|64)\d*", "mem"),
+			(r"r(16|32|64)/r(16|32|64)/m(16|32|64)", "rm"),
+			(r"(?:cr|dr)\d+[–-](?:cr|dr)?\d+", "reg"),
+			(r"r/m(8|16|32|64)", "rm"),
+		(r"r/m(16|32|64)/m(16|32|64)", "rm"),
+			(r"r(8|16|32|64)", "reg"),
+			(r"moffs(8|16|32|64)", "mem"),
+			(r"(al|ah|bl|bh|cl|ch|dl|dh)", "reg"),
+			(r"(ax|bx|cx|dx|si|di|bp|sp)", "reg"),
+			(r"(eax|ebx|ecx|edx|esi|edi|ebp|esp)", "reg"),
+			(r"(rax|rbx|rcx|rdx|rsi|rdi|rbp|rsp)", "reg"),
+			(r"sreg", "reg"),
+		(r"sreg\d*", "reg"),
 			(r"(?:xmm|ymm|mm)\d*/m(\d+)", "rm"),
 			(r"(?:xmm|ymm|mmx?)\d*/(?:m|mem)(\d+)", "rm"),
 			(r"(?:r\d*|reg)/(?:m|mem)(\d+)", "rm"),
@@ -49,9 +62,15 @@ def parse_operand_signature(text: str) -> list[list] | None:
 		for pattern, kind in patterns:
 			match = re.fullmatch(pattern, value)
 			if match:
-				size = int(match.group(1)) if match.lastindex else {
+				group_value = match.group(1) if match.lastindex else None
+				size = int(group_value) if group_value and group_value.isdigit() else {
+					"al": 8, "ah": 8, "bl": 8, "bh": 8, "cl": 8, "ch": 8, "dl": 8, "dh": 8,
+					"ax": 16, "bx": 16, "cx": 16, "dx": 16, "si": 16, "di": 16, "bp": 16, "sp": 16,
+					"eax": 32, "ebx": 32, "ecx": 32, "edx": 32, "esi": 32, "edi": 32, "ebp": 32, "esp": 32,
+					"rax": 64, "rbx": 64, "rcx": 64, "rdx": 64, "rsi": 64, "rdi": 64, "rbp": 64, "rsp": 64,
+				}.get(group_value, {
 					"xmm": 128, "ymm": 256, "mm": 64, "st": 80, "st0": 80, "cl": 8,
-				}.get(kind)
+				}.get(kind))
 				operands.append([kind, size])
 				matched = True
 				break
@@ -261,6 +280,233 @@ def extract_amd_apm_bookmarked_forms(reader: object, manual: str, section_title:
 				"audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
 			})
 	return merge_candidates([rows])
+
+
+def extract_intel_core_entry(text: str, manual: str, volume: str,
+		instruction_entry: str) -> list[dict]:
+	"""Extract candidate forms from one Intel core entry; generation/scope stay unaudited."""
+	mnemonic = re.split(r"[—–-]", instruction_entry, maxsplit=1)[0].strip().upper()
+	lines = [line.strip() for line in text.splitlines() if line.strip()]
+	rows = []
+	for index, line in enumerate(lines):
+		row_match = re.match(
+			rf"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{{2}}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{{2}}|i[bwd]|/r|/[0-7]))*)\s+"
+			rf"{re.escape(mnemonic)}\s+(?P<tail>.+)$", line, re.IGNORECASE)
+		if not row_match:
+			continue
+		encoding = row_match.group("encoding").strip()
+		tail = row_match.group("tail")
+		operand_text = re.split(
+			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO)\s+(?=(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)\b)",
+			tail, maxsplit=1)[0]
+		operand_text = operand_text.rstrip(" ,")
+		operand_text = re.sub(r"\s+", " ", operand_text)
+		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
+		if not page_match:
+			continue
+		mode_support = next((candidate for candidate in ("RM", "MR", "MI", "OI")
+			if candidate in tail), None)
+		if mode_support is None and index + 1 < len(lines) and re.match(r"^(?:I|O|MI|MR|RM|M|D|FD|TD|OI|ZO)\s+", lines[index + 1]):
+			mode_support = lines[index + 1]
+		rows.append({
+			"category": "base-core-candidate",
+			"mnemonic": mnemonic.lower(),
+			"operand_signature": operand_text,
+			"operands": parse_operand_signature(operand_text),
+			"operand_parse_status": "normalized" if parse_operand_signature(operand_text) is not None else "unparsed; manual review required",
+			"encoding_variant": encoding,
+			"mode_support": mode_support or "Intel SDM mode support not extracted; review required",
+			"mode_column": "Intel SDM instruction table; column interpretation pending review",
+			"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+			"earliest_generation": None,
+			"generation_status": "not established from this instruction-table row",
+			"required_feature": "base/core candidate; verify manually",
+			"aliases": [],
+			"manual_citation": {
+				"manual": manual,
+				"volume": page_match.group(1),
+				"instruction_entry": mnemonic,
+				"printed_page": page_match.group(2),
+			},
+			"audit_status": "not audited",
+			"audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+		})
+	return merge_candidates([rows])
+
+
+def extract_intel_core_candidates(reader: object,
+		mnemonics: tuple[str, ...] = (
+			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT"),
+		manual: str = "intel-sdm-325462-093") -> list[dict]:
+	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
+	def flatten(items: list) -> list:
+		return [item for child in items for item in (flatten(child) if isinstance(child, list) else [child])]
+
+	rows = []
+	for item in flatten(reader.outline):
+		if not hasattr(item, "get"):
+			continue
+		title = item.get("/Title", "")
+		mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
+		if mnemonic not in mnemonics:
+			continue
+		page = reader.get_destination_page_number(item)
+		text = "\n".join((reader.pages[index].extract_text() or "")
+			for index in range(page, min(page + 8, len(reader.pages))))
+		rows.extend(extract_intel_core_entry(text, manual, "", title))
+	return merge_candidates([rows])
+
+
+def extract_intel_amd64_candidates(reader: object,
+		manual: str = "intel-sdm-325462-093") -> list[dict]:
+	"""Extract SDM rows with explicit REX.W or 64-bit-only mode availability."""
+	def flatten(items: list) -> list:
+		return [item for child in items for item in (flatten(child) if isinstance(child, list) else [child])]
+
+	feature_flags = re.compile(
+		r"\b(?:ADX|AES|AVX\d*|BMI\d?|F16C|FMA|INVPCID|LZCNT|MMX|MONITOR|MOVBE|PCLMULQDQ|POPCNT|RDRAND|RDSEED|SHA|SMX|SSE\d*|VMX|XSAVE)\b",
+		re.IGNORECASE,
+	)
+	opcode_encoding = re.compile(r"(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7])", re.IGNORECASE)
+	rows = []
+	for item in flatten(reader.outline):
+		if not hasattr(item, "get"):
+			continue
+		title = item.get("/Title", "")
+		if not re.search(r"[—–-]", title):
+			continue
+		entry_mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
+		if not re.fullmatch(r"[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*", entry_mnemonic):
+			continue
+		page = reader.get_destination_page_number(item)
+		text = "\n".join((reader.pages[index].extract_text() or "")
+			for index in range(page, min(page + 8, len(reader.pages))))
+		citation = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
+		if not citation:
+			continue
+		lines = [line.strip() for line in text.splitlines() if line.strip()]
+		for index, line in enumerate(lines):
+			mnemonic = entry_mnemonic.split("/", 1)[0]
+			if not ("REX.W" in line.upper()
+				or ("VALID" in line.upper() and ("INVALID" in line.upper() or "N.E." in line.upper()))):
+				continue
+			instruction_match = None
+			for match in re.finditer(rf"\b{re.escape(mnemonic)}\b", line):
+				prefix = line[:match.start()].strip()
+				prefix_tokens = [token for token in re.split(r"[\s+]+", prefix) if token]
+				if prefix_tokens and all(token.upper().startswith("REX.")
+					or opcode_encoding.fullmatch(token) for token in prefix_tokens):
+					instruction_match = match
+					break
+			if not instruction_match:
+				continue
+			encoding = line[:instruction_match.start()].strip()
+			remainder = line[instruction_match.end():].strip()
+			feature = feature_flags.search(line)
+			if feature:
+				continue
+			mode_only = "valid" in line.lower() and ("invalid" in line.lower() or "n.e." in line.lower())
+			rex_w = bool(re.search(r"\bREX\.W\b", encoding, re.IGNORECASE))
+			if not rex_w and not mode_only:
+				continue
+			operand_text = remainder.strip()
+			metadata = re.search(r"\s+(?:ZO|I|MI|MR|RM|M|D|FD|TD|OI)\s+(?=(?:Valid|N\.E\.|Invalid|NA)\b)", operand_text)
+			if metadata:
+				operand_text = operand_text[:metadata.start()].strip()
+			operands = parse_operand_signature(operand_text)
+			rows.append({
+				"category": "amd64-form-candidate",
+				"mnemonic": mnemonic.lower(),
+				"operand_signature": operand_text,
+				"operands": operands,
+				"operand_parse_status": "normalized" if operands is not None else "unparsed; manual review required",
+				"encoding_variant": encoding,
+				"mode_support": remainder.strip() if mode_only else "REX.W encoding row; mode legality requires audit",
+				"mode_column": "Intel SDM 64-bit/Compat-Legacy mode table; raw row text retained when detected",
+				"scope_status": "candidate; verify AMD64-specific and agreed Phase 5 inclusion",
+				"earliest_generation": None,
+				"generation_status": "not established from this instruction-table row",
+				"required_feature": "AMD64 candidate; verify manually",
+				"aliases": [],
+				"manual_citation": {
+					"manual": manual,
+					"volume": citation.group(1),
+					"instruction_entry": entry_mnemonic,
+					"printed_page": citation.group(2),
+				},
+				"audit_status": "not audited",
+				"audit_note": "Candidate extraction only; verify row boundaries, feature exclusions, mode, generation, and agreed scope manually.",
+			})
+	return merge_candidates([rows])
+
+
+def extract_intel_vmx_forms(reader: object, manual: str = "intel-sdm-325462-093") -> list[dict]:
+	"""Extract operand/encoding rows from the SDM's VMX instruction reference chapter."""
+	def flatten(items: list) -> list:
+		return [item for child in items for item in (flatten(child) if isinstance(child, list) else [child])]
+
+	bookmarks = [item for item in flatten(reader.outline) if hasattr(item, "get")]
+	start = next(index for index, item in enumerate(bookmarks)
+		if item.get("/Title") == "33.3 VMX Instructions")
+	end = next(index for index in range(start + 1, len(bookmarks))
+		if item_title(bookmarks[index]) == "33.4 VM Instruction Error Numbers")
+	entries = []
+	for item in bookmarks[start + 1:end]:
+		title = item.get("/Title", "")
+		match = re.match(r"^([A-Z]+)(?:/([A-Z]+))?\s*[—-]", title)
+		if match:
+			entries.append((match.group(1), match.group(2), title,
+				reader.get_destination_page_number(item)))
+	rows = []
+	for mnemonic, alias, title, page in entries:
+		text = "\n".join((reader.pages[index].extract_text() or "")
+			for index in range(page, min(page + 5, len(reader.pages))))
+		printed_page_match = re.search(r"\b(33-\d+)\s+Vol\.\s*3C", text)
+		if not printed_page_match:
+			continue
+		lines = [line.strip() for line in text.splitlines() if line.strip()]
+		for index, line in enumerate(lines):
+			if not re.fullmatch(r"(?:NP\s+)?(?:[0-9A-F]{2}\s+)+[0-9A-F]{2}(?:\s+/[0-7])?", line):
+				continue
+			encoding = line
+			if index + 1 >= len(lines):
+				continue
+			instruction_match = re.match(r"^([A-Z]+)(?:\s+(.+))?$", lines[index + 1])
+			if not instruction_match or instruction_match.group(1) not in title.split("—", 1)[0].replace("/", " ").split():
+				continue
+			instruction = instruction_match.group(1)
+			operands = instruction_match.group(2) or ""
+			if not operands and index + 2 < len(lines) and re.fullmatch(r"[rRmM]\d+(?:,\s*[rRmM]\d+)?", lines[index + 2]):
+				operands = lines[index + 2]
+			normalized = parse_operand_signature(operands)
+			rows.append({
+				"category": "VMX",
+				"mnemonic": instruction.lower(),
+				"operand_signature": operands,
+				"operands": normalized,
+				"operand_parse_status": "normalized" if normalized is not None else "unparsed; manual review required",
+				"encoding_variant": encoding,
+				"mode_support": "Intel SDM VMX instruction table; mode legality requires audit",
+				"mode_column": "not recorded in VMX instruction encoding table",
+				"earliest_generation": None,
+				"generation_status": "not established from this instruction-table row",
+				"required_feature": "VMX",
+				"aliases": [name.lower() for name in title.split("—", 1)[0].replace("/", " ").split()
+					if name != instruction],
+				"manual_citation": {
+					"manual": manual,
+					"volume": "3C",
+					"instruction_entry": title,
+					"printed_page": printed_page_match.group(1),
+				},
+				"audit_status": "not audited",
+				"audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
+			})
+	return merge_candidates([rows])
+
+
+def item_title(item: object) -> str:
+	return item.get("/Title", "") if hasattr(item, "get") else ""
 
 
 def extract_amd_x87_forms(reader: object, manual: str = "amd-apm-vol5-26569-r3.13") -> list[dict]:
