@@ -38,6 +38,8 @@ Intel ENTER's fixed nesting-level signatures `imm16, 0` and `imm16,1` now parse 
 
 Intel far-memory pointer signatures `m16:16`, `m16:32`, and `m16:64` now parse as total memory widths 32, 48, and 80 bits (selector plus offset), including when paired with a register operand. This reduces unresolved signatures to 147 overall and 9 in Intel core candidates. Some 48-bit LFS/LGS/LSS forms match source signatures; most forms remain unmatched and require reconciliation. Direct far-immediate `ptr16:*` operands and un-sized LEA/SGDT/SIDT memory forms remain unresolved. Candidate count remains 2,698 and the inventory is unaudited/incomplete.
 
+The remaining nine unresolved Intel core signatures have been reviewed: four are direct far-immediate `ptr16:16`/`ptr16:32` CALL/JMP operands, and five are un-sized memory operands (`m` in LEA/SGDT/SIDT). The current operand schema has no far-pointer kind, and the manuals' un-sized `m` rows do not provide a width in the signature; mapping these to ordinary memory widths would be lossy. They remain retained as unresolved candidates pending explicit schema/manual reconciliation. Catalog freshness confirms the generated 2,698 identities are current; the inventory remains incomplete and unaudited.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
