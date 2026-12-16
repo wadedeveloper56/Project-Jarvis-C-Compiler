@@ -78985,8 +78985,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcl",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /2",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79003,8 +79012,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-8e71e835f6b09477"
     },
     {
@@ -79081,8 +79090,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcl",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /2",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79099,8 +79117,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-af810634db390be2"
     },
     {
@@ -79177,8 +79195,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcl",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /2",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79195,8 +79222,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-deec627c7c859cf2"
     },
     {
@@ -79273,8 +79300,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcl",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /2",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79291,8 +79327,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-42bfbb8fa486056e"
     },
     {
@@ -79369,8 +79405,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcr",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /3",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79387,8 +79432,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-5a91bb744815ceeb"
     },
     {
@@ -79465,8 +79510,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcr",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /3",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79483,8 +79537,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-2068793e25df7648"
     },
     {
@@ -79561,8 +79615,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcr",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /3",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79579,8 +79642,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-de555d7f5522c8d5"
     },
     {
@@ -79657,8 +79720,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rcr",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /3",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79675,8 +79747,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-448133c638821fa5"
     },
     {
@@ -79945,8 +80017,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rol",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /0",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -79963,8 +80044,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-6c4af54e7a966300"
     },
     {
@@ -80041,8 +80122,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rol",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /0",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80059,8 +80149,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-b07da395909cabc0"
     },
     {
@@ -80137,8 +80227,17 @@
       "category": "base-core-candidate",
       "mnemonic": "rol",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /0",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80155,8 +80254,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-267530d90bf8e8b9"
     },
     {
@@ -80329,8 +80428,17 @@
       "category": "base-core-candidate",
       "mnemonic": "ror",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /1",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80347,8 +80455,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-4a3f23f93d9f7f0e"
     },
     {
@@ -80425,8 +80533,17 @@
       "category": "base-core-candidate",
       "mnemonic": "ror",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /1",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80443,8 +80560,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-55fe95a775b2b905"
     },
     {
@@ -80521,8 +80638,17 @@
       "category": "base-core-candidate",
       "mnemonic": "ror",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /1",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80539,8 +80665,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-137f1efd15569077"
     },
     {
@@ -80617,8 +80743,17 @@
       "category": "base-core-candidate",
       "mnemonic": "ror",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /1",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80635,8 +80770,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-ac940a016dccfa0e"
     },
     {
@@ -80765,8 +80900,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sal",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80785,8 +80929,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-4d562e14e7c597e5"
     },
     {
@@ -80867,8 +81011,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sal",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80887,8 +81040,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-98541fe75d9620e7"
     },
     {
@@ -80969,8 +81122,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sal",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /4",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -80989,8 +81151,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-33f8186ba9da67f8"
     },
     {
@@ -81071,8 +81233,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sal",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -81091,8 +81262,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "no matching operand signature",
+      "source_definition_match_count": 0,
       "id": "P5M-b4f1a5b769f67e22"
     },
     {
@@ -81247,8 +81418,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sar",
       "operand_signature": "r/m16,1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /7",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -81267,16 +81447,25 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-a98d96a3ab61a4f8"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "sar",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /7",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -81295,8 +81484,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-6355d94b94e3790a"
     },
     {
@@ -81377,8 +81566,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sar",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /7",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -81397,8 +81595,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-ea2df7a56c2e86d2"
     },
     {
@@ -81479,8 +81677,17 @@
       "category": "base-core-candidate",
       "mnemonic": "sar",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /7",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -81499,8 +81706,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-6d736e113ae87ea7"
     },
     {
@@ -83478,8 +83685,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shl",
       "operand_signature": "r/m16,1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -83498,8 +83714,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-adf58e5c0a7a677f"
     },
     {
@@ -83580,8 +83796,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shl",
       "operand_signature": "r/m32,1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -83600,8 +83825,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-3907d49e8f455002"
     },
     {
@@ -83682,8 +83907,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shl",
       "operand_signature": "r/m64,1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /4",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -83702,16 +83936,25 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-b8f44e6515eaab5c"
     },
     {
       "category": "base-core-candidate",
       "mnemonic": "shl",
       "operand_signature": "r/m82, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /4",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -83730,8 +83973,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-0c27aa45189c1376"
     },
     {
@@ -84046,8 +84289,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shr",
       "operand_signature": "r/m16, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          16
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /5",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -84066,8 +84318,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-0e82ab8ec3f95742"
     },
     {
@@ -84148,8 +84400,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shr",
       "operand_signature": "r/m32, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          32
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D1 /5",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -84168,8 +84429,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-2238807256a0acc8"
     },
     {
@@ -84250,8 +84511,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shr",
       "operand_signature": "r/m64, 1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          64
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "REX.W + D1 /5",
       "mode_support": "M1 Valid N.E.",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -84270,8 +84540,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-3c90e168beb9fce2"
     },
     {
@@ -84426,8 +84696,17 @@
       "category": "base-core-candidate",
       "mnemonic": "shr",
       "operand_signature": "r/m82,1",
-      "operands": null,
-      "operand_parse_status": "unparsed; manual review required",
+      "operands": [
+        [
+          "rm",
+          8
+        ],
+        [
+          "imm",
+          8
+        ]
+      ],
+      "operand_parse_status": "normalized",
       "encoding_variant": "D0 /5",
       "mode_support": "M1 Valid Valid",
       "mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -84446,8 +84725,8 @@
       },
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
-      "source_definition_status": "unresolved operand signature",
-      "source_definition_match_count": null,
+      "source_definition_status": "matching operand signature",
+      "source_definition_match_count": 1,
       "id": "P5M-8d8d176c2e72417b"
     },
     {

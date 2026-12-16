@@ -24,6 +24,8 @@ Intel core parsing now recognizes Op/En markers that follow operand text, includ
 
 Intel relative displacement signatures `rel8`, `rel16`, and `rel32` now normalize to the existing `rel` operand kind at their explicit widths. This reduces unresolved operand signatures to 249 overall and 93 in the Intel base-core slice; the catalog still has 2,698 unique identities and `complete_manual_inventory` remains false. Parsed forms reported as having no matching source signature, such as CALL `rel16`, are still reconciliation items. Far pointers, segment-register names, and immediate constants remain unresolved where the schema mapping is not established.
 
+Intel shift/rotate rows that specify a literal count of `1` (Op/En `M1`, e.g. `r/m16, 1`) now retain that raw signature and normalize parsed operands to `r/mN, imm8`, matching the existing source operand convention for the count encoding. This reduces unresolved signatures to 218 overall and 62 in Intel core candidates; the catalog remains at 2,698 unique identities and incomplete. Other `r/m82` footnote forms and remaining far-memory/segment signatures still require review or explicit modeling.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.

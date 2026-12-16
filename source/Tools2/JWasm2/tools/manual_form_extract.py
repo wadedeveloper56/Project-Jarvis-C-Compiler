@@ -102,6 +102,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 def parse_intel_operand_signature(text: str) -> list[list] | None:
 	"""Normalize Intel table footnote digits for parsing without altering the raw citation text."""
 	value = re.sub(r"\b(r/m|r|m)(8|16|32|64|80|128|256)([1-9])\b", r"\1\2", text, flags=re.IGNORECASE)
+	value = re.sub(r"\b(r/m(?:8|16|32|64)),\s*1\b", r"\1, imm8", value, flags=re.IGNORECASE)
 	return parse_operand_signature(value)
 
 

@@ -304,6 +304,14 @@ Vol. 2A 3-75
 		self.assertEqual([["rel", 16]], parse_intel_operand_signature("rel16"))
 		self.assertEqual([["rel", 32]], parse_intel_operand_signature("rel32"))
 
+	def test_intel_shift_count_one_signatures_normalize_to_imm8(self) -> None:
+		for width in (8, 16, 32, 64):
+			with self.subTest(width=width):
+				self.assertEqual([["rm", width], ["imm", 8]],
+					parse_intel_operand_signature(f"r/m{width}, 1"))
+		self.assertEqual([["rm", 8], ["imm", 8]], parse_intel_operand_signature("r/m82, 1"))
+		self.assertEqual([["rm", 16], ["imm", 8]], parse_intel_operand_signature("r/m16, imm8"))
+
 	def test_intel_core_rows_with_trailing_op_en_marker_exclude_it_from_operands(self) -> None:
 		text = """Vol. 2A 3-111
 0F C8+rd BSWAP r32 O Valid* Valid Reverses byte order.
