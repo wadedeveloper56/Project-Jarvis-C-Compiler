@@ -2,6 +2,10 @@
 
 ## Requirement inventory artifact
 
+## Manual-derived base-core candidate slice
+
+The review-only Intel SDM base-core slice currently records 307 candidates across 23 mnemonics, including INC and DEC. Their rows include ModRM `r/m8/16/32/64` forms and legacy opcode-plus-register `40+rw/rd` (INC) and `48+rw/rd` (DEC) encodings. These remain unreviewed candidates; mode legality, generation, and agreed-scope inclusion still require manual verification. The count is diagnostic only and does not imply exhaustive base-x86 coverage.
+
 `data/isa_requirement_inventory.json` is the durable, generated working register for Phase 5 requirements. Each source-derived record identifies one operand signature, encoding variant, and execution mode, and carries generation/features, source location, alias links (when declared in `data/isa_coverage.json`), status/reason, manual-audit citation state, and named test evidence. IDs are stable hashes of the requirement identity. `mode_basis` distinguishes explicit modes from the generator's legacy source-row defaults; defaults are provisional until checked against the manuals.
 
 Regenerate with `python tools/build_isa_inventory.py`; check freshness with `python tools/build_isa_inventory.py --check`; run its tests as part of `python -m unittest discover -s tools -p "test_*.py"` from the JWasm2 root. Do not edit the generated JSON by hand.

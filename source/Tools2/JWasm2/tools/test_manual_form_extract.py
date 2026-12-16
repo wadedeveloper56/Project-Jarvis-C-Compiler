@@ -272,6 +272,8 @@ ZO Resume.
 				Destination({"/Title": "TEST—Logical Compare", "page": 9}),
 				Destination({"/Title": "NEG—Two's Complement Negation", "page": 10}),
 				Destination({"/Title": "NOT—One's Complement Negation", "page": 11}),
+				Destination({"/Title": "DEC—Decrement by 1", "page": 12}),
+				Destination({"/Title": "INC—Increment by 1", "page": 13}),
 			]
 			pages = [
 				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-14
@@ -323,6 +325,22 @@ REX.W + F7 /3 NEG r/m64 M Valid N.E. Negate.
 F7 /2 NOT r/m32 M Valid Valid Complement.
 REX.W + F7 /2 NOT r/m64 M Valid N.E. Complement.
 """})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-111
+FE /1 DEC r/m8 M Valid Valid Decrement by 1.
+FF /1 DEC r/m16 M Valid Valid Decrement by 1.
+FF /1 DEC r/m32 M Valid Valid Decrement by 1.
+REX.W + FF /1 DEC r/m64 M Valid N.E. Decrement by 1.
+48+ rw2 DEC r16 O N.E. Valid Decrement word register by 1.
+48+ rd DEC r32 O N.E. Valid Decrement doubleword register by 1.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-445
+FE /0 INC r/m8 M Valid Valid Increment by 1.
+FF /0 INC r/m16 M Valid Valid Increment by 1.
+FF /0 INC r/m32 M Valid Valid Increment by 1.
+REX.W + FF /0 INC r/m64 M Valid N.E. Increment by 1.
+40+ rw2 INC r16 O N.E. Valid Increment word register by 1.
+40+ rd INC r32 O N.E. Valid Increment doubleword register by 1.
+"""})(),
 			]
 
 			@staticmethod
@@ -330,8 +348,8 @@ REX.W + F7 /2 NOT r/m64 M Valid N.E. Complement.
 				return destination["page"]
 
 		rows = extract_intel_core_candidates(FakeReader())
-		self.assertEqual(21, len(rows))
-		self.assertEqual({"add", "mov", "adc", "cmp", "sub", "and", "or", "xor", "test", "neg", "not"},
+		self.assertEqual(33, len(rows))
+		self.assertEqual({"add", "mov", "adc", "cmp", "sub", "and", "or", "xor", "test", "neg", "not", "inc", "dec"},
 			{row["mnemonic"] for row in rows})
 		self.assertEqual({"AL, imm8", "RAX, imm32"},
 			{row["operand_signature"] for row in rows if row["mnemonic"] == "add"})
@@ -348,6 +366,12 @@ REX.W + F7 /2 NOT r/m64 M Valid N.E. Complement.
 		self.assertIn("candidate; verify 8086-through-Pentium-Pro inclusion", rows[0]["scope_status"])
 		self.assertTrue(all(row["manual_citation"]["printed_page"] for row in rows))
 		self.assertTrue(all(row["audit_status"] == "not audited" for row in rows))
+		for mnemonic, register_opcode in (("inc", "40+ rw2"), ("dec", "48+ rw2")):
+			forms = [row for row in rows if row["mnemonic"] == mnemonic]
+			self.assertIn(register_opcode, {row["encoding_variant"] for row in forms})
+			self.assertIn("r/m64", {row["operand_signature"] for row in forms})
+			self.assertTrue(any("REX.W" in row["encoding_variant"] for row in forms))
+			self.assertTrue(all(row["manual_citation"]["printed_page"] for row in forms))
 
 	def test_core_entry_keeps_full_operand_and_encoding_text(self) -> None:
 		text = """MOV—Move Vol. 2B 4-28

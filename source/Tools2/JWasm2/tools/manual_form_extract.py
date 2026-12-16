@@ -292,7 +292,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 	rows = []
 	for index, line in enumerate(lines):
 		row_prefix = re.match(
-			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7]))*)\s+"
+			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7]))*)\s+"
 			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)\s+(?P<tail>.+)$", line, re.IGNORECASE)
 		if not row_prefix:
 			continue
@@ -343,7 +343,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
 			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
-			"RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+			"INC", "DEC", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:
