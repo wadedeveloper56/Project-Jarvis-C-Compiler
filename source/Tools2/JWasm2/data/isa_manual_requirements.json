@@ -27896,6 +27896,261 @@
     },
     {
       "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "m16:16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "FF /3",
+      "mode_support": "M Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-65157f5c88581ff9"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "m16:32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "FF /3",
+      "mode_support": "M Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-6d7d3e83474f6859"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "m16:64",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "REX.W FF /3",
+      "mode_support": "M Valid N.E.",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-2ed54d5bf4e24325"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "ptr16:16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "9A cd",
+      "mode_support": "D Invalid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-d22ff95d3aa7f94d"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "ptr16:32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "9A cp",
+      "mode_support": "D Invalid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-074315f1ab5c8773"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "r/m16",
+      "operands": [
+        [
+          "rm",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /2",
+      "mode_support": "M N.E. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-61f1a4131575eb79"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "r/m32",
+      "operands": [
+        [
+          "rm",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /2",
+      "mode_support": "M N.E. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-0ed06a7846765d3a"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "r/m64",
+      "operands": [
+        [
+          "rm",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /2",
+      "mode_support": "M Valid N.E.",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-e3f8321bf15f243f"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "rel16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "E8 cw",
+      "mode_support": "D N.S. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-5b8837ddaafd2fda"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "call",
+      "operand_signature": "rel32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "E8 cd",
+      "mode_support": "D Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "CALL",
+        "printed_page": "3-121"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-e788b40cfcd63537"
+    },
+    {
+      "category": "base-core-candidate",
       "mnemonic": "cmp",
       "operand_signature": "AL, imm8",
       "operands": [
@@ -29493,6 +29748,285 @@
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "id": "P5M-f40e18461c21e82b"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "m16:16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "FF /5",
+      "mode_support": "M Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-2a02f850d5a3ab33"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "m16:32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "FF /5",
+      "mode_support": "M Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-d07127bb3c7393b9"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "m16:64",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "REX.W FF /5",
+      "mode_support": "M Valid N.E.",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-d20a86574d7c96ed"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "ptr16:16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "EA cd",
+      "mode_support": "S Inv. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-4117417052b3ca2c"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "ptr16:32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "EA cp",
+      "mode_support": "S Inv. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-4c2c34b5015e986b"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "r/m16",
+      "operands": [
+        [
+          "rm",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /4",
+      "mode_support": "M N.S. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-338d56f0dc18640a"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "r/m32",
+      "operands": [
+        [
+          "rm",
+          32
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /4",
+      "mode_support": "M N.S. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-b7dccf9ad0f1de90"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "r/m64",
+      "operands": [
+        [
+          "rm",
+          64
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "FF /4",
+      "mode_support": "M Valid N.E.",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-ed935e3369f3b1b6"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "rel16",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "E9 cw",
+      "mode_support": "D N.S. Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-9223c5c1629d9299"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "rel32",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "E9 cd",
+      "mode_support": "D Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-97ae4e28bc0b2c89"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "jmp",
+      "operand_signature": "rel8",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "EB cb",
+      "mode_support": "D Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "instruction_entry": "JMP",
+        "printed_page": "3-504"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-64c6e2535d2b7f5f"
     },
     {
       "category": "base-core-candidate",
@@ -33090,6 +33624,112 @@
       "audit_status": "not audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "id": "P5M-bc11e0391e4d4335"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "ret",
+      "operand_signature": "ZO Valid Valid Far return to calling procedure.",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "CB",
+      "mode_support": "ZO Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "RET",
+        "printed_page": "4-569"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-a2b1337dfeb4ba16"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "ret",
+      "operand_signature": "ZO Valid Valid Near return to calling procedure.",
+      "operands": null,
+      "operand_parse_status": "unparsed; manual review required",
+      "encoding_variant": "C3",
+      "mode_support": "ZO Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "RET",
+        "printed_page": "4-569"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-d8933b9963a4d2ce"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "ret",
+      "operand_signature": "imm16",
+      "operands": [
+        [
+          "imm",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "C2 iw",
+      "mode_support": "I Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "RET",
+        "printed_page": "4-569"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-4ed221f9ed6ce7fa"
+    },
+    {
+      "category": "base-core-candidate",
+      "mnemonic": "ret",
+      "operand_signature": "imm16",
+      "operands": [
+        [
+          "imm",
+          16
+        ]
+      ],
+      "operand_parse_status": "normalized",
+      "encoding_variant": "CA iw",
+      "mode_support": "I Valid Valid",
+      "mode_column": "Intel SDM instruction table; column interpretation pending review",
+      "scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
+      "earliest_generation": null,
+      "generation_status": "not established from this instruction-table row",
+      "required_feature": "base/core candidate; verify manually",
+      "aliases": [],
+      "manual_citation": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "instruction_entry": "RET",
+        "printed_page": "4-569"
+      },
+      "audit_status": "not audited",
+      "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
+      "id": "P5M-9941dd5bbc37a560"
     },
     {
       "category": "base-core-candidate",

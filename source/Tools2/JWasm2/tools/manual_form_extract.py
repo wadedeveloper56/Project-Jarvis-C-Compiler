@@ -292,7 +292,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 	rows = []
 	for index, line in enumerate(lines):
 		row_prefix = re.match(
-			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|/r|/[0-7]))*)\s+"
+			r"^(?P<encoding>(?:(?:REX\.[A-Z]|66|F2|F3)\s*\+?\s*)*(?:[0-9A-F]{2}\s*\+\s*r[wd]\d*|[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7])(?:\s+(?:[0-9A-F]{2}|i[bwd]|c[bwdp]|/r|/[0-7]))*)\s+"
 			r"(?P<mnemonic>[A-Z][A-Z0-9]*(?:/[A-Z][A-Z0-9]*)*)\s+(?P<tail>.+)$", line, re.IGNORECASE)
 		if not row_prefix:
 			continue
@@ -302,15 +302,15 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail")
-		mode_pattern = r"(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)"
+		mode_pattern = r"(?:Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|NA)"
 		operand_text = re.split(
-			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
+			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
 			continue
-		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern + r"(?:\s+" + mode_pattern + r")?", tail)
+		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern + r"(?:\s+" + mode_pattern + r")?", tail)
 		for mnemonic in matched_mnemonics:
 			rows.append({
 				"category": "base-core-candidate",
@@ -344,7 +344,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
 			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
-			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "CALL", "JMP", "RET", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:

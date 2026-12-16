@@ -478,6 +478,51 @@ FF /6 PUSH r/m64 M Valid N.E. Push r/m64.
 		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
 			for row in push + pop))
 
+	def test_extracts_control_transfer_relative_indirect_far_and_return_forms(self) -> None:
+		call = extract_intel_core_entry("""Vol. 2A 3-88
+E8 cw CALL rel16 D N.S. Valid Near relative call.
+E8 cd CALL rel32 D Valid Valid Near relative call.
+FF /2 CALL r/m16 M N.E. Valid Near indirect call.
+FF /2 CALL r/m32 M N.E. Valid Near indirect call.
+FF /2 CALL r/m64 M Valid N.E. Near indirect call.
+9A cd CALL ptr16:16 D Invalid Valid Far absolute call.
+9A cp CALL ptr16:32 D Invalid Valid Far absolute call.
+FF /3 CALL m16:16 M Valid Valid Far indirect call.
+FF /3 CALL m16:32 M Valid Valid Far indirect call.
+REX.W FF /3 CALL m16:64 M Valid N.E. Far indirect call.
+""", "intel-sdm", "", "CALL—Call")
+		jmp = extract_intel_core_entry("""Vol. 2B 4-38
+EB cb JMP rel8 D Valid Valid Short jump.
+E9 cw JMP rel16 D N.S. Valid Near relative jump.
+E9 cd JMP rel32 D Valid Valid Near relative jump.
+FF /4 JMP r/m16 M N.S. Valid Near indirect jump.
+FF /4 JMP r/m32 M N.S. Valid Near indirect jump.
+FF /4 JMP r/m64 M Valid N.E. Near indirect jump.
+EA cd JMP ptr16:16 S Inv. Valid Far absolute jump.
+EA cp JMP ptr16:32 S Inv. Valid Far absolute jump.
+FF /5 JMP m16:16 M Valid Valid Far indirect jump.
+FF /5 JMP m16:32 M Valid Valid Far indirect jump.
+REX.W FF /5 JMP m16:64 M Valid N.E. Far indirect jump.
+""", "intel-sdm", "", "JMP—Jump")
+		ret = extract_intel_core_entry("""Vol. 2B 4-550
+C3 RET ZO Valid Valid Near return.
+CB RET ZO Valid Valid Far return.
+C2 iw RET imm16 I Valid Valid Near return and pop immediate bytes.
+CA iw RET imm16 I Valid Valid Far return and pop immediate bytes.
+""", "intel-sdm", "", "RET—Return")
+		self.assertEqual(10, len(call))
+		self.assertEqual(11, len(jmp))
+		self.assertEqual(4, len(ret))
+		self.assertIn("rel16", {row["operand_signature"] for row in call})
+		self.assertIn("ptr16:32", {row["operand_signature"] for row in call})
+		self.assertEqual("D N.S. Valid", next(row["mode_support"] for row in call if row["operand_signature"] == "rel16"))
+		self.assertIn("m16:64", {row["operand_signature"] for row in jmp})
+		self.assertEqual("S Inv. Valid", next(row["mode_support"] for row in jmp if row["operand_signature"] == "ptr16:16"))
+		self.assertEqual({"C3", "CB", "C2 iw", "CA iw"}, {row["encoding_variant"] for row in ret})
+		self.assertEqual({"RET", "RET"}, {row["manual_citation"]["instruction_entry"] for row in ret})
+		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
+			for row in call + jmp + ret))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass
