@@ -309,6 +309,12 @@ Vol. 2A 3-75
 		self.assertEqual({("m16&32", (("mem", 48),)), ("m16&64", (("mem", 80),))},
 			{(row["operand_signature"], tuple(tuple(operand) for operand in row["operands"])) for row in rows})
 
+	def test_intel_far_memory_pointer_operands_use_combined_selector_offset_width(self) -> None:
+		for signature, width in (("m16:16", 32), ("m16:32", 48), ("m16:64", 80)):
+			with self.subTest(signature=signature):
+				self.assertEqual([["mem", width]], parse_intel_operand_signature(signature))
+		self.assertIsNone(parse_intel_operand_signature("ptr16:32"))
+
 	def test_intel_relative_branch_signatures_normalize_to_relative_operands(self) -> None:
 		self.assertEqual([["rel", 8]], parse_intel_operand_signature("rel8"))
 		self.assertEqual([["rel", 16]], parse_intel_operand_signature("rel16"))

@@ -53,6 +53,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 		patterns = (
 			(r"moffs(8|16|32|64)\d*", "mem"),
 		(r"m(16|32|64)&(16|32|64)", "mem"),
+		(r"m16:(16|32|64)", "mem"),
 			(r"r(16|32|64)/r(16|32|64)/m(16|32|64)", "rm"),
 			(r"(?:cr|dr)\d+[–-](?:cr|dr)?\d+", "reg"),
 			(r"reg(8|16|32|64)/(?:m|mem)\1", "rm"),
@@ -92,6 +93,8 @@ def parse_operand_signature(text: str) -> list[list] | None:
 				}.get(kind))
 				if pattern == r"m(16|32|64)&(16|32|64)":
 					size += int(match.group(2))
+				elif pattern == r"m16:(16|32|64)":
+					size += 16
 				operands.append([kind, size])
 				matched = True
 				break

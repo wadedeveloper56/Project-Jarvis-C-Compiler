@@ -36,6 +36,8 @@ Two Intel SDM PDF footnote-boundary artifacts are now normalized for parsing wit
 
 Intel ENTER's fixed nesting-level signatures `imm16, 0` and `imm16,1` now parse as the encoded `imm16, imm8` operand widths while retaining their raw literal signatures and distinct opcode encodings. Both rows match the existing source operand form. The catalog remains at 2,698 unique identities; unresolved signatures decrease to 170 overall and 28 in Intel core candidates. Far pointers and un-sized memory operands remain open, and the catalog is still unaudited/incomplete.
 
+Intel far-memory pointer signatures `m16:16`, `m16:32`, and `m16:64` now parse as total memory widths 32, 48, and 80 bits (selector plus offset), including when paired with a register operand. This reduces unresolved signatures to 147 overall and 9 in Intel core candidates. Some 48-bit LFS/LGS/LSS forms match source signatures; most forms remain unmatched and require reconciliation. Direct far-immediate `ptr16:*` operands and un-sized LEA/SGDT/SIDT memory forms remain unresolved. Candidate count remains 2,698 and the inventory is unaudited/incomplete.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
