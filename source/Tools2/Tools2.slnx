@@ -14,7 +14,6 @@
     <File Path="JWasm2/missing-features.md" />
     <File Path="JWasm2/plan mode prompt.md" />
     <File Path="JWasm2/README.md" />
-    <File Path="JWasm2/tools/build_manual_simd_candidates.py" />
     <File Path="JWasm2/tools/coverage_check.py" />
     <File Path="JWasm2/tools/tablegen.py" />
     <File Path="JWasm2/tools/test_coverage_check.py" />
@@ -56,14 +55,7 @@
     <Project Path="Emulator/EmulatorLib/EmulatorLib.vcxproj" Id="bc2c5385-4bb5-40ac-a506-f0c6cf2d259d" />
     <Project Path="Emulator/EmulatorTest/EmulatorTest.vcxproj" Id="b4c47ce6-77d6-2750-cca9-0219c72c64ce" />
   </Folder>
-  <Folder Name="/Jarvis IDE/">
-    <File Path="../../.copilot/plans/jarviside-architecture.md" />
-    <File Path=".github/instructions/jarviside.instructions.md" />
-    <File Path="JarvisIDE/agent mode prompts.md" />
-    <File Path="JarvisIDE/copilot-instructions.md" />
-    <File Path="JarvisIDE/plan mode prompt.md" />
-    <Project Path="JarvisIDE/JarvisIDE/JarvisIDE.vcxproj" Id="2222bd8e-5f3c-4889-820b-b24ab4c89c05" />
-  </Folder>
+  <Folder Name="/Jarvis IDE/" />
   <Folder Name="/Linker/">
     <File Path="../../.copilot/plans/jwlink2-architecture.md" />
     <File Path=".github/instructions/jwlink2.instructions.md" />
