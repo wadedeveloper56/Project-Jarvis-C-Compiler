@@ -299,6 +299,16 @@ Vol. 2A 3-75
 		}, {(row["operand_signature"], tuple(tuple(x) for x in row["operands"]), row["mode_support"])
 			for row in rows})
 
+	def test_intel_descriptor_table_pair_memory_uses_combined_width(self) -> None:
+		self.assertEqual([["mem", 48]], parse_intel_operand_signature("m16&32"))
+		self.assertEqual([["mem", 80]], parse_intel_operand_signature("m16&64"))
+		rows = extract_intel_core_entry("""Vol. 2A 3-553
+0F 01 /2 LGDT m16&32 M Valid Valid Load GDTR.
+0F 01 /2 LGDT m16&64 M Valid N.E. Load GDTR.
+""", "intel-sdm", "2A", "LGDT/LIDT—Load Global Descriptor Table Register")
+		self.assertEqual({("m16&32", (("mem", 48),)), ("m16&64", (("mem", 80),))},
+			{(row["operand_signature"], tuple(tuple(operand) for operand in row["operands"])) for row in rows})
+
 	def test_intel_relative_branch_signatures_normalize_to_relative_operands(self) -> None:
 		self.assertEqual([["rel", 8]], parse_intel_operand_signature("rel8"))
 		self.assertEqual([["rel", 16]], parse_intel_operand_signature("rel16"))

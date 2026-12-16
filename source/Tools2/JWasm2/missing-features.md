@@ -30,6 +30,8 @@ Intel standalone segment-register operands (`CS`, `DS`, `ES`, `FS`, `GS`, `SS`) 
 
 Intel MOV control/debug-register signatures now parse their explicit CR0–CR7/DR0–DR7 register classes and CR8 using the paired `r32`/`r64` operand width. All six candidate signatures parse, reducing unresolved signatures to 179 overall and 36 in Intel core candidates. None matches a current source signature, so source reconciliation remains outstanding. The catalog remains at 2,698 unique identities, unaudited and incomplete.
 
+Intel LGDT/LIDT paired memory operands `m16&32` and `m16&64` now normalize to combined widths `mem48` and `mem80`. The catalog's four LGDT/LIDT candidates parse, reducing unresolved signatures to 174 overall and 32 in Intel core candidates. These signatures still have no matching source form; source reconciliation remains outstanding. Candidate count remains 2,698 and the inventory is unaudited and incomplete.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
