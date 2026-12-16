@@ -4,23 +4,31 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Assembler/">
-    <File Path="../../.copilot/plans/jwasm2-architecture.md" />
-    <File Path=".github/instructions/jwasm2.instructions.md" />
     <File Path="JWasm2/agent mode prompts.md" />
     <File Path="JWasm2/copilot-instructions.md" />
-    <File Path="JWasm2/data/isa_coverage.json" />
-    <File Path="JWasm2/data/isa_requirement_inventory.json" />
-    <File Path="JWasm2/data/x86_isa.def" />
     <File Path="JWasm2/missing-features.md" />
     <File Path="JWasm2/plan mode prompt.md" />
     <File Path="JWasm2/README.md" />
-    <File Path="JWasm2/tools/build_manual_simd_candidates.py" />
-    <File Path="JWasm2/tools/coverage_check.py" />
-    <File Path="JWasm2/tools/tablegen.py" />
-    <File Path="JWasm2/tools/test_coverage_check.py" />
     <Project Path="JWasm2/JWasm2/JWasm2.vcxproj" Id="71bbf77a-439e-4527-8879-5a90437bb355" />
     <Project Path="JWasm2/JWasm2Lib/JWasm2Lib.vcxproj" Id="82ec4c24-297c-4259-87cd-2eb204d1493b" />
     <Project Path="JWasm2/JWasm2Test/JWasm2Test.vcxproj" Id="d147c447-dc8c-475c-b995-88701975dc4e" />
+  </Folder>
+  <Folder Name="/Assembler/Data/">
+    <File Path="JWasm2/data/isa_coverage.json" />
+    <File Path="JWasm2/data/isa_manual_requirements.json" />
+    <File Path="JWasm2/data/isa_phase5_references.md" />
+    <File Path="JWasm2/data/isa_requirement_inventory.json" />
+    <File Path="JWasm2/data/x86_isa.def" />
+  </Folder>
+  <Folder Name="/Assembler/Tools/">
+    <File Path="JWasm2/tools/build_isa_inventory.py" />
+    <File Path="JWasm2/tools/build_manual_simd_candidates.py" />
+    <File Path="JWasm2/tools/coverage_check.py" />
+    <File Path="JWasm2/tools/manual_form_extract.py" />
+    <File Path="JWasm2/tools/tablegen.py" />
+    <File Path="JWasm2/tools/test_coverage_check.py" />
+    <File Path="JWasm2/tools/test_isa_inventory.py" />
+    <File Path="JWasm2/tools/test_manual_form_extract.py" />
   </Folder>
   <Folder Name="/C Compiler/">
     <File Path="../../.copilot/plans/jwcc2-architecture.md" />
