@@ -14,6 +14,11 @@ SCOPED_FEATURES = {"SSE", "SSE2", "SSE3", "SSSE3", "SSE4_1", "SSE4_2", "AVX"}
 FEATURE_ROW = re.compile(r"^\s*[A-Z][A-Z0-9]*\s+\S+/\S+\s+(SSE(?:2|3|4[_\.][12])?|SSSE3|AVX)\b")
 ENCODING_ROW = re.compile(r"^(?:NP\b|(?:REX\.W|VEX\.[A-Z0-9.]+|EVEX\.[A-Z0-9.]+)\b|(?:[0-9A-F]{2}\s+)+[0-9A-F]{2}\b)")
 AMD_OPCODE = re.compile(r"^(?:[0-9A-F]{2}\s+)+(?:/[0-7r](?:\s+|$))?(?:[0-9A-F]{2}(?:\s+|$))*")
+INTEL_JCC_MNEMONICS = {
+	"JA", "JAE", "JB", "JBE", "JC", "JCXZ", "JE", "JECXZ", "JG", "JGE", "JL", "JLE",
+	"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
+	"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",
+}
 
 
 def parse_operand_signature(text: str) -> list[list] | None:
@@ -298,7 +303,10 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 			continue
 		row_mnemonics = row_prefix.group("mnemonic").upper().split("/")
 		matched_mnemonics = row_mnemonics
-		if not entry_mnemonics.intersection(matched_mnemonics):
+		is_jcc_entry = entry_mnemonic == "JCC" and any(mnemonic in INTEL_JCC_MNEMONICS for mnemonic in matched_mnemonics)
+		is_loop_entry = entry_mnemonic.startswith("LOOP/") and any(
+			mnemonic in ("LOOP", "LOOPE", "LOOPNE") for mnemonic in matched_mnemonics)
+		if not entry_mnemonics.intersection(matched_mnemonics) and not is_jcc_entry and not is_loop_entry:
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail")
@@ -344,7 +352,11 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
 			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
-			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "CALL", "JMP", "RET", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "CALL", "JMP", "RET",
+			"JA", "JAE", "JB", "JBE", "JC", "JCXZ", "JE", "JECXZ", "JG", "JGE", "JL", "JLE",
+			"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
+			"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",
+			"LOOP", "LOOPE", "LOOPNE", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:
@@ -357,7 +369,7 @@ def extract_intel_core_candidates(reader: object,
 		title = item.get("/Title", "")
 		mnemonic = re.split(r"[—–-]", title, maxsplit=1)[0].strip().upper()
 		entry_mnemonics = set(mnemonic.split("/"))
-		if not entry_mnemonics.intersection(mnemonics):
+		if not entry_mnemonics.intersection(mnemonics) and mnemonic not in ("JCC", "LOOP/LOOPCC"):
 			continue
 		page = reader.get_destination_page_number(item)
 		text = "\n".join((reader.pages[index].extract_text() or "")

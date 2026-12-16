@@ -523,6 +523,52 @@ CA iw RET imm16 I Valid Valid Far return and pop immediate bytes.
 		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
 			for row in call + jmp + ret))
 
+	def test_extracts_grouped_jcc_and_loop_rows_without_inferred_aliases(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "Jcc—Jump if Condition Is Met", "page": 0}),
+				Destination({"/Title": "LOOP/LOOPcc—Loop According to ECX Counter", "page": 1}),
+			]
+			pages = [
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-501
+74 cb JE rel8 D Valid Valid Jump short if equal.
+74 cb JZ rel8 D Valid Valid Jump short if zero.
+0F 84 cw JE rel16 D N.S. Valid Jump near if equal.
+0F 84 cd JE rel32 D Valid Valid Jump near if equal.
+0F 84 cd JZ rel32 D Valid Valid Jump near if zero.
+E3 cb JCXZ rel8 D N.E. Valid Jump if CX is zero.
+E3 cb JECXZ rel8 D Valid Valid Jump if ECX is zero.
+E3 cb JRCXZ rel8 D Valid N.E. Jump if RCX is zero.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-570
+E2 cb LOOP rel8 D Valid Valid Loop while count nonzero.
+E1 cb LOOPE rel8 D Valid Valid Loop while count nonzero and ZF=1.
+E0 cb LOOPNE rel8 D Valid Valid Loop while count nonzero and ZF=0.
+"""})(),
+			]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader())
+		self.assertEqual({"je", "jz", "jcxz", "jecxz", "jrcxz", "loop", "loope", "loopne"},
+			{row["mnemonic"] for row in rows})
+		self.assertEqual({"rel8", "rel16", "rel32"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "je"})
+		self.assertEqual({"74 cb", "0F 84 cw", "0F 84 cd"},
+			{row["encoding_variant"] for row in rows if row["mnemonic"] == "je"})
+		self.assertEqual("D N.S. Valid",
+			next(row["mode_support"] for row in rows if row["mnemonic"] == "je" and row["operand_signature"] == "rel16"))
+		self.assertEqual({"D N.E. Valid", "D Valid N.E."},
+			{row["mode_support"] for row in rows if row["mnemonic"] in ("jcxz", "jrcxz")})
+		self.assertTrue(all(row["aliases"] == [] for row in rows))
+		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
+			for row in rows))
+
 	def test_extracts_combined_shift_rotate_aliases_and_count_variants(self) -> None:
 		class Destination(dict):
 			pass
