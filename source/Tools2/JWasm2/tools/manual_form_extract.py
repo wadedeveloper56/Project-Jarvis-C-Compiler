@@ -303,13 +303,13 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail")
 		operand_text = re.split(
-			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC)\s+(?=(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)\b)",
+			r"\s+(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC|RMI)\s+(?=(?:Valid|N\.E\.|V/[VN]|N\.P\.|Invalid|NA)\b)",
 			tail, maxsplit=1)[0].rstrip(" ,")
 		operand_text = re.sub(r"\s+", " ", operand_text)
 		page_match = re.search(r"Vol\.\s*(2[ABCD])\s+([0-9]+-[0-9]+)", text)
 		if not page_match:
 			continue
-		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC)\s+(?:Valid|N\.E\.|V/V|V/N|N\.P\.|Invalid|NA)", tail)
+		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|M1|MC|MRI|MRC|RMI)\s+(?:Valid|N\.E\.|V/V|V/N|N\.P\.|Invalid|NA)", tail)
 		for mnemonic in matched_mnemonics:
 			rows.append({
 				"category": "base-core-candidate",
@@ -343,7 +343,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
 			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
-			"INC", "DEC", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
+			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "RCL", "RCR", "ROL", "ROR", "SAL", "SAR", "SHL", "SHR", "SHLD", "SHRD"),
 		manual: str = "intel-sdm-325462-093") -> list[dict]:
 	"""Extract a review-only prototype slice for explicitly named Intel core entries."""
 	def flatten(items: list) -> list:

@@ -274,6 +274,10 @@ ZO Resume.
 				Destination({"/Title": "NOT—One's Complement Negation", "page": 11}),
 				Destination({"/Title": "DEC—Decrement by 1", "page": 12}),
 				Destination({"/Title": "INC—Increment by 1", "page": 13}),
+				Destination({"/Title": "DIV—Unsigned Divide", "page": 14}),
+				Destination({"/Title": "IDIV—Signed Divide", "page": 15}),
+				Destination({"/Title": "IMUL—Signed Multiply", "page": 16}),
+				Destination({"/Title": "MUL—Unsigned Multiply", "page": 17}),
 			]
 			pages = [
 				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-14
@@ -341,6 +345,39 @@ REX.W + FF /0 INC r/m64 M Valid N.E. Increment by 1.
 40+ rw2 INC r16 O N.E. Valid Increment word register by 1.
 40+ rd INC r32 O N.E. Valid Increment doubleword register by 1.
 """})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-194
+F6 /6 DIV r/m8 M Valid Valid Divide AX by r/m8.
+F7 /6 DIV r/m16 M Valid Valid Divide DX:AX by r/m16.
+F7 /6 DIV r/m32 M Valid Valid Divide EDX:EAX by r/m32.
+REX.W + F7 /6 DIV r/m64 M Valid N.E. Divide RDX:RAX by r/m64.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-427
+F6 /7 IDIV r/m8 M Valid Valid Signed divide AX by r/m8.
+F7 /7 IDIV r/m16 M Valid Valid Signed divide DX:AX by r/m16.
+F7 /7 IDIV r/m32 M Valid Valid Signed divide EDX:EAX by r/m32.
+REX.W + F7 /7 IDIV r/m64 M Valid N.E. Signed divide RDX:RAX by r/m64.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-158
+F6 /5 IMUL r/m8 M Valid Valid AX := AL * r/m8.
+F7 /5 IMUL r/m16 M Valid Valid DX:AX := AX * r/m16.
+F7 /5 IMUL r/m32 M Valid Valid EDX:EAX := EAX * r/m32.
+REX.W + F7 /5 IMUL r/m64 M Valid N.E. RDX:RAX := RAX * r/m64.
+0F AF /r IMUL r16, r/m16 RM Valid Valid Multiply.
+0F AF /r IMUL r32, r/m32 RM Valid Valid Multiply.
+REX.W + 0F AF /r IMUL r64, r/m64 RM Valid N.E. Multiply.
+6B /r ib IMUL r16, r/m16, imm8 RMI Valid Valid Multiply immediate.
+6B /r ib IMUL r32, r/m32, imm8 RMI Valid Valid Multiply immediate.
+REX.W + 6B /r ib IMUL r64, r/m64, imm8 RMI Valid N.E. Multiply immediate.
+69 /r iw IMUL r16, r/m16, imm16 RMI Valid Valid Multiply immediate.
+69 /r id IMUL r32, r/m32, imm32 RMI Valid Valid Multiply immediate.
+REX.W + 69 /r id IMUL r64, r/m64, imm32 RMI Valid N.E. Multiply immediate.
+"""})(),
+				type("Page", (), {"extract_text": lambda self: """Vol. 2B 4-782
+F6 /4 MUL r/m8 M Valid Valid Unsigned multiply.
+F7 /4 MUL r/m16 M Valid Valid Unsigned multiply.
+F7 /4 MUL r/m32 M Valid Valid Unsigned multiply.
+REX.W + F7 /4 MUL r/m64 M Valid N.E. Unsigned multiply.
+"""})(),
 			]
 
 			@staticmethod
@@ -348,8 +385,8 @@ REX.W + FF /0 INC r/m64 M Valid N.E. Increment by 1.
 				return destination["page"]
 
 		rows = extract_intel_core_candidates(FakeReader())
-		self.assertEqual(33, len(rows))
-		self.assertEqual({"add", "mov", "adc", "cmp", "sub", "and", "or", "xor", "test", "neg", "not", "inc", "dec"},
+		self.assertEqual(58, len(rows))
+		self.assertEqual({"add", "mov", "adc", "cmp", "sub", "and", "or", "xor", "test", "neg", "not", "inc", "dec", "mul", "imul", "div", "idiv"},
 			{row["mnemonic"] for row in rows})
 		self.assertEqual({"AL, imm8", "RAX, imm32"},
 			{row["operand_signature"] for row in rows if row["mnemonic"] == "add"})
@@ -372,6 +409,14 @@ REX.W + FF /0 INC r/m64 M Valid N.E. Increment by 1.
 			self.assertIn("r/m64", {row["operand_signature"] for row in forms})
 			self.assertTrue(any("REX.W" in row["encoding_variant"] for row in forms))
 			self.assertTrue(all(row["manual_citation"]["printed_page"] for row in forms))
+		self.assertEqual({"r16, r/m16", "r32, r/m32", "r64, r/m64",
+			"r16, r/m16, imm8", "r32, r/m32, imm8", "r64, r/m64, imm8",
+			"r16, r/m16, imm16", "r32, r/m32, imm32", "r64, r/m64, imm32",
+			"r/m8", "r/m16", "r/m32", "r/m64"},
+			{row["operand_signature"] for row in rows if row["mnemonic"] == "imul"})
+		for mnemonic in ("mul", "div", "idiv"):
+			self.assertEqual({"r/m8", "r/m16", "r/m32", "r/m64"},
+				{row["operand_signature"] for row in rows if row["mnemonic"] == mnemonic})
 
 	def test_core_entry_keeps_full_operand_and_encoding_text(self) -> None:
 		text = """MOV—Move Vol. 2B 4-28
