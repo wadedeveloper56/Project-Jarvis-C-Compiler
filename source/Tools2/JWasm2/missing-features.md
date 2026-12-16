@@ -16,7 +16,7 @@ Another SDM table-layout gap has been addressed: detached opcode and instruction
 
 The Intel SIMD/AVX extractor now also joins wrapped operand cells in VEX table rows. The catalog includes VADDPD VEX.128/VEX.256, VADDSD and VADDSS VEX.LIG scalar forms, and VANDPS VEX.128/VEX.256. VPERMD remains excluded from the agreed AVX scope because the Intel table identifies its VEX form as AVX2. These are extraction findings only; candidate records are unaudited and the catalog remains incomplete.
 
-AMD APM Volume 4 extraction now retains mandatory legacy prefixes and W-bit markers preceding opcode bytes and captures AVX `/digit ib` immediate-shift encodings. Operand normalization also handles equal-width `regN/memN` notation. The regenerated catalog resolves the verified CVTSI2SS and VPSLLW rows; six AMD Volume 4 unresolved rows remain for separate review. The catalog remains incomplete and unaudited.
+AMD APM Volume 4 extraction now retains mandatory legacy prefixes and W-bit markers preceding opcode bytes and captures AVX `/digit ib` immediate-shift encodings. Operand normalization also handles equal-width `regN/memN` notation. A separate `Mnemonic Encoding` table path now records AVX forms such as VPSLLW that have no description column. The regenerated catalog contains 2,698 candidates; ten AMD Volume 4 unresolved rows remain for separate review. The catalog remains incomplete and unaudited.
 
 ### Required work
 

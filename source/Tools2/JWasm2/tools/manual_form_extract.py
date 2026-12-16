@@ -394,19 +394,27 @@ def extract_amd_apm_media_forms(reader: object,
 	}
 	row_pattern = re.compile(
 		r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.+?)\s+"
-		r"(?P<encoding>(?:C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/[0-7r](?(?=\s+ib\s)\s+ib))|"
+		r"(?P<encoding>(?:C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/[0-7r](?:\s+ib)?)|"
 		r"(?:(?:(?:66|F2|F3|F0)(?:\s+\(W[01]\))?\s+)*"
-		r"(?:[0-9A-F]{2}\s+)+/[0-7r](?:\s+ib)?))\s+(?P<description>.+)$",
+		r"(?:[0-9A-F]{2}\s+)+/[0-7r](?:\s+ib)?))\s+(?!ib\b)(?P<description>.+)$",
+		re.IGNORECASE)
+	encoding_row_pattern = re.compile(
+		r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.+?)\s+"
+		r"(?P<encoding>C4\s+RXB\.[A-Z0-9.]+\s+[A-Z0-9.]+\s+[0-9A-F]{2}\s+/[0-7r](?:\s+ib)?)\s*$",
 		re.IGNORECASE)
 	rows = []
 	for page in reader.pages:
 		text = page.extract_text() or ""
-		if "Mnemonic Opcode Description" not in text:
+		if "Mnemonic Opcode Description" not in text and "Mnemonic Encoding" not in text:
 			continue
-		page_match = re.search(r"Instruction Reference\s+(.+?)\s+(\d+)\s*$", text, re.MULTILINE)
-		if not page_match:
-			continue
-		entry_title, printed_page = page_match.groups()
+		page_match = re.search(r"Instruction Reference[ \t]+(.+?)[ \t]+(\d+)[ \t]*$", text, re.MULTILINE)
+		if page_match:
+			entry_title, printed_page = page_match.groups()
+		else:
+			header = re.search(r"Instruction Reference[ \t]+(.+?)[ \t]+(\d+)[ \t]*$", text.splitlines()[0])
+			if not header:
+				continue
+			entry_title, printed_page = header.groups()
 		feature_by_mnemonic = {
 			mnemonic.upper(): feature_names[feature.upper()]
 			for mnemonic, feature in re.findall(
@@ -416,7 +424,7 @@ def extract_amd_apm_media_forms(reader: object,
 		}
 		aliases = [name.strip().upper() for name in entry_title.split(",")]
 		for line in text.splitlines():
-			match = row_pattern.match(line)
+			match = row_pattern.match(line) or encoding_row_pattern.match(line)
 			if not match:
 				continue
 			mnemonic = match.group("mnemonic").upper()

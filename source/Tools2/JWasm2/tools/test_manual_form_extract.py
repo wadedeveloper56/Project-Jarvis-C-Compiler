@@ -196,6 +196,30 @@ M Valid Valid Set ZF if writable.
 			("verw", "r/m16", "0F 00 /5", "M Valid Valid"),
 		}, forms)
 
+	def test_amd_apm_volume4_extracts_split_vex_mnemonic_encoding_table(self) -> None:
+		class Page:
+			def extract_text(self) -> str:
+				return """Instruction Reference PSLLW, VPSLLW 436
+VPSLLW is an AVX instruction.
+VPSLLW
+Mnemonic Encoding
+VEX RXB.mmmmm W.vvvv.L.pp Opcode
+VPSLLW xmm1, xmm2, xmm3/mem128 C4 RXB.00001 X.src.0.01 F1 /r
+VPSLLW xmm1, xmm2, imm8 C4 RXB.00001 X.dest.0.01 71 /6 ib
+"""
+
+		class Reader:
+			pages = [Page()]
+
+		rows = extract_amd_apm_media_forms(Reader())
+		self.assertEqual({
+			("vpsllw", "xmm1, xmm2, xmm3/mem128", (("xmm", 128), ("xmm", 128), ("rm", 128)),
+				"C4 RXB.00001 X.src.0.01 F1 /r"),
+			("vpsllw", "xmm1, xmm2, imm8", (("xmm", 128), ("xmm", 128), ("imm", 8)),
+				"C4 RXB.00001 X.dest.0.01 71 /6 ib"),
+		}, {(row["mnemonic"], row["operand_signature"], tuple(tuple(x) for x in row["operands"]), row["encoding_variant"])
+			for row in rows})
+
 	def test_intel_crc32_form_keeps_sdm_text_and_normalizes_footnote(self) -> None:
 		rows = extract_intel_core_entry("""Vol. 2A 3-205
 F2 0F 38 F0 /r CRC32 r32, r/m81

@@ -20,7 +20,7 @@ Intel SDM VEX table cells can split an instruction's operand signature across ad
 
 ## Extraction-gap follow-up — AMD APM Volume 4 encoding tokens
 
-AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` markers before opcode bytes, and AVX immediate-shift rows use `/digit ib` rather than `/r`. The extractor now preserves these tokens as part of the encoding variant and normalizes equal-width `regN/memN` operands. Verified CVTSI2SS rows retain `F3 (W0)/(W1) 0F 2A /r`; VPSLLW retains its C4 encoding and `71 /6 ib`. Six AMD Volume 4 candidates remain unresolved (including alternate operand spellings) and require separate review. The catalog remains a candidate set, not an audit.
+AMD APM Volume 4 rows can place legacy mandatory prefixes and `(W0)`/`(W1)` markers before opcode bytes, and AVX immediate-shift rows use `/digit ib` rather than `/r`. The extractor now preserves these tokens as part of the encoding variant and normalizes equal-width `regN/memN` operands. Verified CVTSI2SS rows retain `F3 (W0)/(W1) 0F 2A /r`. A separate `Mnemonic Encoding` table path now captures description-free VPSLLW rows, including C4 `71 /6 ib` immediate-shift encoding. Regeneration produces 2,698 candidates; ten AMD Volume 4 candidates remain unresolved and require separate review. The catalog remains a candidate set, not an audit.
 
 ## Manual-derived base-core candidate slice
 
