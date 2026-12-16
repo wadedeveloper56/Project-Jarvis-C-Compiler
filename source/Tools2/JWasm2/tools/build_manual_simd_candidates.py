@@ -77,7 +77,17 @@ def main() -> int:
 		intel_vmx_rows = extract_intel_vmx_forms(PdfReader(str(manual_path)))
 		intel_core_rows = extract_intel_core_candidates(
 			PdfReader(str(manual_path)), additional_mnemonics=intel_core_scope_mnemonics(source_rows))
-		intel_amd64_rows = extract_intel_amd64_candidates(PdfReader(str(manual_path)))
+		for row in intel_core_rows:
+			if row["mnemonic"] == "crc32":
+				row["category"] = "SSE4_2"
+				row["required_feature"] = "SSE4_2"
+				row["scope_status"] = "candidate; verify SSE4.2 applicability"
+			elif row["mnemonic"] in ("movdq2q", "movq2dq"):
+				row["category"] = "SSE2"
+				row["required_feature"] = "SSE2"
+				row["scope_status"] = "candidate; verify SSE2 applicability"
+		intel_amd64_rows = [row for row in extract_intel_amd64_candidates(PdfReader(str(manual_path)))
+			if row["mnemonic"] != "crc32"]
 		rows.extend(amd_rows)
 		rows.extend(amd_x87_rows)
 		rows.extend(amd_media_rows)

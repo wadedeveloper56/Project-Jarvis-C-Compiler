@@ -67,7 +67,8 @@ def parse_operand_signature(text: str) -> list[list] | None:
 			(r"(?:xmm|ymm|mm)\d*/m(\d+)", "rm"),
 			(r"(?:xmm|ymm|mmx?)\d*/(?:m|mem)(\d+)", "rm"),
 			(r"(?:r\d*|reg)/(?:m|mem)(\d+)", "rm"),
-			(r"r(\d+)", "reg"), (r"reg", "reg"), (r"ax", "reg"), (r"imm(\d+)", "imm"),
+			(r"reg(8|16|32|64)", "reg"), (r"r(\d+)", "reg"), (r"reg", "reg"),
+			(r"ax", "reg"), (r"imm(\d+)", "imm"),
 			(r"xmm\d*", "xmm"), (r"ymm\d*", "ymm"), (r"mmx?\d*", "mm"),
 			(r"(?:m|mem)(\d+)(?:fp|int|bcd|real|env|dec)?", "mem"),
 			(r"(?:mem|m)\d+/(?:\d+)?env", "mem"), (r"st\(0\)", "st0"),
@@ -92,6 +93,12 @@ def parse_operand_signature(text: str) -> list[list] | None:
 		if not matched:
 			return None
 	return operands
+
+
+def parse_intel_operand_signature(text: str) -> list[list] | None:
+	"""Normalize Intel table footnote digits for parsing without altering the raw citation text."""
+	value = re.sub(r"\b(r/m|r|m)(8|16|32|64|80|128|256)([1-9])\b", r"\1\2", text, flags=re.IGNORECASE)
+	return parse_operand_signature(value)
 
 
 def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str) -> list[dict]:
@@ -322,6 +329,10 @@ def extract_amd_apm_general_forms(reader: object,
 		if re.fullmatch(r"[A-Z][A-Z0-9]*(?:\s+[A-Z][A-Z0-9]*)*(?:\s+\([^)]*\))?", title):
 			entries.append((title, reader.get_destination_page_number(item)))
 	rows = []
+	row_pattern = re.compile(
+		r"\b(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.*?)\s+"
+		r"(?P<encoding>(?:(?:F2|F3|66|F0)\s+)*(?:REX(?:\.W)?\s+)?(?:0F\s+)?[0-9A-F]{2}"
+		r"(?:\s+(?:[0-9A-F]{2}|/[0-7r]|i[bwd]|c[bwdp]))*)")
 	for entry_index, (title, page) in enumerate(entries):
 		page_end = max(page + 1, entries[entry_index + 1][1]) if entry_index + 1 < len(entries) else page + 2
 		text = "\n".join(reader.pages[index].extract_text() or ""
@@ -330,14 +341,12 @@ def extract_amd_apm_general_forms(reader: object,
 		if not printed_page:
 			continue
 		entry_names = set(re.findall(r"[A-Z][A-Z0-9]*", re.sub(r"\s*\([^)]*\)", "", title)))
-		for line in text.splitlines():
-			match = re.match(
-				r"^\s*(?P<mnemonic>[A-Z][A-Z0-9]*)\s+(?P<operands>.*?)\s+"
-				r"(?P<encoding>(?:REX\.W\s*\+\s*)?(?:0F\s+)?[0-9A-F]{2}"
-				r"(?:\+[a-z0-9]+)?(?:\s+(?:[0-9A-F]{2}|/[0-7r]|i[bwd]|c[bwdp]))*)"
-				r"\s+(?P<description>.+)$",
-				line, re.IGNORECASE)
-			if not match or match.group("mnemonic") not in entry_names:
+		table_header = list(re.finditer(r"Mnemonic\s+(?:Encoding\s+Notes|Opcode\s+Description)", text, re.IGNORECASE))
+		if not table_header:
+			continue
+		table_text = text[table_header[-1].end():]
+		for match in row_pattern.finditer(table_text):
+			if match.group("mnemonic") not in entry_names:
 				continue
 			mnemonic = match.group("mnemonic")
 			operand_text = re.sub(r"\s*,\s*", ", ", match.group("operands").strip())
@@ -457,7 +466,7 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 			continue
 		encoding = row_prefix.group("encoding").strip()
 		tail = row_prefix.group("tail")
-		mode_pattern = r"(?:V/N\.E\.|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
+		mode_pattern = r"(?:V/N\.E\.|V/V|Valid|N\.E\.|N\.S\.|V/[VN]|N\.P\.|Invalid|Inv\.|N/A|NA)"
 		operand_text = re.split(
 			r"(?:^|\s+)(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+(?=" + mode_pattern + r"(?:\s|$))",
 			tail, maxsplit=1)[0].rstrip(" ,")
@@ -466,13 +475,21 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 		if not page_match:
 			continue
 		mode_support = re.search(r"\b(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern + r"(?:\s+" + mode_pattern + r")?", tail)
+		if not mode_support and index + 1 < len(lines):
+			for continuation in lines[index + 1:index + 8]:
+				mode_support = re.match(
+					r"^(?:I|MI|MR|RM|M|D|FD|TD|OI|ZO|S|M1|MC|MRI|MRC|RMI)\s+" + mode_pattern +
+					r"(?:\s+" + mode_pattern + r")?",
+					continuation)
+				if mode_support or re.match(r"^(?:REX\.|(?:F2\s+)?(?:0F\s+)?[0-9A-F]{2})", continuation):
+					break
 		for mnemonic in matched_mnemonics:
 			rows.append({
 				"category": "base-core-candidate",
 				"mnemonic": mnemonic.lower(),
 				"operand_signature": operand_text,
-				"operands": parse_operand_signature(operand_text),
-				"operand_parse_status": "normalized" if parse_operand_signature(operand_text) is not None else "unparsed; manual review required",
+				"operands": parse_intel_operand_signature(operand_text),
+				"operand_parse_status": "normalized" if parse_intel_operand_signature(operand_text) is not None else "unparsed; manual review required",
 				"encoding_variant": encoding,
 				"mode_support": mode_support.group(0) if mode_support else "Intel SDM mode support not extracted; review required",
 				"mode_column": "Intel SDM instruction table; column interpretation pending review",
@@ -499,7 +516,11 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 def extract_intel_core_candidates(reader: object,
 		mnemonics: tuple[str, ...] = (
 			"ADD", "MOV", "ADC", "CMP", "SUB", "AND", "OR", "XOR", "TEST", "NEG", "NOT",
-			"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "CALL", "JMP", "RET",
+		"INC", "DEC", "MUL", "IMUL", "DIV", "IDIV", "PUSH", "POP", "CALL", "JMP", "RET",
+		"CLTS", "IN", "OUT", "INT1", "INT3", "INTO", "IRET", "IRETD", "IRETQ",
+		"MOVDQ2Q", "MOVQ2DQ", "CRC32",
+		"LGDT", "LIDT", "LLDT", "LMSW", "LTR", "SGDT", "SIDT", "SLDT", "SMSW", "STR",
+		"POPF", "POPFD", "POPFQ", "PUSHF", "PUSHFD", "PUSHFQ", "RSM",
 			"JA", "JAE", "JB", "JBE", "JC", "JCXZ", "JE", "JECXZ", "JG", "JGE", "JL", "JLE",
 			"JNA", "JNAE", "JNB", "JNBE", "JNC", "JNE", "JNG", "JNGE", "JNL", "JNLE",
 			"JNO", "JNP", "JNS", "JNZ", "JO", "JP", "JPE", "JPO", "JS", "JZ", "JRCXZ",

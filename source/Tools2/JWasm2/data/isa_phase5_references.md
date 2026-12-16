@@ -6,6 +6,12 @@
 
 These records are unreviewed candidates. They do not prove that a row is in the agreed scope or establish generation/mode legality, and the top-level `complete_manual_inventory` must remain false until the full scope is reconciled manually.
 
+## Extraction-gap follow-up — Intel core and CRC32
+
+The current extraction retains a manual-only Intel CLTS row and the Intel SDM CRC32 operand forms, including the raw operand signature `r32, r/m81`. The footnote marker is preserved in the manual text while the parsed source operand is normalized to 8 bits. For the 8-bit CRC32 row, mode metadata (`RM Valid Valid`) occurs after the NOTES block in extracted PDF text; the parser now searches the following table text and stops at a subsequent opcode row. AMD APM Volume 3 CRC32 rows retain their F2 prefix and 0F 38 opcode map, including distinct `REX` and `REX.W` encoding rows.
+
+These are parser/catalog findings, not independent scope or mode audits. Regeneration currently produces 2,379 unique candidate records; manual reconciliation remains outstanding and `complete_manual_inventory` remains false.
+
 ## Manual-derived base-core candidate slice
 
 The review-only Intel SDM base-core slice currently records 642 candidates across 142 mnemonics, including CLC, CLD, CLI, CMC, STC, STD, and STI. Each flag-control instruction contributes one zero-operand (`ZO`) row with `Valid Valid` mode cells; privilege and operation semantics for CLI/STI still require their separate manual audit. The slice also includes grouped CMOVcc/SETcc rows, bit-test/scan and BSWAP forms, Jcc/loop and control-transfer rows, stack, multiply/divide, and shift/rotate forms. Conditional aliases are not inferred. All candidates remain unaudited; mode legality, generation, and agreed-scope inclusion still require manual verification. The count is diagnostic only and does not imply exhaustive base-x86 coverage.

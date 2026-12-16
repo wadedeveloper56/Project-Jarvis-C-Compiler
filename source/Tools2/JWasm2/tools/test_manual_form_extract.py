@@ -11,7 +11,7 @@ from manual_form_extract import (
 	extract_feature_rows, extract_intel_vmx_forms,
 	merge_candidates,
 	extract_intel_amd64_candidates, extract_intel_core_candidates, extract_intel_core_entry,
-	parse_operand_signature,
+	parse_intel_operand_signature, parse_operand_signature,
 )
 from build_manual_simd_candidates import annotate_source_definition_status, intel_core_scope_mnemonics
 
@@ -88,6 +88,36 @@ C V/V AVX512BW Select bytes.
 		]
 		self.assertEqual(("AAA", "CMOVZ"), intel_core_scope_mnemonics(rows))
 
+	def test_intel_core_candidates_include_manual_only_clts(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [Destination({"/Title": "CLTS—Clear Task-Switched Flag", "page": 0})]
+			pages = [type("Page", (), {"extract_text": lambda self: """Vol. 2A 3-152
+0F 06 CLTS ZO Valid Valid Clear task-switched flag."""})()]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_intel_core_candidates(FakeReader())
+		self.assertEqual(["clts"], [row["mnemonic"] for row in rows])
+		self.assertEqual("0F 06", rows[0]["encoding_variant"])
+
+	def test_intel_crc32_form_keeps_sdm_text_and_normalizes_footnote(self) -> None:
+		rows = extract_intel_core_entry("""Vol. 2A 3-205
+F2 0F 38 F0 /r CRC32 r32, r/m81
+NOTES:
+1. REX can alter byte-register selection.
+RM Valid Valid SSE4_2 Compute CRC32.
+""", "intel-sdm", "", "CRC32—Compute CRC32")
+		self.assertEqual(1, len(rows))
+		self.assertEqual("r32, r/m81", rows[0]["operand_signature"])
+		self.assertEqual([["reg", 32], ["rm", 8]], rows[0]["operands"])
+		self.assertEqual("RM Valid Valid", rows[0]["mode_support"])
+		self.assertEqual("F2 0F 38 F0 /r", rows[0]["encoding_variant"])
+
 	def test_extracts_amd_apm_volume4_operand_signatures_and_avx_width_variants(self) -> None:
 		class Page:
 			def extract_text(self) -> str:
@@ -126,6 +156,7 @@ VADDPS ymm1, ymm2, ymm3/mem256 C4 RXB.00001 X.src.1.00 58 /r Adds packed values.
 			]
 			pages = [type("Page", (), {"extract_text": lambda self: """General-Purpose 89
 Instruction Reference
+Mnemonic Opcode Description
 ADD AL, imm8 04 ib Add imm8 to AL.
 ADD reg/mem8, imm8 80 /0 ib Add imm8 to reg/mem8.
 """})()]
@@ -139,6 +170,36 @@ ADD reg/mem8, imm8 80 /0 ib Add imm8 to reg/mem8.
 			(row["operand_signature"], row["encoding_variant"]) for row in rows
 		])
 		self.assertEqual("candidate; verify AMD64 Phase 5 inclusion", rows[0]["scope_status"])
+
+	def test_amd_apm_volume3_keeps_crc32_prefix_and_map_bytes(self) -> None:
+		class Destination(dict):
+			pass
+
+		class FakeReader:
+			outline = [
+				Destination({"/Title": "3 General-Purpose Instruction Reference", "page": 0}),
+				Destination({"/Title": "CRC32", "page": 0}),
+				Destination({"/Title": "4 System Instruction Reference", "page": 1}),
+			]
+			pages = [type("Page", (), {"extract_text": lambda self: """General-Purpose 150
+Instruction Reference
+Mnemonic Encoding Notes
+CRC32 reg32, reg/mem8 F2 0F 38 F0 /r Accumulate CRC32.
+CRC32 reg64, reg/mem8 F2 REX.W 0F 38 F0 /r Accumulate CRC32.
+"""})()]
+
+			@staticmethod
+			def get_destination_page_number(destination: Destination) -> int:
+				return destination["page"]
+
+		rows = extract_amd_apm_general_forms(FakeReader())
+		self.assertEqual({"F2 0F 38 F0 /r", "F2 REX.W 0F 38 F0 /r"},
+			{row["encoding_variant"] for row in rows})
+		self.assertEqual({("reg32, reg/mem8", (("reg", 32), ("rm", 8))),
+			("reg64, reg/mem8", (("reg", 64), ("rm", 8)))}, {
+				(row["operand_signature"], tuple(tuple(operand) for operand in row["operands"]))
+				for row in rows
+			})
 
 	def test_extracts_rexw_and_64bit_only_rows_but_excludes_feature_extensions(self) -> None:
 		class Destination(dict):
