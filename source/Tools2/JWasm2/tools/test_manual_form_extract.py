@@ -312,6 +312,25 @@ Vol. 2A 3-75
 		self.assertEqual([["rm", 8], ["imm", 8]], parse_intel_operand_signature("r/m82, 1"))
 		self.assertEqual([["rm", 16], ["imm", 8]], parse_intel_operand_signature("r/m16, imm8"))
 
+	def test_intel_segment_register_names_normalize_to_sreg16(self) -> None:
+		for segment in ("CS", "DS", "ES", "FS", "GS", "SS", "Sreg"):
+			with self.subTest(segment=segment):
+				self.assertEqual([["sreg", 16]], parse_intel_operand_signature(segment))
+		self.assertEqual([["sreg", 16], ["rm", 16]],
+			parse_intel_operand_signature("Sreg, r/m16"))
+
+	def test_intel_control_and_debug_register_ranges_use_paired_register_width(self) -> None:
+		self.assertEqual([["cr", 32], ["reg", 32]],
+			parse_intel_operand_signature("CR0–CR7, r32"))
+		self.assertEqual([["cr", 64], ["reg", 64]],
+			parse_intel_operand_signature("CR0–CR7, r64"))
+		self.assertEqual([["dr", 32], ["reg", 32]],
+			parse_intel_operand_signature("DR0–DR7, r32"))
+		self.assertEqual([["dr", 64], ["reg", 64]],
+			parse_intel_operand_signature("DR0–DR7, r64"))
+		self.assertEqual([["reg", 64], ["cr", 64]],
+			parse_intel_operand_signature("r64, CR8"))
+
 	def test_intel_core_rows_with_trailing_op_en_marker_exclude_it_from_operands(self) -> None:
 		text = """Vol. 2A 3-111
 0F C8+rd BSWAP r32 O Valid* Valid Reverses byte order.
@@ -865,6 +884,8 @@ FF /6 PUSH r/m64 M Valid N.E. Push r/m64.
 			{row["encoding_variant"] for row in pop if row["operand_signature"] in ("FS", "GS")})
 		self.assertEqual({"ZO Valid Valid", "ZO N.E. Valid", "ZO Valid N.E."},
 			{row["mode_support"] for row in pop if row["operand_signature"] in ("FS", "GS")})
+		self.assertTrue(all(row["operands"] == [["sreg", 16]]
+			for row in push + pop if row["operand_signature"] in ("CS", "DS", "ES", "FS", "GS", "SS")))
 		self.assertTrue(all(row["manual_citation"]["printed_page"] and row["audit_status"] == "not audited"
 			for row in push + pop))
 

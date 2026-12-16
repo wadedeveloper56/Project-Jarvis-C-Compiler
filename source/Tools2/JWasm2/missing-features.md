@@ -26,6 +26,10 @@ Intel relative displacement signatures `rel8`, `rel16`, and `rel32` now normaliz
 
 Intel shift/rotate rows that specify a literal count of `1` (Op/En `M1`, e.g. `r/m16, 1`) now retain that raw signature and normalize parsed operands to `r/mN, imm8`, matching the existing source operand convention for the count encoding. This reduces unresolved signatures to 218 overall and 62 in Intel core candidates; the catalog remains at 2,698 unique identities and incomplete. Other `r/m82` footnote forms and remaining far-memory/segment signatures still require review or explicit modeling.
 
+Intel standalone segment-register operands (`CS`, `DS`, `ES`, `FS`, `GS`, `SS`) and generic `Sreg` operands now normalize to the existing `sreg:16` kind. All 20 affected Intel core candidate rows parse and match source signatures. The catalog remains at 2,698 unique identities; unresolved signatures decrease to 187 overall and 42 in the Intel core slice. Composite far-pointer forms remain unresolved; the catalog is still unaudited and incomplete.
+
+Intel MOV control/debug-register signatures now parse their explicit CR0–CR7/DR0–DR7 register classes and CR8 using the paired `r32`/`r64` operand width. All six candidate signatures parse, reducing unresolved signatures to 179 overall and 36 in Intel core candidates. None matches a current source signature, so source reconciliation remains outstanding. The catalog remains at 2,698 unique identities, unaudited and incomplete.
+
 ### Required work
 
 1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.

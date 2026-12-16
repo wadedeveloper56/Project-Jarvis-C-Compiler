@@ -64,8 +64,9 @@ def parse_operand_signature(text: str) -> list[list] | None:
 			(r"(ax|bx|cx|dx|si|di|bp|sp)", "reg"),
 			(r"(eax|ebx|ecx|edx|esi|edi|ebp|esp)", "reg"),
 			(r"(rax|rbx|rcx|rdx|rsi|rdi|rbp|rsp)", "reg"),
-			(r"sreg", "reg"),
-		(r"sreg\d*", "reg"),
+		(r"(?:cs|ds|es|fs|gs|ss)", "sreg"),
+		(r"sreg\d*", "sreg"),
+		(r"cr(\d+)", "cr"), (r"dr(\d+)", "dr"),
 			(r"(?:xmm|ymm|mm)\d*/m(\d+)", "rm"),
 			(r"(?:xmm|ymm|mmx?)\d*/(?:m|mem)(\d+)", "rm"),
 			(r"(?:r\d*|reg)/(?:m|mem)(\d+)", "rm"),
@@ -87,7 +88,7 @@ def parse_operand_signature(text: str) -> list[list] | None:
 					"eax": 32, "ebx": 32, "ecx": 32, "edx": 32, "esi": 32, "edi": 32, "ebp": 32, "esp": 32,
 					"rax": 64, "rbx": 64, "rcx": 64, "rdx": 64, "rsi": 64, "rdi": 64, "rbp": 64, "rsp": 64,
 				}.get(group_value, {
-					"xmm": 128, "ymm": 256, "mm": 64, "st": 80, "st0": 80, "cl": 8,
+					"xmm": 128, "ymm": 256, "mm": 64, "sreg": 16, "st": 80, "st0": 80, "cl": 8,
 				}.get(kind))
 				if pattern == r"m(16|32|64)&\1":
 					size *= 2
@@ -103,6 +104,12 @@ def parse_intel_operand_signature(text: str) -> list[list] | None:
 	"""Normalize Intel table footnote digits for parsing without altering the raw citation text."""
 	value = re.sub(r"\b(r/m|r|m)(8|16|32|64|80|128|256)([1-9])\b", r"\1\2", text, flags=re.IGNORECASE)
 	value = re.sub(r"\b(r/m(?:8|16|32|64)),\s*1\b", r"\1, imm8", value, flags=re.IGNORECASE)
+	value = re.sub(r"\b(CR0[–-]CR7|DR0[–-]DR7|CR8),\s*r(32|64)\b",
+		lambda match: f"{match.group(1)[:2].lower()}{match.group(2)}, r{match.group(2)}", value,
+		flags=re.IGNORECASE)
+	value = re.sub(r"\br(32|64),\s*(CR0[–-]CR7|DR0[–-]DR7|CR8)\b",
+		lambda match: f"r{match.group(1)}, {match.group(2)[:2].lower()}{match.group(1)}", value,
+		flags=re.IGNORECASE)
 	return parse_operand_signature(value)
 
 
