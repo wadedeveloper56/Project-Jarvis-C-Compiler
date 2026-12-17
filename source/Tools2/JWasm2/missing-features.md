@@ -65,6 +65,7 @@ Current recorded state: 2,698 manual candidates, all `not audited`; 124 operand 
 - [x] Retain source-independent candidates even without a source definition; preserve distinct extracted encoding/mode variants.
 - [x] Record per-entry mode, generation, feature, aliases, and locator with explicit unresolved states instead of inferring facts.
 - [x] Keep `audit_status` separate from implementation status and test evidence.
+- [x] Revalidate the candidate catalog and audit ledger with `python tools/build_manual_simd_candidates.py --check`; it reports 2,698 unreviewed candidates and `complete_manual_inventory: false`. No candidate was promoted because the documented PAVGUSB review still lacks primary-manual evidence for earliest generation and exact 16/32/64 mode legality.
 - [~] Require field-specific primary-manual citations for citation, operand/encoding, mode legality, generation, feature, and alias dispositions before promoting a row to `audited`.
 - [ ] Enumerate and reconcile all in-scope Intel SDM/AMD APM forms, including forms absent from `x86_isa.def`; resolve extraction gaps and unparsed signatures.
 - [ ] Independently review every citation and encoding/availability field against the cited primary manual; retain reviewer, locator, and field-level evidence.
