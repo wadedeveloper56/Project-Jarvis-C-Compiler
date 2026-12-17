@@ -14,12 +14,63 @@ from manual_form_extract import (
 	parse_intel_operand_signature, parse_operand_signature,
 )
 from build_manual_simd_candidates import (
-	annotate_requirement_metadata, annotate_source_definition_status, apply_manual_reviews,
+	AUDIT_REVIEWED_FIELDS, annotate_requirement_metadata, annotate_source_definition_status,
+	apply_independent_audits, apply_manual_reviews,
 	intel_core_scope_mnemonics,
 )
 
 
 class ManualFormExtractTests(unittest.TestCase):
+	def _auditable_candidate_and_review(self):
+		row = {
+			"id": "P5M-audit-example", "mnemonic": "vaddps", "operand_signature": "xmm1, xmm2, xmm3/m128",
+			"encoding_variant": "VEX.128.0F.WIG 58 /r", "mode_support": "V/V", "mode_column": "64/32-bit",
+			"earliest_generation": None, "generation_status": "not established",
+			"required_feature": "AVX", "aliases": [], "status": "implemented", "test_evidence": [],
+			"manual_citation": {"manual": "amd-apm-vol4-26568-r3.11", "volume": "4",
+				"section": "2 Instruction Reference", "instruction_entry": "VADDPS", "printed_page": "100"},
+		}
+		annotate_requirement_metadata([row])
+		verified = {
+			"manual_locator": row["requirement_metadata"]["manual_locator"],
+			"operand_signature": row["operand_signature"],
+			"encoding_variant": row["encoding_variant"],
+			"mode_legality": {"values": {"16": "illegal", "32": "legal", "64": "legal"}, "resolution": "confirmed"},
+			"earliest_generation": {"value": "K8", "resolution": "confirmed"},
+			"required_feature": {"value": "AVX", "resolution": "confirmed"},
+			"aliases": {"values": [], "resolution": "none-for-this-form"},
+		}
+		review = {
+			"requirement_id": row["id"], "review_type": "independent-primary-manual-audit",
+			"reviewer": "reviewer", "reviewed_at": "2026-03-15", "evidence_note": "checked primary manual",
+			"primary_manual_evidence_locator": {key: row["requirement_metadata"]["manual_locator"][key]
+				for key in ("manual", "volume", "section", "instruction_entry", "printed_page")},
+			"verified_values": verified,
+		}
+		return row, review
+
+	def test_independent_audit_is_separate_from_implementation_and_test_status(self) -> None:
+		row, review = self._auditable_candidate_and_review()
+		apply_independent_audits([row], {"schema_version": 1, "reviews": [review]})
+		self.assertEqual("audited", row["audit_status"])
+		self.assertEqual("implemented", row["status"])
+		self.assertEqual([], row["test_evidence"])
+		self.assertEqual({"16": "illegal", "32": "legal", "64": "legal"},
+			row["requirement_metadata"]["mode_legality"]["per_execution_mode"])
+
+	def test_independent_audit_rejects_missing_field_or_wrong_evidence_locator(self) -> None:
+		row, review = self._auditable_candidate_and_review()
+		missing = dict(review)
+		missing["verified_values"] = dict(review["verified_values"])
+		missing["verified_values"].pop("aliases")
+		with self.assertRaisesRegex(ValueError, "every required field"):
+			apply_independent_audits([row], {"schema_version": 1, "reviews": [missing]})
+		wrong_locator = dict(review)
+		wrong_locator["primary_manual_evidence_locator"] = dict(review["primary_manual_evidence_locator"])
+		wrong_locator["primary_manual_evidence_locator"]["printed_page"] = "101"
+		with self.assertRaisesRegex(ValueError, "evidence locator"):
+			apply_independent_audits([row], {"schema_version": 1, "reviews": [wrong_locator]})
+
 	def test_requirement_metadata_preserves_raw_facts_and_marks_unresolved_fields(self) -> None:
 		rows = [{
 			"mnemonic": "vaddps", "encoding_variant": "VEX.128.0F.WIG 58 /r",

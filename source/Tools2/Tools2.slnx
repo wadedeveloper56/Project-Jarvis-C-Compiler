@@ -15,7 +15,9 @@
   </Folder>
   <Folder Name="/Assembler/Data/">
     <File Path="JWasm2/data/isa_coverage.json" />
+    <File Path="JWasm2/data/isa_manual_audits.json" />
     <File Path="JWasm2/data/isa_manual_requirements.json" />
+    <File Path="JWasm2/data/isa_manual_reviews.json" />
     <File Path="JWasm2/data/isa_phase5_references.md" />
     <File Path="JWasm2/data/isa_requirement_inventory.json" />
     <File Path="JWasm2/data/x86_isa.def" />

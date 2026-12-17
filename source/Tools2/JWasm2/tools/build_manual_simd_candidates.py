@@ -75,6 +75,102 @@ def apply_manual_reviews(rows: list[dict], review_data: dict) -> None:
 		}
 
 
+AUDIT_REVIEWED_FIELDS = {
+	"manual_locator", "operand_signature", "encoding_variant", "mode_legality",
+	"earliest_generation", "required_feature", "aliases",
+}
+
+
+def apply_independent_audits(rows: list[dict], audit_data: dict) -> None:
+	reviews = audit_data.get("reviews")
+	if audit_data.get("schema_version") != 1 or not isinstance(reviews, list):
+		raise ValueError("independent audit ledger must have schema_version 1 and a reviews array")
+	by_id = {row["id"]: row for row in rows}
+	seen = set()
+	for review in reviews:
+		if not isinstance(review, dict):
+			raise ValueError("independent audit entry must be an object")
+		requirement_id = review.get("requirement_id")
+		if requirement_id in seen:
+			raise ValueError(f"duplicate independent audit for {requirement_id}")
+		seen.add(requirement_id)
+		row = by_id.get(requirement_id)
+		if row is None:
+			raise ValueError(f"independent audit references unknown requirement {requirement_id}")
+		if not all(isinstance(review.get(key), str) and review[key].strip()
+			for key in ("reviewer", "reviewed_at", "evidence_note")):
+			raise ValueError(f"independent audit for {requirement_id} lacks reviewer/date/evidence")
+		if review.get("review_type") != "independent-primary-manual-audit":
+			raise ValueError(f"unsupported independent audit type for {requirement_id}")
+		verified = review.get("verified_values")
+		if not isinstance(verified, dict) or set(verified) != AUDIT_REVIEWED_FIELDS:
+			raise ValueError(f"independent audit for {requirement_id} must verify every required field")
+		metadata = row["requirement_metadata"]
+		for key, value in (("manual_locator", metadata["manual_locator"]),
+			("operand_signature", row["operand_signature"]), ("encoding_variant", row["encoding_variant"])):
+			if verified.get(key) != value:
+				raise ValueError(f"independent audit value mismatch for {requirement_id}: {key}")
+		mode_review = verified.get("mode_legality")
+		if not isinstance(mode_review, dict) or set(mode_review) != {"values", "resolution"} or \
+			mode_review.get("resolution") != "confirmed":
+			raise ValueError(f"independent audit for {requirement_id} needs confirmed mode legality")
+		mode_legality = mode_review.get("values")
+		if not isinstance(mode_legality, dict) or set(mode_legality) != {"16", "32", "64"} or \
+			any(value not in {"legal", "illegal", "conditional", "not-applicable"}
+				for value in mode_legality.values()):
+			raise ValueError(f"independent audit for {requirement_id} needs explicit 16/32/64 legality")
+		generation = verified.get("earliest_generation")
+		if not isinstance(generation, dict) or set(generation) != {"value", "resolution"} or \
+			generation.get("resolution") not in {"confirmed", "not-specified-in-primary-manual"} or \
+			(generation.get("resolution") == "confirmed" and not generation.get("value")) or \
+			(generation.get("resolution") == "not-specified-in-primary-manual" and generation.get("value") is not None):
+			raise ValueError(f"independent audit for {requirement_id} leaves generation unresolved")
+		feature = verified.get("required_feature")
+		if not isinstance(feature, dict) or set(feature) != {"value", "resolution"} or \
+			feature.get("resolution") not in {"confirmed", "no-additional-feature"} or \
+			(feature.get("resolution") == "confirmed" and not feature.get("value")) or \
+			(feature.get("resolution") == "no-additional-feature" and feature.get("value") is not None):
+			raise ValueError(f"independent audit for {requirement_id} leaves feature requirement unresolved")
+		aliases = verified.get("aliases")
+		if not isinstance(aliases, dict) or set(aliases) != {"values", "resolution"} or \
+			not isinstance(aliases.get("values"), list) or \
+			aliases.get("resolution") not in {"confirmed", "none-for-this-form"} or \
+			(aliases.get("resolution") == "confirmed" and not aliases["values"]) or \
+			(aliases.get("resolution") == "none-for-this-form" and aliases["values"]):
+			raise ValueError(f"independent audit for {requirement_id} leaves alias relationship unresolved")
+		locator = metadata["manual_locator"]
+		locator_fields = ("manual", "volume", "section", "instruction_entry", "printed_page")
+		if not all(locator.get(key) for key in locator_fields):
+			raise ValueError(f"independent audit for {requirement_id} has incomplete manual locator")
+		evidence_locator = review.get("primary_manual_evidence_locator")
+		if evidence_locator != {key: locator[key] for key in locator_fields}:
+			raise ValueError(f"independent audit for {requirement_id} has mismatched primary-manual evidence locator")
+		row["audit_status"] = "audited"
+		row["requirement_metadata"]["mode_legality"] = {
+			"raw_mode_support": row.get("mode_support"),
+			"raw_mode_column": row.get("mode_column"),
+			"per_execution_mode": mode_legality,
+			"status": "independently audited",
+		}
+		row["requirement_metadata"]["earliest_generation"] = {
+			"value": generation["value"], "status": generation["resolution"],
+		}
+		row["requirement_metadata"]["required_feature"] = {
+			"value": feature["value"], "status": feature["resolution"],
+		}
+		row["requirement_metadata"]["aliases"] = {
+			"candidates": aliases["values"], "status": aliases["resolution"],
+		}
+		row["audit_evidence"] = {
+			"review_type": review["review_type"],
+			"reviewer": review["reviewer"],
+			"reviewed_at": review["reviewed_at"],
+			"evidence_note": review["evidence_note"],
+			"primary_manual_evidence_locator": evidence_locator,
+			"verified_values": verified,
+		}
+
+
 def annotate_requirement_metadata(rows: list[dict]) -> None:
 	volume_by_manual = {
 		"intel-sdm-325462-093": None,
@@ -112,6 +208,7 @@ def annotate_requirement_metadata(rows: list[dict]) -> None:
 			"manual_locator": {
 				"manual": citation.get("manual"),
 				"volume": citation.get("volume"),
+				"section": citation.get("section"),
 				"instruction_entry": citation.get("instruction_entry"),
 				"printed_page": citation.get("printed_page"),
 				"status": "locator recorded; independent citation audit pending",
@@ -141,6 +238,7 @@ def main() -> int:
 	args = parser.parse_args()
 	manifest_path = root / "data" / "isa_manual_requirements.json"
 	review_path = root / "data" / "isa_manual_reviews.json"
+	audit_path = root / "data" / "isa_manual_audits.json"
 	manual_path = root / "references" / "325462-093-sdm-vol-1-2abcd-3abcd-4.pdf"
 	amd_media_path = root / "references" / "amd64-vol4-media.pdf"
 	amd_general_path = root / "references" / "24594_3.39_APM_Vol3.pdf"
@@ -189,8 +287,16 @@ def main() -> int:
 				row["encoding_variant"], row["mode_support"], row["required_feature"]))
 			row["id"] = "P5M-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
 		review_data = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {"reviews": []}
+		audit_data = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.exists() else {
+			"schema_version": 1, "description": "Independent primary-manual audit evidence; empty until reviews are completed.",
+			"reviews": [],
+		}
 		annotate_requirement_metadata(rows)
 		apply_manual_reviews(rows, review_data)
+		for row in rows:
+			row["audit_status"] = "not audited"
+			row["audit_reason"] = "Citation and every encoding/availability field require independent primary-manual review."
+		apply_independent_audits(rows, audit_data)
 		manifest["requirements"] = rows
 		manifest["complete_manual_inventory"] = False
 		result = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"

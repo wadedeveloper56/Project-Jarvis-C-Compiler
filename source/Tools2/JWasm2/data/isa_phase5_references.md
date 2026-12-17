@@ -125,6 +125,16 @@ The current measured state is 2,698 manual-derived candidates across 14 categori
 
 Each candidate now also has a generated `requirement_metadata` object with separate raw mode/column evidence and pending legality interpretation; nullable earliest-generation value/status; required-feature value/status; alias candidates with explicit unresolved-absence status; a structured manual/volume/entry/printed-page locator; and the exact encoding plus raw mode context for each form variant. The volume is mapped only from explicit AMD manual IDs where extractor citations omitted the volume (all 1,003 such citations now have a volume); no mode legality, generation, alias absence, or feature availability is inferred. At this update, all 2,698 mode-legality interpretations and earliest-generation values remain pending, all audit statuses remain `not audited`, and the global completeness flag remains false. Distinct mnemonic/encoding/mode tuples are retained (2,431 tuples); this count is diagnostic only and is not used to resolve aliases or completeness.
 
+### Independent audit workflow and current blocker
+
+`data/isa_manual_audits.json` is the separate, builder-validated ledger for independent primary-manual audits. Promotion to `audit_status: audited` requires a reviewer/date/evidence note; exact matching primary-manual locator (including section and printed page); exact candidate operand and encoding; explicit legality for 16/32/64-bit modes; and resolved earliest-generation, required-feature, and alias outcomes, including documented `not specified`/none outcomes. The audit fields do not change implementation `status` or named `test_evidence`.
+
+The audit ledger currently contains no qualifying independent audits. The four entries in `isa_manual_reviews.json` are transcription-only and do not satisfy the independent-audit gate. All 2,698 candidate requirements therefore remain `not audited`; the manual inventory remains incomplete. The audit milestone is blocked on actual per-entry primary-manual review and must not be reported complete based on extraction, test/source counts, or partial transcription checks.
+
+#### Recheck — direct far CALL/JMP rows
+
+Rechecked the four transcription-only candidates against the staged Intel SDM combined edition: Vol. 2A printed pp. 3-121 and 3-504 (PDF pp. 825 and 1208). The primary tables confirm CALL `9A cd ptr16:16` / `9A cp ptr16:32`, JMP `EA cd ptr16:16` / `EA cp ptr16:32`, and the respective 64-bit/Compat-Leg mode cells (`Invalid`/`Valid` for CALL; `Inv.`/`Valid` for JMP). This recheck confirms the listed row transcription and table notation only. It does not establish earliest generation, feature requirements, or alias relationships; therefore none of these four entries was added to the independent-audit ledger, and each remains `not audited`.
+
 ### In-scope local references
 
 - Intel SDM combined edition `325462-093`: Volume 1 for feature/mode context, Volumes 2A–2D for instruction forms and encoding, and Volume 3A–3D for system/VMX applicability. Use the combined edition as the canonical Intel citation source rather than mixing pagination from the older standalone Volume 2A–2C PDFs.
