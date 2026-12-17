@@ -60,21 +60,21 @@ Use this file as the maintained status index for JWasm2. Check an item only when
 
 Artifacts: `data/isa_requirement_inventory.json` (source-derived); `data/isa_manual_requirements.json` (manual candidates); `data/isa_manual_audits.json` (independent audit ledger); `data/isa_phase5_references.md` (manual notes and batches).
 
-Current recorded state: 2,698 manual candidates; eight exact forms have field- and mode-specific primary-manual audits: three NOP forms (`NP 90`, `NP 0F 1F /0 r/m16`, and `NP 0F 1F /0 r/m32`) plus CLC, CLD, CMC, STC, and STD; 2,690 remain `not audited`. The 124 unparsed operand signatures remain, and earliest generation is unresolved for the remaining candidates. The source-derived inventory has 2,308 entries, with enumeration and implementation/test reconciliation still incomplete. Counts are diagnostic, not completion criteria.
+Current recorded state: 2,698 manual candidates; twelve exact forms have field- and mode-specific primary-manual audits: three NOP forms (`NP 90`, `NP 0F 1F /0 r/m16`, and `NP 0F 1F /0 r/m32`), PAUSE (`F3 90`), WBINVD (`0F 09`), and CLC, CLD, CMC, CLI, STI, STC, and STD; 2,686 remain `not audited`. The 124 unparsed operand signatures remain, and earliest generation is unresolved for the remaining candidates. The source-derived inventory has 2,308 entries, with enumeration and implementation/test reconciliation still incomplete. Counts are diagnostic, not completion criteria.
 
 - [x] Retain source-independent candidates even without a source definition; preserve distinct extracted encoding/mode variants.
 - [x] Record per-entry mode, generation, feature, aliases, and locator with explicit unresolved states instead of inferring facts.
 - [x] Keep `audit_status` separate from implementation status and test evidence.
-- [x] Revalidate the candidate catalog and audit ledger with `python tools/build_manual_simd_candidates.py --check`; it accepts eight exact-form audits and retains 2,690 unaudited candidates with `complete_manual_inventory: false`. The separate PAVGUSB partial review remains unaudited because earliest generation and exact 16/32/64 mode legality are unresolved.
+- [x] Revalidate the candidate catalog and audit ledger with `python tools/build_manual_simd_candidates.py --check`; it accepts twelve exact-form audits and retains 2,686 unaudited candidates with `complete_manual_inventory: false`. The separate PAVGUSB partial review remains unaudited because earliest generation and exact 16/32/64 mode legality are unresolved.
 - [x] Preserve Intel core section locators, the SDM mode-column heading, and exact NOP alias metadata in extracted candidates; test the extractor output. Add exact-byte coverage for one-byte NOP and explicit unsupported-form tests for the model-restricted multi-byte NOP forms across target modes.
 - [~] Require field-specific primary-manual citations for citation, operand/encoding, mode legality, generation, feature, and alias dispositions before promoting a row to `audited`.
 - [ ] Enumerate and reconcile all in-scope Intel SDM/AMD APM forms, including forms absent from `x86_isa.def`; resolve extraction gaps and unparsed signatures.
-- [~] Independently review citations and encoding/availability fields against primary manuals, retaining locator and field-level evidence (three NOP forms and five flag-control forms audited; remaining candidates pending).
+- [~] Independently review citations and encoding/availability fields against primary manuals, retaining locator and field-level evidence (three NOP forms and seven flag-control forms audited; remaining candidates pending).
 - [ ] Resolve aliases and mode legality per exact form; never infer from mnemonic counts, source defaults, or assembler behavior.
 - [ ] Reconcile each audited requirement with implementation; add named exact-form/mode tests or a specific unsupported rationale.
 - [ ] Set `complete_manual_inventory` true only after full enumeration, independent audit, and explicit implementation/test disposition.
 
-Latest scoped validation: the JWasm2Test project builds with 0 warnings/errors and all 172 native tests pass; all 66 JWasm2 Python tooling tests pass. Exact-byte tests cover CLC, CLD, CMC, STC, and STD in 16-, 32-, and 64-bit modes. Phase 5 remains incomplete; the global inventory, audit, and implementation/test reconciliation gates are still open.
+Latest scoped validation: the JWasm2Test project builds with 0 warnings/errors and all 174 native tests pass; all 66 JWasm2 Python tooling tests pass. Exact-byte tests cover PAUSE (`F3 90`), WBINVD (`0F 09`), and CLI, CLC, CLD, CMC, STI, STC, and STD in 16-, 32-, and 64-bit modes. For privileged instructions, tests check emitted bytes only; runtime privilege faults are outside encoder behavior. Phase 5 remains incomplete; the global inventory, audit, and implementation/test reconciliation gates are still open.
 
 MASM and `C:\projects\OSDev\temp\originals\JWasm_v221_win32\jwasm.exe` may corroborate compatibility/output, but are not primary-manual evidence and cannot independently qualify an entry as audited.
 

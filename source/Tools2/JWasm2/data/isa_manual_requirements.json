@@ -122981,7 +122981,7 @@
         "instruction_entry": "CLI",
         "printed_page": "3-148"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -122990,19 +122990,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -123018,7 +123023,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless CLI form against the Intel SDM. The mode cells establish encoding validity; privilege-dependent IF/VIF behavior and possible #GP outcomes are not treated as mode illegality.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CLI",
+          "printed_page": "3-148"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-148",
+            "note": "CLI opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-148",
+            "note": "Opcode row specifies FA for CLI."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-148",
+              "note": "Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-148",
+              "note": "Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-148",
+              "note": "64-Bit Mode is Valid; protected-mode privilege checks may raise #GP."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-148",
+            "note": "CLI entry and scoped Vol. 1 sections/instruction references contain no earliest-generation claim."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-148",
+            "note": "CLI entry specifies no additional ISA feature requirement; privilege level is an execution condition, not an ISA feature."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-148",
+            "note": "CLI entry defines no alternate mnemonic for this form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CLI",
+            "printed_page": "3-148",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "FA",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; the CLI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.",
+              "32": "Compat/Leg Mode is Valid; the CLI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.",
+              "64": "64-Bit Mode is Valid; the SDM applies protected-mode privilege checks, which may raise #GP."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CLI entry, printed p. 3-148",
+              "Intel SDM 325462-093 Vol. 1 sections 7.3.13.3 and 20.4, and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -155787,7 +155906,7 @@
         "instruction_entry": "PAUSE",
         "printed_page": "4-226"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -155796,19 +155915,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Pentium 4",
+          "status": "confirmed"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -155824,7 +155948,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless PAUSE form against the Intel SDM. Recorded its Pentium 4 introduction and the manual's separate backward-compatible NOP behavior on earlier IA-32 processors; the exact candidate remains F3 90.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PAUSE",
+          "printed_page": "4-226"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-226",
+            "note": "PAUSE opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-226",
+            "note": "Opcode row specifies F3 90 for PAUSE."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-226",
+              "note": "Compat/Leg Mode is Valid; PAUSE has the same operation in non-64-bit modes."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-226",
+              "note": "Compat/Leg Mode is Valid; PAUSE has the same operation in non-64-bit modes."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-226",
+              "note": "64-Bit Mode is Valid; PAUSE has the same operation in 64-bit mode."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-226",
+            "note": "The entry explicitly states PAUSE was introduced in Pentium 4 processors; earlier IA-32 processors execute it like NOP."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-226",
+            "note": "The PAUSE entry states no additional CPUID feature requirement; its Pentium 4 introduction and backward-compatible behavior are documented in the description."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-226",
+            "note": "The exact F3 90 form is PAUSE; the XCHG 90H alias note applies to byte 90H and does not define an alternate mnemonic for this prefixed form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PAUSE",
+            "printed_page": "4-226",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "F3 90",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; the entry states behavior is the same in non-64-bit modes.",
+              "32": "Compat/Leg Mode is Valid; the entry states behavior is the same in non-64-bit modes.",
+              "64": "64-Bit Mode is Valid; operation is the same in 64-bit mode."
+            }
+          },
+          "earliest_generation": {
+            "value": "Pentium 4",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -171078,7 +171312,7 @@
         "instruction_entry": "STI",
         "printed_page": "4-674"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -171087,19 +171321,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -171115,7 +171354,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless STI form against the Intel SDM. The mode cells establish encoding validity; privilege-dependent IF/VIF behavior and possible #GP outcomes are not treated as mode illegality.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "STI",
+          "printed_page": "4-674"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-674",
+            "note": "STI opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-674",
+            "note": "Opcode row specifies FB for STI."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-674",
+              "note": "Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-674",
+              "note": "Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-674",
+              "note": "64-Bit Mode is Valid; protected-mode privilege checks may raise #GP."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-674",
+            "note": "STI entry and scoped Vol. 1 sections/instruction references contain no earliest-generation claim."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-674",
+            "note": "STI entry specifies no additional ISA feature requirement; privilege level is an execution condition, not an ISA feature."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-674",
+            "note": "STI entry defines no alternate mnemonic for this form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "STI",
+            "printed_page": "4-674",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "FB",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; the STI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.",
+              "32": "Compat/Leg Mode is Valid; the STI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.",
+              "64": "64-Bit Mode is Valid; the SDM applies protected-mode privilege checks, which may raise #GP."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B STI entry, printed pp. 4-674 to 4-675",
+              "Intel SDM 325462-093 Vol. 1 sections 7.3.13.3 and 20.4, and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -174212,7 +174565,7 @@
         "instruction_entry": "WBINVD",
         "printed_page": "6-2"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -174221,19 +174574,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel486",
+          "status": "confirmed"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -174249,7 +174607,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless WBINVD form against the Intel SDM. The mode cells establish encoding validity; CPL=0 and #GP are recorded as runtime privilege conditions. The entry states support begins with Intel486.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2D",
+          "section": "Volume 2D Instruction Reference",
+          "instruction_entry": "WBINVD",
+          "printed_page": "6-2"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "printed_page": "6-2",
+            "note": "WBINVD opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "printed_page": "6-2",
+            "note": "Opcode row specifies 0F 09 for WBINVD."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2D",
+              "section": "Volume 2D Instruction Reference",
+              "printed_page": "6-2",
+              "note": "Compat/Leg Mode is Valid; the entry states operation is the same in non-64-bit modes."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2D",
+              "section": "Volume 2D Instruction Reference",
+              "printed_page": "6-2",
+              "note": "Compat/Leg Mode is Valid; the entry states operation is the same in non-64-bit modes."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2D",
+              "section": "Volume 2D Instruction Reference",
+              "printed_page": "6-2",
+              "note": "64-Bit Mode is Valid; protected-mode CPL must be zero to execute and otherwise #GP may occur."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "printed_page": "6-2",
+            "note": "IA-32 Architecture Compatibility states WBINVD is not supported on IA-32 processors earlier than Intel486."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "printed_page": "6-2",
+            "note": "WBINVD entry specifies no additional ISA feature flag; privilege is an execution requirement, not a feature flag."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "printed_page": "6-2",
+            "note": "WBINVD entry defines no alternate mnemonic for this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2D",
+            "section": "Volume 2D Instruction Reference",
+            "instruction_entry": "WBINVD",
+            "printed_page": "6-2",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "0F 09",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; WBINVD operation is the same in non-64-bit modes.",
+              "32": "Compat/Leg Mode is Valid; WBINVD operation is the same in non-64-bit modes.",
+              "64": "64-Bit Mode is Valid; protected-mode execution requires CPL 0 and may #GP otherwise."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel486",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",

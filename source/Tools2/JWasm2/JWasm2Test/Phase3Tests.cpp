@@ -3202,10 +3202,41 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsPauseHintInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "pause", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf3, 0x90 }));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsWbinvdInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "wbinvd", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x09 }));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsFlagControlOpcodesInAllExecutionModes)
 		{
-			const std::array<std::pair<std::string_view, std::uint8_t>, 5> cases{{
-				{ "clc", 0xf8 }, { "cld", 0xfc }, { "cmc", 0xf5 }, { "stc", 0xf9 }, { "std", 0xfd }
+			const std::array<std::pair<std::string_view, std::uint8_t>, 7> cases{{
+				{ "cli", std::uint8_t{ 0xfa } }, { "clc", std::uint8_t{ 0xf8 } },
+				{ "cld", std::uint8_t{ 0xfc } }, { "cmc", std::uint8_t{ 0xf5 } },
+				{ "sti", std::uint8_t{ 0xfb } }, { "stc", std::uint8_t{ 0xf9 } },
+				{ "std", std::uint8_t{ 0xfd } }
 			}};
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
 			{
@@ -3224,10 +3255,12 @@ namespace JWasm2Test
 
 		TEST_METHOD(EncoderReportsModelRestrictedMultiByteNopFormsAsUnsupported)
 		{
-			for (const auto& [bitness, operands] : {
-				std::pair<std::uint8_t, std::string_view>{ 16, "WORD PTR [bx+si]" },
-				{ 32, "DWORD PTR [eax]" }, { 64, "DWORD PTR [rax]" }
-			})
+			const std::array<std::pair<std::uint8_t, std::string_view>, 3> cases{{
+				{ std::uint8_t{ 16 }, "WORD PTR [bx+si]" },
+				{ std::uint8_t{ 32 }, "DWORD PTR [eax]" },
+				{ std::uint8_t{ 64 }, "DWORD PTR [rax]" }
+			}};
+			for (const auto& [bitness, operands] : cases)
 			{
 				DiagnosticEngine diagnostics;
 				Encoder encoder({ bitness }, diagnostics);
