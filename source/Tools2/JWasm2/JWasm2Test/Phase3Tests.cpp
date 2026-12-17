@@ -2604,6 +2604,18 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(2), result.line_locations[0].macro_stack.size());
 		}
 
+		TEST_METHOD(PreprocessorExpandsChainedEquatesInEmittedSource)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"BASE EQU 7\nALIAS EQU BASE\nDB ALIAS, ALIAS2, 'ALIAS'\n",
+				"chained-equate-output.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("DB 7, ALIAS2, 'ALIAS'\n"), result.text);
+		}
+
 		TEST_METHOD(PreprocessorSupportsMasmConditionalsAndIterationBlocks)
 		{
 			DiagnosticEngine diagnostics;
@@ -2623,6 +2635,22 @@ namespace JWasm2Test
 			for (const auto* expected : { "A", "B", "C", "D", "E", "F", "db one", "db two", "db x", "db y" })
 				Assert::IsTrue(result.text.find(expected) != std::string::npos);
 			Assert::AreEqual(std::size_t(2), static_cast<std::size_t>(std::count(result.text.begin(), result.text.end(), 'G')));
+		}
+
+		TEST_METHOD(PreprocessorIgnoresCommentsOutsideStringLiterals)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"IF 1 ; conditional comment\n"
+				"db 'left;right' ; trailing comment\n"
+				"ELSE ; alternate branch comment\n"
+				"bad_branch\n"
+				"ENDIF ; closing comment\n",
+				"preprocessor-comments.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("db 'left;right'\n"), result.text);
 		}
 
 		TEST_METHOD(PreprocessorEvaluatesDecimalSuffixInConditionals)
@@ -2765,6 +2793,22 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(2), result.nodes[2].attributes.size());
 		}
 
+		TEST_METHOD(ParserPreservesDoubledQuotesAndNestedInvokeArguments)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse("INVOKE foo, \"a\"\"b,c\", (x, y), [z, w], <a, b>\n");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), result.nodes.size());
+			Assert::AreEqual(std::size_t(5), result.nodes.front().attributes.size());
+			Assert::AreEqual(std::string("foo"), result.nodes.front().attributes[0]);
+			Assert::AreEqual(std::string("\"a\"\"b,c\""), result.nodes.front().attributes[1]);
+			Assert::AreEqual(std::string("(x, y)"), result.nodes.front().attributes[2]);
+			Assert::AreEqual(std::string("[z, w]"), result.nodes.front().attributes[3]);
+			Assert::AreEqual(std::string("<a, b>"), result.nodes.front().attributes[4]);
+		}
+
 		TEST_METHOD(ParserIgnoresCommentsOutsideStringLiterals)
 		{
 			DiagnosticEngine diagnostics;
@@ -2813,6 +2857,73 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(5), if_body.size());
 			Assert::AreEqual(std::string(".ELSEIF"), if_body[1].directive);
 			Assert::AreEqual(std::string(".ELSE"), if_body[3].directive);
+		}
+
+		TEST_METHOD(ParserPreservesMasmModelAndSectionDirectiveOperands)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse(
+				".MODEL flat, C\n"
+				".DATA\n"
+				".DATA?\n"
+				".CONST\n"
+				".CODE entry\n"
+				"ASSUME CS:CODE, DS:DATA\n"
+				"OPTION CASEMAP:NONE\n",
+				"model-sections.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(7), result.nodes.size());
+			const std::vector<std::pair<std::string, std::string>> expected{
+				{ ".MODEL", "flat, C" }, { ".DATA", "" }, { ".DATA?", "" },
+				{ ".CONST", "" }, { ".CODE", "entry" },
+				{ "ASSUME", "CS:CODE, DS:DATA" }, { "OPTION", "CASEMAP:NONE" }
+			};
+			for (std::size_t index = 0; index < expected.size(); ++index)
+			{
+				Assert::IsTrue(result.nodes[index].kind == AstKind::Directive);
+				Assert::AreEqual(expected[index].first, result.nodes[index].directive);
+				Assert::AreEqual(expected[index].second, result.nodes[index].operands);
+				Assert::AreEqual(std::string("model-sections.asm"), result.nodes[index].location.file);
+				Assert::AreEqual(static_cast<std::uint32_t>(index + 1), result.nodes[index].location.line);
+			}
+		}
+
+		TEST_METHOD(ParserPreservesProcedureAttributesAndSymbolDeclarations)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse(
+				"entry PROC PRIVATE USES rbx r12 FRAME\n"
+				"entry ENDP\n"
+				"PUBLIC entry, helper\n"
+				"EXTERN imported:DWORD\n"
+				"EXTRN legacy:WORD\n",
+				"declarations.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(4), result.nodes.size());
+			const auto& procedure = result.nodes.front();
+			Assert::IsTrue(procedure.kind == AstKind::Procedure);
+			Assert::AreEqual(std::string("entry"), procedure.name);
+			Assert::AreEqual(std::size_t(5), procedure.attributes.size());
+			Assert::AreEqual(std::string("PRIVATE"), procedure.attributes[0]);
+			Assert::AreEqual(std::string("USES"), procedure.attributes[1]);
+			Assert::AreEqual(std::string("RBX"), procedure.attributes[2]);
+			Assert::AreEqual(std::string("R12"), procedure.attributes[3]);
+			Assert::AreEqual(std::string("FRAME"), procedure.attributes[4]);
+			const std::vector<std::pair<std::string, std::string>> declarations{
+				{ "PUBLIC", "entry, helper" }, { "EXTERN", "imported:DWORD" }, { "EXTRN", "legacy:WORD" }
+			};
+			for (std::size_t index = 0; index < declarations.size(); ++index)
+			{
+				const auto& node = result.nodes[index + 1];
+				Assert::IsTrue(node.kind == AstKind::Declaration);
+				Assert::AreEqual(declarations[index].first, node.directive);
+				Assert::AreEqual(declarations[index].second, node.operands);
+				Assert::AreEqual(std::string("declarations.asm"), node.location.file);
+			}
 		}
 
 		TEST_METHOD(ParserRecognizesEveryRequestedCpuDirective)
@@ -2918,6 +3029,22 @@ namespace JWasm2Test
 			Parser valid_parser({ 64 }, valid_diagnostics);
 			valid_parser.parse(".IF 1\n.IF 0\nNOP\n.ELSEIF 1\nNOP\n.ELSE\nNOP\n.ENDIF\n.ELSEIF 0\nNOP\n.ENDIF\n");
 			Assert::IsFalse(valid_diagnostics.has_errors());
+		}
+
+		TEST_METHOD(ParserReportsEveryUnclosedNestedBlockAtEndOfInput)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			parser.parse("Outer STRUCT\ninner PROC\n.IF 1\n", "unclosed-blocks.asm");
+
+			Assert::AreEqual(std::size_t(3), diagnostics.error_count());
+			for (std::size_t index = 0; index < diagnostics.diagnostics().size(); ++index)
+			{
+				const auto& diagnostic = diagnostics.diagnostics()[index];
+				Assert::IsTrue(diagnostic.code == DiagCode::UnterminatedConstruct);
+				Assert::AreEqual(std::string("unclosed-blocks.asm"), diagnostic.location.file);
+				Assert::AreEqual(std::uint32_t(3 - index), diagnostic.location.line);
+			}
 		}
 
 		TEST_METHOD(ParserRecognizesMasmSegmentsProceduresAndCpuDirectives)

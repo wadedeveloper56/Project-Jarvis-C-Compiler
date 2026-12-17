@@ -112,12 +112,18 @@ namespace jwasm2lib
 				const char character = value[index];
 				if (quote != '\0')
 				{
-					if (character == quote) quote = '\0';
+					if (character == quote)
+					{
+						if (index + 1 < value.size() && value[index + 1] == quote)
+							++index;
+						else
+							quote = '\0';
+					}
 					continue;
 				}
 				if (character == '\'' || character == '"') quote = character;
-				else if (character == '(' || character == '[') ++nesting;
-				else if (character == ')' || character == ']') --nesting;
+				else if (character == '(' || character == '[' || character == '<') ++nesting;
+				else if (character == ')' || character == ']' || character == '>') --nesting;
 				else if (character == ',' && nesting == 0)
 				{
 					parts.push_back(trim_line(value.substr(begin, index - begin)));
@@ -346,9 +352,9 @@ namespace jwasm2lib
 					}
 				}
 			}
-			if (!parents.empty())
+			for (auto parent = parents.rbegin(); parent != parents.rend(); ++parent)
 				diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
-						"block is missing its closing directive", parents.back()->location);
+					"block is missing its closing directive", (*parent)->location);
 			return result;
 		}
 

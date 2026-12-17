@@ -47,6 +47,30 @@ namespace jwasm2lib
 			return std::string(text.substr(first, last - first + 1));
 		}
 
+		std::string strip_comment(std::string_view text)
+		{
+			char quote = '\0';
+			for (std::size_t index = 0; index < text.size(); ++index)
+			{
+				const char character = text[index];
+				if (quote != '\0')
+				{
+					if (character == quote)
+					{
+						if (index + 1 < text.size() && text[index + 1] == quote)
+							++index;
+						else
+							quote = '\0';
+					}
+				}
+				else if (character == '\'' || character == '"')
+					quote = character;
+				else if (character == ';')
+					return trim(text.substr(0, index));
+			}
+			return trim(text);
+		}
+
 		std::string canonical(std::string_view text)
 		{
 			return uppercase_identifier(trim(text));
@@ -116,6 +140,17 @@ namespace jwasm2lib
 		std::string substitute_identifiers(std::string_view text,
 			const std::unordered_map<std::string, std::string>& substitutions)
 		{
+			const auto resolve = [&](std::string value)
+			{
+				std::unordered_set<std::string> visited;
+				while (visited.insert(canonical(value)).second)
+				{
+					const auto found = substitutions.find(canonical(value));
+					if (found == substitutions.end()) break;
+					value = found->second;
+				}
+				return value;
+			};
 			std::string result;
 			for (std::size_t index = 0; index < text.size();)
 			{
@@ -149,8 +184,7 @@ namespace jwasm2lib
 						++index;
 					}
 					const auto identifier = text.substr(begin, index - begin);
-					const auto found = substitutions.find(canonical(identifier));
-					result += found == substitutions.end() ? std::string(identifier) : found->second;
+					result += resolve(std::string(identifier));
 					continue;
 				}
 				result.push_back(character);
@@ -499,11 +533,19 @@ namespace jwasm2lib
 						"preprocessor expansion depth limit exceeded", location);
 					return;
 				}
+				std::vector<SourceLine> uncommented;
+				uncommented.reserve(input.size());
+				for (const auto& source_line : input)
+				{
+					auto line = source_line;
+					line.text = strip_comment(line.text);
+					uncommented.push_back(std::move(line));
+				}
 				std::vector<ConditionalFrame> conditional_stack;
 				bool active = true;
-				for (std::size_t index = 0; index < input.size(); ++index)
+				for (std::size_t index = 0; index < uncommented.size(); ++index)
 				{
-					const auto& line = input[index];
+					const auto& line = uncommented[index];
 					const auto word = first_word(line.text);
 					auto argument = rest_after_first(line.text);
 					std::string declaration_name;
@@ -591,8 +633,8 @@ namespace jwasm2lib
 						if (!parameters_text.empty())
 							for (auto& parameter : split_arguments(parameters_text))
 								macro.parameters.push_back(parse_parameter(std::move(parameter)));
-						const auto end = collect_endm_block(input, index + 1, macro.body);
-						if (end == input.size())
+					const auto end = collect_endm_block(uncommented, index + 1, macro.body);
+						if (end == uncommented.size())
 							diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
 								"macro is missing ENDM", line.location);
 						else index = end;
@@ -602,8 +644,8 @@ namespace jwasm2lib
 				if ((word == "REPEAT" || word == "FOR" || word == "FORC") && !word.empty())
 				{
 					std::vector<SourceLine> body;
-					const auto end = collect_endm_block(input, index + 1, body);
-					if (end == input.size())
+					const auto end = collect_endm_block(uncommented, index + 1, body);
+					if (end == uncommented.size())
 					{
 						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
 							"iteration block is missing ENDM", line.location);
