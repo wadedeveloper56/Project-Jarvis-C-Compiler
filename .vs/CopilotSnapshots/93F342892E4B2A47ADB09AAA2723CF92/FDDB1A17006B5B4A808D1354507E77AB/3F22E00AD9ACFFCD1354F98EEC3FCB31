@@ -1,0 +1,58 @@
+﻿{
+  "schema_version": 1,
+  "description": "Durable, bounded manual review annotations. Transcription-only reviews do not imply full audit or inventory completeness.",
+  "reviews": [
+    {
+      "requirement_id": "P5M-d22ff95d3aa7f94d",
+      "review_type": "transcription-only",
+      "reviewer": "automated staged-manual transcription check",
+      "manual": "intel-sdm-325462-093",
+      "volume": "2A",
+      "instruction_entry": "CALL",
+      "printed_page": "3-121",
+      "verified_operand_signature": "ptr16:16",
+      "verified_encoding_variant": "9A cd",
+      "verified_mode_support": "D Invalid Valid",
+      "reference_note": "data/isa_phase5_references.md#manual-review-batch-p5-direct-far-call-jmp-01"
+    },
+    {
+      "requirement_id": "P5M-074315f1ab5c8773",
+      "review_type": "transcription-only",
+      "reviewer": "automated staged-manual transcription check",
+      "manual": "intel-sdm-325462-093",
+      "volume": "2A",
+      "instruction_entry": "CALL",
+      "printed_page": "3-121",
+      "verified_operand_signature": "ptr16:32",
+      "verified_encoding_variant": "9A cp",
+      "verified_mode_support": "D Invalid Valid",
+      "reference_note": "data/isa_phase5_references.md#manual-review-batch-p5-direct-far-call-jmp-01"
+    },
+    {
+      "requirement_id": "P5M-4117417052b3ca2c",
+      "review_type": "transcription-only",
+      "reviewer": "automated staged-manual transcription check",
+      "manual": "intel-sdm-325462-093",
+      "volume": "2A",
+      "instruction_entry": "JMP",
+      "printed_page": "3-504",
+      "verified_operand_signature": "ptr16:16",
+      "verified_encoding_variant": "EA cd",
+      "verified_mode_support": "S Inv. Valid",
+      "reference_note": "data/isa_phase5_references.md#manual-review-batch-p5-direct-far-call-jmp-01"
+    },
+    {
+      "requirement_id": "P5M-4c2c34b5015e986b",
+      "review_type": "transcription-only",
+      "reviewer": "automated staged-manual transcription check",
+      "manual": "intel-sdm-325462-093",
+      "volume": "2A",
+      "instruction_entry": "JMP",
+      "printed_page": "3-504",
+      "verified_operand_signature": "ptr16:32",
+      "verified_encoding_variant": "EA cp",
+      "verified_mode_support": "S Inv. Valid",
+      "reference_note": "data/isa_phase5_references.md#manual-review-batch-p5-direct-far-call-jmp-01"
+    }
+  ]
+}

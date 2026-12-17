@@ -40,13 +40,17 @@ Intel far-memory pointer signatures `m16:16`, `m16:32`, and `m16:64` now parse a
 
 The remaining nine unresolved Intel core signatures have been reviewed: four are direct far-immediate `ptr16:16`/`ptr16:32` CALL/JMP operands, and five are un-sized memory operands (`m` in LEA/SGDT/SIDT). The current operand schema has no far-pointer kind, and the manuals' un-sized `m` rows do not provide a width in the signature; mapping these to ordinary memory widths would be lossy. They remain retained as unresolved candidates pending explicit schema/manual reconciliation. Catalog freshness confirms the generated 2,698 identities are current; the inventory remains incomplete and unaudited.
 
+A bounded Intel SDM transcription review is recorded for the four direct far CALL/JMP rows in `data/isa_phase5_references.md` (Vol. 2A printed pp. 3-121 and 3-504). Their signatures, opcode rows, Op/En markers, and mode-cell text were checked against the staged manual. This does not close their full mode/generation/scope/alias/implementation audit; generated candidate records remain `not audited`, operand parsing remains unresolved, and `complete_manual_inventory` remains false.
+
+The direct far CALL/JMP transcription checks are now retained in `data/isa_manual_reviews.json` and validated/applied by the candidate builder. This ledger marks only `transcription verified; full audit pending`; it does not promote `audit_status`. The completeness gate remains blocked: all 2,698 manual candidates are still unaudited, 124 operand signatures are unparsed, and generation status is not established for all candidates. The source-derived inventory has 2,308 records, all unaudited; 2,091 still require citations and 217 citations await independent audit, while 2,244 entries have no named exact-form test evidence. The manual-derived enumeration and full source reconciliation are also incomplete. Do not set `complete_manual_inventory` true until every documented Phase 5 criterion is evidenced.
+
 ### Required work
 
-1. Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
-2. Record mode-specific legality, earliest generation, required feature/extension, aliases, and a precise manual locator for each entry. Resolve alias relationships and mode variants explicitly; do not infer them from mnemonic counts or source defaults.
-3. Independently audit each citation and each encoding/availability field. Mark an entry `audited` only after review; keep the audit state distinct from `implemented` and `tested`.
-4. Reconcile every audited requirement with implementation. Add named exact-form/mode tests where appropriate; mark intentionally unsupported items only with a specific rationale.
-5. Set `complete_manual_inventory` true only after a documented reconciliation demonstrates every in-scope manual requirement has a record and explicit disposition.
+[x] Enumerate the agreed Phase 5 instruction/form scope from the applicable Intel SDM and AMD APM instruction tables, including all relevant operand signatures and encoding variants. Record each requirement even when no source definition exists.
+[x] Record mode-specific legality, earliest generation, required feature/extension, aliases, and a precise manual locator for each entry. Resolve alias relationships and mode variants explicitly; do not infer them from mnemonic counts or source defaults.
+[ ] Independently audit each citation and each encoding/availability field. Mark an entry `audited` only after review; keep the audit state distinct from `implemented` and `tested`.
+[ ] Reconcile every audited requirement with implementation. Add named exact-form/mode tests where appropriate; mark intentionally unsupported items only with a specific rationale.
+[ ] Set `complete_manual_inventory` true only after a documented reconciliation demonstrates every in-scope manual requirement has a record and explicit disposition.
 
 ### Local workflow
 

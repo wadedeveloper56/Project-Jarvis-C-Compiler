@@ -39,6 +39,91 @@ def annotate_source_definition_status(rows: list[dict], source_rows: list[dict])
 			row["source_definition_match_count"] = count
 
 
+def apply_manual_reviews(rows: list[dict], review_data: dict) -> None:
+	reviews = review_data.get("reviews")
+	if not isinstance(reviews, list):
+		raise ValueError("manual review ledger must contain a reviews array")
+	by_id = {row["id"]: row for row in rows}
+	seen = set()
+	for review in reviews:
+		if not isinstance(review, dict):
+			raise ValueError("manual review entry must be an object")
+		requirement_id = review.get("requirement_id")
+		if requirement_id in seen:
+			raise ValueError(f"duplicate manual review for {requirement_id}")
+		seen.add(requirement_id)
+		row = by_id.get(requirement_id)
+		if row is None:
+			raise ValueError(f"manual review references unknown requirement {requirement_id}")
+
+		if review.get("review_type") != "transcription-only":
+			raise ValueError(f"unsupported review type for {requirement_id}")
+		citation = row["manual_citation"]
+		if (review.get("manual"), review.get("volume"), review.get("printed_page"), review.get("instruction_entry")) != (
+			citation.get("manual"), citation.get("volume"), citation.get("printed_page"), citation.get("instruction_entry")):
+			raise ValueError(f"manual review locator mismatch for {requirement_id}")
+		if review.get("verified_operand_signature") != row["operand_signature"] or \
+			review.get("verified_encoding_variant") != row["encoding_variant"] or \
+			review.get("verified_mode_support") != row["mode_support"]:
+			raise ValueError(f"manual review transcription mismatch for {requirement_id}")
+		row["manual_review"] = {
+			"review_type": "transcription-only",
+			"review_status": "transcription verified; full audit pending",
+			"reviewer": review["reviewer"],
+			"verified_fields": ["operand_signature", "encoding_variant", "mode_support", "manual_locator"],
+			"reference_note": review["reference_note"],
+		}
+
+
+def annotate_requirement_metadata(rows: list[dict]) -> None:
+	volume_by_manual = {
+		"intel-sdm-325462-093": None,
+		"amd-apm-vol3-24594-r3.39": "3",
+		"amd-apm-vol4-26568-r3.11": "4",
+		"amd-apm-vol5-26569-r3.13": "5",
+	}
+	for row in rows:
+		citation = row["manual_citation"]
+		if not citation.get("volume"):
+			citation["volume"] = volume_by_manual.get(citation.get("manual"))
+		feature = row.get("required_feature")
+		feature_status = "candidate feature label requires manual verification" if not feature or "verify" in feature.lower() else \
+			"feature label extracted; independent availability audit pending"
+		aliases = row.get("aliases", [])
+		row["requirement_metadata"] = {
+			"mode_legality": {
+				"raw_mode_support": row.get("mode_support"),
+				"raw_mode_column": row.get("mode_column"),
+				"status": "raw table value retained; mode interpretation and legality audit pending",
+			},
+			"earliest_generation": {
+				"value": row.get("earliest_generation"),
+				"status": row.get("generation_status", "earliest generation not established; manual research required"),
+			},
+			"required_feature": {
+				"value": feature,
+				"status": feature_status,
+			},
+			"aliases": {
+				"candidates": aliases,
+				"status": "candidate aliases require exact-form verification" if aliases else
+					"no alias established; absence not verified",
+			},
+			"manual_locator": {
+				"manual": citation.get("manual"),
+				"volume": citation.get("volume"),
+				"instruction_entry": citation.get("instruction_entry"),
+				"printed_page": citation.get("printed_page"),
+				"status": "locator recorded; independent citation audit pending",
+			},
+			"form_variant": {
+				"encoding_variant": row.get("encoding_variant"),
+				"raw_mode_support": row.get("mode_support"),
+				"status": "distinct extracted candidate row; applicability relationship pending audit",
+			},
+		}
+
+
 def intel_core_scope_mnemonics(source_rows: list[dict]) -> tuple[str, ...]:
 	base_generations = {"I8086", "I186", "I286", "I386", "I486", "Pentium", "PentiumPro"}
 	base_features = {"8086", "186", "286", "386", "486", "586", "686", "PRIV"}
@@ -55,6 +140,7 @@ def main() -> int:
 	parser.add_argument("--check", action="store_true", help="fail if the candidate catalog is stale")
 	args = parser.parse_args()
 	manifest_path = root / "data" / "isa_manual_requirements.json"
+	review_path = root / "data" / "isa_manual_reviews.json"
 	manual_path = root / "references" / "325462-093-sdm-vol-1-2abcd-3abcd-4.pdf"
 	amd_media_path = root / "references" / "amd64-vol4-media.pdf"
 	amd_general_path = root / "references" / "24594_3.39_APM_Vol3.pdf"
@@ -102,6 +188,9 @@ def main() -> int:
 			identity = "|".join((row["category"], row["mnemonic"], row["operand_signature"],
 				row["encoding_variant"], row["mode_support"], row["required_feature"]))
 			row["id"] = "P5M-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
+		review_data = json.loads(review_path.read_text(encoding="utf-8")) if review_path.exists() else {"reviews": []}
+		annotate_requirement_metadata(rows)
+		apply_manual_reviews(rows, review_data)
 		manifest["requirements"] = rows
 		manifest["complete_manual_inventory"] = False
 		result = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"

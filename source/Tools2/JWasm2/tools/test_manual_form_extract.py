@@ -13,10 +13,76 @@ from manual_form_extract import (
 	extract_intel_amd64_candidates, extract_intel_core_candidates, extract_intel_core_entry,
 	parse_intel_operand_signature, parse_operand_signature,
 )
-from build_manual_simd_candidates import annotate_source_definition_status, intel_core_scope_mnemonics
+from build_manual_simd_candidates import (
+	annotate_requirement_metadata, annotate_source_definition_status, apply_manual_reviews,
+	intel_core_scope_mnemonics,
+)
 
 
 class ManualFormExtractTests(unittest.TestCase):
+	def test_requirement_metadata_preserves_raw_facts_and_marks_unresolved_fields(self) -> None:
+		rows = [{
+			"mnemonic": "vaddps", "encoding_variant": "VEX.128.0F.WIG 58 /r",
+			"mode_support": "V/V", "mode_column": "Intel SDM 64/32-bit Mode Support",
+			"earliest_generation": None, "generation_status": "not established from this instruction-table row",
+			"required_feature": "AVX", "aliases": [],
+			"manual_citation": {"manual": "amd-apm-vol4-26568-r3.11", "section": "2 Instruction Reference",
+				"instruction_entry": "VADDPS", "printed_page": "100"},
+		}]
+		annotate_requirement_metadata(rows)
+		metadata = rows[0]["requirement_metadata"]
+		self.assertEqual("4", rows[0]["manual_citation"]["volume"])
+		self.assertEqual("V/V", metadata["mode_legality"]["raw_mode_support"])
+		self.assertIn("pending", metadata["mode_legality"]["status"])
+		self.assertIsNone(metadata["earliest_generation"]["value"])
+		self.assertEqual("AVX", metadata["required_feature"]["value"])
+		self.assertIn("pending", metadata["required_feature"]["status"])
+		self.assertIn("not verified", metadata["aliases"]["status"])
+		self.assertEqual("VEX.128.0F.WIG 58 /r", metadata["form_variant"]["encoding_variant"])
+		self.assertEqual("100", metadata["manual_locator"]["printed_page"])
+
+	def test_candidate_mode_and_encoding_variants_remain_distinct(self) -> None:
+		base = {"category": "AVX", "mnemonic": "vaddps", "operand_signature": "xmm1, xmm2, xmm3/m128",
+			"required_feature": "AVX", "manual_citation": {"manual": "intel-sdm"}}
+		rows = merge_candidates([[
+			base | {"encoding_variant": "VEX.128.0F.WIG 58 /r", "mode_support": "V/V"},
+			base | {"encoding_variant": "VEX.256.0F.WIG 58 /r", "mode_support": "V/V"},
+			base | {"encoding_variant": "EVEX.128.66.0F.W0 58 /r", "mode_support": "V/V"},
+		]])
+		self.assertEqual(3, len(rows))
+
+	def test_manual_transcription_review_is_attached_without_promoting_full_audit(self) -> None:
+		row = {
+			"id": "P5M-example", "operand_signature": "ptr16:16", "encoding_variant": "9A cd",
+			"mode_support": "D Invalid Valid",
+			"manual_citation": {"manual": "intel-sdm", "volume": "2A", "instruction_entry": "CALL", "printed_page": "3-121"},
+			"audit_status": "not audited",
+		}
+		review = {
+			"requirement_id": "P5M-example", "review_type": "transcription-only", "reviewer": "test",
+			"manual": "intel-sdm", "volume": "2A", "instruction_entry": "CALL", "printed_page": "3-121",
+			"verified_operand_signature": "ptr16:16", "verified_encoding_variant": "9A cd",
+			"verified_mode_support": "D Invalid Valid", "reference_note": "review note",
+		}
+		apply_manual_reviews([row], {"reviews": [review]})
+		self.assertEqual("transcription verified; full audit pending", row["manual_review"]["review_status"])
+		self.assertEqual("not audited", row["audit_status"])
+
+	def test_manual_transcription_review_rejects_mismatched_manual_fields(self) -> None:
+		row = {
+			"id": "P5M-example", "operand_signature": "ptr16:16", "encoding_variant": "9A cd",
+			"mode_support": "D Invalid Valid", "manual_citation": {"manual": "intel-sdm", "volume": "2A",
+				"instruction_entry": "CALL", "printed_page": "3-121"},
+		}
+		review = {
+			"requirement_id": "P5M-example", "review_type": "transcription-only", "reviewer": "test",
+			"manual": "intel-sdm", "volume": "2A", "instruction_entry": "CALL", "printed_page": "3-121",
+			"verified_operand_signature": "wrong", "verified_encoding_variant": "9A cd",
+			"verified_mode_support": "D Invalid Valid", "reference_note": "review note",
+		}
+		with self.assertRaisesRegex(ValueError, "transcription mismatch"):
+			apply_manual_reviews([row], {"reviews": [review]})
+
 	def test_extracts_scoped_legacy_sse_and_vex_rows(self) -> None:
 		text = """\
 Opcode/Instruction
