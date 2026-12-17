@@ -88,6 +88,52 @@ namespace jwasm2lib
 			return result;
 		}
 
+		std::string substitute_identifiers(std::string_view text,
+			const std::unordered_map<std::string, std::string>& substitutions)
+		{
+			std::string result;
+			for (std::size_t index = 0; index < text.size();)
+			{
+				const char character = text[index];
+				if (character == '\'' || character == '"')
+				{
+					const char quote = character;
+					result.push_back(text[index++]);
+					while (index < text.size())
+					{
+						const char current = text[index++];
+						result.push_back(current);
+						if (current == quote)
+						{
+							if (index < text.size() && text[index] == quote)
+								result.push_back(text[index++]);
+							else break;
+						}
+					}
+					continue;
+				}
+				const auto first = static_cast<unsigned char>(character);
+				if (std::isalpha(first) != 0 || character == '_' || character == '@' || character == '$' || character == '?')
+				{
+					const auto begin = index++;
+					while (index < text.size())
+					{
+						const auto next = static_cast<unsigned char>(text[index]);
+						if (std::isalnum(next) == 0 && text[index] != '_' && text[index] != '@' && text[index] != '$' && text[index] != '?')
+							break;
+						++index;
+					}
+					const auto identifier = text.substr(begin, index - begin);
+					const auto found = substitutions.find(canonical(identifier));
+					result += found == substitutions.end() ? std::string(identifier) : found->second;
+					continue;
+				}
+				result.push_back(character);
+				++index;
+			}
+			return result;
+		}
+
 		std::vector<SourceLine> make_lines(std::string_view source, const std::string& file)
 		{
 			std::vector<SourceLine> lines;
@@ -112,6 +158,8 @@ namespace jwasm2lib
 		{
 			if (value.size() >= 2 && (value.front() == '\'' || value.front() == '"') &&
 				value.back() == value.front())
+				return value.substr(1, value.size() - 2);
+			if (value.size() >= 2 && value.front() == '<' && value.back() == '>')
 				return value.substr(1, value.size() - 2);
 			return value;
 		}
@@ -261,12 +309,20 @@ namespace jwasm2lib
 
 			void append_expansion(const std::vector<SourceLine>& body, const std::vector<std::string>& parameters,
 				const std::vector<std::string>& arguments, const SourceLocation& call_location,
-				const std::string& macro_name, std::vector<SourceLine>& result, std::uint32_t depth)
+				const std::string& macro_name, std::vector<SourceLine>& result, std::uint32_t depth,
+				const std::string& current_file)
 			{
+				if (depth > options_.maximum_expansion_depth)
+				{
+					diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+						"macro expansion depth limit exceeded", call_location);
+					return;
+				}
 				const auto expansion = ++expansion_id_;
 				std::unordered_map<std::string, std::string> substitutions;
 				for (std::size_t index = 0; index < parameters.size(); ++index)
 					substitutions[canonical(parameters[index])] = index < arguments.size() ? arguments[index] : std::string{};
+				std::vector<SourceLine> expanded_body;
 				for (const auto& line : body)
 				{
 					if (first_word(line.text) == "LOCAL")
@@ -275,41 +331,27 @@ namespace jwasm2lib
 						substitutions[canonical(local)] = "__MLOCAL" + std::to_string(expansion) + "_" + canonical(local);
 						continue;
 					}
-					std::string replaced;
-					for (std::size_t index = 0; index < line.text.size();)
-					{
-						const auto character = static_cast<unsigned char>(line.text[index]);
-						if (std::isalpha(character) != 0 || character == '_' || character == '@' || character == '?')
-						{
-							const auto begin = index++;
-						while (index < line.text.size())
-							if (const auto next = static_cast<unsigned char>(line.text[index]);
-								std::isalnum(next) == 0 && next != '_' && next != '@' && next != '?' && next != '$') break;
-							else ++index;
-							const std::string symbol = line.text.substr(begin, index - begin);
-						const auto found = substitutions.find(canonical(symbol));
-						if (found != substitutions.end()) replaced += found->second;
-						else replaced += symbol;
-						}
-						else
-							replaced.push_back(line.text[index++]);
-					}
+					auto replaced = substitute_identifiers(line.text, substitutions);
 					auto expanded_line = line;
 					expanded_line.text = std::move(replaced);
+					expanded_line.location.macro_stack = call_location.macro_stack;
 					expanded_line.location.macro_stack.push_back({ macro_name, call_location.file,
 						call_location.line, call_location.column });
-					result.push_back(std::move(expanded_line));
+					expanded_body.push_back(std::move(expanded_line));
 				}
-				if (depth >= options_.maximum_expansion_depth)
-					diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
-						"macro expansion depth limit exceeded", call_location);
+				expand_lines(expanded_body, result, depth, current_file);
 			}
 
 			void expand_lines(const std::vector<SourceLine>& input, std::vector<SourceLine>& output,
 				std::uint32_t depth, const std::string& current_file)
 			{
 				if (depth > options_.maximum_expansion_depth)
+				{
+					const auto location = input.empty() ? SourceLocation{ current_file, 1, 1, {} } : input.front().location;
+					diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
+						"preprocessor expansion depth limit exceeded", location);
 					return;
+				}
 				std::vector<ConditionalFrame> conditional_stack;
 				bool active = true;
 				for (std::size_t index = 0; index < input.size(); ++index)
@@ -409,26 +451,40 @@ namespace jwasm2lib
 						continue;
 						}
 						for (long long repeat = 0; repeat < count; ++repeat)
-						expand_lines(body, output, depth + 1, current_file);
+							expand_lines(body, output, depth + 1, current_file);
 					}
 					else
 					{
 						const auto equals = argument.find('=');
-						if (equals == std::string::npos)
-							continue;
-						const auto variable = trim(std::string_view(argument).substr(0, equals));
-						const auto values = split_arguments(std::string_view(argument).substr(equals + 1));
+						std::string variable;
+						std::string value_text;
+						if (equals != std::string::npos)
+						{
+							variable = trim(std::string_view(argument).substr(0, equals));
+							value_text = trim(std::string_view(argument).substr(equals + 1));
+						}
+						else
+						{
+							const auto args = split_arguments(argument);
+						if (args.size() < 2) continue;
+						variable = args.front();
+						value_text = args[1];
+					}
+					if (value_text.size() >= 2 && value_text.front() == '<' && value_text.back() == '>')
+						value_text = value_text.substr(1, value_text.size() - 2);
+					const auto values = split_arguments(value_text);
 						std::vector<std::string> iterations;
 						if (word == "FORC")
 						{
-							const auto source_value = unquote(trim(std::string_view(argument).substr(equals + 1)));
+							const auto source_value = unquote(value_text);
 						for (const char character : source_value) iterations.emplace_back(1, character);
 						}
 						else iterations = values;
 						for (const auto& value : iterations)
 						{
 							Macro temporary{ { variable }, body, {} };
-						append_expansion(temporary.body, temporary.parameters, { value }, line.location, word, output, depth + 1);
+							append_expansion(temporary.body, temporary.parameters, { value }, line.location, word,
+								output, depth + 1, current_file);
 						}
 					}
 					continue;
@@ -454,7 +510,7 @@ namespace jwasm2lib
 				{
 					const auto separator = line.text.find_first_of(" \t");
 					const auto name = declaration_name.empty() ? (separator == std::string::npos ? std::string{} : trim(std::string_view(line.text).substr(0, separator))) : declaration_name;
-					constants_[canonical(name)] = argument;
+					constants_[canonical(name)] = command == "TEXTEQU" ? unquote(argument) : argument;
 					continue;
 				}
 				const auto equal = line.text.find('=');
@@ -468,16 +524,11 @@ namespace jwasm2lib
 				if (macro != macros_.end())
 				{
 					append_expansion(macro->second.body, macro->second.parameters,
-						split_arguments(argument), line.location, command, output, depth + 1);
+						split_arguments(argument), line.location, command, output, depth + 1, current_file);
 					continue;
 				}
 
-				std::string substituted = line.text;
-				for (const auto& [name, value] : constants_)
-				{
-					for (std::size_t found = 0; (found = substituted.find(name, found)) != std::string::npos; found += value.size())
-						substituted.replace(found, name.size(), value);
-				}
+				auto substituted = substitute_identifiers(line.text, constants_);
 				auto result = line;
 				result.text = std::move(substituted);
 				output.push_back(std::move(result));

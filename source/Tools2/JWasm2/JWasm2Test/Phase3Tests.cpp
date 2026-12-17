@@ -1046,6 +1046,34 @@ namespace JWasm2Test
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
 		}
 
+		TEST_METHOD(LexerTracksCaseInsensitiveIdentifiersAndCrLfLocations)
+		{
+			DiagnosticEngine diagnostics;
+			Lexer lexer("mOv EAX, OFFSET [RBX+16]\r\nnext: db 'ok'", { "case.asm" }, diagnostics);
+			const auto tokens = lexer.tokenize();
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("MOV"), tokens[0].canonical);
+			Assert::AreEqual(std::string("EAX"), tokens[1].canonical);
+			Assert::AreEqual(std::uint32_t(2), tokens[10].location.line);
+			Assert::AreEqual(std::uint32_t(1), tokens[10].location.column);
+			Assert::AreEqual(std::string("case.asm"), tokens[10].location.file);
+		}
+
+		TEST_METHOD(LexerReportsMalformedStringsAndCharactersAtTheirSourceLocations)
+		{
+			DiagnosticEngine diagnostics;
+			Lexer lexer("db 1\nmov eax, 'unterminated\n#", { "bad-lexer.asm" }, diagnostics);
+			const auto tokens = lexer.tokenize();
+			Assert::IsTrue(tokens.size() > 2);
+			Assert::AreEqual(std::size_t(2), diagnostics.error_count());
+			Assert::IsTrue(diagnostics.diagnostics()[0].code == DiagCode::UnterminatedConstruct);
+			Assert::AreEqual(std::uint32_t(2), diagnostics.diagnostics()[0].location.line);
+			Assert::AreEqual(std::uint32_t(10), diagnostics.diagnostics()[0].location.column);
+			Assert::IsTrue(diagnostics.diagnostics()[1].code == DiagCode::UnexpectedToken);
+			Assert::AreEqual(std::uint32_t(3), diagnostics.diagnostics()[1].location.line);
+			Assert::AreEqual(std::uint32_t(1), diagnostics.diagnostics()[1].location.column);
+		}
+
 		TEST_METHOD(EncoderCoversStringOperandSizesAcrossModes)
 		{
 			DiagnosticEngine diagnostics;
@@ -2470,6 +2498,82 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(2), result.line_locations.size());
 		}
 
+		TEST_METHOD(PreprocessorRecursivelyExpandsNestedMacrosAndPreservesSymbolBoundaries)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"VALUE EQU 7\n"
+				"inner MACRO value\n db value\nENDM\n"
+				"outer MACRO value\n inner value\nENDM\n"
+				"outer VALUE\n"
+				"db VALUE2, 'VALUE'\n", "nested-macros.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("db 7") != std::string::npos);
+			Assert::IsTrue(result.text.find("VALUE2") != std::string::npos);
+			Assert::IsTrue(result.text.find("'VALUE'") != std::string::npos);
+			Assert::AreEqual(std::size_t(2), result.line_locations.size());
+			Assert::AreEqual(std::size_t(2), result.line_locations[0].macro_stack.size());
+		}
+
+		TEST_METHOD(PreprocessorSupportsMasmConditionalsAndIterationBlocks)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"FLAG EQU 1\n"
+				"IFDEF FLAG\nA\nENDIF\n"
+				"IFNDEF MISSING\nB\nENDIF\n"
+				"IFB <>\nC\nENDIF\n"
+				"IFNB <x>\nD\nENDIF\n"
+				"IFIDNI <MiXeD>, <mixed>\nE\nENDIF\n"
+				"IFE 0\nF\nENDIF\n"
+				"FOR item, <one,two>\ndb item\nENDM\n"
+				"FORC ch, <xy>\ndb ch\nENDM\n"
+				"REPEAT 2\nG\nENDM\n");
+			Assert::IsFalse(diagnostics.has_errors());
+			for (const auto* expected : { "A", "B", "C", "D", "E", "F", "db one", "db two", "db x", "db y" })
+				Assert::IsTrue(result.text.find(expected) != std::string::npos);
+			Assert::AreEqual(std::size_t(2), static_cast<std::size_t>(std::count(result.text.begin(), result.text.end(), 'G')));
+		}
+
+		TEST_METHOD(PreprocessorExpandsTextEquAsWholeIdentifier)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process("TEXTVALUE TEXTEQU <BYTE PTR>\ndb TEXTVALUE, TEXTVALUE2\n", "textequ.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("db BYTE PTR, TEXTVALUE2") != std::string::npos);
+		}
+
+		TEST_METHOD(PreprocessorResolvesIncludesAndReportsExpansionDepth)
+		{
+			const auto root = std::filesystem::temp_directory_path() /
+				("jwasm2-phase3-include-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+			std::filesystem::create_directories(root);
+			const auto include_path = root / "values.inc";
+			{
+				std::ofstream include(include_path);
+				include << "FROM_INCLUDE DB 3\n";
+			}
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto source_path = root / "main.asm";
+			const auto result = preprocessor.process("INCLUDE \"values.inc\"\n", source_path.string());
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("FROM_INCLUDE") != std::string::npos);
+			Assert::AreEqual(include_path.string(), result.line_locations.front().file);
+			std::filesystem::remove_all(root);
+
+			DiagnosticEngine depth_diagnostics;
+			PreprocessorOptions options;
+			options.maximum_expansion_depth = 2;
+			Preprocessor bounded(options, depth_diagnostics);
+			bounded.process("a MACRO\nb\nENDM\nb MACRO\nc\nENDM\nc MACRO\ndb 1\nENDM\na\n", "depth.asm");
+			Assert::IsTrue(depth_diagnostics.has_errors());
+			Assert::IsTrue(depth_diagnostics.diagnostics().back().code == DiagCode::UnterminatedConstruct);
+		}
+
 		TEST_METHOD(ParserBuildsNestedStructuresAndInvokeArguments)
 		{
 			DiagnosticEngine diagnostics;
@@ -2482,6 +2586,57 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes[1].kind == AstKind::Prototype);
 			Assert::IsTrue(result.nodes[2].kind == AstKind::Invoke);
 			Assert::AreEqual(std::size_t(2), result.nodes[2].attributes.size());
+		}
+
+		TEST_METHOD(ParserClassifiesMasmV8DeclarationsDataAndControlFlow)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse(
+				".MODEL flat\n.DATA\nbytes DB 1, 2 DUP(0)\nwide TBYTE ?\nvector OWORD ?\nlarge YWORD ?\n"
+				"ALIGN 16\nEVEN\n.CODE\nCODESEG SEGMENT USE64\nCODESEG ENDS\nDGROUP GROUP CODESEG\n"
+				"Flags RECORD low:1, high:2\nDWORDPTR TYPEDEF PTR DWORD\n"
+				"Outer STRUCT\nChoice UNION\nword DW ?\nChoice ENDS\nOuter ENDS\n"
+				"entry PROC PRIVATE\nLOCAL temp:DWORD\nfoo PROTO arg:DWORD\nINVOKE foo, 1\n"
+				".IF eax == 0\nNOP\n.ELSEIF eax == 1\nNOP\n.ELSE\nNOP\n.ENDIF\n"
+				".WHILE eax != 0\nNOP\n.ENDW\n.REPEAT\nNOP\n.UNTIL eax == 0\nentry ENDP\n");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(15), result.nodes.size());
+			Assert::IsTrue(result.nodes[0].kind == AstKind::Directive);
+			Assert::IsTrue(result.nodes[2].kind == AstKind::Data);
+			Assert::IsTrue(result.nodes[6].kind == AstKind::Alignment);
+			Assert::IsTrue(result.nodes[10].kind == AstKind::Group);
+			Assert::IsTrue(result.nodes[11].kind == AstKind::Record);
+			Assert::IsTrue(result.nodes[12].kind == AstKind::Typedef);
+			Assert::IsTrue(result.nodes[13].kind == AstKind::Structure);
+			Assert::IsTrue(result.nodes[13].children[0].kind == AstKind::Union);
+			Assert::IsTrue(result.nodes[14].kind == AstKind::Procedure);
+			Assert::IsTrue(result.nodes[14].children[0].kind == AstKind::Declaration);
+			Assert::IsTrue(result.nodes[14].children[1].kind == AstKind::Prototype);
+			Assert::IsTrue(result.nodes[14].children[2].kind == AstKind::Invoke);
+			Assert::IsTrue(result.nodes[14].children[3].kind == AstKind::Conditional);
+			Assert::IsTrue(result.nodes[14].children[4].kind == AstKind::Loop);
+			Assert::IsTrue(result.nodes[14].children[5].kind == AstKind::Loop);
+			const auto& if_body = result.nodes[14].children[3].children;
+			Assert::AreEqual(std::size_t(5), if_body.size());
+			Assert::AreEqual(std::string(".ELSEIF"), if_body[1].directive);
+			Assert::AreEqual(std::string(".ELSE"), if_body[3].directive);
+		}
+
+		TEST_METHOD(ParserRecognizesEveryRequestedCpuDirective)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 32 }, diagnostics);
+			const auto result = parser.parse(
+				".8086\n.186\n.286\n.286P\n.386\n.386P\n.486\n.486P\n"
+				".586\n.586P\n.686\n.686P\n.MMX\n.K3D\n.XMM\n", "cpu.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(15), result.nodes.size());
+			for (const auto& node : result.nodes)
+			{
+				Assert::IsTrue(node.kind == AstKind::Directive);
+				Assert::AreEqual(std::string("cpu.asm"), node.location.file);
+			}
 		}
 
 		TEST_METHOD(ParserClassifiesEquAndAssignmentConstants)

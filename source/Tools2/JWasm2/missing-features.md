@@ -33,13 +33,15 @@ Use this file as the maintained status index for JWasm2. Check an item only when
 
 ## Phase 3 — lexer, preprocessor, parser, and AST
 
-**Status: In progress; supported behavior is bounded.** `README.md` describes advertised behavior; parser recognition alone is not support evidence.
+**Status: In progress; front-end acceptance coverage is substantially expanded, but full MASM v8 semantic acceptance remains incomplete.** JWasm2Lib and JWasm2Test build successfully; all 145 native tests pass. Lexer, preprocessor, and parser/AST tests cover the requested syntax families. This does not imply assembler layout/semantics for every construct: Phase 6 intentionally bounds core acceptance and defers PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
 
-- [~] Maintain focused positive and negative tests for tokens, literals, source locations, includes, equates, macros, and conditional/repetition expansion.
-- [~] Audit implemented directives and AST constructs against README; record unsupported syntax and stable diagnostics.
-- [ ] Verify nested expansion, macro-local labels, error locations, and malformed-input behavior.
-- [ ] Do not advertise `PROTO`, `INVOKE`, `STRUCT`/`UNION`/`RECORD`/`TYPEDEF`, or high-level control flow unless separately implemented and tested.
-- [ ] Record Phase 3 build/test results and remaining parser/preprocessor defects.
+- [x] Validate lexer canonical identifiers, Intel memory-expression tokens (`PTR`, segment override, `OFFSET`, indexed addressing), MASM radix literal tokenization, CRLF/file/line/column tracking, unterminated string diagnostics, and invalid-character locations.
+- [x] Validate `INCLUDE` resolution relative to the source file with included-file locations; `EQU`, `=`, and `TEXTEQU` whole-identifier substitution; nested macro expansion, parameter substitution, local-label uniqueness, macro-stack preservation, and expansion-depth diagnostics.
+- [x] Validate `REPEAT`, MASM comma-form `FOR`/`FORC`, `IF`/`IFE`/`IFDEF`/`IFNDEF`/`IFB`/`IFNB`/`IFIDNI`, nested conditionals, and malformed conditional diagnostics.
+- [x] Validate AST classification/nesting for requested CPU directives, sections/segments/groups, data widths and DUP, alignment, PROC attributes/LOCAL, PROTO/INVOKE arguments, STRUCT/UNION, RECORD/TYPEDEF, and `.IF`/`.ELSEIF`/`.ELSE`, `.WHILE`, `.REPEAT` control-flow nodes; mismatched closers recover with source-located diagnostics.
+- [x] Build only `JWasm2Lib` and `JWasm2Test`; run the complete native suite (145 passed, 0 failed).
+- [ ] Complete end-to-end semantics where in scope, and explicitly test stable unsupported diagnostics for Phase 6-deferred procedure/prototype/invoke and aggregate-layout constructs; AST classification alone is not semantic support.
+- [ ] Audit remaining grammar and edge cases against every Phase 3 prompt clause, including macro defaults/argument errors, malformed nesting, string/radix edge cases, and `.ELSEIF` chain semantics, before marking Phase 3 complete.
 
 ## Phase 4 — instruction encoder
 
