@@ -3,6 +3,7 @@
 ## Project Guidelines
 - For jwasm2 changes, use C++20 with /std:c++20, /W4, and /permissive-; keep implementation, outputs, and tests isolated inside jwasm2/, and do not touch sibling projects. Use the Microsoft C++ Unit Test Framework for jwasm2test.
 - Preserve JWasm2 output and intermediate directory settings; do not modify JWasm2 output/intermediate directory configuration. A full batch build succeeds with the current settings.
+- For JWasm2 Phase 1 acceptance, `JWasm2.rc` is a required resource alongside `main.cpp`; its inclusion is intentional and should be reflected as completed, not treated as an acceptance deviation.
 - For JWasm2 Phase 5 work, MASM or the reference assembler at C:\projects\OSDev\temp\originals\JWasm_v221_win32\jwasm.exe are available for comparison. Treat them as corroborating compatibility/output references, not substitutes for independent primary-manual evidence when marking entries audited.
 
 ## jwcc2 Guidelines
