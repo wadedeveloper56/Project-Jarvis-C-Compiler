@@ -31,7 +31,7 @@ namespace jwasm2lib
 		struct ConditionalFrame
 		{
 			bool parent_active{};
-			bool condition{};
+			bool branch_taken{};
 			bool else_seen{};
 			SourceLocation location;
 		};
@@ -48,6 +48,21 @@ namespace jwasm2lib
 		std::string canonical(std::string_view text)
 		{
 			return uppercase_identifier(trim(text));
+		}
+
+		bool valid_identifier(std::string_view text)
+		{
+			const auto value = trim(text);
+			if (value.empty()) return false;
+			const auto first = static_cast<unsigned char>(value.front());
+			if (std::isalpha(first) == 0 && value.front() != '_' && value.front() != '@' &&
+				value.front() != '$' && value.front() != '?')
+				return false;
+			return std::all_of(value.begin() + 1, value.end(), [](unsigned char character)
+			{
+				return std::isalnum(character) != 0 || character == '_' || character == '@' ||
+					character == '$' || character == '?';
+			});
 		}
 
 		std::string first_word(std::string_view line)
@@ -234,10 +249,11 @@ namespace jwasm2lib
 			text = trim(text);
 			int base = 10;
 			if (text.size() > 1 && (text.back() == 'h' || text.back() == 'H' || text.back() == 'b' ||
-				text.back() == 'B' || text.back() == 'o' || text.back() == 'O' || text.back() == 'q' || text.back() == 'Q'))
+				text.back() == 'B' || text.back() == 'o' || text.back() == 'O' || text.back() == 'q' || text.back() == 'Q' ||
+				text.back() == 'd' || text.back() == 'D'))
 			{
 				const char suffix = static_cast<char>(std::toupper(static_cast<unsigned char>(text.back())));
-				base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : 8;
+				base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : suffix == 'D' ? 10 : 8;
 				text.pop_back();
 			}
 			try
@@ -305,25 +321,56 @@ namespace jwasm2lib
 				expression = trim(expression);
 				const auto symbol = constants_.find(canonical(expression));
 				if (symbol != constants_.end()) expression = trim(symbol->second);
-				const auto operation = expression.find_first_of("=<>!");
+				std::size_t operation = expression.find_first_of("=<>!");
+				std::size_t operation_length = operation == std::string::npos ? 0 :
+					(expression.size() > operation + 1 && expression[operation + 1] == '=' ? 2 : 1);
+				std::string op = operation == std::string::npos ? std::string{} :
+					expression.substr(operation, operation_length);
+				if (operation == std::string::npos)
+				{
+					static constexpr std::array<std::string_view, 6> word_operators{ "EQ", "NE", "LT", "LE", "GT", "GE" };
+					for (std::size_t index = 0; index < expression.size() && operation == std::string::npos;)
+					{
+						if (std::isalpha(static_cast<unsigned char>(expression[index])) == 0)
+						{
+							++index;
+							continue;
+						}
+						const auto begin = index++;
+						while (index < expression.size() &&
+							(std::isalnum(static_cast<unsigned char>(expression[index])) != 0 || expression[index] == '_'))
+							++index;
+						const auto token = uppercase_identifier(std::string_view(expression).substr(begin, index - begin));
+						if (std::find(word_operators.begin(), word_operators.end(), token) != word_operators.end())
+						{
+							operation = begin;
+							operation_length = index - begin;
+							op = token;
+						}
+					}
+				}
 				if (operation != std::string::npos)
 				{
-					const auto op = expression.substr(operation, expression.size() > operation + 1 && expression[operation + 1] == '=' ? 2 : 1);
+					auto left_text = trim(std::string_view(expression).substr(0, operation));
+					auto right_text = trim(std::string_view(expression).substr(operation + operation_length));
+					if (const auto left_symbol = constants_.find(canonical(left_text)); left_symbol != constants_.end())
+						left_text = trim(left_symbol->second);
+					if (const auto right_symbol = constants_.find(canonical(right_text)); right_symbol != constants_.end())
+						right_text = trim(right_symbol->second);
 					long long left = 0;
 					long long right = 0;
-					if (!parse_integer(expression.substr(0, operation), left) ||
-						!parse_integer(expression.substr(operation + op.size()), right))
+					if (!parse_integer(left_text, left) || !parse_integer(right_text, right))
 					{
 						diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
 							"conditional expression must contain integer operands", location);
 						return false;
 					}
-					if (op == "=" || op == "==") return left == right;
-					if (op == "!=") return left != right;
-					if (op == "<") return left < right;
-					if (op == ">") return left > right;
-					if (op == "<=") return left <= right;
-					if (op == ">=") return left >= right;
+					if (op == "=" || op == "==" || op == "EQ") return left == right;
+					if (op == "!=" || op == "NE") return left != right;
+					if (op == "<" || op == "LT") return left < right;
+					if (op == ">" || op == "GT") return left > right;
+					if (op == "<=" || op == "LE") return left <= right;
+					if (op == ">=" || op == "GE") return left >= right;
 				}
 				long long value = 0;
 				if (!parse_integer(expression, value))
@@ -460,6 +507,28 @@ namespace jwasm2lib
 						active = branch_condition;
 						continue;
 					}
+					if (command == "ELSEIF")
+					{
+						if (conditional_stack.empty())
+						{
+							diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+								"ELSEIF without matching conditional", line.location);
+							continue;
+						}
+						auto& frame = conditional_stack.back();
+						if (frame.else_seen)
+						{
+							diagnostics_.report(DiagCode::InvalidConditional, Severity::Error,
+								"ELSEIF after ELSE in conditional block", line.location);
+							active = false;
+							continue;
+						}
+						const bool branch_condition = frame.parent_active && !frame.branch_taken &&
+							condition("IF", argument, line.location);
+						frame.branch_taken = frame.branch_taken || branch_condition;
+						active = branch_condition;
+						continue;
+					}
 					if (command == "ELSE")
 					{
 						if (conditional_stack.empty())
@@ -478,7 +547,8 @@ namespace jwasm2lib
 							else
 							{
 								frame.else_seen = true;
-								active = frame.parent_active && !frame.condition;
+								active = frame.parent_active && !frame.branch_taken;
+								frame.branch_taken = true;
 							}
 						}
 						continue;
@@ -544,16 +614,33 @@ namespace jwasm2lib
 						std::string value_text;
 						if (equals != std::string::npos)
 						{
+							if (argument.find('=', equals + 1) != std::string::npos)
+							{
+								diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+									word + " requires a variable and one list/source expression", line.location);
+								continue;
+							}
 							variable = trim(std::string_view(argument).substr(0, equals));
 							value_text = trim(std::string_view(argument).substr(equals + 1));
 						}
 						else
 						{
 							const auto args = split_arguments(argument);
-						if (args.size() < 2) continue;
-						variable = args.front();
-						value_text = args[1];
-					}
+							if (args.size() != 2)
+							{
+								diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+									word + " requires exactly two comma-separated operands", line.location);
+								continue;
+							}
+							variable = args.front();
+							value_text = args[1];
+						}
+						if (!valid_identifier(variable) || value_text.empty())
+						{
+							diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+								word + " requires a valid variable and a nonempty list/source expression", line.location);
+							continue;
+						}
 					if (value_text.size() >= 2 && value_text.front() == '<' && value_text.back() == '>')
 						value_text = value_text.substr(1, value_text.size() - 2);
 					const auto values = split_arguments(value_text);

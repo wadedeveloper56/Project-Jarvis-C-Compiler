@@ -2575,6 +2575,17 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(PreprocessorPreservesQuotedAndNestedMacroArguments)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"emit MACRO first, second, third\ndb first\ndb second\ndb third\nENDM\n"
+				"emit \"a,b\", \"a\"\"b,c\", <1,(2,3)>\n", "macro-quoted-args.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("db \"a,b\"\ndb \"a\"\"b,c\"\ndb <1,(2,3)>\n"), result.text);
+		}
+
 		TEST_METHOD(PreprocessorRecursivelyExpandsNestedMacrosAndPreservesSymbolBoundaries)
 		{
 			DiagnosticEngine diagnostics;
@@ -2612,6 +2623,52 @@ namespace JWasm2Test
 			for (const auto* expected : { "A", "B", "C", "D", "E", "F", "db one", "db two", "db x", "db y" })
 				Assert::IsTrue(result.text.find(expected) != std::string::npos);
 			Assert::AreEqual(std::size_t(2), static_cast<std::size_t>(std::count(result.text.begin(), result.text.end(), 'G')));
+		}
+
+		TEST_METHOD(PreprocessorEvaluatesDecimalSuffixInConditionals)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"IF 10D EQ 10\nuppercase_suffix\nENDIF\n"
+				"IF 10d EQ 0Ah\nlowercase_suffix\nENDIF\n",
+				"decimal-conditionals.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("uppercase_suffix") != std::string::npos);
+			Assert::IsTrue(result.text.find("lowercase_suffix") != std::string::npos);
+		}
+
+		TEST_METHOD(PreprocessorValidatesForAndForcHeaders)
+		{
+			DiagnosticEngine valid_diagnostics;
+			Preprocessor valid_preprocessor({}, valid_diagnostics);
+			const auto valid = valid_preprocessor.process(
+				"FOR item, <one,two>\ndb item\nENDM\n"
+				"FOR item=<three,four>\ndb item\nENDM\n"
+				"FORC ch, <xy>\ndb ch\nENDM\n"
+				"FOR item, <>\ndb item\nENDM\n", "valid-iteration.asm");
+			Assert::IsFalse(valid_diagnostics.has_errors());
+			Assert::AreEqual(std::string("db one\ndb two\ndb three\ndb four\ndb x\ndb y\n"), valid.text);
+
+			const std::vector<std::pair<std::string, std::uint32_t>> invalid_headers{
+				{ "FOR item\nENDM\n", 1 },
+				{ "FOR item, <a>, <b>\nENDM\n", 1 },
+				{ "FOR 1item, <a>\nENDM\n", 1 },
+				{ "FOR item=\nENDM\n", 1 },
+				{ "FORC ch, <x>=<y>\nENDM\n", 1 },
+				{ "FORC ch\nENDM\n", 1 }
+			};
+			for (const auto& [source, expected_line] : invalid_headers)
+			{
+				DiagnosticEngine diagnostics;
+				Preprocessor preprocessor({}, diagnostics);
+				preprocessor.process(source, "invalid-iteration.asm");
+				Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+				Assert::IsTrue(diagnostics.diagnostics().front().code == DiagCode::InvalidMacroArguments);
+				Assert::AreEqual(expected_line, diagnostics.diagnostics().front().location.line);
+				Assert::AreEqual(std::string("invalid-iteration.asm"), diagnostics.diagnostics().front().location.file);
+			}
 		}
 
 		TEST_METHOD(PreprocessorIfdefRecognizesDefinedMacros)
@@ -2783,6 +2840,36 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes.front().children.front().kind == AstKind::Procedure);
 		}
 
+		TEST_METHOD(ParserRejectsMismatchedNamedBlockClosersAndRecovers)
+		{
+			for (const auto& test_case : std::vector<std::tuple<std::string, std::uint32_t, std::string>>{
+				{ "CODESEG SEGMENT\nOTHER ENDS\nCODESEG ENDS\n", 2, "closing directive name OTHER does not match CODESEG" },
+				{ "Item STRUCT\nOther ENDS\nItem ENDS\n", 2, "closing directive name OTHER does not match Item" },
+				{ "start PROC\nother ENDP\nstart ENDP\n", 2, "closing directive name OTHER does not match start" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ 64 }, diagnostics);
+				const auto result = parser.parse(std::get<0>(test_case), "named-closers.asm");
+				Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+				const auto& diagnostic = diagnostics.diagnostics().front();
+				Assert::IsTrue(diagnostic.code == DiagCode::InvalidDirective);
+				Assert::AreEqual(std::get<1>(test_case), diagnostic.location.line);
+				Assert::AreEqual(std::get<2>(test_case), diagnostic.message);
+				Assert::AreEqual(std::string("named-closers.asm"), diagnostic.location.file);
+				Assert::AreEqual(std::size_t(1), result.nodes.size());
+			}
+
+			DiagnosticEngine valid_diagnostics;
+			Parser valid_parser({ 64 }, valid_diagnostics);
+			const auto valid = valid_parser.parse(
+				"CodeSeg SEGMENT\nCodeSeg ENDS\n"
+				"Item STRUCT\nvalue DD ?\nENDS\n"
+				"start PROC\nENDP\n", "valid-closers.asm");
+			Assert::IsFalse(valid_diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(3), valid.nodes.size());
+		}
+
 		TEST_METHOD(ParserRejectsInvalidElseIfChains)
 		{
 			const auto verify = [](std::string_view source, std::uint32_t expected_line, std::string_view expected_message)
@@ -2856,6 +2943,67 @@ namespace JWasm2Test
 			verify("ENDIF\n", 1, "ENDIF without matching conditional");
 			verify("IF 1\nELSE\nELSE\nENDIF\n", 3, "duplicate ELSE in conditional block");
 			verify("IF 0\n.DATA\n", 1, "conditional block is missing ENDIF");
+		}
+
+		TEST_METHOD(PreprocessorEvaluatesElseIfChainsOnceAndInOrder)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"IF 0\nfirst\nELSEIF 1\nsecond\nELSEIF 1\nthird\nELSE\nlast\nENDIF\n"
+				"IF 1\nchosen\nELSEIF not_a_number\nnot_evaluated\nELSE\nalso_not_chosen\nENDIF\n"
+				"IF 0\nouter_false\nIF 1\nnested_false\nELSEIF 1\nnested_also_false\nENDIF\nELSEIF 1\nouter_true\nENDIF\n",
+				"elseif.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("second\nchosen\nouter_true\n"), result.text);
+		}
+
+		TEST_METHOD(PreprocessorSupportsMasmWordComparisonOperators)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"VALUE EQU 2\n"
+				"DELTA EQU 1\n"
+				"IF VALUE EQ 2\nEQ_OK\nENDIF\n"
+				"IF 2 NE 3\nNE_OK\nENDIF\n"
+				"IF 1 LT 2\nLT_OK\nENDIF\n"
+				"IF 2 LE 2\nLE_OK\nENDIF\n"
+				"IF 3 GT 2\nGT_OK\nENDIF\n"
+				"IF 3 GE 4\nBAD_GE\nELSE\nGE_OK\nENDIF\n"
+				"IF 1 lT 2\nCASE_OK\nENDIF\n"
+				"IF DELTA EQ 2\nBAD_IDENTIFIER\nELSE\nIDENTIFIER_OK\nENDIF\n",
+				"word-conditions.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string("EQ_OK\nNE_OK\nLT_OK\nLE_OK\nGT_OK\nGE_OK\nCASE_OK\nIDENTIFIER_OK\n"), result.text);
+		}
+
+		TEST_METHOD(PreprocessorReportsInvalidMasmWordComparisonOperands)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			preprocessor.process("IF 1 LT nope\nBAD\nENDIF\n", "bad-word-condition.asm");
+			Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+			Assert::IsTrue(diagnostics.diagnostics().front().code == DiagCode::InvalidConditional);
+			Assert::AreEqual(std::uint32_t(1), diagnostics.diagnostics().front().location.line);
+		}
+
+		TEST_METHOD(PreprocessorRejectsElseIfOutsideOrAfterElse)
+		{
+			const auto verify = [](std::string_view source, std::uint32_t expected_line, std::string_view message)
+			{
+				DiagnosticEngine diagnostics;
+				Preprocessor preprocessor({}, diagnostics);
+				preprocessor.process(source, "bad-elseif.asm");
+				Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+				const auto& diagnostic = diagnostics.diagnostics().front();
+				Assert::IsTrue(diagnostic.code == DiagCode::InvalidConditional);
+				Assert::AreEqual(expected_line, diagnostic.location.line);
+				Assert::AreEqual(std::string(message), diagnostic.message);
+			};
+
+			verify("ELSEIF 1\n", 1, "ELSEIF without matching conditional");
+			verify("IF 0\nELSE\nELSEIF 1\nENDIF\n", 3, "ELSEIF after ELSE in conditional block");
 		}
 
 		TEST_METHOD(EncoderEmitsSixteenBitAddressing)

@@ -230,6 +230,7 @@ namespace jwasm2lib
 				const auto word = first_word(text);
 				const auto second_word = first_word(tail(text));
 				const auto closing_word = second_word == "ENDS" || second_word == "ENDP" ? second_word : word;
+				const auto closing_name = closing_word == word ? std::string{} : word;
 				if (word == "ENDM") continue;
 			if (word == ".ELSE" || word == ".ELSEIF")
 			{
@@ -262,6 +263,14 @@ namespace jwasm2lib
 							"; expected " + expected_closers.back(), source_line.location);
 						continue;
 					}
+						const auto& opening = *parents.back();
+						if (!closing_name.empty() && !opening.name.empty() && upper(closing_name) != upper(opening.name))
+						{
+							diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+								"closing directive name " + closing_name + " does not match " + opening.name,
+								source_line.location);
+							continue;
+						}
 						if (closing_word == "ENDP" && parents.back()->kind == AstKind::Procedure)
 							parents.back()->children.push_back({ AstKind::ProcedureEnd, parents.back()->name, "ENDP", {}, {}, {}, source_line.location });
 						parents.pop_back();
