@@ -33,15 +33,15 @@ Use this file as the maintained status index for JWasm2. Check an item only when
 
 ## Phase 3 — lexer, preprocessor, parser, and AST
 
-**Status: In progress; front-end acceptance coverage is substantially expanded, but full MASM v8 semantic acceptance remains incomplete.** JWasm2Lib and JWasm2Test build successfully; all 150 native tests pass (Debug|x64 build: 0 warnings, 0 errors). Lexer, preprocessor, and parser/AST tests cover the requested syntax families. This does not imply assembler layout/semantics for every construct: Phase 6 intentionally bounds core acceptance and defers PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
+**Status: In progress; front-end acceptance coverage is substantially expanded, but full MASM v8 semantic acceptance remains incomplete.** JWasm2Lib and JWasm2Test build successfully; all 152 native tests pass (Debug|x64 build: 0 warnings, 0 errors). Lexer, preprocessor, and parser/AST tests cover the requested syntax families. This does not imply assembler layout/semantics for every construct: Phase 6 intentionally bounds core acceptance and defers PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
 
 - [x] Validate lexer canonical identifiers, Intel memory-expression tokens (`PTR`, segment override, `OFFSET`, indexed addressing), MASM decimal/radix tokens and invalid radix digits, CRLF/file/line/column tracking, unterminated string diagnostics, and invalid-character locations.
 - [x] Validate `INCLUDE` resolution relative to the source file with included-file locations; `EQU`, `=`, and `TEXTEQU` whole-identifier substitution; nested macro expansion, parameter substitution, local-label uniqueness, macro-stack preservation, and expansion-depth diagnostics.
-- [x] Validate `REPEAT`, MASM comma-form `FOR`/`FORC`, `IF`/`IFE`/`IFDEF`/`IFNDEF`/`IFB`/`IFNB`/`IFIDNI`, nested conditionals, and malformed conditional diagnostics.
+- [x] Validate `REPEAT`, MASM comma-form `FOR`/`FORC`, `IF`/`IFE`/`IFDEF`/`IFNDEF`/`IFB`/`IFNB`/`IFIDNI`, nested conditionals, macro-aware `IFDEF`/`IFNDEF`, `IFB`/`IFNB` on omitted, explicit-empty, and non-empty macro arguments, and malformed conditional diagnostics.
 - [x] Validate `MACRO` required (`:REQ`) and default (`:=`) formal parameters, omitted/default and explicit arguments, missing required/excess argument diagnostics, and balanced nested `ENDM` capture for macros and iteration blocks.
 - [x] Validate AST classification/nesting for requested CPU directives, sections/segments/groups, data widths and DUP, alignment, PROC attributes/LOCAL, PROTO/INVOKE arguments, STRUCT/UNION, RECORD/TYPEDEF, and `.IF`/`.ELSEIF`/`.ELSE`, `.WHILE`, `.REPEAT` control-flow nodes; mismatched closers recover with source-located diagnostics. Reject `.ELSEIF` outside `.IF`, duplicate `.ELSE`, and `.ELSEIF` after `.ELSE`.
 - [x] Validate stable `UnsupportedConstruct` diagnostics and atomic no-section results for Phase 6-deferred PROC, PROTO, INVOKE, STRUCT, RECORD, and TYPEDEF assembler layout.
-- [x] Build only `JWasm2Lib` and `JWasm2Test`; run the complete native suite (150 passed, 0 failed).
+- [x] Build only `JWasm2Lib` and `JWasm2Test`; run the complete native suite (152 passed, 0 failed).
 - [ ] Complete end-to-end semantics where in scope; AST classification alone is not semantic support, and Phase 6-deferred layout remains intentionally out of scope.
 - [ ] Audit remaining grammar and edge cases against every Phase 3 prompt clause, including malformed nesting, string/radix edge cases, and `.ELSEIF` chain semantics, before marking Phase 3 complete.
 

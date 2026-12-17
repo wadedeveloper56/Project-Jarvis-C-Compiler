@@ -2614,6 +2614,38 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(2), static_cast<std::size_t>(std::count(result.text.begin(), result.text.end(), 'G')));
 		}
 
+		TEST_METHOD(PreprocessorIfdefRecognizesDefinedMacros)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"emit MACRO\ndb 1\nENDM\n"
+				"IFDEF emit\nA\nENDIF\n"
+				"IFNDEF emit\nB\nENDIF\n"
+				"IFNDEF missing_macro\nC\nENDIF\n", "macro-ifdef.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("A") != std::string::npos);
+			Assert::IsTrue(result.text.find("B") == std::string::npos);
+			Assert::IsTrue(result.text.find("C") != std::string::npos);
+		}
+
+		TEST_METHOD(PreprocessorEvaluatesIfbAndIfnbAfterMacroSubstitution)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"check MACRO value\n"
+				"IFB value\nempty_case\nELSE\nnonempty_case\nENDIF\n"
+				"IFNB value\nnonempty_case\nELSE\nempty_case\nENDIF\n"
+				"ENDM\n"
+				"check\n"
+				"check <>\n"
+				"check <text>\n", "macro-ifb.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::string(
+				"empty_case\nempty_case\nempty_case\nempty_case\nnonempty_case\nnonempty_case\n"), result.text);
+		}
+
 		TEST_METHOD(PreprocessorExpandsTextEquAsWholeIdentifier)
 		{
 			DiagnosticEngine diagnostics;

@@ -343,8 +343,10 @@ namespace jwasm2lib
 					const bool result = evaluate(value, location);
 					return directive == "IFE" ? !result : result;
 				}
-				if (directive == "IFDEF") return constants_.contains(canonical(value));
-				if (directive == "IFNDEF") return !constants_.contains(canonical(value));
+				if (directive == "IFDEF")
+					return constants_.contains(canonical(value)) || macros_.contains(canonical(value));
+				if (directive == "IFNDEF")
+					return !constants_.contains(canonical(value)) && !macros_.contains(canonical(value));
 				if (directive == "IFB") return value.empty() || value == "<>";
 				if (directive == "IFNB") return !value.empty() && value != "<>";
 				if (directive == "IFIDNI")
