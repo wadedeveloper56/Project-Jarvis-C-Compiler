@@ -79,6 +79,7 @@ AUDIT_REVIEWED_FIELDS = {
 	"manual_locator", "operand_signature", "encoding_variant", "mode_legality",
 	"earliest_generation", "required_feature", "aliases",
 }
+AUDIT_EVIDENCE_FIELDS = AUDIT_REVIEWED_FIELDS - {"manual_locator"}
 
 
 def apply_independent_audits(rows: list[dict], audit_data: dict) -> None:
@@ -105,13 +106,24 @@ def apply_independent_audits(rows: list[dict], audit_data: dict) -> None:
 		verified = review.get("verified_values")
 		if not isinstance(verified, dict) or set(verified) != AUDIT_REVIEWED_FIELDS:
 			raise ValueError(f"independent audit for {requirement_id} must verify every required field")
+		field_evidence = review.get("field_evidence")
+		if not isinstance(field_evidence, dict) or set(field_evidence) != AUDIT_EVIDENCE_FIELDS:
+			raise ValueError(f"independent audit for {requirement_id} needs evidence for every reviewed field")
+		for field_name, evidence in field_evidence.items():
+			evidence_items = evidence.values() if field_name == "mode_legality" and isinstance(evidence, dict) else [evidence]
+			if field_name == "mode_legality" and set(evidence) != {"16", "32", "64"}:
+				raise ValueError(f"independent audit for {requirement_id} needs evidence for each mode")
+			if any(not isinstance(item, dict) or not all(
+				isinstance(item.get(key), str) and item[key].strip()
+				for key in ("manual", "volume", "section", "printed_page", "note")) for item in evidence_items):
+				raise ValueError(f"independent audit for {requirement_id} has incomplete evidence for {field_name}")
 		metadata = row["requirement_metadata"]
 		for key, value in (("manual_locator", metadata["manual_locator"]),
 			("operand_signature", row["operand_signature"]), ("encoding_variant", row["encoding_variant"])):
 			if verified.get(key) != value:
 				raise ValueError(f"independent audit value mismatch for {requirement_id}: {key}")
 		mode_review = verified.get("mode_legality")
-		if not isinstance(mode_review, dict) or set(mode_review) != {"values", "resolution"} or \
+		if not isinstance(mode_review, dict) or set(mode_review) != {"values", "resolution", "evidence"} or \
 			mode_review.get("resolution") != "confirmed":
 			raise ValueError(f"independent audit for {requirement_id} needs confirmed mode legality")
 		mode_legality = mode_review.get("values")
@@ -120,11 +132,15 @@ def apply_independent_audits(rows: list[dict], audit_data: dict) -> None:
 				for value in mode_legality.values()):
 			raise ValueError(f"independent audit for {requirement_id} needs explicit 16/32/64 legality")
 		generation = verified.get("earliest_generation")
-		if not isinstance(generation, dict) or set(generation) != {"value", "resolution"} or \
+		if not isinstance(generation, dict) or not {"value", "resolution"}.issubset(generation) or \
+			set(generation) - {"value", "resolution", "search_scope"} or \
 			generation.get("resolution") not in {"confirmed", "not-specified-in-primary-manual"} or \
 			(generation.get("resolution") == "confirmed" and not generation.get("value")) or \
 			(generation.get("resolution") == "not-specified-in-primary-manual" and generation.get("value") is not None):
 			raise ValueError(f"independent audit for {requirement_id} leaves generation unresolved")
+		if generation["resolution"] == "not-specified-in-primary-manual" and \
+			(not isinstance(generation.get("search_scope"), list) or not generation["search_scope"]):
+			raise ValueError(f"independent audit for {requirement_id} must record search scope for unspecified generation")
 		feature = verified.get("required_feature")
 		if not isinstance(feature, dict) or set(feature) != {"value", "resolution"} or \
 			feature.get("resolution") not in {"confirmed", "no-additional-feature"} or \
@@ -167,6 +183,7 @@ def apply_independent_audits(rows: list[dict], audit_data: dict) -> None:
 			"reviewed_at": review["reviewed_at"],
 			"evidence_note": review["evidence_note"],
 			"primary_manual_evidence_locator": evidence_locator,
+			"field_evidence": field_evidence,
 			"verified_values": verified,
 		}
 
