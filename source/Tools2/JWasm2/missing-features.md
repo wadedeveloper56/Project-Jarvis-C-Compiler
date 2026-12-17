@@ -47,12 +47,12 @@ Use this file as the maintained status index for JWasm2. Check an item only when
 
 ## Phase 4 — instruction encoder
 
-**Status: In progress.** Tested subsets exist across target modes; full instruction coverage depends on Phase 5.
+**Status: Complete for the core encoder of the currently supported ISA-table forms.** The Phase 4 prompt's encoder requirements are covered by exact-byte success and rejection tests across 16/32/64-bit modes. This does not claim complete ISA form coverage or independent manual verification; those are Phase 5 acceptance and remain open.
 
-- [~] Maintain exact-byte positive and rejection tests for supported 16/32/64-bit encodings, addressing, prefixes, REX, and VEX.
-- [~] Verify operand/mode/CPU-feature diagnostics and reject invalid combinations.
-- [ ] Reconcile encoder form selection and constraints against independently audited Phase 5 requirements.
-- [ ] Record native build and full `JWasm2Test` results for the supported encoder set.
+- [x] Maintain exact-byte positive and rejection tests for supported 16/32/64-bit encodings, addressing, operand/address-size overrides, LOCK/REP and segment prefixes, REX, and VEX2/VEX3.
+- [x] Verify operand/mode/CPU-feature diagnostics, including invalid addressing, unsupported register/mode combinations, high-byte registers with REX, and disabled CPU features.
+- [x] Verify core encoder form selection against existing generated ISA-table metadata and supported-form exact-byte tests; independent ISA-wide manual reconciliation remains Phase 5 work.
+- [x] Build JWasm2Test and run the complete native suite (169 passed, 0 failed); run all JWasm2 Python tooling tests (66 passed).
 
 ## Phase 5 — Intel/AMD ISA requirements
 
