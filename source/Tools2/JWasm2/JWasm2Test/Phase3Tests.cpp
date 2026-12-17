@@ -2702,6 +2702,30 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes.front().children.front().kind == AstKind::Procedure);
 		}
 
+		TEST_METHOD(ParserRejectsInvalidElseIfChains)
+		{
+			const auto verify = [](std::string_view source, std::uint32_t expected_line, std::string_view expected_message)
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ 64 }, diagnostics);
+				parser.parse(source, "invalid-elseif.asm");
+				Assert::AreEqual(std::size_t(1), diagnostics.error_count());
+				const auto& diagnostic = diagnostics.diagnostics().front();
+				Assert::IsTrue(diagnostic.code == DiagCode::InvalidDirective);
+				Assert::AreEqual(expected_line, diagnostic.location.line);
+				Assert::AreEqual(std::string(expected_message), diagnostic.message);
+			};
+
+			verify(".ELSEIF 1\n", 1, ".ELSEIF without matching .IF");
+			verify(".IF 1\n.ELSE\n.ELSE\n.ENDIF\n", 3, "duplicate .ELSE in .IF block");
+			verify(".IF 1\n.ELSE\n.ELSEIF 1\n.ENDIF\n", 3, ".ELSEIF after .ELSE in .IF block");
+
+			DiagnosticEngine valid_diagnostics;
+			Parser valid_parser({ 64 }, valid_diagnostics);
+			valid_parser.parse(".IF 1\n.IF 0\nNOP\n.ELSEIF 1\nNOP\n.ELSE\nNOP\n.ENDIF\n.ELSEIF 0\nNOP\n.ENDIF\n");
+			Assert::IsFalse(valid_diagnostics.has_errors());
+		}
+
 		TEST_METHOD(ParserRecognizesMasmSegmentsProceduresAndCpuDirectives)
 		{
 			DiagnosticEngine diagnostics;

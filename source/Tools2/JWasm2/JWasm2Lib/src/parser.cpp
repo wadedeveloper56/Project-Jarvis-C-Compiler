@@ -222,6 +222,7 @@ namespace jwasm2lib
 			ParseResult result;
 			std::vector<AstNode*> parents;
 			std::vector<std::string> expected_closers;
+		std::vector<bool> conditional_else_seen;
 			for (const auto& source_line : lines)
 			{
 				const auto text = trim_line(source_line.text);
@@ -230,6 +231,25 @@ namespace jwasm2lib
 				const auto second_word = first_word(tail(text));
 				const auto closing_word = second_word == "ENDS" || second_word == "ENDP" ? second_word : word;
 				if (word == "ENDM") continue;
+			if (word == ".ELSE" || word == ".ELSEIF")
+			{
+				if (parents.empty() || parents.back()->kind != AstKind::Conditional || parents.back()->directive != ".IF")
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						word + " without matching .IF", source_line.location);
+					continue;
+				}
+				const auto conditional_index = parents.size() - 1;
+				if (conditional_else_seen[conditional_index])
+				{
+					diagnostics_.report(DiagCode::InvalidDirective, Severity::Error,
+						word == ".ELSE" ? "duplicate .ELSE in .IF block" : ".ELSEIF after .ELSE in .IF block",
+						source_line.location);
+					continue;
+				}
+				if (word == ".ELSE")
+					conditional_else_seen[conditional_index] = true;
+			}
 				if (closing_word == "ENDS" || closing_word == "ENDP" || is_high_level_end(closing_word))
 				{
 					if (!parents.empty())
@@ -246,6 +266,7 @@ namespace jwasm2lib
 							parents.back()->children.push_back({ AstKind::ProcedureEnd, parents.back()->name, "ENDP", {}, {}, {}, source_line.location });
 						parents.pop_back();
 						expected_closers.pop_back();
+						conditional_else_seen.pop_back();
 					}
 					else
 						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
@@ -276,6 +297,7 @@ namespace jwasm2lib
 					{
 						parents.push_back(&result.nodes.back());
 						expected_closers.push_back(matching_closer(result.nodes.back()));
+						conditional_else_seen.push_back(false);
 					}
 				}
 				else
@@ -287,6 +309,7 @@ namespace jwasm2lib
 					{
 						parents.push_back(&child);
 						expected_closers.push_back(matching_closer(child));
+						conditional_else_seen.push_back(false);
 					}
 				}
 			}
