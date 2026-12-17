@@ -17,6 +17,30 @@ namespace jwasm2lib
 			return std::string(text.substr(begin, end - begin + 1));
 		}
 
+		std::string strip_comment(std::string_view text)
+		{
+			char quote = '\0';
+			for (std::size_t index = 0; index < text.size(); ++index)
+			{
+				const char character = text[index];
+				if (quote != '\0')
+				{
+					if (character == quote)
+					{
+						if (index + 1 < text.size() && text[index + 1] == quote)
+							++index;
+						else
+							quote = '\0';
+					}
+				}
+				else if (character == '\'' || character == '"')
+					quote = character;
+				else if (character == ';')
+					return trim_line(text.substr(0, index));
+			}
+			return trim_line(text);
+		}
+
 		bool is_reservation_directive(const std::string& word)
 		{
 			return word == "RESB" || word == "RESW" || word == "RESD" || word == "RESQ";
@@ -225,7 +249,7 @@ namespace jwasm2lib
 		std::vector<bool> conditional_else_seen;
 			for (const auto& source_line : lines)
 			{
-				const auto text = trim_line(source_line.text);
+				const auto text = strip_comment(source_line.text);
 				if (text.empty()) continue;
 				const auto word = first_word(text);
 				const auto second_word = first_word(tail(text));

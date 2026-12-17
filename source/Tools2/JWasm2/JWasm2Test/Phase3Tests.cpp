@@ -2639,6 +2639,17 @@ namespace JWasm2Test
 			Assert::IsTrue(result.text.find("lowercase_suffix") != std::string::npos);
 		}
 
+		TEST_METHOD(PreprocessorEvaluatesHexadecimalPrefixInConditionals)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"IF 0xA EQ 10\nprefixed_hex\nENDIF\n", "hex-prefix-conditional.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("prefixed_hex") != std::string::npos);
+		}
+
 		TEST_METHOD(PreprocessorValidatesForAndForcHeaders)
 		{
 			DiagnosticEngine valid_diagnostics;
@@ -2752,6 +2763,21 @@ namespace JWasm2Test
 			Assert::IsTrue(result.nodes[1].kind == AstKind::Prototype);
 			Assert::IsTrue(result.nodes[2].kind == AstKind::Invoke);
 			Assert::AreEqual(std::size_t(2), result.nodes[2].attributes.size());
+		}
+
+		TEST_METHOD(ParserIgnoresCommentsOutsideStringLiterals)
+		{
+			DiagnosticEngine diagnostics;
+			Parser parser({ 64 }, diagnostics);
+			const auto result = parser.parse(
+				"; full-line comment\n"
+				"message DB 'left;right' ; trailing comment\n",
+				"comments.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(1), result.nodes.size());
+			Assert::IsTrue(result.nodes.front().kind == AstKind::Data);
+			Assert::AreEqual(std::string("'left;right'"), result.nodes.front().operands);
 		}
 
 		TEST_METHOD(ParserClassifiesMasmV8DeclarationsDataAndControlFlow)
@@ -2976,6 +3002,19 @@ namespace JWasm2Test
 				"word-conditions.asm");
 			Assert::IsFalse(diagnostics.has_errors());
 			Assert::AreEqual(std::string("EQ_OK\nNE_OK\nLT_OK\nLE_OK\nGT_OK\nGE_OK\nCASE_OK\nIDENTIFIER_OK\n"), result.text);
+		}
+
+		TEST_METHOD(PreprocessorResolvesChainedEquatesInConditions)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"BASE EQU 7\nALIAS EQU BASE\n"
+				"IF ALIAS EQ 7\nchained_equate\nENDIF\n",
+				"chained-equates.asm");
+
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::IsTrue(result.text.find("chained_equate") != std::string::npos);
 		}
 
 		TEST_METHOD(PreprocessorReportsInvalidMasmWordComparisonOperands)

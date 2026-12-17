@@ -3,6 +3,8 @@
 
 #include "lexer.hpp"
 
+#include <unordered_set>
+
 namespace jwasm2lib
 {
 	namespace
@@ -248,7 +250,12 @@ namespace jwasm2lib
 		{
 			text = trim(text);
 			int base = 10;
-			if (text.size() > 1 && (text.back() == 'h' || text.back() == 'H' || text.back() == 'b' ||
+			if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+			{
+				text.erase(0, 2);
+				base = 16;
+			}
+			else if (text.size() > 1 && (text.back() == 'h' || text.back() == 'H' || text.back() == 'b' ||
 				text.back() == 'B' || text.back() == 'o' || text.back() == 'O' || text.back() == 'q' || text.back() == 'Q' ||
 				text.back() == 'd' || text.back() == 'D'))
 			{
@@ -319,8 +326,18 @@ namespace jwasm2lib
 			bool evaluate(std::string expression, const SourceLocation& location)
 			{
 				expression = trim(expression);
-				const auto symbol = constants_.find(canonical(expression));
-				if (symbol != constants_.end()) expression = trim(symbol->second);
+				const auto resolve_constant = [&](std::string value)
+				{
+					std::unordered_set<std::string> visited;
+					while (visited.insert(canonical(value)).second)
+					{
+						const auto symbol = constants_.find(canonical(value));
+						if (symbol == constants_.end()) break;
+						value = trim(symbol->second);
+					}
+					return value;
+				};
+				expression = resolve_constant(std::move(expression));
 				std::size_t operation = expression.find_first_of("=<>!");
 				std::size_t operation_length = operation == std::string::npos ? 0 :
 					(expression.size() > operation + 1 && expression[operation + 1] == '=' ? 2 : 1);
@@ -353,10 +370,8 @@ namespace jwasm2lib
 				{
 					auto left_text = trim(std::string_view(expression).substr(0, operation));
 					auto right_text = trim(std::string_view(expression).substr(operation + operation_length));
-					if (const auto left_symbol = constants_.find(canonical(left_text)); left_symbol != constants_.end())
-						left_text = trim(left_symbol->second);
-					if (const auto right_symbol = constants_.find(canonical(right_text)); right_symbol != constants_.end())
-						right_text = trim(right_symbol->second);
+					left_text = resolve_constant(std::move(left_text));
+					right_text = resolve_constant(std::move(right_text));
 					long long left = 0;
 					long long right = 0;
 					if (!parse_integer(left_text, left) || !parse_integer(right_text, right))
