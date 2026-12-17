@@ -303,6 +303,33 @@ namespace JWasm2Test
 			Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct);
 		}
 
+		TEST_METHOD(AssemblerReportsStableDiagnosticsForDeferredPhase6Constructs)
+		{
+			const std::vector<std::pair<std::string, std::string>> cases{
+				{ "start PROC\nstart ENDP\n", "procedure layout without FRAME remains unsupported" },
+				{ "foo PROTO arg:DWORD\n", "construct is not supported by Phase 6 layout" },
+				{ "INVOKE foo, 1\n", "construct is not supported by Phase 6 layout" },
+				{ "Thing STRUCT\nvalue DD ?\nThing ENDS\n", "construct is not supported by Phase 6 layout" },
+				{ "Flags RECORD low:1\n", "construct is not supported by Phase 6 layout" },
+				{ "DWORDPTR TYPEDEF PTR DWORD\n", "construct is not supported by Phase 6 layout" }
+			};
+
+			for (const auto& [source, expected_message] : cases)
+			{
+				DiagnosticEngine diagnostics;
+				Parser parser({ 64 }, diagnostics);
+				const auto parsed = parser.parse(source, "phase6-deferred.asm");
+				Assert::IsFalse(diagnostics.has_errors());
+				Assembler assembler({ 64, false, true }, diagnostics);
+				const auto result = assembler.assemble(parsed);
+				Assert::IsTrue(diagnostics.has_errors());
+				Assert::IsTrue(result.sections.empty());
+				Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::UnsupportedConstruct);
+				Assert::AreEqual(expected_message, diagnostics.diagnostics().back().message);
+				Assert::AreEqual(std::string("phase6-deferred.asm"), diagnostics.diagnostics().back().location.file);
+			}
+		}
+
 		TEST_METHOD(CoffEmitterWritesSectionAlignmentAndBssVirtualSize)
 		{
 			ObjectModule module;
@@ -1044,6 +1071,28 @@ namespace JWasm2Test
 			Assert::AreEqual(std::string("0FFh"), tokens[19].text);
 			Assert::AreEqual(std::uint32_t(2), tokens[19].location.line);
 			Assert::AreEqual(std::uint32_t(10), tokens[19].location.column);
+		}
+
+		TEST_METHOD(LexerValidatesNumericRadixDigitsAtTheirSourceLocations)
+		{
+			DiagnosticEngine valid_diagnostics;
+			Lexer valid_lexer("0FFh 1010b 77o 42 123d 0xFF", { "valid-numbers.asm" }, valid_diagnostics);
+			const auto valid_tokens = valid_lexer.tokenize();
+			Assert::IsFalse(valid_diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(7), valid_tokens.size());
+
+			DiagnosticEngine invalid_diagnostics;
+			Lexer invalid_lexer("102b\n0FGh\n78o\n", { "invalid-numbers.asm" }, invalid_diagnostics);
+			invalid_lexer.tokenize();
+			Assert::AreEqual(std::size_t(3), invalid_diagnostics.error_count());
+			for (std::size_t index = 0; index < invalid_diagnostics.diagnostics().size(); ++index)
+			{
+				const auto& diagnostic = invalid_diagnostics.diagnostics()[index];
+				Assert::IsTrue(diagnostic.code == DiagCode::InvalidExpression);
+				Assert::AreEqual(static_cast<std::uint32_t>(index + 1), diagnostic.location.line);
+				Assert::AreEqual(std::uint32_t(1), diagnostic.location.column);
+				Assert::AreEqual(std::string("invalid-numbers.asm"), diagnostic.location.file);
+			}
 		}
 
 		TEST_METHOD(LexerTracksCaseInsensitiveIdentifiersAndCrLfLocations)

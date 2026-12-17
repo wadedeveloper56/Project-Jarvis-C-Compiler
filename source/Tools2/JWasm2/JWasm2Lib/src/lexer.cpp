@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "lexer.hpp"
 
+#include <algorithm>
+
 namespace jwasm2lib
 {
 	namespace
@@ -15,6 +17,36 @@ namespace jwasm2lib
 		{
 			return std::isalnum(character) != 0 || character == '_' || character == '@' ||
 				character == '$' || character == '?' || character == '.';
+		}
+
+		bool is_valid_number(std::string_view text) noexcept
+		{
+			if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
+			{
+				text.remove_prefix(2);
+				return !text.empty() && std::all_of(text.begin(), text.end(), [](unsigned char character)
+				{
+					return std::isxdigit(character) != 0;
+				});
+			}
+
+			int base = 10;
+			if (text.size() > 1)
+			{
+				const auto suffix = static_cast<char>(std::toupper(static_cast<unsigned char>(text.back())));
+				if (suffix == 'H' || suffix == 'B' || suffix == 'O' || suffix == 'Q' || suffix == 'D')
+				{
+					base = suffix == 'H' ? 16 : suffix == 'B' ? 2 : suffix == 'D' ? 10 : 8;
+					text.remove_suffix(1);
+				}
+			}
+			if (text.empty()) return false;
+			return std::all_of(text.begin(), text.end(), [base](unsigned char character)
+			{
+				if (base == 16) return std::isxdigit(character) != 0;
+				if (base == 10) return std::isdigit(character) != 0;
+				return character >= '0' && character < static_cast<char>('0' + base);
+			});
 		}
 	}
 
@@ -129,6 +161,9 @@ namespace jwasm2lib
 				while (offset < source_.size() &&
 					std::isalnum(static_cast<unsigned char>(source_[offset])) != 0)
 					advance(source_[offset]);
+				if (!is_valid_number(source_.substr(begin, offset - begin)))
+					diagnostics_.report(DiagCode::InvalidExpression, Severity::Error,
+						"invalid numeric literal", start);
 				emit(TokenKind::Number, begin, start);
 				continue;
 			}
