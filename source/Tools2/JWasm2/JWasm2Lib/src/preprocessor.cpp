@@ -15,7 +15,15 @@ namespace jwasm2lib
 
 		struct Macro
 		{
-			std::vector<std::string> parameters;
+			struct Parameter
+			{
+				std::string name;
+				std::string default_value;
+				bool required{};
+				bool has_default{};
+			};
+
+			std::vector<Parameter> parameters;
 			std::vector<SourceLine> body;
 			std::vector<std::string> local_names;
 		};
@@ -164,6 +172,63 @@ namespace jwasm2lib
 			return value;
 		}
 
+		Macro::Parameter parse_parameter(std::string declaration)
+		{
+			Macro::Parameter parameter;
+			const auto default_separator = declaration.find(":=");
+			if (default_separator != std::string::npos)
+			{
+				parameter.name = trim(std::string_view(declaration).substr(0, default_separator));
+				parameter.default_value = trim(std::string_view(declaration).substr(default_separator + 2));
+				if (parameter.default_value.size() >= 2 && parameter.default_value.front() == '<' &&
+					parameter.default_value.back() == '>')
+					parameter.default_value = parameter.default_value.substr(1, parameter.default_value.size() - 2);
+				parameter.has_default = true;
+				return parameter;
+			}
+
+			const auto required_separator = declaration.find(':');
+			if (required_separator != std::string::npos)
+			{
+				parameter.name = trim(std::string_view(declaration).substr(0, required_separator));
+				parameter.required = canonical(std::string_view(declaration).substr(required_separator + 1)) == "REQ";
+				return parameter;
+			}
+			parameter.name = trim(declaration);
+			return parameter;
+		}
+
+		bool is_block_opener(std::string_view line)
+		{
+			const auto word = first_word(line);
+			return word == "MACRO" || word == "REPEAT" || word == "FOR" || word == "FORC" ||
+				first_word(rest_after_first(line)) == "MACRO";
+		}
+
+		std::size_t collect_endm_block(const std::vector<SourceLine>& input, std::size_t begin,
+			std::vector<SourceLine>& body)
+		{
+			std::size_t nested_blocks = 0;
+			for (std::size_t index = begin; index < input.size(); ++index)
+			{
+				const auto word = first_word(input[index].text);
+				if (word == "ENDM")
+				{
+					if (nested_blocks == 0)
+						return index;
+					--nested_blocks;
+					body.push_back(input[index]);
+				}
+				else
+				{
+					if (is_block_opener(input[index].text))
+						++nested_blocks;
+					body.push_back(input[index]);
+				}
+			}
+			return input.size();
+		}
+
 		bool parse_integer(std::string text, long long& value)
 		{
 			text = trim(text);
@@ -307,7 +372,7 @@ namespace jwasm2lib
 				return {};
 			}
 
-			void append_expansion(const std::vector<SourceLine>& body, const std::vector<std::string>& parameters,
+			void append_expansion(const std::vector<SourceLine>& body, const std::vector<Macro::Parameter>& parameters,
 				const std::vector<std::string>& arguments, const SourceLocation& call_location,
 				const std::string& macro_name, std::vector<SourceLine>& result, std::uint32_t depth,
 				const std::string& current_file)
@@ -319,9 +384,27 @@ namespace jwasm2lib
 					return;
 				}
 				const auto expansion = ++expansion_id_;
+				if (arguments.size() > parameters.size())
+				{
+					diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+						"too many arguments for macro " + macro_name, call_location);
+					return;
+				}
 				std::unordered_map<std::string, std::string> substitutions;
 				for (std::size_t index = 0; index < parameters.size(); ++index)
-					substitutions[canonical(parameters[index])] = index < arguments.size() ? arguments[index] : std::string{};
+				{
+					const auto& parameter = parameters[index];
+					const bool has_argument = index < arguments.size() && !arguments[index].empty();
+					if (!has_argument && parameter.required)
+					{
+						diagnostics_.report(DiagCode::InvalidMacroArguments, Severity::Error,
+							"missing required argument " + parameter.name + " for macro " + macro_name, call_location);
+						return;
+					}
+					const auto value = has_argument ? arguments[index] :
+						(parameter.has_default ? parameter.default_value : std::string{});
+					substitutions[canonical(parameter.name)] = value;
+				}
 				std::vector<SourceLine> expanded_body;
 				for (const auto& line : body)
 				{
@@ -418,10 +501,10 @@ namespace jwasm2lib
 						const auto header_name = declaration_name.empty() ? first_word(argument) : declaration_name;
 						Macro macro;
 						const auto parameters_text = declaration_name.empty() ? rest_after_first(argument) : argument;
-						if (!parameters_text.empty()) macro.parameters = split_arguments(parameters_text);
-						std::size_t end = index + 1;
-						for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end)
-							macro.body.push_back(input[end]);
+						if (!parameters_text.empty())
+							for (auto& parameter : split_arguments(parameters_text))
+								macro.parameters.push_back(parse_parameter(std::move(parameter)));
+						const auto end = collect_endm_block(input, index + 1, macro.body);
 						if (end == input.size())
 							diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
 								"macro is missing ENDM", line.location);
@@ -431,9 +514,8 @@ namespace jwasm2lib
 					}
 				if ((word == "REPEAT" || word == "FOR" || word == "FORC") && !word.empty())
 				{
-					std::size_t end = index + 1;
 					std::vector<SourceLine> body;
-					for (; end < input.size() && first_word(input[end].text) != "ENDM"; ++end) body.push_back(input[end]);
+					const auto end = collect_endm_block(input, index + 1, body);
 					if (end == input.size())
 					{
 						diagnostics_.report(DiagCode::UnterminatedConstruct, Severity::Error,
@@ -482,7 +564,7 @@ namespace jwasm2lib
 						else iterations = values;
 						for (const auto& value : iterations)
 						{
-							Macro temporary{ { variable }, body, {} };
+							Macro temporary{ { { variable, {}, false, false } }, body, {} };
 							append_expansion(temporary.body, temporary.parameters, { value }, line.location, word,
 								output, depth + 1, current_file);
 						}

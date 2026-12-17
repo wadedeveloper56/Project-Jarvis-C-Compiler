@@ -2498,6 +2498,34 @@ namespace JWasm2Test
 			Assert::AreEqual(std::size_t(2), result.line_locations.size());
 		}
 
+		TEST_METHOD(PreprocessorSupportsRequiredAndDefaultMacroArguments)
+		{
+			DiagnosticEngine diagnostics;
+			Preprocessor preprocessor({}, diagnostics);
+			const auto result = preprocessor.process(
+				"emit MACRO value:REQ, count:=<2>\nREPEAT count\ndb value\nENDM\nENDM\n"
+				"emit 7\n"
+				"emit 8, 1\n", "macro-arguments.asm");
+			Assert::IsFalse(diagnostics.has_errors());
+			Assert::AreEqual(std::size_t(3), static_cast<std::size_t>(std::count(result.text.begin(), result.text.end(), '\n')));
+			Assert::IsTrue(result.text.find("db 7") != std::string::npos);
+			Assert::IsTrue(result.text.find("db 8") != std::string::npos);
+		}
+
+		TEST_METHOD(PreprocessorRejectsInvalidMacroArgumentCounts)
+		{
+			for (const auto* invocation : { "emit", "emit 1, 2, 3" })
+			{
+				DiagnosticEngine diagnostics;
+				Preprocessor preprocessor({}, diagnostics);
+				preprocessor.process(
+					"emit MACRO value:REQ, count:=<2>\ndb value\nENDM\n" + std::string(invocation) + "\n",
+					"invalid-macro-arguments.asm");
+				Assert::IsTrue(diagnostics.has_errors());
+				Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::InvalidMacroArguments);
+			}
+		}
+
 		TEST_METHOD(PreprocessorRecursivelyExpandsNestedMacrosAndPreservesSymbolBoundaries)
 		{
 			DiagnosticEngine diagnostics;
