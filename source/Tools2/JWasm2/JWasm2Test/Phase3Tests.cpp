@@ -1116,9 +1116,9 @@ namespace JWasm2Test
 			}
 
 			for (const auto& [bitness, operands] : {
-				std::pair<std::uint8_t, std::string_view>{ 32, "BYTE PTR [edi], WORD PTR [esi]" },
-				{ 32, "DS:[edi], BYTE PTR [esi]" },
-				{ 32, "QWORD PTR [edi], QWORD PTR [esi]" }
+				std::pair<std::uint8_t, std::string_view>{ std::uint8_t{ 32 }, "BYTE PTR [edi], WORD PTR [esi]" },
+				{ std::uint8_t{ 32 }, "DS:[edi], BYTE PTR [esi]" },
+				{ std::uint8_t{ 32 }, "QWORD PTR [edi], QWORD PTR [esi]" }
 			})
 			{
 				DiagnosticEngine diagnostics;
@@ -1164,9 +1164,9 @@ namespace JWasm2Test
 			}
 
 			for (const auto& [bitness, operand] : {
-				std::pair<std::uint8_t, std::string_view>{ 32, "[edi]" },
-				{ 32, "QWORD PTR [edi]" },
-				{ 64, "QWORD PTR FS:[rdi]" }
+				std::pair<std::uint8_t, std::string_view>{ std::uint8_t{ 32 }, "[edi]" },
+				{ std::uint8_t{ 32 }, "QWORD PTR [edi]" },
+				{ std::uint8_t{ 64 }, "QWORD PTR FS:[rdi]" }
 			})
 			{
 				DiagnosticEngine diagnostics;
@@ -1219,11 +1219,11 @@ namespace JWasm2Test
 			}
 
 			for (const auto& [bitness, mnemonic, operand] : {
-				std::tuple<std::uint8_t, std::string_view, std::string_view>{ 32, "LODS", "[esi]" },
-				{ 32, "SCAS", "DWORD PTR DS:[edi]" },
-				{ 32, "SCAS", "QWORD PTR [edi]" },
-				{ 64, "SCAS", "DWORD PTR FS:[rdi]" },
-				{ 32, "LODS", "QWORD PTR [esi]" }
+				std::tuple<std::uint8_t, std::string_view, std::string_view>{ std::uint8_t{ 32 }, "LODS", "[esi]" },
+				{ std::uint8_t{ 32 }, "SCAS", "DWORD PTR DS:[edi]" },
+				{ std::uint8_t{ 32 }, "SCAS", "QWORD PTR [edi]" },
+				{ std::uint8_t{ 64 }, "SCAS", "DWORD PTR FS:[rdi]" },
+				{ std::uint8_t{ 32 }, "LODS", "QWORD PTR [esi]" }
 			})
 			{
 				DiagnosticEngine diagnostics;
@@ -1265,15 +1265,15 @@ namespace JWasm2Test
 			}
 
 			for (const auto& [bitness, mnemonic, operands] : {
-				std::tuple<std::uint8_t, std::string_view, std::string_view>{ 32, "CMPS", "BYTE PTR [edi], WORD PTR [esi]" },
-				{ 64, "CMPS", "QWORD PTR [rsi], QWORD PTR DS:[rdi]" },
-				{ 32, "CMPS", "BYTE PTR [edi], BYTE PTR [si]" },
-				{ 32, "CMPS", "BYTE PTR [esi], [edi]" },
-				{ 32, "INS", "BYTE PTR DS:[edi], DX" },
-				{ 32, "INS", "QWORD PTR [edi], DX" },
-				{ 32, "OUTS", "DX, [esi]" },
-				{ 32, "OUTS", "DX, QWORD PTR [esi]" },
-				{ 64, "OUTS", "DX, QWORD PTR [rsi]" }
+				std::tuple<std::uint8_t, std::string_view, std::string_view>{ std::uint8_t{ 32 }, "CMPS", "BYTE PTR [edi], WORD PTR [esi]" },
+				{ std::uint8_t{ 64 }, "CMPS", "QWORD PTR [rsi], QWORD PTR DS:[rdi]" },
+				{ std::uint8_t{ 32 }, "CMPS", "BYTE PTR [edi], BYTE PTR [si]" },
+				{ std::uint8_t{ 32 }, "CMPS", "BYTE PTR [esi], [edi]" },
+				{ std::uint8_t{ 32 }, "INS", "BYTE PTR DS:[edi], DX" },
+				{ std::uint8_t{ 32 }, "INS", "QWORD PTR [edi], DX" },
+				{ std::uint8_t{ 32 }, "OUTS", "DX, [esi]" },
+				{ std::uint8_t{ 32 }, "OUTS", "DX, QWORD PTR [esi]" },
+				{ std::uint8_t{ 64 }, "OUTS", "DX, QWORD PTR [rsi]" }
 			})
 			{
 				DiagnosticEngine diagnostics;
@@ -1356,11 +1356,11 @@ namespace JWasm2Test
 			}
 
 			for (const auto& [prefix, mnemonic, expected_prefix] : {
-				std::tuple<std::string_view, std::string_view, std::uint8_t>{ "REP", "CMPS", 0xf3 },
-				{ "REPE", "CMPS", 0xf3 }, { "REPZ", "CMPS", 0xf3 },
-				{ "REPNE", "CMPS", 0xf2 }, { "REPNZ", "CMPS", 0xf2 },
-				{ "REP", "SCAS", 0xf3 }, { "REPE", "SCAS", 0xf3 },
-				{ "REPZ", "SCAS", 0xf3 }, { "REPNE", "SCAS", 0xf2 }, { "REPNZ", "SCAS", 0xf2 }
+				std::tuple<std::string_view, std::string_view, std::uint8_t>{ "REP", "CMPS", std::uint8_t{ 0xf3 } },
+				{ "REPE", "CMPS", std::uint8_t{ 0xf3 } }, { "REPZ", "CMPS", std::uint8_t{ 0xf3 } },
+				{ "REPNE", "CMPS", std::uint8_t{ 0xf2 } }, { "REPNZ", "CMPS", std::uint8_t{ 0xf2 } },
+				{ "REP", "SCAS", std::uint8_t{ 0xf3 } }, { "REPE", "SCAS", std::uint8_t{ 0xf3 } },
+				{ "REPZ", "SCAS", std::uint8_t{ 0xf3 } }, { "REPNE", "SCAS", std::uint8_t{ 0xf2 } }, { "REPNZ", "SCAS", std::uint8_t{ 0xf2 } }
 			})
 			{
 				DiagnosticEngine diagnostics;
@@ -1420,8 +1420,8 @@ namespace JWasm2Test
 			Encoder encoder32({ 32 }, diagnostics);
 			Encoder encoder64({ 64 }, diagnostics);
 			const std::array<std::pair<std::string_view, std::uint8_t>, 7> cases{{
-				{ "movs", 0xa5 }, { "stos", 0xab }, { "lods", 0xad }, { "scas", 0xaf },
-				{ "cmps", 0xa7 }, { "ins", 0x6d }, { "outs", 0x6f }
+				{ "movs", std::uint8_t{ 0xa5 } }, { "stos", std::uint8_t{ 0xab } }, { "lods", std::uint8_t{ 0xad } }, { "scas", std::uint8_t{ 0xaf } },
+				{ "cmps", std::uint8_t{ 0xa7 } }, { "ins", std::uint8_t{ 0x6d } }, { "outs", std::uint8_t{ 0x6f } }
 			}};
 			for (const auto& [mnemonic, opcode] : cases)
 			{
@@ -1438,8 +1438,8 @@ namespace JWasm2Test
 		TEST_METHOD(EncoderHandlesRepeatPrefixedStringInstructions)
 		{
 			const std::array<std::pair<std::string_view, std::uint8_t>, 7> forms{{
-				{ "movs", 0xa5 }, { "stos", 0xab }, { "lods", 0xad }, { "scas", 0xaf },
-				{ "cmps", 0xa7 }, { "ins", 0x6d }, { "outs", 0x6f }
+				{ "movs", std::uint8_t{ 0xa5 } }, { "stos", std::uint8_t{ 0xab } }, { "lods", std::uint8_t{ 0xad } }, { "scas", std::uint8_t{ 0xaf } },
+				{ "cmps", std::uint8_t{ 0xa7 } }, { "ins", std::uint8_t{ 0x6d } }, { "outs", std::uint8_t{ 0x6f } }
 			}};
 			for (const auto& [mnemonic, opcode] : forms)
 			{
@@ -2094,7 +2094,8 @@ namespace JWasm2Test
 		TEST_METHOD(EncoderRestrictsRexOnlyByteRegistersToX64)
 		{
 			const std::array<std::pair<std::string_view, std::uint8_t>, 4> registers{{
-				{ "spl", 0xe0 }, { "bpl", 0xe8 }, { "sil", 0xf0 }, { "dil", 0xf8 }
+				{ "spl", std::uint8_t{ 0xe0 } }, { "bpl", std::uint8_t{ 0xe8 } },
+				{ "sil", std::uint8_t{ 0xf0 } }, { "dil", std::uint8_t{ 0xf8 } }
 			}};
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 } })
 			{
@@ -2126,8 +2127,8 @@ namespace JWasm2Test
 		TEST_METHOD(EncoderCoversSetccByteFormsAcrossModes)
 		{
 			const std::array<std::pair<std::string_view, std::uint8_t>, 6> forms{{
-				{ "seto", 0x90 }, { "setb", 0x92 }, { "setz", 0x94 },
-				{ "setp", 0x9a }, { "setl", 0x9c }, { "setg", 0x9f }
+				{ "seto", std::uint8_t{ 0x90 } }, { "setb", std::uint8_t{ 0x92 } }, { "setz", std::uint8_t{ 0x94 } },
+				{ "setp", std::uint8_t{ 0x9a } }, { "setl", std::uint8_t{ 0x9c } }, { "setg", std::uint8_t{ 0x9f } }
 			}};
 			for (const auto& [mnemonic, opcode] : forms)
 			{
@@ -2208,7 +2209,10 @@ namespace JWasm2Test
 				Assert::IsTrue(bytes == expected);
 			}
 
-			for (const auto& [bitness, operands] : { std::pair<std::uint8_t, std::string_view>{ 16, "ax" }, { 32, "rax" } })
+			for (const auto& [bitness, operands] : {
+				std::pair<std::uint8_t, std::string_view>{ std::uint8_t{ 16 }, "ax" },
+				{ std::uint8_t{ 32 }, "rax" }
+			})
 			{
 				DiagnosticEngine diagnostics;
 				Encoder encoder({ bitness }, diagnostics);
@@ -2235,8 +2239,10 @@ namespace JWasm2Test
 			}};
 			for (const auto& test : cases)
 			{
-				for (const auto& [bitness, expected] : { std::pair<std::uint8_t, const std::vector<std::uint8_t>&>{ 16, test.expected16 },
-					{ 32, test.expected32 }, { 64, test.expected64 } })
+				for (const auto& [bitness, expected] : {
+					std::pair<std::uint8_t, const std::vector<std::uint8_t>&>{ std::uint8_t{ 16 }, test.expected16 },
+					{ std::uint8_t{ 32 }, test.expected32 }, { std::uint8_t{ 64 }, test.expected64 }
+				})
 				{
 					DiagnosticEngine diagnostics;
 					Encoder encoder({ bitness }, diagnostics);
@@ -2298,7 +2304,10 @@ namespace JWasm2Test
 				Assert::IsTrue(bytes == expected);
 			}
 
-			for (const auto& [bitness, operands] : { std::pair<std::uint8_t, std::string_view>{ 16, "cs, ax" }, { 32, "cs, ax" }, { 64, "cs, rax" } })
+			for (const auto& [bitness, operands] : {
+				std::pair<std::uint8_t, std::string_view>{ std::uint8_t{ 16 }, "cs, ax" },
+				{ std::uint8_t{ 32 }, "cs, ax" }, { std::uint8_t{ 64 }, "cs, rax" }
+			})
 			{
 				DiagnosticEngine diagnostics;
 				Encoder encoder({ bitness }, diagnostics);
@@ -3003,17 +3012,17 @@ namespace JWasm2Test
 		TEST_METHOD(EncoderCoversAllCmovccAliasesAndSizes)
 		{
 			const std::array<std::pair<std::string_view, std::uint8_t>, 23> forms{{
-				{ "cmovo", 0x40 }, { "cmovno", 0x41 },
-				{ "cmovb", 0x42 }, { "cmovc", 0x42 }, { "cmovnae", 0x42 },
-				{ "cmovae", 0x43 }, { "cmovnb", 0x43 }, { "cmovnc", 0x43 },
-				{ "cmove", 0x44 }, { "cmovz", 0x44 }, { "cmovne", 0x45 }, { "cmovnz", 0x45 },
-				{ "cmovbe", 0x46 }, { "cmovna", 0x46 }, { "cmova", 0x47 }, { "cmovnbe", 0x47 },
-				{ "cmovs", 0x48 }, { "cmovns", 0x49 }, { "cmovp", 0x4a }, { "cmovpe", 0x4a },
-				{ "cmovnp", 0x4b }, { "cmovpo", 0x4b }, { "cmovl", 0x4c }
+				{ "cmovo", std::uint8_t{ 0x40 } }, { "cmovno", std::uint8_t{ 0x41 } },
+				{ "cmovb", std::uint8_t{ 0x42 } }, { "cmovc", std::uint8_t{ 0x42 } }, { "cmovnae", std::uint8_t{ 0x42 } },
+				{ "cmovae", std::uint8_t{ 0x43 } }, { "cmovnb", std::uint8_t{ 0x43 } }, { "cmovnc", std::uint8_t{ 0x43 } },
+				{ "cmove", std::uint8_t{ 0x44 } }, { "cmovz", std::uint8_t{ 0x44 } }, { "cmovne", std::uint8_t{ 0x45 } }, { "cmovnz", std::uint8_t{ 0x45 } },
+				{ "cmovbe", std::uint8_t{ 0x46 } }, { "cmovna", std::uint8_t{ 0x46 } }, { "cmova", std::uint8_t{ 0x47 } }, { "cmovnbe", std::uint8_t{ 0x47 } },
+				{ "cmovs", std::uint8_t{ 0x48 } }, { "cmovns", std::uint8_t{ 0x49 } }, { "cmovp", std::uint8_t{ 0x4a } }, { "cmovpe", std::uint8_t{ 0x4a } },
+				{ "cmovnp", std::uint8_t{ 0x4b } }, { "cmovpo", std::uint8_t{ 0x4b } }, { "cmovl", std::uint8_t{ 0x4c } }
 			}};
 			const std::array<std::pair<std::string_view, std::uint8_t>, 6> final_forms{{
-				{ "cmovnge", 0x4c }, { "cmovge", 0x4d }, { "cmovnl", 0x4d },
-				{ "cmovle", 0x4e }, { "cmovng", 0x4e }, { "cmovg", 0x4f }
+				{ "cmovnge", std::uint8_t{ 0x4c } }, { "cmovge", std::uint8_t{ 0x4d } }, { "cmovnl", std::uint8_t{ 0x4d } },
+				{ "cmovle", std::uint8_t{ 0x4e } }, { "cmovng", std::uint8_t{ 0x4e } }, { "cmovg", std::uint8_t{ 0x4f } }
 			}};
 			DiagnosticEngine diagnostics;
 			Encoder encoder16({ 16 }, diagnostics);
@@ -3078,18 +3087,18 @@ namespace JWasm2Test
 			Encoder encoder({ 32 }, diagnostics);
 			std::vector<std::uint8_t> bytes;
 			for (const auto& [mnemonic, suffix] : {
-				std::pair<std::string_view, std::uint8_t>{ "pfadd", 0x9e },
-				{ "pfrcp", 0x96 },
-				{ "pfrcpit1", 0xa6 },
-				{ "pfrcpit2", 0xb6 },
-				{ "pfrsqrt", 0x97 },
-				{ "pfrsqit1", 0xa7 },
-				{ "pfrsqit2", 0xb7 },
-				{ "pfsub", 0x9a }, { "pfsubr", 0xaa }, { "pfmul", 0xb4 },
-				{ "pfmin", 0x94 }, { "pfmax", 0xa4 }, { "pfcmpge", 0x90 },
-				{ "pfcmpgt", 0xa0 }, { "pfcmpeq", 0xb0 }, { "pf2id", 0x1d },
-				{ "pf2iw", 0x1c }, { "pfnacc", 0x8a }, { "pfacc", 0xae },
-				{ "pswapd", 0xbb }, { "pavgusb", 0xbf }
+				std::pair<std::string_view, std::uint8_t>{ "pfadd", std::uint8_t{ 0x9e } },
+				{ "pfrcp", std::uint8_t{ 0x96 } },
+				{ "pfrcpit1", std::uint8_t{ 0xa6 } },
+				{ "pfrcpit2", std::uint8_t{ 0xb6 } },
+				{ "pfrsqrt", std::uint8_t{ 0x97 } },
+				{ "pfrsqit1", std::uint8_t{ 0xa7 } },
+				{ "pfrsqit2", std::uint8_t{ 0xb7 } },
+				{ "pfsub", std::uint8_t{ 0x9a } }, { "pfsubr", std::uint8_t{ 0xaa } }, { "pfmul", std::uint8_t{ 0xb4 } },
+				{ "pfmin", std::uint8_t{ 0x94 } }, { "pfmax", std::uint8_t{ 0xa4 } }, { "pfcmpge", std::uint8_t{ 0x90 } },
+				{ "pfcmpgt", std::uint8_t{ 0xa0 } }, { "pfcmpeq", std::uint8_t{ 0xb0 } }, { "pf2id", std::uint8_t{ 0x1d } },
+				{ "pf2iw", std::uint8_t{ 0x1c } }, { "pfnacc", std::uint8_t{ 0x8a } }, { "pfacc", std::uint8_t{ 0xae } },
+				{ "pswapd", std::uint8_t{ 0xbb } }, { "pavgusb", std::uint8_t{ 0xbf } }
 			})
 			{
 				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), "mm0, mm1" };

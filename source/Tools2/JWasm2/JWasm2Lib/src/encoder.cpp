@@ -999,7 +999,6 @@ namespace jwasm2lib
 				const auto size = operand_size_bits(selected->operands[i].size) / 8;
 				std::int64_t target = static_cast<std::int64_t>(operands[i].immediate);
 				const auto relocation_offset = output.size();
-				bool resolved_symbol = false;
 				if (operands[i].has_symbol)
 				{
 					const auto found = options_.symbols.find(upper(operands[i].text));

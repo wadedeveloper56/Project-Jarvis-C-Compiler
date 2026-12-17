@@ -182,9 +182,9 @@ namespace jwasm2lib
 		{
 			const auto& section = module.sections[index];
 			payload.clear();
-			const auto length = section.size == 0x10000 ? 0 : static_cast<std::uint16_t>(section.size);
-			const auto alignment = section.alignment == 1 ? 1 : section.alignment == 2 ? 2 :
-				section.alignment == 16 ? 3 : 4;
+			const std::uint16_t length = section.size == 0x10000 ? std::uint16_t{ 0 } : static_cast<std::uint16_t>(section.size);
+			const std::uint8_t alignment = section.alignment == 1 ? std::uint8_t{ 1 } : section.alignment == 2 ? std::uint8_t{ 2 } :
+				section.alignment == 16 ? std::uint8_t{ 3 } : std::uint8_t{ 4 };
 			payload.push_back(static_cast<std::uint8_t>((alignment << 5) | 0x08 | (section.size == 0x10000 ? 0x02 : 0)));
 			append_u16(payload, length);
 			if (!append_index(payload, name_indices.at(section.name)) ||
@@ -377,7 +377,7 @@ namespace jwasm2lib
 						payload[patch + 1] = static_cast<std::uint8_t>(initial >> 8);
 					}
 					else
-						std::fill_n(payload.begin() + patch, relocation.width, 0);
+						std::fill_n(payload.begin() + patch, relocation.width, std::uint8_t{ 0 });
 				}
 				if (!append_record(result, 0xA0, payload))
 					return fail(diagnostics, DiagCode::InvalidOmfRecord, "invalid OMF LEDATA record");

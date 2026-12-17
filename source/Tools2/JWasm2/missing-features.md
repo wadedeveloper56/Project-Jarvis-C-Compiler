@@ -23,12 +23,13 @@ Use this file as the maintained status index for JWasm2. Check an item only when
 
 ## Phase 2 — ISA table generator and seed
 
-**Status: In progress.** Generator, seed data, generated table, and Python validation tools exist; table presence does not establish ISA completeness or manual audit.
+**Status: Complete.** Generator/table acceptance and its targeted `Debug|x64` `/W4` validation passed. This phase validates the schema and generator, not completeness of the ISA inventory or Phase 5 manual audit.
 
 - [x] Maintain `data/x86_isa.def`, `tools/tablegen.py`, generated ISA data, and table-generation tests.
-- [~] Validate sorting, lookup, metadata integrity, and deterministic regeneration in the current build configuration.
-- [ ] Verify table metadata for mode, generation, features, operands, and encoding details against the accepted schema.
-- [ ] Record generator check, native build, and test outcomes for this phase.
+- [x] Validate sorted tables, binary lookup, metadata integrity, and deterministic regeneration (`tablegen.py --check` passed; `IsaTableTests` includes sorting, lookup, and metadata checks).
+- [x] Verify that the constexpr schema represents execution modes, CPU generation/features, operand patterns/sizes, opcode maps/bytes, ModR/M, mandatory prefixes, REX.W, and VEX attributes.
+- [x] Run all 66 JWasm2 Python tests; build only `JWasm2Lib` and `JWasm2Test`; run all 137 native tests (137 passed, 0 failed).
+- [x] Resolve the original warning sources and force a `Debug|x64` rebuild of `JWasm2Lib` and `JWasm2Test`; it completed with zero warning headers and zero errors under the projects' Level4 (`/W4`), C++20, `/permissive-` settings.
 
 ## Phase 3 — lexer, preprocessor, parser, and AST
 

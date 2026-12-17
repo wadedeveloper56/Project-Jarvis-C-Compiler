@@ -196,7 +196,7 @@ namespace
 				}
 				result.relocations[section_name].emplace_back(site, target->second, type, addend);
 				if (width != 0 && site + width <= section_bytes.size())
-					std::fill(section_bytes.begin() + site, section_bytes.begin() + site + width, 0);
+					std::fill(section_bytes.begin() + site, section_bytes.begin() + site + width, std::uint8_t{ 0 });
 			}
 			result.sections.emplace(section_name, std::move(section_bytes));
 		}
@@ -412,9 +412,10 @@ namespace
 					auto& data = result.sections.at(section->second);
 					const auto absolute_site = last_data_offset + site;
 					if (absolute_site > data.size() || width > data.size() - absolute_site) throw std::runtime_error("OMF fixup site is outside its segment");
-					std::fill_n(data.begin() + absolute_site, width, 0);
+					std::fill_n(data.begin() + absolute_site, width, std::uint8_t{ 0 });
 					const bool self_relative = (locat & 0x40) == 0;
-					result.fixups.emplace_back(section->second, absolute_site, canonical_name(target), location, self_relative);
+					result.fixups.emplace_back(section->second, static_cast<std::uint32_t>(absolute_site),
+						canonical_name(target), location, self_relative);
 				}
 			}
 			else if (type == 0x8A || type == 0x8B)
