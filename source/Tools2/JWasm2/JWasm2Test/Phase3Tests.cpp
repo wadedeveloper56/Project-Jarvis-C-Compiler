@@ -3230,6 +3230,25 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsLahfAndSahfInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				for (const auto& [mnemonic, opcode] : std::array<std::pair<std::string_view, std::uint8_t>, 2>{{
+					{ "lahf", std::uint8_t{ 0x9f } }, { "sahf", std::uint8_t{ 0x9e } }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == std::vector<std::uint8_t>{ opcode });
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsFlagControlOpcodesInAllExecutionModes)
 		{
 			const std::array<std::pair<std::string_view, std::uint8_t>, 7> cases{{

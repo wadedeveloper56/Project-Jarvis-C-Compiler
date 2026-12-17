@@ -145683,7 +145683,7 @@
         "instruction_entry": "LAHF",
         "printed_page": "3-532"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -145692,19 +145692,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid1",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "conditional"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": "CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode",
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -145720,7 +145725,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless LAHF form. The SDM confirms legacy/compat availability and makes 64-bit availability conditional on CPUID.80000001H:ECX[0] (LAHF_SAHF_64).",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LAHF",
+          "printed_page": "3-532"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-532",
+            "note": "LAHF opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-532",
+            "note": "Opcode row specifies 9F for LAHF."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-532",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-532",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-532",
+              "note": "64-Bit Mode is valid only when CPUID.80000001H:ECX[0] is 1; otherwise #UD."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-532",
+            "note": "The entry and scoped Vol. 1 sections/feature table give no earliest processor generation."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-532",
+            "note": "Vol. 1 section 7.3.14 and Table 21-90 identify CPUID.80000001H:ECX[0], LAHF_SAHF_64, as the 64-bit support bit; it is not required in other modes."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-532",
+            "note": "The LAHF entry defines no alternate mnemonic for this form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "LAHF",
+            "printed_page": "3-532",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "9F",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "conditional"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 says LAHF is available in non-64-bit modes regardless of the feature flag.",
+              "32": "Compat/Leg Mode is Valid; Vol. 1 says LAHF is available in non-64-bit modes regardless of the feature flag.",
+              "64": "64-Bit Mode is valid only when CPUID.80000001H:ECX[0] (LAHF_SAHF_64) is 1; otherwise #UD."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A LAHF entry, printed p. 3-532",
+              "Intel SDM 325462-093 Vol. 1 sections 7.3.14 and 21.6.1 feature table"
+            ]
+          },
+          "required_feature": {
+            "value": "CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -162433,7 +162552,7 @@
         "instruction_entry": "SAHF",
         "printed_page": "4-601"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -162442,19 +162561,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid1",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "conditional"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": "CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode",
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -162470,7 +162594,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact operandless SAHF form. The SDM confirms legacy/compat availability and makes 64-bit availability conditional on CPUID.80000001H:ECX[0] (LAHF_SAHF_64).",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "SAHF",
+          "printed_page": "4-601"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-601",
+            "note": "SAHF opcode row has Op/En ZO and no operands."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-601",
+            "note": "Opcode row specifies 9E for SAHF."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-601",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-601",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-601",
+              "note": "64-Bit Mode is valid only when CPUID.80000001H:ECX[0] is 1; otherwise #UD."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-601",
+            "note": "The entry and scoped Vol. 1 sections/feature table give no earliest processor generation."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-601",
+            "note": "Vol. 1 section 7.3.14 and Table 21-90 identify CPUID.80000001H:ECX[0], LAHF_SAHF_64, as the 64-bit support bit; it is not required in other modes."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-601",
+            "note": "The SAHF entry defines no alternate mnemonic for this form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "SAHF",
+            "printed_page": "4-601",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "9E",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "conditional"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 says SAHF is available in non-64-bit modes regardless of the feature flag.",
+              "32": "Compat/Leg Mode is Valid; Vol. 1 says SAHF is available in non-64-bit modes regardless of the feature flag.",
+              "64": "64-Bit Mode is valid only when CPUID.80000001H:ECX[0] (LAHF_SAHF_64) is 1; otherwise #UD."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B SAHF entry, printed p. 4-601",
+              "Intel SDM 325462-093 Vol. 1 sections 7.3.14 and 21.6.1 feature table"
+            ]
+          },
+          "required_feature": {
+            "value": "CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
