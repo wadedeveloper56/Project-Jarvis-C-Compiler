@@ -328,6 +328,10 @@ M Valid Valid Set ZF if writable.
 			("verr", "r/m16", "0F 00 /4", "M Valid Valid"),
 			("verw", "r/m16", "0F 00 /5", "M Valid Valid"),
 		}, forms)
+		nop = next(row for row in rows if row["mnemonic"] == "nop" and row["encoding_variant"] == "NP 90")
+		self.assertEqual("Intel SDM 64-Bit Mode and Compat/Leg Mode columns", nop["mode_column"])
+		self.assertEqual(["xchg"], nop["aliases"])
+		self.assertEqual("Volume 2B Instruction Reference", nop["manual_citation"]["section"])
 
 	def test_amd_apm_volume4_normalizes_duplicate_slash_without_losing_raw_operand(self) -> None:
 		class Page:

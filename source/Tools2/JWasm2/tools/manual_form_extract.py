@@ -563,18 +563,20 @@ def extract_intel_core_entry(text: str, manual: str, volume: str,
 				"operand_parse_status": "normalized" if parse_intel_operand_signature(operand_text) is not None else "unparsed; manual review required",
 				"encoding_variant": encoding,
 				"mode_support": mode_support_text,
-				"mode_column": "Intel SDM instruction table; column interpretation pending review",
+				"mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
 				"scope_status": "candidate; verify 8086-through-Pentium-Pro inclusion",
 				"earliest_generation": None,
 				"generation_status": "not established from this instruction-table row",
-				"required_feature": "base/core candidate; verify manually",
-				"aliases": sorted({alias.lower() for alias in ("SAL", "SHL") if alias != mnemonic})
+				"required_feature": "none specified for the one-byte base NOP form" if mnemonic == "NOP" and encoding == "NP 90" else "base/core candidate; verify manually",
+				"aliases": ["xchg"] if mnemonic == "NOP" and encoding == "NP 90" else
+					sorted({alias.lower() for alias in ("SAL", "SHL") if alias != mnemonic})
 					if mnemonic in ("SAL", "SHL") else sorted(
 						{alias.lower() for alias in ("SAR", "SHR") if alias != mnemonic})
 					if mnemonic in ("SAR", "SHR") else [],
 				"manual_citation": {
 					"manual": manual,
 					"volume": page_match.group(1),
+					"section": f"Volume {page_match.group(1)} Instruction Reference",
 					"instruction_entry": instruction_entry.split("—", 1)[0].strip(),
 					"printed_page": page_match.group(2),
 				},

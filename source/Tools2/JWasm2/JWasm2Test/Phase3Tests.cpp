@@ -3188,6 +3188,37 @@ namespace JWasm2Test
 			Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x01, 0x06, 0x34, 0x12 }));
 		}
 
+		TEST_METHOD(EncoderEmitsNopInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "nop", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x90 }));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderReportsModelRestrictedMultiByteNopFormsAsUnsupported)
+		{
+			for (const auto& [bitness, operands] : {
+				std::pair<std::uint8_t, std::string_view>{ 16, "WORD PTR [bx+si]" },
+				{ 32, "DWORD PTR [eax]" }, { 64, "DWORD PTR [rax]" }
+			})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "nop", std::string(operands) };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+				Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::NoInstructionForm);
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsAddressOverridesAndSib)
 		{
 			DiagnosticEngine diagnostics;

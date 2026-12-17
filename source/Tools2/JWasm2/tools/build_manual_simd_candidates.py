@@ -326,7 +326,9 @@ def main() -> int:
 	except (OSError, ValueError, KeyError, TypeError) as exc:
 		print(exc, file=sys.stderr)
 		return 2
-	print(f"recorded {len(rows)} unreviewed Intel/AMD SIMD/core/AMD64/media/x87/VMX table forms; completeness remains false")
+	audited_count = sum(row["audit_status"] == "audited" for row in rows)
+	print(f"recorded {len(rows)} Intel/AMD SIMD/core/AMD64/media/x87/VMX table forms; "
+		f"{audited_count} audited, {len(rows) - audited_count} unaudited; completeness remains false")
 	return 0
 
 

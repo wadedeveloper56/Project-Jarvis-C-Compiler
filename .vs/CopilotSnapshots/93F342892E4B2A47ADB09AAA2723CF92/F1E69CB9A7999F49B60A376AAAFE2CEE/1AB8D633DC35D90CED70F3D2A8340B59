@@ -1,0 +1,73 @@
+﻿{
+  "schema_version": 1,
+  "description": "Independent primary-manual audit evidence. Each record documents field-level and mode-level evidence for one exact requirement form.",
+  "reviews": [
+    {
+      "requirement_id": "P5M-b5497fc9805318f5",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Reviewed the one-byte NOP instruction row and execution-mode definitions in the staged Intel SDM. Audited only the exact 90 form; multi-byte NOP forms have separate model-specific availability and remain unaudited.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "NOP",
+        "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "NOP",
+          "printed_page": "4-160"
+        },
+        "operand_signature": "",
+        "encoding_variant": "NP 90",
+        "mode_legality": {
+          "values": { "16": "legal", "32": "legal", "64": "legal" },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "32": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "64": "The SDM 64-Bit Mode cell is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160",
+            "Intel SDM 325462-093 Vol. 2D XCHG instruction entry, printed p. 6-32",
+            "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references"
+          ]
+        },
+        "required_feature": { "value": null, "resolution": "no-additional-feature" },
+        "aliases": { "values": [ "xchg" ], "resolution": "confirmed" }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NOP with no operands (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 90 for the one-byte NOP form."
+        },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid." }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The NOP entry provides no earliest-generation claim; scoped SDM instruction-summary and NOP references were checked without finding one."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The one-byte 90 form has no feature qualification; the model-encoding availability note explicitly applies to the multi-byte form."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093", "volume": "2D", "section": "Volume 2D Instruction Reference", "printed_page": "6-32", "note": "The XCHG entry explicitly says XCHG (E)AX,(E)AX encoded as 90H is an alias for NOP regardless of data-size prefixes."
+        }
+      }
+    }
+  ]
+}

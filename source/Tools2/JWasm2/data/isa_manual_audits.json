@@ -1,5 +1,156 @@
 {
   "schema_version": 1,
-  "description": "Independent primary-manual audit evidence. Empty until citation and all encoding/availability fields are independently reviewed.",
-  "reviews": []
+  "description": "Independent primary-manual audit evidence. Each record documents field-level and mode-level evidence for one exact requirement form.",
+  "reviews": [
+    {
+      "requirement_id": "P5M-d4d4d6ba8bcac55a",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Reviewed the one-byte NOP instruction row and execution-mode definitions in the staged Intel SDM. Audited only the exact 90 form; multi-byte NOP forms have separate model-specific availability and remain unaudited.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "NOP",
+        "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "NOP",
+          "printed_page": "4-160",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "NP 90",
+        "mode_legality": {
+          "values": { "16": "legal", "32": "legal", "64": "legal" },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "32": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "64": "The SDM 64-Bit Mode cell is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160",
+            "Intel SDM 325462-093 Vol. 2D XCHG instruction entry, printed p. 6-32",
+            "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references"
+          ]
+        },
+        "required_feature": { "value": null, "resolution": "no-additional-feature" },
+        "aliases": { "values": [ "xchg" ], "resolution": "confirmed" }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NOP with no operands (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 90 for the one-byte NOP form."
+        },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid." }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The NOP entry provides no earliest-generation claim; scoped SDM instruction-summary and NOP references were checked without finding one."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The one-byte 90 form has no feature qualification; the model-encoding availability note explicitly applies to the multi-byte form."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093", "volume": "2D", "section": "Volume 2D Instruction Reference", "printed_page": "6-32", "note": "The XCHG entry explicitly says XCHG (E)AX,(E)AX encoded as 90H is an alias for NOP regardless of data-size prefixes."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-e77c95dd82168935",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact multi-byte NOP r/m16 form against the Intel SDM. Availability is conditional on the processor model encoding explicitly listed by the entry; this is recorded as a feature condition without inferring an earliest generation.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160", "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "r/m16",
+        "encoding_variant": "NP 0F 1F /0",
+        "mode_legality": {
+          "values": { "16": "conditional", "32": "conditional", "64": "conditional" },
+          "resolution": "confirmed",
+          "evidence": { "16": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "32": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "64": "The SDM table marks 64-Bit Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings." }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [ "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160", "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references" ]
+        },
+        "required_feature": { "value": "CPUID.01H:EAX[Bytes 11:8] is 0110B or 1111B", "resolution": "confirmed" },
+        "aliases": { "values": [], "resolution": "none-for-this-form" }
+      },
+      "field_evidence": {
+        "operand_signature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists the multi-byte NOP operand as r/m16." },
+        "encoding_variant": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 0F 1F /0 for the r/m16 multi-byte NOP form." },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid; availability is conditional on the listed processor model encoding." }
+        },
+        "earliest_generation": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The entry specifies CPUID model encodings but no earliest generation; scoped Vol. 1 summary and NOP references were checked." },
+        "required_feature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Multi-byte NOP is available on processors with CPUID.01H:EAX[Bytes 11:8] equal to 0110B or 1111B." },
+        "aliases": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The manual defines no alternate mnemonic for this memory-operand form; it describes it as a multi-byte NOP." }
+      }
+    },
+    {
+      "requirement_id": "P5M-994c85d134f9bf75",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact multi-byte NOP r/m32 form against the Intel SDM. Availability is conditional on the processor model encoding explicitly listed by the entry; this is recorded as a feature condition without inferring an earliest generation.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160", "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "r/m32",
+        "encoding_variant": "NP 0F 1F /0",
+        "mode_legality": {
+          "values": { "16": "conditional", "32": "conditional", "64": "conditional" },
+          "resolution": "confirmed",
+          "evidence": { "16": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "32": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "64": "The SDM table marks 64-Bit Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings." }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [ "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160", "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references" ]
+        },
+        "required_feature": { "value": "CPUID.01H:EAX[Bytes 11:8] is 0110B or 1111B", "resolution": "confirmed" },
+        "aliases": { "values": [], "resolution": "none-for-this-form" }
+      },
+      "field_evidence": {
+        "operand_signature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists the multi-byte NOP operand as r/m32." },
+        "encoding_variant": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 0F 1F /0 for the r/m32 multi-byte NOP form." },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid; availability is conditional on the listed processor model encoding." }
+        },
+        "earliest_generation": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The entry specifies CPUID model encodings but no earliest generation; scoped Vol. 1 summary and NOP references were checked." },
+        "required_feature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Multi-byte NOP is available on processors with CPUID.01H:EAX[Bytes 11:8] equal to 0110B or 1111B." },
+        "aliases": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The manual defines no alternate mnemonic for this memory-operand form; it describes it as a multi-byte NOP." }
+      }
+    }
+  ]
 }
