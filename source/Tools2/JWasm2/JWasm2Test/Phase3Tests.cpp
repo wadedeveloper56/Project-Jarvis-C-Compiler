@@ -42,6 +42,33 @@ namespace JWasm2Test
 			Assert::IsTrue(map.find("LOCAL") == std::string::npos);
 		}
 
+		TEST_METHOD(EncoderEmitsMovapsLoadAndStoreFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto source_memory = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto destination_memory = bitness == 16 ? "OWORD PTR [bx], xmm0" :
+					bitness == 32 ? "OWORD PTR [eax], xmm0" : "OWORD PTR [rax], xmm0";
+				const std::vector<std::uint8_t> load_memory = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x28, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x28, 0x00 };
+				const std::vector<std::uint8_t> store_memory = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x29, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x29, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ source_memory, load_memory }, { destination_memory, store_memory }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "movaps", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(CoffEmitterWritesSectionDefinitionAuxiliaryRecords)
 		{
 			ObjectModule module;
@@ -3326,6 +3353,29 @@ namespace JWasm2Test
 				}})
 				{
 					AstNode instruction{ AstKind::Instruction, {}, "movdqa", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsAndpsRegisterAndMemoryFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto memory_encoding = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x54, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x54, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ "xmm0, xmm1", { 0x0f, 0x54, 0xc1 } }, { memory_operand, memory_encoding }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "andps", std::string(operands) };
 					std::vector<std::uint8_t> bytes;
 					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 					Assert::IsTrue(bytes == expected);
