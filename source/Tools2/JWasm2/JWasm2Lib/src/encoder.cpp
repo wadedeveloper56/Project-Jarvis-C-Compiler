@@ -957,6 +957,8 @@ namespace jwasm2lib
 			const auto opcode = static_cast<std::uint8_t>(selected->opcode_primary +
 				(has_flag(*selected, EncodingFlag::OpcodeRegister) && !operands.empty() ? operands[0].reg.code & 7 : 0));
 			output.push_back(opcode);
+			if ((normalized_mnemonic == "AAD" || normalized_mnemonic == "AAM") && selected->opcode_secondary)
+				output.push_back(selected->opcode_secondary);
 		}
 
 		if (fixed_modrm)

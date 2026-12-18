@@ -3258,6 +3258,57 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsAadAndAamOnlyOutside64BitMode)
+		{
+			const std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2> cases{{
+				{ "aad", { 0xd5, 0x0a } }, { "aam", { 0xd4, 0x0a } }
+			}};
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				for (const auto& [mnemonic, expected] : cases)
+				{
+					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+
+			for (const auto& [mnemonic, expected] : cases)
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ 64 }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
+				Assert::IsTrue(diagnostics.diagnostics().back().code == DiagCode::CpuFeatureDisabled);
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsFldzAndFsqrtInAllExecutionModes)
+		{
+			const std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2> cases{{
+				{ "fldz", { 0xd9, 0xee } }, { "fsqrt", { 0xd9, 0xfa } }
+			}};
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				for (const auto& [mnemonic, expected] : cases)
+				{
+					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsLahfAndSahfInAllExecutionModes)
 		{
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
