@@ -166,6 +166,7 @@ def extract_feature_rows(text: str, manual: str, volume: str, printed_page: str)
 			"manual_citation": {
 				"manual": manual,
 				"volume": volume,
+				"section": f"Volume {volume} Instruction Reference",
 				"instruction_entry": mnemonic,
 				"printed_page": printed_page,
 			},

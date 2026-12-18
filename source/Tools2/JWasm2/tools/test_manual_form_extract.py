@@ -176,6 +176,7 @@ C V/V AVX512BW Select bytes.
 		self.assertEqual([["xmm", 128], ["rm", 128], ["xmm", 128]], rows[0]["operands"])
 		self.assertEqual("V/V", rows[0]["mode_support"])
 		self.assertEqual("3-595", rows[0]["manual_citation"]["printed_page"])
+		self.assertEqual("Volume 2A Instruction Reference", rows[0]["manual_citation"]["section"])
 		self.assertEqual("not audited", rows[0]["audit_status"])
 
 	def test_extracts_intel_avx_rows_with_wrapped_operands_and_lig_width(self) -> None:

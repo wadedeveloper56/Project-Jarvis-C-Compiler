@@ -1,0 +1,442 @@
+﻿{
+  "schema_version": 1,
+  "description": "Independent primary-manual audit evidence. Each record documents field-level and mode-level evidence for one exact requirement form.",
+  "reviews": [
+    {
+      "requirement_id": "P5M-d4d4d6ba8bcac55a",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Reviewed the one-byte NOP instruction row and execution-mode definitions in the staged Intel SDM. Audited only the exact 90 form; multi-byte NOP forms have separate model-specific availability and remain unaudited.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "NOP",
+        "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "NOP",
+          "printed_page": "4-160",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "NP 90",
+        "mode_legality": {
+          "values": { "16": "legal", "32": "legal", "64": "legal" },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "32": "The SDM Compat/Leg Mode cell is Valid; Vol. 1 section 3.7.4.1 states compatibility mode uses legacy IA-32 16-/32-bit protected-mode semantics.",
+            "64": "The SDM 64-Bit Mode cell is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160",
+            "Intel SDM 325462-093 Vol. 2D XCHG instruction entry, printed p. 6-32",
+            "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references"
+          ]
+        },
+        "required_feature": { "value": null, "resolution": "no-additional-feature" },
+        "aliases": { "values": [ "xchg" ], "resolution": "confirmed" }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NOP with no operands (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 90 for the one-byte NOP form."
+        },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid." }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The NOP entry provides no earliest-generation claim; scoped SDM instruction-summary and NOP references were checked without finding one."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The one-byte 90 form has no feature qualification; the model-encoding availability note explicitly applies to the multi-byte form."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093", "volume": "2D", "section": "Volume 2D Instruction Reference", "printed_page": "6-32", "note": "The XCHG entry explicitly says XCHG (E)AX,(E)AX encoded as 90H is an alias for NOP regardless of data-size prefixes."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-e77c95dd82168935",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact multi-byte NOP r/m16 form against the Intel SDM. Availability is conditional on the processor model encoding explicitly listed by the entry; this is recorded as a feature condition without inferring an earliest generation.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160", "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "r/m16",
+        "encoding_variant": "NP 0F 1F /0",
+        "mode_legality": {
+          "values": { "16": "conditional", "32": "conditional", "64": "conditional" },
+          "resolution": "confirmed",
+          "evidence": { "16": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "32": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "64": "The SDM table marks 64-Bit Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings." }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [ "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160", "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references" ]
+        },
+        "required_feature": { "value": "CPUID.01H:EAX[Bytes 11:8] is 0110B or 1111B", "resolution": "confirmed" },
+        "aliases": { "values": [], "resolution": "none-for-this-form" }
+      },
+      "field_evidence": {
+        "operand_signature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists the multi-byte NOP operand as r/m16." },
+        "encoding_variant": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 0F 1F /0 for the r/m16 multi-byte NOP form." },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid; availability is conditional on the listed processor model encoding." }
+        },
+        "earliest_generation": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The entry specifies CPUID model encodings but no earliest generation; scoped Vol. 1 summary and NOP references were checked." },
+        "required_feature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Multi-byte NOP is available on processors with CPUID.01H:EAX[Bytes 11:8] equal to 0110B or 1111B." },
+        "aliases": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The manual defines no alternate mnemonic for this memory-operand form; it describes it as a multi-byte NOP." }
+      }
+    },
+    {
+      "requirement_id": "P5M-994c85d134f9bf75",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact multi-byte NOP r/m32 form against the Intel SDM. Availability is conditional on the processor model encoding explicitly listed by the entry; this is recorded as a feature condition without inferring an earliest generation.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "instruction_entry": "NOP", "printed_page": "4-160", "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "r/m32",
+        "encoding_variant": "NP 0F 1F /0",
+        "mode_legality": {
+          "values": { "16": "conditional", "32": "conditional", "64": "conditional" },
+          "resolution": "confirmed",
+          "evidence": { "16": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "32": "The SDM table marks Compat/Leg Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings.", "64": "The SDM table marks 64-Bit Mode Valid; the entry limits multi-byte NOP availability to specified CPUID model encodings." }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [ "Intel SDM 325462-093 Vol. 2B NOP instruction entry, printed p. 4-160", "Intel SDM 325462-093 Vol. 1 instruction-set summary and NOP references" ]
+        },
+        "required_feature": { "value": "CPUID.01H:EAX[Bytes 11:8] is 0110B or 1111B", "resolution": "confirmed" },
+        "aliases": { "values": [], "resolution": "none-for-this-form" }
+      },
+      "field_evidence": {
+        "operand_signature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists the multi-byte NOP operand as r/m32." },
+        "encoding_variant": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The opcode table lists NP 0F 1F /0 for the r/m32 multi-byte NOP form." },
+        "mode_legality": {
+          "16": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "32": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Compat/Leg Mode is Valid; availability is conditional on the listed processor model encoding." },
+          "64": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "64-Bit Mode is Valid; availability is conditional on the listed processor model encoding." }
+        },
+        "earliest_generation": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The entry specifies CPUID model encodings but no earliest generation; scoped Vol. 1 summary and NOP references were checked." },
+        "required_feature": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "Multi-byte NOP is available on processors with CPUID.01H:EAX[Bytes 11:8] equal to 0110B or 1111B." },
+        "aliases": { "manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": "4-160", "note": "The manual defines no alternate mnemonic for this memory-operand form; it describes it as a multi-byte NOP." }
+      }
+    },
+    {
+      "requirement_id": "P5M-2e3dd3b0b9f9aef8",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless CLC form against the Intel SDM instruction entry, including encoding, mode cells, feature/alias scope, and generation search scope.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLC","printed_page":"3-140"},
+      "verified_values": {
+        "manual_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLC","printed_page":"3-140","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"", "encoding_variant":"F8",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 16-bit semantics.","32":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 32-bit semantics.","64":"64-Bit Mode is Valid."}},
+        "earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A CLC entry, printed p. 3-140","Intel SDM 325462-093 Vol. 1 instruction-set summary and CLC references"]},
+        "required_feature":{"value":null,"resolution":"no-additional-feature"}, "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"CLC opcode row has Op/En ZO and no operands."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"Opcode row specifies F8 for CLC."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"64-Bit Mode is Valid."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"CLC entry and scoped Vol. 1 instruction-set summary/references provide no earliest-generation claim."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"CLC entry specifies no additional feature qualification."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-140","note":"CLC entry defines no alternate mnemonic for this form."}
+      }
+    },
+    {
+      "requirement_id": "P5M-4ec054e13a25ce42",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless CLD form against the Intel SDM instruction entry, including encoding, mode cells, feature/alias scope, and generation search scope.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLD","printed_page":"3-141"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLD","printed_page":"3-141","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"FC","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 16-bit semantics.","32":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 32-bit semantics.","64":"64-Bit Mode is Valid."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A CLD entry, printed p. 3-141","Intel SDM 325462-093 Vol. 1 instruction-set summary and CLD references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"CLD opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"Opcode row specifies FC for CLD."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"64-Bit Mode is Valid."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"CLD entry and scoped Vol. 1 instruction-set summary/references provide no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"CLD entry specifies no additional feature qualification."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-141","note":"CLD entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-5981b45d9de096f5",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless CMC form against the Intel SDM instruction entry, including encoding, mode cells, feature/alias scope, and generation search scope.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CMC","printed_page":"3-156"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CMC","printed_page":"3-156","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"F5","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 16-bit semantics.","32":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 32-bit semantics.","64":"64-Bit Mode is Valid."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A CMC entry, printed p. 3-156","Intel SDM 325462-093 Vol. 1 instruction-set summary and CMC references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"CMC opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"Opcode row specifies F5 for CMC."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"64-Bit Mode is Valid."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"CMC entry and scoped Vol. 1 instruction-set summary/references provide no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"CMC entry specifies no additional feature qualification."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-156","note":"CMC entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-1ba8130ce1ab1dca",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless STC form against the Intel SDM instruction entry, including encoding, mode cells, feature/alias scope, and generation search scope.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STC","printed_page":"4-672"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STC","printed_page":"4-672","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"F9","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 16-bit semantics.","32":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 32-bit semantics.","64":"64-Bit Mode is Valid."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2B STC entry, printed p. 4-672","Intel SDM 325462-093 Vol. 1 instruction-set summary and STC references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"STC opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"Opcode row specifies F9 for STC."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"64-Bit Mode is Valid."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"STC entry and scoped Vol. 1 instruction-set summary/references provide no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"STC entry specifies no additional feature qualification."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-672","note":"STC entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-e1997fa43699066c",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless STD form against the Intel SDM instruction entry, including encoding, mode cells, feature/alias scope, and generation search scope.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STD","printed_page":"4-673"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STD","printed_page":"4-673","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"FD","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 16-bit semantics.","32":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy 32-bit semantics.","64":"64-Bit Mode is Valid."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2B STD entry, printed p. 4-673","Intel SDM 325462-093 Vol. 1 instruction-set summary and STD references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"STD opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"Opcode row specifies FD for STD."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 16-bit legacy semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 covers 32-bit legacy semantics."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"64-Bit Mode is Valid."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"STD entry and scoped Vol. 1 instruction-set summary/references provide no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"STD entry specifies no additional feature qualification."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-673","note":"STD entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-71baa59909a902ce",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless CLI form against the Intel SDM. The mode cells establish encoding validity; privilege-dependent IF/VIF behavior and possible #GP outcomes are not treated as mode illegality.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLI","printed_page":"3-148"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"CLI","printed_page":"3-148","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"FA","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; the CLI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.","32":"Compat/Leg Mode is Valid; the CLI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.","64":"64-Bit Mode is Valid; the SDM applies protected-mode privilege checks, which may raise #GP."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A CLI entry, printed p. 3-148","Intel SDM 325462-093 Vol. 1 sections 7.3.13.3 and 20.4, and instruction-set references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"CLI opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"Opcode row specifies FA for CLI."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"64-Bit Mode is Valid; protected-mode privilege checks may raise #GP."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"CLI entry and scoped Vol. 1 sections/instruction references contain no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"CLI entry specifies no additional ISA feature requirement; privilege level is an execution condition, not an ISA feature."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-148","note":"CLI entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-b6f9f0ba1c38009b",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless STI form against the Intel SDM. The mode cells establish encoding validity; privilege-dependent IF/VIF behavior and possible #GP outcomes are not treated as mode illegality.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STI","printed_page":"4-674"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"STI","printed_page":"4-674","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"FB","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; the STI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.","32":"Compat/Leg Mode is Valid; the STI decision table specifies IF/VIF behavior and privilege-dependent #GP conditions.","64":"64-Bit Mode is Valid; the SDM applies protected-mode privilege checks, which may raise #GP."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2B STI entry, printed pp. 4-674 to 4-675","Intel SDM 325462-093 Vol. 1 sections 7.3.13.3 and 20.4, and instruction-set references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"STI opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"Opcode row specifies FB for STI."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"Compat/Leg Mode is Valid; decision table gives real-address and protected-mode outcomes."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"64-Bit Mode is Valid; protected-mode privilege checks may raise #GP."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"STI entry and scoped Vol. 1 sections/instruction references contain no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"STI entry specifies no additional ISA feature requirement; privilege level is an execution condition, not an ISA feature."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-674","note":"STI entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-16ccecd53a85e0d5",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless PAUSE form against the Intel SDM. Recorded its Pentium 4 introduction and the manual's separate backward-compatible NOP behavior on earlier IA-32 processors; the exact candidate remains F3 90.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"PAUSE","printed_page":"4-226"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"PAUSE","printed_page":"4-226","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"F3 90","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; the entry states behavior is the same in non-64-bit modes.","32":"Compat/Leg Mode is Valid; the entry states behavior is the same in non-64-bit modes.","64":"64-Bit Mode is Valid; operation is the same in 64-bit mode."}},"earliest_generation":{"value":"Pentium 4","resolution":"confirmed"},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"PAUSE opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"Opcode row specifies F3 90 for PAUSE."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"Compat/Leg Mode is Valid; PAUSE has the same operation in non-64-bit modes."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"Compat/Leg Mode is Valid; PAUSE has the same operation in non-64-bit modes."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"64-Bit Mode is Valid; PAUSE has the same operation in 64-bit mode."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"The entry explicitly states PAUSE was introduced in Pentium 4 processors; earlier IA-32 processors execute it like NOP."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"The PAUSE entry states no additional CPUID feature requirement; its Pentium 4 introduction and backward-compatible behavior are documented in the description."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-226","note":"The exact F3 90 form is PAUSE; the XCHG 90H alias note applies to byte 90H and does not define an alternate mnemonic for this prefixed form."}}
+    },
+    {
+      "requirement_id": "P5M-054d8d8114bacff0",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless WBINVD form against the Intel SDM. The mode cells establish encoding validity; CPL=0 and #GP are recorded as runtime privilege conditions. The entry states support begins with Intel486.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","instruction_entry":"WBINVD","printed_page":"6-2"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","instruction_entry":"WBINVD","printed_page":"6-2","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"0F 09","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; WBINVD operation is the same in non-64-bit modes.","32":"Compat/Leg Mode is Valid; WBINVD operation is the same in non-64-bit modes.","64":"64-Bit Mode is Valid; protected-mode execution requires CPL 0 and may #GP otherwise."}},"earliest_generation":{"value":"Intel486","resolution":"confirmed"},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"WBINVD opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"Opcode row specifies 0F 09 for WBINVD."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"Compat/Leg Mode is Valid; the entry states operation is the same in non-64-bit modes."},"32":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"Compat/Leg Mode is Valid; the entry states operation is the same in non-64-bit modes."},"64":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"64-Bit Mode is Valid; protected-mode CPL must be zero to execute and otherwise #GP may occur."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"IA-32 Architecture Compatibility states WBINVD is not supported on IA-32 processors earlier than Intel486."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"WBINVD entry specifies no additional ISA feature flag; privilege is an execution requirement, not a feature flag."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2D","section":"Volume 2D Instruction Reference","printed_page":"6-2","note":"WBINVD entry defines no alternate mnemonic for this exact form."}}
+    },
+    {
+      "requirement_id": "P5M-86f2449acbad4165",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless LAHF form. The SDM confirms legacy/compat availability and makes 64-bit availability conditional on CPUID.80000001H:ECX[0] (LAHF_SAHF_64).",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"LAHF","printed_page":"3-532"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"LAHF","printed_page":"3-532","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"9F","mode_legality":{"values":{"16":"legal","32":"legal","64":"conditional"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 says LAHF is available in non-64-bit modes regardless of the feature flag.","32":"Compat/Leg Mode is Valid; Vol. 1 says LAHF is available in non-64-bit modes regardless of the feature flag.","64":"64-Bit Mode is valid only when CPUID.80000001H:ECX[0] (LAHF_SAHF_64) is 1; otherwise #UD."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A LAHF entry, printed p. 3-532","Intel SDM 325462-093 Vol. 1 sections 7.3.14 and 21.6.1 feature table"]},"required_feature":{"value":"CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode","resolution":"confirmed"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"LAHF opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"Opcode row specifies 9F for LAHF."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"64-Bit Mode is valid only when CPUID.80000001H:ECX[0] is 1; otherwise #UD."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"The entry and scoped Vol. 1 sections/feature table give no earliest processor generation."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"Vol. 1 section 7.3.14 and Table 21-90 identify CPUID.80000001H:ECX[0], LAHF_SAHF_64, as the 64-bit support bit; it is not required in other modes."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-532","note":"The LAHF entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-494b3ad50b714610",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless SAHF form. The SDM confirms legacy/compat availability and makes 64-bit availability conditional on CPUID.80000001H:ECX[0] (LAHF_SAHF_64).",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"SAHF","printed_page":"4-601"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"SAHF","printed_page":"4-601","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"9E","mode_legality":{"values":{"16":"legal","32":"legal","64":"conditional"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 says SAHF is available in non-64-bit modes regardless of the feature flag.","32":"Compat/Leg Mode is Valid; Vol. 1 says SAHF is available in non-64-bit modes regardless of the feature flag.","64":"64-Bit Mode is valid only when CPUID.80000001H:ECX[0] (LAHF_SAHF_64) is 1; otherwise #UD."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2B SAHF entry, printed p. 4-601","Intel SDM 325462-093 Vol. 1 sections 7.3.14 and 21.6.1 feature table"]},"required_feature":{"value":"CPUID.80000001H:ECX[0] (LAHF_SAHF_64) in 64-bit mode","resolution":"confirmed"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"SAHF opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"Opcode row specifies 9E for SAHF."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"Compat/Leg Mode is Valid; Vol. 1 says non-64-bit support is independent of LAHF_SAHF_64."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"64-Bit Mode is valid only when CPUID.80000001H:ECX[0] is 1; otherwise #UD."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"The entry and scoped Vol. 1 sections/feature table give no earliest processor generation."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"Vol. 1 section 7.3.14 and Table 21-90 identify CPUID.80000001H:ECX[0], LAHF_SAHF_64, as the 64-bit support bit; it is not required in other modes."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-601","note":"The SAHF entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-75888d7de5a7ebe2",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless INVD form. The SDM confirms encoding validity in all listed modes and Intel486 availability; CPL, processor-protection, and BIOS-state restrictions are runtime execution conditions, not encoding-mode exclusions.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"INVD","printed_page":"3-483"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"INVD","printed_page":"3-483","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"0F 08","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; operation is the same in non-64-bit modes.","32":"Compat/Leg Mode is Valid; operation is the same in non-64-bit modes.","64":"64-Bit Mode is Valid; protected-mode execution requires CPL 0, with further documented processor-state restrictions."}},"earliest_generation":{"value":"Intel486","resolution":"confirmed"},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"INVD opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"Opcode row specifies 0F 08 for INVD."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"Compat/Leg Mode is Valid; entry states operation is the same in non-64-bit modes."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"Compat/Leg Mode is Valid; entry states operation is the same in non-64-bit modes."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"64-Bit Mode is Valid; protected-mode execution requires CPL 0 and processor-protection conditions may prevent execution."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"IA-32 Architecture Compatibility states INVD is not supported on IA-32 processors earlier than Intel486."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"The entry lists no general ISA feature flag; CPUID.07H.01H:EAX[30] is a processor-specific INVD execution restriction, not a feature required to use the instruction."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-483","note":"INVD entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-462cefa5e4c4813b",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless HLT form against the Intel SDM. Mode cells indicate encoding availability; CPL=0 and possible #GP in protected/virtual-8086 modes are runtime privilege conditions.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"HLT","printed_page":"3-439"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"HLT","printed_page":"3-439","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"F4","mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; real-address execution has no privilege restriction, while protected/virtual-8086 execution requires CPL 0.","32":"Compat/Leg Mode is Valid; protected/virtual-8086 execution requires CPL 0 and otherwise may #GP.","64":"64-Bit Mode is Valid; protected-mode execution requires CPL 0 and otherwise may #GP."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A HLT entry, printed p. 3-439","Intel SDM 325462-093 Vol. 1 instruction-set summary and HLT references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"HLT opcode row has Op/En ZO and no operands."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"Opcode row specifies F4 for HLT."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"Compat/Leg Mode is Valid; real-address mode has no privilege exception, while protected and virtual-8086 modes require privilege level zero."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"Compat/Leg Mode is Valid; protected and virtual-8086 modes raise #GP when CPL is not zero."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"64-Bit Mode is Valid; the entry applies protected-mode privilege checks, requiring CPL zero."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"The HLT entry and scoped Vol. 1 instruction-set summary/references make no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"The HLT entry specifies no additional ISA feature requirement."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-439","note":"The HLT entry defines no alternate mnemonic for this form."}}
+    },
+    {
+      "requirement_id": "P5M-7c4ce7aca22e5d27",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless AAD mnemonic form with implicit decimal base 10. The generalized D5 imm8 form is distinct and remains outside this record.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"AAD","printed_page":"3-3"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"AAD","printed_page":"3-3","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"D5 0A","mode_legality":{"values":{"16":"legal","32":"legal","64":"illegal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; AAD executes in legacy mode.","32":"Compat/Leg Mode is Valid; AAD executes in compatibility mode.","64":"64-bit Mode cell is Invalid; operation text says #UD in 64-bit mode."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A AAD entry, printed p. 3-3","Intel SDM 325462-093 Vol. 1 instruction-set summary and AAD references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"AAD mnemonic opcode row has Op/En ZO and no explicit operands; the decimal base is implicit."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"Opcode row specifies D5 0A for AAD; D5 ib is listed separately as the generalized form."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"Compat/Leg Mode is Valid; operation text says the instruction executes in legacy mode."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"Compat/Leg Mode is Valid; operation text says the instruction executes in compatibility mode."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"64-bit Mode is Invalid; operation text specifies #UD in 64-bit mode."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"AAD entry and scoped Vol. 1 instruction-set summary/references make no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"AAD entry specifies no additional ISA feature requirement for the D5 0A mnemonic form."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-3","note":"The entry identifies AAD as the decimal mnemonic and does not specify another mnemonic for this exact form."}}
+    },
+    {
+      "requirement_id": "P5M-714b4a1ebd0b9df8",
+      "review_type": "independent-primary-manual-audit", "reviewer": "GitHub Copilot (automated primary-manual review)", "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless AAM mnemonic form with implicit decimal base 10. The generalized D4 imm8 form is distinct and remains outside this record.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"AAM","printed_page":"3-5"},
+      "verified_values": {"manual_locator":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"AAM","printed_page":"3-5","status":"locator recorded; independent citation audit pending"},"operand_signature":"","encoding_variant":"D4 0A","mode_legality":{"values":{"16":"legal","32":"legal","64":"illegal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; AAM executes in legacy mode.","32":"Compat/Leg Mode is Valid; AAM executes in compatibility mode.","64":"64-bit Mode cell is Invalid; operation text says #UD in 64-bit mode."}},"earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A AAM entry, printed p. 3-5","Intel SDM 325462-093 Vol. 1 instruction-set summary and AAM references"]},"required_feature":{"value":null,"resolution":"no-additional-feature"},"aliases":{"values":[],"resolution":"none-for-this-form"}},
+      "field_evidence": {"operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"AAM mnemonic opcode row has Op/En ZO and no explicit operands; the decimal base is implicit."},"encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"Opcode row specifies D4 0A for AAM; D4 ib is listed separately as the generalized form."},"mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"Compat/Leg Mode is Valid; operation text says the instruction executes in legacy mode."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"Compat/Leg Mode is Valid; operation text says the instruction executes in compatibility mode."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"64-bit Mode is Invalid; operation text specifies #UD in 64-bit mode."}},"earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"AAM entry and scoped Vol. 1 instruction-set summary/references make no earliest-generation claim."},"required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"AAM entry specifies no additional ISA feature requirement for the D4 0A mnemonic form."},"aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-5","note":"The entry identifies AAM as the decimal mnemonic and does not specify another mnemonic for this exact form."}}
+    },
+    {
+      "requirement_id": "P5M-92c704778d01e8c0",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless FLDZ form against the Intel SDM instruction entry and scoped generation references.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ","printed_page":"3-354"},
+      "verified_values": {
+        "manual_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ","printed_page":"3-354","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"",
+        "encoding_variant":"D9 EE",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics.","32":"Compat/Leg Mode is Valid.","64":"64-Bit Mode is Valid; the entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A FLDZ entry, printed p. 3-354","Intel SDM 325462-093 Vol. 1 instruction-set summary and FLDZ references"]},
+        "required_feature":{"value":null,"resolution":"no-additional-feature"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"FLDZ opcode row has no explicit operands; operation pushes the +0.0 constant onto the FPU register stack."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Opcode row specifies D9 EE for FLDZ."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Compat/Leg Mode is Valid."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"64-Bit Mode is Valid; entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The entry and scoped Vol. 1 instruction-set summary/references make no earliest-generation claim."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The entry specifies no additional ISA feature flag for FLDZ."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The table lists FLDZ as the mnemonic for this exact opcode and specifies no alternate mnemonic."}
+      }
+    },
+    {
+      "requirement_id": "P5M-dfdef403148b162f",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless FSQRT form against the Intel SDM instruction entry and scoped generation references.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FSQRT","printed_page":"3-384"},
+      "verified_values": {
+        "manual_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FSQRT","printed_page":"3-384","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"",
+        "encoding_variant":"D9 FA",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics.","32":"Compat/Leg Mode is Valid.","64":"64-Bit Mode is Valid; the entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A FSQRT entry, printed p. 3-384","Intel SDM 325462-093 Vol. 1 instruction-set summary and FSQRT references"]},
+        "required_feature":{"value":null,"resolution":"no-additional-feature"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"FSQRT operates on ST(0) and has no explicit operands in the opcode row."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"Opcode row specifies D9 FA for FSQRT."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"Compat/Leg Mode is Valid."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"64-Bit Mode is Valid; entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"The entry and scoped Vol. 1 instruction-set summary/references make no earliest-generation claim."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"The entry specifies no additional ISA feature flag for FSQRT."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-384","note":"The entry defines no alternate mnemonic for this exact form."}
+      }
+    },
+    {
+      "requirement_id": "P5M-282e3fb0d64084ad",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact operandless FLD1 form against the Intel SDM instruction entry and scoped generation references.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ","printed_page":"3-354"},
+      "verified_values": {
+        "manual_locator": {"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","instruction_entry":"FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ","printed_page":"3-354","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"",
+        "encoding_variant":"D9 E8",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics.","32":"Compat/Leg Mode is Valid.","64":"64-Bit Mode is Valid; the entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"value":null,"resolution":"not-specified-in-primary-manual","search_scope":["Intel SDM 325462-093 Vol. 2A FLD1 entry, printed p. 3-354","Intel SDM 325462-093 Vol. 1 instruction-set summary and FLD1 references"]},
+        "required_feature":{"value":null,"resolution":"no-additional-feature"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"FLD1 opcode row has no explicit operands; operation pushes +1.0 onto the FPU register stack."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Opcode row specifies D9 E8 for FLD1."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 describes legacy IA-32 execution semantics."},"32":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"Compat/Leg Mode is Valid."},"64":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"64-Bit Mode is Valid; entry states operation is the same in non-64-bit and 64-bit modes."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The entry says constants match those produced by Intel 8087 and Intel 287 when rounding to nearest, but does not state first supported generation; the scoped Vol. 1 summary/references make no earliest-generation claim."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The entry specifies no additional ISA feature flag for FLD1."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2A","section":"Volume 2A Instruction Reference","printed_page":"3-354","note":"The table lists FLD1 as the mnemonic for this exact opcode and specifies no alternate mnemonic."}
+      }
+    },
+    {
+      "requirement_id": "P5M-3d603d83579c3b0f",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact Intel MOVDQA xmm1, xmm2/m128 load form, including its SSE2 feature requirement, mode availability, and documented Pentium 4 introduction of SSE2.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVDQA","printed_page":"4-59"},
+      "verified_values": {
+        "manual_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVDQA","printed_page":"4-59","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"xmm1, xmm2/m128",
+        "encoding_variant":"66 0F 6F /r",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"The SDM support column is V/V for 64/32-bit mode; Compat/Leg mode includes 16-bit legacy execution.","32":"The SDM support column is V/V for 64/32-bit mode.","64":"The SDM support column is V/V for 64/32-bit mode."}},
+        "earliest_generation":{"value":"Intel Pentium 4","resolution":"confirmed"},
+        "required_feature":{"value":"SSE2","resolution":"confirmed"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The exact table row is MOVDQA xmm1, xmm2/m128; the reverse-direction row is a separate form."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The load row specifies 66 0F 6F /r."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The row's 64/32 support column is V/V; the Intel SDM Compat/Leg mode includes 16-bit legacy execution."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The row's 64/32 mode support column is V/V."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The row's 64/32 mode support column is V/V."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"1","section":"2.1.7 The Intel Pentium 4 Processor Family","printed_page":"2-3","note":"The SDM states the Intel Pentium 4 processor introduced SSE2; MOVDQA's instruction row lists SSE2 as its CPUID feature flag."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The MOVDQA instruction table row lists SSE2 in the CPUID Feature Flag column."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-59","note":"The table gives MOVDQA as the mnemonic for this legacy SSE2 form; VMOVDQA is a distinct VEX encoding, not an alias for this exact form."}
+      }
+    },
+    {
+      "requirement_id": "P5M-5f2cf7f0bc4b2d9d",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact Intel MOVUPS load form xmm1, xmm2/m128 against the instruction row and SSE generation reference.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVUPS","printed_page":"4-126"},
+      "verified_values": {
+        "manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVUPS","printed_page":"4-126","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"xmm1, xmm2/m128",
+        "encoding_variant":"NP 0F 10 /r",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"The SDM row shows V/V support for 64/32-bit modes; Compat/Leg execution includes legacy 16-bit mode.","32":"The row's 64/32-bit support is V/V.","64":"The row's 64/32-bit support is V/V."}},
+        "earliest_generation":{"value":"Intel Pentium III","resolution":"confirmed"},
+        "required_feature":{"value":"SSE","resolution":"confirmed"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The exact row is MOVUPS xmm1, xmm2/m128; the reverse direction is separately listed."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The load row specifies NP 0F 10 /r."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"V/V is the SDM 64/32 support; the instruction is in the Compat/Leg legacy execution environment for 16-bit code."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"64/32-bit support column is V/V."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"64/32-bit support column is V/V."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"3B","section":"25.6 Streaming SIMD Extensions (SSE)","printed_page":"25-3","note":"The SDM states SSE was introduced in the Pentium III processor; this row requires SSE."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The MOVUPS row lists SSE in the CPUID Feature Flag column."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The row identifies this exact legacy encoding as MOVUPS; VMOVUPS rows use distinct VEX encodings."}
+      }
+    },
+    {
+      "requirement_id": "P5M-f4be90da7b551c3d",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2026-12-17",
+      "evidence_note": "Audited the exact Intel MOVUPS store form xmm2/m128, xmm1 against the instruction row and SSE generation reference.",
+      "primary_manual_evidence_locator": {"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVUPS","printed_page":"4-126"},
+      "verified_values": {
+        "manual_locator":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","instruction_entry":"MOVUPS","printed_page":"4-126","status":"locator recorded; independent citation audit pending"},
+        "operand_signature":"xmm2/m128, xmm1",
+        "encoding_variant":"NP 0F 11 /r",
+        "mode_legality":{"values":{"16":"legal","32":"legal","64":"legal"},"resolution":"confirmed","evidence":{"16":"The SDM row shows V/V support for 64/32-bit modes; Compat/Leg execution includes legacy 16-bit mode.","32":"The row's 64/32-bit support is V/V.","64":"The row's 64/32-bit support is V/V."}},
+        "earliest_generation":{"value":"Intel Pentium III","resolution":"confirmed"},
+        "required_feature":{"value":"SSE","resolution":"confirmed"},
+        "aliases":{"values":[],"resolution":"none-for-this-form"}
+      },
+      "field_evidence": {
+        "operand_signature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The exact row is MOVUPS xmm2/m128, xmm1; the load direction is separately listed."},
+        "encoding_variant":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The store row specifies NP 0F 11 /r."},
+        "mode_legality":{"16":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"V/V is the SDM 64/32 support; the instruction is in the Compat/Leg legacy execution environment for 16-bit code."},"32":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"64/32-bit support column is V/V."},"64":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"64/32-bit support column is V/V."}},
+        "earliest_generation":{"manual":"intel-sdm-325462-093","volume":"3B","section":"25.6 Streaming SIMD Extensions (SSE)","printed_page":"25-3","note":"The SDM states SSE was introduced in the Pentium III processor; this row requires SSE."},
+        "required_feature":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The MOVUPS row lists SSE in the CPUID Feature Flag column."},
+        "aliases":{"manual":"intel-sdm-325462-093","volume":"2B","section":"Volume 2B Instruction Reference","printed_page":"4-126","note":"The row identifies this exact legacy encoding as MOVUPS; VMOVUPS rows use distinct VEX encodings."}
+      }
+    }
+  ]
+
+}

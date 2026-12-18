@@ -3289,10 +3289,10 @@ namespace JWasm2Test
 			}
 		}
 
-		TEST_METHOD(EncoderEmitsFldzAndFsqrtInAllExecutionModes)
+		TEST_METHOD(EncoderEmitsFld1FldzAndFsqrtInAllExecutionModes)
 		{
-			const std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2> cases{{
-				{ "fldz", { 0xd9, 0xee } }, { "fsqrt", { 0xd9, 0xfa } }
+			const std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 3> cases{{
+				{ "fld1", { 0xd9, 0xe8 } }, { "fldz", { 0xd9, 0xee } }, { "fsqrt", { 0xd9, 0xfa } }
 			}};
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
 			{
@@ -3304,6 +3304,64 @@ namespace JWasm2Test
 					std::vector<std::uint8_t> bytes;
 					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
 					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsMovdqaRegisterAndMemoryFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const std::vector<std::uint8_t> memory_encoding = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x66, 0x0f, 0x6f, 0x07 } :
+					std::vector<std::uint8_t>{ 0x66, 0x0f, 0x6f, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ "xmm0, xmm1", { 0x66, 0x0f, 0x6f, 0xc1 } },
+					{ memory_operand, memory_encoding }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "movdqa", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsMovupsLoadAndStoreFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto source_memory = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto destination_memory = bitness == 16 ? "OWORD PTR [bx], xmm0" :
+					bitness == 32 ? "OWORD PTR [eax], xmm0" : "OWORD PTR [rax], xmm0";
+				const std::vector<std::uint8_t> load_memory = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x10, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x10, 0x00 };
+				const std::vector<std::uint8_t> store_memory = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x11, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x11, 0x00 };
+				const std::array<std::pair<std::string_view, bool>, 2> forms{{
+					{ source_memory, false },
+					{ destination_memory, true }
+				}};
+				for (std::size_t i = 0; i < forms.size(); ++i)
+				{
+					const bool store = forms[i].second;
+					AstNode instruction{ AstKind::Instruction, {}, "movups", std::string(forms[i].first) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					const auto& expected = store ? store_memory : load_memory;
+					Assert::AreEqual(expected.size(), bytes.size());
+					for (std::size_t byte = 0; byte < expected.size(); ++byte)
+						Assert::AreEqual(expected[byte], bytes[byte]);
 				}
 				Assert::IsFalse(diagnostics.has_errors());
 			}
