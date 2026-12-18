@@ -3230,6 +3230,34 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsInvdInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "invd", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x0f, 0x08 }));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsHltInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, "hlt", {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0xf4 }));
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsLahfAndSahfInAllExecutionModes)
 		{
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
