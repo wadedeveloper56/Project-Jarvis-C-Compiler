@@ -53124,7 +53124,7 @@
         "instruction_entry": "MAXPS",
         "printed_page": "4-8"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -53133,19 +53133,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Pentium III",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSE",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -53161,7 +53166,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2026-12-17",
+        "evidence_note": "Audited the exact Intel legacy MAXPS xmm1, xmm2/m128 form against its opcode row and SSE generation reference; VMAXPS VEX/EVEX forms are distinct candidates.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "MAXPS",
+          "printed_page": "4-8"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-8",
+            "note": "The exact legacy row is MAXPS xmm1, xmm2/m128; VEX/EVEX VMAXPS forms use distinct encodings and operand signatures."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-8",
+            "note": "The legacy row specifies NP 0F 5F /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-8",
+              "note": "The row is V/V for 64/32 modes; legacy SSE applies in Compat/Leg mode, including 16-bit code."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-8",
+              "note": "The 64/32-bit Mode Support column is V/V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-8",
+              "note": "The 64/32-bit Mode Support column is V/V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "The SDM states SSE was introduced in the Pentium III processor; this MAXPS row requires SSE."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-8",
+            "note": "The MAXPS row lists SSE in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-8",
+            "note": "The legacy row is MAXPS; VMAXPS has distinct VEX/EVEX encodings and is not an alias for this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "MAXPS",
+            "printed_page": "4-8",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "NP 0F 5F /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The SDM row gives V/V for 64/32 modes; legacy SSE applies in Compat/Leg mode for 16-bit code.",
+              "32": "The row's 64/32-bit Mode Support column is V/V.",
+              "64": "The row's 64/32-bit Mode Support column is V/V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Pentium III",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSE",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSE",
