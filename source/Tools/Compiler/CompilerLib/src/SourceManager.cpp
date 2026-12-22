@@ -1,4 +1,4 @@
-#include "jwcc2/SourceManager.h"
+#include "compiler/SourceManager.h"
 
 #include <algorithm>
 #include <fstream>

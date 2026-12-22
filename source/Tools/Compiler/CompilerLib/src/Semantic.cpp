@@ -1,4 +1,4 @@
-#include "jwcc2/Semantic.h"
+#include "compiler/Semantic.h"
 
 #include <algorithm>
 #include <charconv>

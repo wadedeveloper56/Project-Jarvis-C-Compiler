@@ -1,4 +1,4 @@
-#include "jwcc2/Compiler.h"
+#include "compiler/Compiler.h"
 
 #include <iostream>
 #include <string>

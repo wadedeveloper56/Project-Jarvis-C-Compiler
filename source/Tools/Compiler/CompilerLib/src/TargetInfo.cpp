@@ -1,4 +1,4 @@
-#include "jwcc2/TargetInfo.h"
+#include "compiler/TargetInfo.h"
 
 namespace jwcc2
 {

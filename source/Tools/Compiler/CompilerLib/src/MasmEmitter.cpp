@@ -1,7 +1,7 @@
-#include "jwcc2/MasmEmitter.h"
+#include "compiler/MasmEmitter.h"
 
-#include "jwcc2/TargetInfo.h"
-#include "jwcc2/Token.h"
+#include "compiler/TargetInfo.h"
+#include "compiler/Token.h"
 
 #include <algorithm>
 #include <charconv>

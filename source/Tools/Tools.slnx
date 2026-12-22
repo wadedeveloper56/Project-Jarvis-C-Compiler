@@ -34,15 +34,14 @@
     <File Path="JWasm2/tools/test_manual_form_extract.py" />
   </Folder>
   <Folder Name="/C Compiler/">
-    <File Path="../../.copilot/plans/jwcc2-architecture.md" />
-    <File Path=".github/instructions/jwcc2.instructions.md" />
-    <File Path="JWcc2/agent mode prompts.md" />
-    <File Path="JWcc2/copilot-instructions.md" />
-    <File Path="JWcc2/plan mode prompt.md" />
-    <File Path="JWcc2/README.md" />
-    <Project Path="JWcc2/JWcc2/JWcc2.vcxproj" Id="1ed949b6-2b06-4001-9b80-f62d0b471f30" />
-    <Project Path="JWcc2/JWcc2Lib/JWcc2Lib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
-    <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
+    <File Path="Compiler/agent mode prompts.md" />
+    <File Path="Compiler/copilot-instructions.md" />
+    <File Path="Compiler/missing-pieces.md" />
+    <File Path="Compiler/plan mode prompt.md" />
+    <File Path="Compiler/README.md" />
+    <Project Path="Compiler/Compiler/Compiler.vcxproj" Id="1ed949b6-2b06-4001-9b80-f62d0b471f30" />
+    <Project Path="Compiler/CompilerLib/CompilerLib.vcxproj" Id="246c9511-2e84-4c28-8356-76711e284f46" />
+    <Project Path="Compiler/CompilerTest/CompilerTest.vcxproj" Id="b4f504d2-328d-8420-a5e2-71508b4938d4" />
   </Folder>
   <Folder Name="/Dump/">
     <Project Path="Dump/Arguments/Arguments.vcxproj" Id="9f695958-67a8-42be-884f-2f9d616e6ab5" />

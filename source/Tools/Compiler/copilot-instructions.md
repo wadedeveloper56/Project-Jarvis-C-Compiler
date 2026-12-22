@@ -1,14 +1,14 @@
 ---
-applyTo: "jwcc2/**"
+applyTo: "compiler/**"
 ---
 # jwcc2 Compiler Engineering Standards
 
 ## Clean-Room & Solution Architecture Rules
-- **Build From Scratch:** You are implementing **jwcc2** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `jwcc2/`, `jwcc2lib/`, and `jwcc2test/`.
+- **Build From Scratch:** You are implementing **jwcc2** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `compiler/`, `jwcc2lib/`, and `jwcc2test/`.
 - **Strict 3-Project Separation:**
-  1. **`jwcc2/jwcc2lib` (Static Library):** Contains 100% of the compiler engine.
-  2. **`jwcc2/jwcc2` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `jwcc2lib` and returns its exit code. Zero compiler logic is permitted in `jwcc2`.
-  3. **`jwcc2/jwcc2test` (Test Executable):** Unit and integration test suite linking solely against `jwcc2lib`.
+  1. **`compiler/jwcc2lib` (Static Library):** Contains 100% of the compiler engine.
+  2. **`compiler/jwcc2` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `jwcc2lib` and returns its exit code. Zero compiler logic is permitted in `jwcc2`.
+  3. **`compiler/jwcc2test` (Test Executable):** Unit and integration test suite linking solely against `jwcc2lib`.
 - **Compiler Flags:** Configure all three `.vcxproj` files with `<LanguageStandard>stdcpp20</LanguageStandard>`, `<WarningLevel>Level4</WarningLevel>`, and `<TreatWarningAsError>true</TreatWarningAsError>`.
 
 ## C++20 Coding Conventions
@@ -41,15 +41,15 @@ applyTo: "jwcc2/**"
 - Never leave stubbed `TODO` placeholders in relocation math, archive indexing, or checksum routines.
 
 ## Directory Architecture
-- `jwcc2/jwcc2/`: Thin C++20 CLI entry point (`main.cpp`) only. Parses CLI flags (`-m16`, `-m32`, `-m64`, `-o`, `-I`, `-D`, `-W*`, `-Werror`) into a `CompilerOptions` struct and calls `jwcc2lib`. Contains zero compiler logic.
-- `jwcc2/jwcc2lib/`: Static library containing 100% of compiler functionality under `namespace jwcc2`:
+- `compiler/compiler/`: Thin C++20 CLI entry point (`main.cpp`) only. Parses CLI flags (`-m16`, `-m32`, `-m64`, `-o`, `-I`, `-D`, `-W*`, `-Werror`) into a `CompilerOptions` struct and calls `jwcc2lib`. Contains zero compiler logic.
+- `compiler/jwcc2lib/`: Static library containing 100% of compiler functionality under `namespace jwcc2`:
   - `diag/`: `DiagnosticEngine`, `SourceManager` (file buffers + line/column lookup), diagnostic codes, and formatters.
   - `pp/`: C99 Preprocessor (macro expansion, `#include`, `#if`/`#ifdef`, predefined target macros like `__i386__`, `_WIN64`, `__MSDOS__`).
   - `lex/`: Zero-copy C99 Lexer producing tokens with `SourceLocation`.
   - `ast/` & `parse/`: Recursive-descent C99 Parser and AST definitions.
   - `sema/`: Semantic Analyzer, Symbol Table, C99 Type System, constant folder, and target-aware `TypeLayout` (sizes/alignments for 16-bit, 32-bit, and 64-bit targets).
   - `codegen/`: Target interface (`IMasmEmitter` or `TargetBackend`) with distinct 16-bit, 32-bit, and 64-bit MASM code generators.
-- `jwcc2/jwcc2test/`: All unit, diagnostic, and MASM emission tests.
+- `compiler/jwcc2test/`: All unit, diagnostic, and MASM emission tests.
 
 ## Target MASM Output Requirements
 - Support three distinct MASM output modes selectable via `TargetArch` (`Masm16`, `Masm32`, `Masm64`):

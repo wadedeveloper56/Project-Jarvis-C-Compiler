@@ -1,4 +1,4 @@
-#include "jwcc2/DiagnosticEngine.h"
+#include "compiler/DiagnosticEngine.h"
 
 #include <array>
 #include <format>

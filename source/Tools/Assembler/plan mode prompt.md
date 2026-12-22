@@ -2,7 +2,7 @@ Step 0: Copilot Architectural Plan Prompt (Run First)
 
 Run this prompt first so Copilot reads your instructions, maps out the module interfaces inside assembler/, and confirms its plan without touching any sibling projects in your solution.
 ```
-Save the complete architectural plan to .copilot/plans/jwasm2-architecture.md.
+Save the complete architectural plan to .copilot/plans/assembler-architecture.md.
 Read `.github/instructions/assembler.instructions.md` carefully. Note that this Visual Studio 2026 solution contains other existing projects outside `assembler/`—do not inspect, touch, modify, or link against any files outside `assembler/`.
 Before creating any files, produce a detailed technical architecture plan for `assembler`, `assemblerlib`, and `assemblertest` inside `assembler/`:
 

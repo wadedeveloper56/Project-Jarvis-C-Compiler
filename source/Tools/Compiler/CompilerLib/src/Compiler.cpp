@@ -1,13 +1,13 @@
-#include "jwcc2/Compiler.h"
+#include "compiler/Compiler.h"
 
-#include "jwcc2/DiagnosticEngine.h"
-#include "jwcc2/Lexer.h"
-#include "jwcc2/MasmEmitter.h"
-#include "jwcc2/Parser.h"
-#include "jwcc2/Preprocessor.h"
-#include "jwcc2/Semantic.h"
-#include "jwcc2/SourceManager.h"
-#include "jwcc2/Tac.h"
+#include "compiler/DiagnosticEngine.h"
+#include "compiler/Lexer.h"
+#include "compiler/MasmEmitter.h"
+#include "compiler/Parser.h"
+#include "compiler/Preprocessor.h"
+#include "compiler/Semantic.h"
+#include "compiler/SourceManager.h"
+#include "compiler/Tac.h"
 
 #include <algorithm>
 #include <fstream>

@@ -1,4 +1,4 @@
-#include "jwcc2/Lexer.h"
+#include "compiler/Lexer.h"
 
 #include <array>
 #include <string_view>
