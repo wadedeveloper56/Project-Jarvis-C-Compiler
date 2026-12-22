@@ -229,6 +229,9 @@ copy "$(OutputPath)$(ProjectName).exe" "..\..\..\build\$(Configuration)\$(Platfo
     <ProjectReference Include="..\Arguments\Arguments.vcxproj">
       <Project>{9f695958-67a8-42be-884f-2f9d616e6ab5}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Decompiler\Decompiler.vcxproj">
+      <Project>{d7f05722-71eb-4163-b34c-e3024878b935}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\Memory\Memory.vcxproj">
       <Project>{36412e4a-5780-46b9-bf4b-0d79b4a7de96}</Project>
     </ProjectReference>

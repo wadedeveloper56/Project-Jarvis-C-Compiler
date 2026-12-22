@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "framework.h"
 #include "BinaryFormat.h"
-//#include "capstone/capstone.h"
+#include "capstone/capstone.h"
 
 using namespace std;
 
@@ -146,7 +146,7 @@ void DumpSection(int i, OBJSectionPtr ptr, WORD machine)
 	{
 		if (strcmp((const char*)section->Name, ".text") == 0)
 		{
-			/*
+			
 			if (machine == IMAGE_FILE_MACHINE_AMD64)
 			{
 				printf("RAW DATA #%X (%d) - %ld bytes\n", i, i, section->SizeOfRawData);
@@ -209,7 +209,6 @@ void DumpSection(int i, OBJSectionPtr ptr, WORD machine)
 				// Close the handle
 				cs_close(&handle);
 			}
-			*/
 		}
 		else
 		{

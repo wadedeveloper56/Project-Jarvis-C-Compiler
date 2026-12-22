@@ -45,6 +45,7 @@
   </Folder>
   <Folder Name="/Dump/">
     <Project Path="Dump/Arguments/Arguments.vcxproj" Id="9f695958-67a8-42be-884f-2f9d616e6ab5" />
+    <Project Path="Dump/Decompiler/Decompiler.vcxproj" Id="d7f05722-71eb-4163-b34c-e3024878b935" />
     <Project Path="Dump/Memory/Memory.vcxproj" Id="36412e4a-5780-46b9-bf4b-0d79b4a7de96" />
     <Project Path="Dump/PEDump/PEDump.vcxproj" Id="79a2b0bd-332d-4cfa-ada9-5bf48b48bcf7" />
     <Project Path="Dump/PEDumpLib/PEDumpLib.vcxproj" Id="14f5d769-bb02-4abf-a2d1-128749f72458" />
