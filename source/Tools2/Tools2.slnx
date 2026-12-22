@@ -44,15 +44,10 @@
     <Project Path="JWcc2/JWcc2Test/JWcc2Test.vcxproj" />
   </Folder>
   <Folder Name="/Dump/">
-    <File Path="../../.copilot/plans/dump-architecture.md" />
-    <File Path=".github/instructions/dump.instructions.md" />
-    <File Path="Dump/agent mode prompts.md" />
-    <File Path="Dump/copilot-instructions.md" />
-    <File Path="Dump/missing-pieces.md" />
-    <File Path="Dump/plan mode prompt.md" />
-    <Project Path="Dump/Dump/Dump.vcxproj" Id="1ffdb22a-655a-411c-880e-ea608c06b471" />
-    <Project Path="Dump/DumpLib/DumpLib.vcxproj" Id="7e9f21be-4d26-40af-bd22-9cd66e97831d" />
-    <Project Path="Dump/DumpTest/DumpTest.vcxproj" />
+    <Project Path="Dump/Arguments/Arguments.vcxproj" Id="9f695958-67a8-42be-884f-2f9d616e6ab5" />
+    <Project Path="Dump/Memory/Memory.vcxproj" Id="36412e4a-5780-46b9-bf4b-0d79b4a7de96" />
+    <Project Path="Dump/PEDump/PEDump.vcxproj" Id="79a2b0bd-332d-4cfa-ada9-5bf48b48bcf7" />
+    <Project Path="Dump/PEDumpLib/PEDumpLib.vcxproj" Id="14f5d769-bb02-4abf-a2d1-128749f72458" />
   </Folder>
   <Folder Name="/Emulator/">
     <File Path="../../.copilot/plans/emulator-architecture.md" />
