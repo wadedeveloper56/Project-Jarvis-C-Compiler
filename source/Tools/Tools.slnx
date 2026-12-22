@@ -4,6 +4,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Assembler/">
+    <File Path="../../.copilot/plans/assembler-architecture.md" />
     <File Path="Assembler/agent mode prompts.md" />
     <File Path="Assembler/copilot-instructions.md" />
     <File Path="Assembler/missing-features.md" />

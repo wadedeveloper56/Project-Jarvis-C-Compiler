@@ -1,34 +1,34 @@
-# jwasm2 Architecture and Implementation Plan
+# assembler Architecture and Implementation Plan
 
 ## Scope and constraints
 
-This plan is for the greenfield C++20 `jwasm2` assembler. Treat the `jwasm/` references in `.github/instructions/jwasm2.instructions.md` as typos; the target is `jwasm2/`. The user explicitly authorized this plan file at `.copilot/plans/jwasm2-architecture.md` as an exception to the implementation scope. All implementation, project, build, and test files must remain within `jwasm2/`. Do not inspect, search, modify, or link against files or projects outside `jwasm2/`. Build and test only the three jwasm2 projects. Existing jwasm2 contents were not confirmed during planning, so reconcile the intended end state only against files within `jwasm2/` before implementation.
+This plan is for the greenfield C++20 `assembler` assembler. Treat the `jwasm/` references in `.github/instructions/assembler.instructions.md` as typos; the target is `assembler/`. The user explicitly authorized this plan file at `.copilot/plans/assembler-architecture.md` as an exception to the implementation scope. All implementation, project, build, and test files must remain within `assembler/`. Do not inspect, search, modify, or link against files or projects outside `assembler/`. Build and test only the three assembler projects. Existing assembler contents were not confirmed during planning, so reconcile the intended end state only against files within `assembler/` before implementation.
 
 ## Architecture and project boundaries
 
 Enforce exactly three build projects:
 
-1. `jwasm2/jwasm2/` — console executable directory containing only `main.cpp`. Its `main()` immediately forwards command-line arguments to `jwasm2lib::Driver::run`. No parser, assembler, diagnostics formatting, or file-emitting logic belongs here.
-2. `jwasm2/jwasm2lib/` — static library containing the entire implementation: public API, diagnostics, lexer, preprocessor, parser, semantic model, ISA table interface, encoder, layout and relaxation, OMF/COFF/map emitters, and driver. Public headers live under `include/`; implementations and generated ISA include live under `src/`.
-3. `jwasm2/jwasm2test/` — standalone native unit and integration test-runner executable. It links only to `jwasm2lib` and the C++ standard library. Use a small in-tree test harness to avoid third-party dependencies and extra projects.
+1. `assembler/assembler/` — console executable directory containing only `main.cpp`. Its `main()` immediately forwards command-line arguments to `assemblerlib::Driver::run`. No parser, assembler, diagnostics formatting, or file-emitting logic belongs here.
+2. `assembler/assemblerlib/` — static library containing the entire implementation: public API, diagnostics, lexer, preprocessor, parser, semantic model, ISA table interface, encoder, layout and relaxation, OMF/COFF/map emitters, and driver. Public headers live under `include/`; implementations and generated ISA include live under `src/`.
+3. `assembler/assemblertest/` — standalone native unit and integration test-runner executable. It links only to `assemblerlib` and the C++ standard library. Use a small in-tree test harness to avoid third-party dependencies and extra projects.
 
-Keep the solution/project metadata, ISA table generator, and ISA source data at the `jwasm2/` root. Define only the three projects above. The executable project compiles only `jwasm2/main.cpp`; the library is a static library; the test project is an executable with a project reference to the library. Use C++20, `/std:c++20`, `/W4`, `/permissive-`, and deterministic generated artifacts. Build outputs/intermediates and generation must remain scoped within `jwasm2/`.
+Keep the solution/project metadata, ISA table generator, and ISA source data at the `assembler/` root. Define only the three projects above. The executable project compiles only `assembler/main.cpp`; the library is a static library; the test project is an executable with a project reference to the library. Use C++20, `/std:c++20`, `/W4`, `/permissive-`, and deterministic generated artifacts. Build outputs/intermediates and generation must remain scoped within `assembler/`.
 
 ## Exact target file tree
 
 ```text
-jwasm2/
-├── jwasm2.sln
-├── jwasm2.vcxproj
-├── jwasm2lib.vcxproj
-├── jwasm2test.vcxproj
+assembler/
+├── assembler.sln
+├── assembler.vcxproj
+├── assemblerlib.vcxproj
+├── assemblertest.vcxproj
 ├── tools/
 │   └── tablegen.py
 ├── data/
 │   └── x86_isa.def
-├── jwasm2/                         # Contains only main.cpp
+├── assembler/                         # Contains only main.cpp
 │   └── main.cpp
-├── jwasm2lib/
+├── assemblerlib/
 │   ├── include/
 │   │   ├── driver.hpp
 │   │   ├── options.hpp
@@ -70,7 +70,7 @@ jwasm2/
 │       ├── map_emitter.cpp
 │       ├── assembler.cpp
 │       └── generated_isa.inc        # Generated from data/x86_isa.def; never hand-edited
-└── jwasm2test/
+└── assemblertest/
 	├── main.cpp                     # Test runner entry point, not the assembler CLI
 	├── test_harness.hpp
 	├── test_diagnostics.cpp
@@ -93,7 +93,7 @@ jwasm2/
 		└── frame64.asm
 ```
 
-The root-level solution and project files keep `jwasm2/jwasm2/` limited to `main.cpp`. Do not add a separate generator project: `tablegen.py` is a library build prerequisite. The generator produces `jwasm2lib/src/generated_isa.inc` from `data/x86_isa.def`; it must report malformed or conflicting data and must never silently replace the source definitions.
+The root-level solution and project files keep `assembler/assembler/` limited to `main.cpp`. Do not add a separate generator project: `tablegen.py` is a library build prerequisite. The generator produces `assemblerlib/src/generated_isa.inc` from `data/x86_isa.def`; it must report malformed or conflicting data and must never silently replace the source definitions.
 
 ## Core C++20 types and APIs
 
@@ -137,7 +137,7 @@ struct Diagnostic {
 - `TargetOptions` contains bitness, CPU level, and applicable extension settings.
 - `Options` contains input paths, output path/format, optional map path, include paths, warning settings, and target options.
 - `DiagnosticSink` is the output callback type used by the CLI boundary.
-- `jwasm2lib::Driver::run(std::span<const std::string_view>, DiagnosticSink)` owns CLI parsing, assembly orchestration, diagnostics delivery, emission, and exit status. The executable adapter must not take over those responsibilities.
+- `assemblerlib::Driver::run(std::span<const std::string_view>, DiagnosticSink)` owns CLI parsing, assembly orchestration, diagnostics delivery, emission, and exit status. The executable adapter must not take over those responsibilities.
 
 Warning behavior: `-W0` through `-W4` set warning verbosity; `-WX` treats warnings as errors for status/error-count behavior; `-wd<num>` disables the matching warning. Preserve structured diagnostics for testability and deterministic reporting.
 
@@ -244,11 +244,11 @@ Warning behavior: `-W0` through `-W4` set warning verbosity; `-WX` treats warnin
 
 ### Phase 1. Project Scaffolding, Diagnostics & Isolated Build Pipeline
 
-Create the root solution and exactly three projects with explicit source lists and project references. Configure the console project to compile only `jwasm2/main.cpp`; implement the minimal forwarding entry point. Establish the static library and native test-runner targets, C++20 and warning settings, deterministic output/intermediate directories under `jwasm2/`, and a build prerequisite hook for table generation. Implement options/driver API skeleton, `DiagnosticEngine`, formatting, warning policy, and initial CLI validation. Ensure includes, project references, generated outputs, and build commands remain inside `jwasm2/`. Validate targeted builds of only the three projects and test diagnostic codes/formatting/CLI errors.
+Create the root solution and exactly three projects with explicit source lists and project references. Configure the console project to compile only `assembler/main.cpp`; implement the minimal forwarding entry point. Establish the static library and native test-runner targets, C++20 and warning settings, deterministic output/intermediate directories under `assembler/`, and a build prerequisite hook for table generation. Implement options/driver API skeleton, `DiagnosticEngine`, formatting, warning policy, and initial CLI validation. Ensure includes, project references, generated outputs, and build commands remain inside `assembler/`. Validate targeted builds of only the three projects and test diagnostic codes/formatting/CLI errors.
 
 ### Phase 2. Data-Driven ISA Table Generator (tools/ & data/)
 
-Define a documented, versioned line-oriented format for `data/x86_isa.def` with instruction mnemonic, operand signature, CPU/extension availability, opcode map/value, mandatory prefixes, ModR/M roles, immediate/relative encoding, and legacy/VEX properties. Implement deterministic `tools/tablegen.py`: parse and validate fields, reject duplicate/conflicting signatures and invalid enum/encoding values, produce stable `jwasm2lib/src/generated_isa.inc`, and support a check mode that compares expected output without rewriting. Start with representative instructions across 16/32/64-bit and VEX to validate the schema. Add generator validation to the existing native test/build pipeline; do not add a project or third-party dependency.
+Define a documented, versioned line-oriented format for `data/x86_isa.def` with instruction mnemonic, operand signature, CPU/extension availability, opcode map/value, mandatory prefixes, ModR/M roles, immediate/relative encoding, and legacy/VEX properties. Implement deterministic `tools/tablegen.py`: parse and validate fields, reject duplicate/conflicting signatures and invalid enum/encoding values, produce stable `assemblerlib/src/generated_isa.inc`, and support a check mode that compares expected output without rewriting. Start with representative instructions across 16/32/64-bit and VEX to validate the schema. Add generator validation to the existing native test/build pipeline; do not add a project or third-party dependency.
 
 ### Phase 3. Front-End (Lexer, Macro Preprocessor & MASM v8 Parser)
 
@@ -272,12 +272,12 @@ Build a shared final `ObjectModule` from semantic/layout output and implement in
 
 ### Phase 8. Differential Verification Against ml.exe & ml64.exe
 
-Create a test-only differential workflow in the existing test project, using `ml.exe` for compatible 16/32-bit cases and `ml64.exe` for 64-bit cases when installed. Tool availability is optional: tests explicitly skip unavailable reference assemblers and normal builds never depend on them. Assemble matched snippets and compare object semantics—machine/format, sections, symbol/relocation records, and decoded instruction bytes—while allowing documented non-semantic metadata differences. Maintain a curated corpus for syntax, branches, prefixes, relocations, data, and unwind metadata. Add regression cases for discovered mismatches and exact diagnostic assertions for inputs where jwasm2 intentionally differs or rejects unsupported syntax.
+Create a test-only differential workflow in the existing test project, using `ml.exe` for compatible 16/32-bit cases and `ml64.exe` for 64-bit cases when installed. Tool availability is optional: tests explicitly skip unavailable reference assemblers and normal builds never depend on them. Assemble matched snippets and compare object semantics—machine/format, sections, symbol/relocation records, and decoded instruction bytes—while allowing documented non-semantic metadata differences. Maintain a curated corpus for syntax, branches, prefixes, relocations, data, and unwind metadata. Add regression cases for discovered mismatches and exact diagnostic assertions for inputs where assembler intentionally differs or rejects unsupported syntax.
 
 ## Cross-phase acceptance criteria
 
-- Exactly three build projects exist; every implementation include/reference/output remains within `jwasm2/`; test links only `jwasm2lib` and the standard library.
-- `jwasm2/jwasm2/` contains only `main.cpp`, which immediately forwards to the library driver.
+- Exactly three build projects exist; every implementation include/reference/output remains within `assembler/`; test links only `assemblerlib` and the standard library.
+- `assembler/assembler/` contains only `main.cpp`, which immediately forwards to the library driver.
 - All implementation is C++20; ISA tables are generated deterministically from the specified source; diagnostics remain structured and testable.
 - Unit and integration tests cover valid and invalid syntax, supported encoding families, layout relaxation, object formats, map output, and CLI behavior. Differential tests run only when the Microsoft assemblers are available.
-- Build, test, and generated outputs are targeted to jwasm2 projects only; unrelated solution projects are not inspected, modified, or linked.
+- Build, test, and generated outputs are targeted to assembler projects only; unrelated solution projects are not inspected, modified, or linked.
