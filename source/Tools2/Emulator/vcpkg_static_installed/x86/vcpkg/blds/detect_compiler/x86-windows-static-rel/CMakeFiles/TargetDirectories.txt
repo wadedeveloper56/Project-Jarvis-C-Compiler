@@ -1,2 +1,0 @@
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_static_installed/x86-windows-static/vcpkg/blds/detect_compiler/x86-windows-static-rel/CMakeFiles/edit_cache.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_static_installed/x86-windows-static/vcpkg/blds/detect_compiler/x86-windows-static-rel/CMakeFiles/rebuild_cache.dir

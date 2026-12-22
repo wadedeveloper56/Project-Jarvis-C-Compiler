@@ -1,7 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_static_installed/x64-windows-static/vcpkg/blds/sdl2/x64-windows-static-dbg/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

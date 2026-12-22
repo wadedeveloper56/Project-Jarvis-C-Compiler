@@ -1,9 +1,0 @@
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/sdl_headers_copy.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/SDL2main.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/SDL2.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/uninstall.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/edit_cache.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/rebuild_cache.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/list_install_components.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/install.dir
-C:/projects/OSDev/Project-Jarvis-C-Compiler/source/Tools2/Emulator/vcpkg_installed/vcpkg/blds/sdl2/x64-windows-dbg/CMakeFiles/install/local.dir
