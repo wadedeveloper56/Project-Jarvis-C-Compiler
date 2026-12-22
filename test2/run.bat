@@ -17,4 +17,4 @@ REM %DIRECTORY%\JWasm2 -32 -f obj -map test32.map -o test32.obj test32.asm > tes
 REM %DIRECTORY%\JWcc2 -m64 -o test64.asm test1.c > test64.c.log
 REM %DIRECTORY%\JWasm2 -64 -f obj -map test64.map -o test64.obj test64.asm > test64.asm.log
 
-%DIRECTORY%\dump C:\projects\OSDev\Project-Jarvis-C-Compiler\bin\tools\Release\x64\JarvisIDE.exe > jarviside.txt
+%DIRECTORY%\pedump C:\projects\OSDev\Project-Jarvis-C-Compiler\bin\tools\Release\x64\JarvisIDE.exe > jarviside.txt
