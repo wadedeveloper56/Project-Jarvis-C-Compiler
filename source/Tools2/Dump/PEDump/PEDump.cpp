@@ -2,10 +2,10 @@
 #include "ArgumentTable.h"
 #include "BinaryFormat.h"
 #include "MemoryMappedFile.h"
+#include "PEDump.h"
 
 using namespace std;
 using namespace BinaryFormat;
-
 
 bool fShowRelocations = false;
 bool fShowRawSectionData = false;
@@ -93,9 +93,8 @@ int ProcessCommandLine(int argc, char* argv[])
 	return 0;
 }
 
-int main(int argc, char* argv[])
+void ProcessAndDump()
 {
-	ProcessCommandLine(argc, argv);
 	printf("Dump of file %s\n", filename);
 	MemoryMappedFile* mmfile = new MemoryMappedFile((char*)filename);
 	char* buffer = mmfile->getBuffer();
@@ -218,6 +217,12 @@ int main(int argc, char* argv[])
 			break;
 	}
 	delete mmfile;
+}
+
+int main(int argc, char* argv[])
+{
+	ProcessCommandLine(argc, argv);
+	ProcessAndDump();
 	return 0;
 }
 
