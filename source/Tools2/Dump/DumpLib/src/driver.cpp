@@ -2,7 +2,7 @@
 
 #include <dumplib/dumplib.hpp>
 
-#include <ostream>
+using namespace std;
 
 namespace dumplib
 {
@@ -10,7 +10,7 @@ namespace dumplib
     {
         constexpr char banner[] = "Dump -- a file info dump facility v1.00.00 (C) Copyright 2025-2026 Christopher D. Wade.\n";
 
-        void PrintUsage(std::ostream& error)
+        void PrintUsage(ostream& error)
         {
             error << "Usage: dump <file>\n\n"
                 << "Parameters:\n"
@@ -31,7 +31,7 @@ namespace dumplib
         }
     }
 
-	int Driver::run(int argc, char* argv[], std::ostream& output, std::ostream& error)
+	int Driver::run(int argc, char* argv[], ostream& output, ostream& error)
 	{
         output << banner;
 		if (argc != 2 || argv == nullptr || argv[1] == nullptr)
@@ -40,7 +40,7 @@ namespace dumplib
 			return 2;
 		}
 
-		const FileLoadResult loadedFile = LoadFile(std::filesystem::path(argv[1]));
+		const FileLoadResult loadedFile = LoadFile(filesystem::path(argv[1]));
 		if (!loadedFile)
 		{
 			error << "error: " << loadedFile.diagnostic << '\n';

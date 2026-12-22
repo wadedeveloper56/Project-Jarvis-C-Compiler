@@ -10,4 +10,21 @@
 // add headers that you want to pre-compile here
 #include "framework.h"
 
+#include <algorithm>
+#include <charconv>
+#include <cstddef>
+#include <cstdint>
+#include <ostream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+#include <bit>
+#include <limits>
+#include <system_error>
+#include <fstream>
+#include <new>
+#include <stdexcept>
+#include <array>
+
 #endif //PCH_H

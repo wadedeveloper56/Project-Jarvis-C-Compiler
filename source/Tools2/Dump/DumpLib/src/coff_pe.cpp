@@ -2,17 +2,7 @@
 
 #include <dumplib/dumplib.hpp>
 
-#include <algorithm>
-#include <bit>
-#include <charconv>
-#include <cstddef>
-#include <cstdint>
-#include <limits>
-#include <ostream>
-#include <string>
-#include <system_error>
-#include <utility>
-#include <vector>
+using namespace std;
 
 namespace dumplib
 {

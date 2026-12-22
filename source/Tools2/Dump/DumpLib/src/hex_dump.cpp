@@ -2,9 +2,7 @@
 
 #include <dumplib/dumplib.hpp>
 
-#include <array>
-#include <iomanip>
-#include <ostream>
+using namespace std;
 
 namespace dumplib
 {
@@ -13,7 +11,7 @@ namespace dumplib
 		class StreamFormatGuard
 		{
 		public:
-			explicit StreamFormatGuard(std::ostream& stream)
+			explicit StreamFormatGuard(ostream& stream)
 				: stream_(stream), flags_(stream.flags()), fill_(stream.fill())
 			{
 			}
@@ -25,35 +23,35 @@ namespace dumplib
 			}
 
 		private:
-			std::ostream& stream_;
-			std::ios::fmtflags flags_;
+			ostream& stream_;
+			ios::fmtflags flags_;
 			char fill_;
 		};
 	}
 
-	void HexDump(std::span<const std::byte> bytes, std::size_t baseOffset, std::ostream& output)
+	void HexDump(span<const byte> bytes, size_t baseOffset, ostream& output)
 	{
-		constexpr std::size_t bytesPerRow = 16;
-		constexpr std::array<char, 16> hexDigits{
+		constexpr size_t bytesPerRow = 16;
+		constexpr array<char, 16> hexDigits{
 			'0', '1', '2', '3', '4', '5', '6', '7',
 			'8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
 		};
 
 		StreamFormatGuard formatGuard(output);
-		for (std::size_t rowStart = 0; rowStart < bytes.size(); rowStart += bytesPerRow)
+		for (size_t rowStart = 0; rowStart < bytes.size(); rowStart += bytesPerRow)
 		{
-			output << std::uppercase << std::hex << std::setfill('0') << std::setw(8)
+			output << uppercase << hex << setfill('0') << setw(8)
 				<< (baseOffset + rowStart) << "  ";
 
-			const std::size_t rowLength = (bytes.size() - rowStart < bytesPerRow)
+			const size_t rowLength = (bytes.size() - rowStart < bytesPerRow)
 				? bytes.size() - rowStart
 				: bytesPerRow;
 
-			for (std::size_t column = 0; column < bytesPerRow; ++column)
+			for (size_t column = 0; column < bytesPerRow; ++column)
 			{
 				if (column < rowLength)
 				{
-					const auto value = std::to_integer<unsigned int>(bytes[rowStart + column]);
+					const auto value = to_integer<unsigned int>(bytes[rowStart + column]);
 					output << hexDigits[value >> 4] << hexDigits[value & 0x0F];
 				}
 				else
@@ -68,12 +66,12 @@ namespace dumplib
 			}
 
 			output << "  |";
-			for (std::size_t column = 0; column < rowLength; ++column)
+			for (size_t column = 0; column < rowLength; ++column)
 			{
-				const auto value = std::to_integer<unsigned int>(bytes[rowStart + column]);
+				const auto value = to_integer<unsigned int>(bytes[rowStart + column]);
 				output << ((value >= 0x20 && value <= 0x7E) ? static_cast<char>(value) : '.');
 			}
-			for (std::size_t column = rowLength; column < bytesPerRow; ++column)
+			for (size_t column = rowLength; column < bytesPerRow; ++column)
 			{
 				output << ' ';
 			}
