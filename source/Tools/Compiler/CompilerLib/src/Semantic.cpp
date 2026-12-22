@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{

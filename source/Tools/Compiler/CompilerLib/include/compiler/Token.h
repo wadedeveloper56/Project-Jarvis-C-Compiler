@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace jwcc2
+namespace compiler
 {
 	enum class TokenKind
 	{

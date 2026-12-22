@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-namespace jwcc2
+namespace compiler
 {
 	class MasmEmitter
 	{

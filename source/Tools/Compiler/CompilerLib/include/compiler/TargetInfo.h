@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace jwcc2
+namespace compiler
 {
 	enum class ScalarType
 	{

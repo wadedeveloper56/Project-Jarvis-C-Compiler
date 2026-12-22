@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{

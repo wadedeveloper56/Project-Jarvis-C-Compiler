@@ -45,7 +45,7 @@ int main(int argc, char* argv[])
 		return 0;
 	}
 
-	jwcc2::CompilerOptions options;
+	compiler::CompilerOptions options;
 	for (int index = 1; index < argc; ++index)
 	{
 		const std::string_view argument{ argv[index] };
@@ -56,15 +56,15 @@ int main(int argc, char* argv[])
 		}
 		else if (argument == "-m16")
 		{
-			options.target = jwcc2::TargetArch::Masm16;
+			options.target = compiler::TargetArch::Masm16;
 		}
 		else if (argument == "-m32")
 		{
-			options.target = jwcc2::TargetArch::Masm32;
+			options.target = compiler::TargetArch::Masm32;
 		}
 		else if (argument == "-m64")
 		{
-			options.target = jwcc2::TargetArch::Masm64;
+			options.target = compiler::TargetArch::Masm64;
 		}
 		else if (argument == "-o" || argument == "-I" || argument == "-D")
 		{
@@ -115,5 +115,5 @@ int main(int argc, char* argv[])
 		}
 	}
 
-	return jwcc2::runCompiler(options);
+	return compiler::runCompiler(options);
 }

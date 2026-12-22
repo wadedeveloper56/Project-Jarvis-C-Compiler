@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace jwcc2
+namespace compiler
 {
 	enum class SemanticTypeKind
 	{

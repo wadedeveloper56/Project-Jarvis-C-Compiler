@@ -4,7 +4,7 @@
 #include <format>
 #include <string>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{

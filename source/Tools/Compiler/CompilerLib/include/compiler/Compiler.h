@@ -2,7 +2,7 @@
 
 #include "CompilerOptions.h"
 
-namespace jwcc2
+namespace compiler
 {
 	[[nodiscard]] int runCompiler(const CompilerOptions& options);
 }

@@ -1,10 +1,10 @@
-Read `.github/instructions/jwcc2.instructions.md` carefully. 
+Read `.github/instructions/compiler.instructions.md` carefully. 
 
-Create a phased implementation plan to build jwcc2, a standalone C++20 C99-to-MASM compiler located in compiler/.
+Create a phased implementation plan to build compiler, a standalone C++20 C99-to-MASM compiler located in compiler/.
 Requirements:
 1. `Strict Isolation & C++20`: Verify what currently exists in compiler/ and ensure zero dependencies on sibling projects or external libraries. Use standard C++20 (/std:c++20, std::string_view, std::span, std::variant, std::format, std::filesystem, enum class).
-2. `Structure (namespace jwcc2)`:
-	a. compiler/jwcc2: Thin main.cpp CLI wrapper only (CompilerOptions parsing + invoking jwcc2lib).
+2. `Structure (namespace compiler)`:
+	a. compiler/compiler: Thin main.cpp CLI wrapper only (CompilerOptions parsing + invoking jwcc2lib).
 	b. compiler/jwcc2lib: Static library holding 100% of compiler functionality (diag/, pp/, lex/, ast/, parse/, sema/, codegen/).
 	c. compiler/jwcc2test: Unit test suite covering every module and target architecture.
 3. `Diagnostic System (diag/)`: Design SourceManager and DiagnosticEngine in jwcc2lib with strongly-typed DiagId enums, severity levels (Note, Warning, Error, Fatal), line/column caret rendering, -Werror promotion, -Wno-* suppression, and panic-mode error recovery so multiple errors are reported per pass.

@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace jwcc2
+namespace compiler
 {
 	enum class Severity : std::uint8_t
 	{

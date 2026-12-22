@@ -2,7 +2,7 @@
 
 #include <utility>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{

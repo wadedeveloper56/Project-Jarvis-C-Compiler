@@ -4,7 +4,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace jwcc2
+namespace compiler
 {
 	SourceLocation MappedSource::locationAt(std::size_t offset) const noexcept
 	{

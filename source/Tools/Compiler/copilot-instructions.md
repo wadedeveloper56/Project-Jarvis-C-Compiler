@@ -1,13 +1,13 @@
 ---
 applyTo: "compiler/**"
 ---
-# jwcc2 Compiler Engineering Standards
+# compiler Compiler Engineering Standards
 
 ## Clean-Room & Solution Architecture Rules
-- **Build From Scratch:** You are implementing **jwcc2** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `compiler/`, `jwcc2lib/`, and `jwcc2test/`.
+- **Build From Scratch:** You are implementing **compiler** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `compiler/`, `jwcc2lib/`, and `jwcc2test/`.
 - **Strict 3-Project Separation:**
   1. **`compiler/jwcc2lib` (Static Library):** Contains 100% of the compiler engine.
-  2. **`compiler/jwcc2` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `jwcc2lib` and returns its exit code. Zero compiler logic is permitted in `jwcc2`.
+  2. **`compiler/compiler` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `jwcc2lib` and returns its exit code. Zero compiler logic is permitted in `compiler`.
   3. **`compiler/jwcc2test` (Test Executable):** Unit and integration test suite linking solely against `jwcc2lib`.
 - **Compiler Flags:** Configure all three `.vcxproj` files with `<LanguageStandard>stdcpp20</LanguageStandard>`, `<WarningLevel>Level4</WarningLevel>`, and `<TreatWarningAsError>true</TreatWarningAsError>`.
 
@@ -42,7 +42,7 @@ applyTo: "compiler/**"
 
 ## Directory Architecture
 - `compiler/compiler/`: Thin C++20 CLI entry point (`main.cpp`) only. Parses CLI flags (`-m16`, `-m32`, `-m64`, `-o`, `-I`, `-D`, `-W*`, `-Werror`) into a `CompilerOptions` struct and calls `jwcc2lib`. Contains zero compiler logic.
-- `compiler/jwcc2lib/`: Static library containing 100% of compiler functionality under `namespace jwcc2`:
+- `compiler/jwcc2lib/`: Static library containing 100% of compiler functionality under `namespace compiler`:
   - `diag/`: `DiagnosticEngine`, `SourceManager` (file buffers + line/column lookup), diagnostic codes, and formatters.
   - `pp/`: C99 Preprocessor (macro expansion, `#include`, `#if`/`#ifdef`, predefined target macros like `__i386__`, `_WIN64`, `__MSDOS__`).
   - `lex/`: Zero-copy C99 Lexer producing tokens with `SourceLocation`.
@@ -59,7 +59,7 @@ applyTo: "compiler/**"
 - Emit clean, readable MASM assembly with source-line comments.
 
 ## Warning & Error System
-- Centralize all diagnostics in `jwcc2::DiagnosticEngine` inside `jwcc2lib` (never call `std::exit()` or write directly to `std::cerr` from lexer, parser, sema, or codegen).
+- Centralize all diagnostics in `compiler::DiagnosticEngine` inside `jwcc2lib` (never call `std::exit()` or write directly to `std::cerr` from lexer, parser, sema, or codegen).
 - Every diagnostic must carry: `Severity` (`Note`, `Warning`, `Error`, `Fatal`), strongly-typed `DiagId` (e.g., `W1001`, `E2004`), `SourceLocation` (file, line, column), formatted message (`std::format`), and caret (`^`) source snippet rendering.
 - Support `-Wall`, `-Wextra`, `-Werror`, individual `-Wno-<id>` flags, and configurable max-error limits.
 

@@ -1,6 +1,6 @@
 #include "compiler/TargetInfo.h"
 
-namespace jwcc2
+namespace compiler
 {
 	TargetInfo::TargetInfo(TargetArch architecture) noexcept
 		: architecture_(architecture)

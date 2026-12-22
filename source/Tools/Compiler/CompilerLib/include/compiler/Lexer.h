@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace jwcc2
+namespace compiler
 {
 	class Lexer
 	{

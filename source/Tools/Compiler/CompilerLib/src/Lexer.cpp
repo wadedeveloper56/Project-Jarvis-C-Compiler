@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{

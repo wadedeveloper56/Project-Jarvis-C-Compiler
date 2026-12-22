@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 
-namespace jwcc2
+namespace compiler
 {
 	enum class ExpressionKind
 	{

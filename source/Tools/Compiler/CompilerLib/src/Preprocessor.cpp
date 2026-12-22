@@ -10,7 +10,7 @@
 #include <system_error>
 #include <utility>
 
-namespace jwcc2
+namespace compiler
 {
 	namespace
 	{
