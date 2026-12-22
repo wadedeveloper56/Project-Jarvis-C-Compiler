@@ -3499,6 +3499,52 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsMulpsRegisterAndMemoryFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto memory_encoding = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x0f, 0x59, 0x07 } : std::vector<std::uint8_t>{ 0x0f, 0x59, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ "xmm0, xmm1", { 0x0f, 0x59, 0xc1 } }, { memory_operand, memory_encoding }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "mulps", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsAddpdRegisterAndMemoryFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto memory_encoding = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x66, 0x0f, 0x58, 0x07 } : std::vector<std::uint8_t>{ 0x66, 0x0f, 0x58, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ "xmm0, xmm1", { 0x66, 0x0f, 0x58, 0xc1 } }, { memory_operand, memory_encoding }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "addpd", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsMovupsLoadAndStoreFormsInAllExecutionModes)
 		{
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
