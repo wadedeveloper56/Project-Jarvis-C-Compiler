@@ -1,14 +1,14 @@
 ---
-applyTo: "jwcc2/**"
+applyTo: "compiler/**"
 ---
-# jwcc2 Compiler Engineering Standards
+# compiler Compiler Engineering Standards
 
 ## Clean-Room & Solution Architecture Rules
-- **Build From Scratch:** You are implementing **jwcc2** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `jwcc2/`, `jwcc2lib/`, and `jwcc2test/`.
+- **Build From Scratch:** You are implementing **compiler** completely from scratch as a greenfield C++20 codebase. **Ignore and do not read, reference, include, or reuse any legacy or existing source files** elsewhere in the workspace outside of `compiler/`, `compilerlib/`, and `compilertest/`.
 - **Strict 3-Project Separation:**
-  1. **`jwcc2/jwcc2lib` (Static Library):** Contains 100% of the compiler engine.
-  2. **`jwcc2/jwcc2` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `jwcc2lib` and returns its exit code. Zero compiler logic is permitted in `jwcc2`.
-  3. **`jwcc2/jwcc2test` (Test Executable):** Unit and integration test suite linking solely against `jwcc2lib`.
+  1. **`compiler/compilerlib` (Static Library):** Contains 100% of the compiler engine.
+  2. **`compiler/compiler` (Console Executable):** Thin entry-point wrapper only. Contains **only `main(int argc, char* argv[])`**, which forwards command-line arguments into `compilerlib` and returns its exit code. Zero compiler logic is permitted in `compiler`.
+  3. **`compiler/compilertest` (Test Executable):** Unit and integration test suite linking solely against `compilerlib`.
 - **Compiler Flags:** Configure all three `.vcxproj` files with `<LanguageStandard>stdcpp20</LanguageStandard>`, `<WarningLevel>Level4</WarningLevel>`, and `<TreatWarningAsError>true</TreatWarningAsError>`.
 
 ## C++20 Coding Conventions
@@ -23,7 +23,7 @@ applyTo: "jwcc2/**"
   - `std::filesystem::path` for include search paths and source file resolution.
   - `enum class` for tokens, target architectures, ABI rules, and diagnostic IDs.
   - `[[nodiscard]]` on parser, type-checker, and diagnostic return values.
-- Keep `jwcc2lib` free of third-party external dependencies; rely solely on the C++20 standard library.
+- Keep `compilerlib` free of third-party external dependencies; rely solely on the C++20 standard library.
 - **Input Standard:** ISO/IEC 9899:1999 (C99).
 - **Preprocessor:** Support `#include`, object/function-like `#define`, `#ifdef`/`#ifndef`/`#if`/`#elif`/`#else`/`#endif`, and standard predefined macros (`__STDC_VERSION__=199901L`).
 - **IR:** Lower the C99 AST into a target-independent Three-Address Code (TAC) IR with explicit type widths before code generation.
@@ -37,19 +37,19 @@ applyTo: "jwcc2/**"
 - **Backend (Custom IR to MASM):** Lower validated AST into a target-aware SSA/three-address custom IR before instruction selection. Emit valid MASM syntax compatible with `ml.exe` (`/omf` for 16-bit, flat COFF for 32-bit) and `ml64.exe` (64-bit).
 
 ## Verification & Testing Workflow
-- Build and run `jwcc2test` after every phase to confirm all unit and integration tests pass.
+- Build and run `compilertest` after every phase to confirm all unit and integration tests pass.
 - Never leave stubbed `TODO` placeholders in relocation math, archive indexing, or checksum routines.
 
 ## Directory Architecture
-- `jwcc2/jwcc2/`: Thin C++20 CLI entry point (`main.cpp`) only. Parses CLI flags (`-m16`, `-m32`, `-m64`, `-o`, `-I`, `-D`, `-W*`, `-Werror`) into a `CompilerOptions` struct and calls `jwcc2lib`. Contains zero compiler logic.
-- `jwcc2/jwcc2lib/`: Static library containing 100% of compiler functionality under `namespace jwcc2`:
+- `compiler/compiler/`: Thin C++20 CLI entry point (`main.cpp`) only. Parses CLI flags (`-m16`, `-m32`, `-m64`, `-o`, `-I`, `-D`, `-W*`, `-Werror`) into a `CompilerOptions` struct and calls `compilerlib`. Contains zero compiler logic.
+- `compiler/compilerlib/`: Static library containing 100% of compiler functionality under `namespace compiler`:
   - `diag/`: `DiagnosticEngine`, `SourceManager` (file buffers + line/column lookup), diagnostic codes, and formatters.
   - `pp/`: C99 Preprocessor (macro expansion, `#include`, `#if`/`#ifdef`, predefined target macros like `__i386__`, `_WIN64`, `__MSDOS__`).
   - `lex/`: Zero-copy C99 Lexer producing tokens with `SourceLocation`.
   - `ast/` & `parse/`: Recursive-descent C99 Parser and AST definitions.
   - `sema/`: Semantic Analyzer, Symbol Table, C99 Type System, constant folder, and target-aware `TypeLayout` (sizes/alignments for 16-bit, 32-bit, and 64-bit targets).
   - `codegen/`: Target interface (`IMasmEmitter` or `TargetBackend`) with distinct 16-bit, 32-bit, and 64-bit MASM code generators.
-- `jwcc2/jwcc2test/`: All unit, diagnostic, and MASM emission tests.
+- `compiler/compilertest/`: All unit, diagnostic, and MASM emission tests.
 
 ## Target MASM Output Requirements
 - Support three distinct MASM output modes selectable via `TargetArch` (`Masm16`, `Masm32`, `Masm64`):
@@ -59,10 +59,10 @@ applyTo: "jwcc2/**"
 - Emit clean, readable MASM assembly with source-line comments.
 
 ## Warning & Error System
-- Centralize all diagnostics in `jwcc2::DiagnosticEngine` inside `jwcc2lib` (never call `std::exit()` or write directly to `std::cerr` from lexer, parser, sema, or codegen).
+- Centralize all diagnostics in `compiler::DiagnosticEngine` inside `compilerlib` (never call `std::exit()` or write directly to `std::cerr` from lexer, parser, sema, or codegen).
 - Every diagnostic must carry: `Severity` (`Note`, `Warning`, `Error`, `Fatal`), strongly-typed `DiagId` (e.g., `W1001`, `E2004`), `SourceLocation` (file, line, column), formatted message (`std::format`), and caret (`^`) source snippet rendering.
 - Support `-Wall`, `-Wextra`, `-Werror`, individual `-Wno-<id>` flags, and configurable max-error limits.
 
 ## Engineering & Testing Standards
-- Every new compiler module or AST construct added to `jwcc2lib` must include unit tests in `jwcc2test`.
+- Every new compiler module or AST construct added to `compilerlib` must include unit tests in `compilertest`.
 - Test both positive code generation (verifying exact MASM instruction sequences across 16-bit, 32-bit, and 64-bit targets) and negative diagnostics (verifying exact `DiagId`, severity, and line/column positions).

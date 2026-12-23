@@ -1,21 +1,21 @@
-# Build jwcc2 as a Standalone C++20 C99-to-MASM Compiler
+# Build compiler as a Standalone C++20 C99-to-MASM Compiler
 
 ## Baseline and architecture
-The existing workspace location is `source/Tools2/JWcc2/` (logical project root `jwcc2/`). Its three Visual Studio project directories are currently named `JWcc2`, `JWcc2Lib`, and `JWcc2Test`; they contain only a Hello World CLI, an empty library function, and an empty test. No compiler implementation exists. Reorganize/rename those project directories to the requested lowercase `jwcc2/`, `jwcc2lib/`, and `jwcc2test/` under the existing root, updating the solution and project references. Do not inspect or reuse files outside the jwcc2 project root; do not introduce dependencies on sibling projects or third-party libraries.
+The existing workspace location is `source/Tools2/compiler/` (logical project root `compiler/`). Its three Visual Studio project directories are currently named `compiler`, `compilerLib`, and `compilerTest`; they contain only a Hello World CLI, an empty library function, and an empty test. No compiler implementation exists. Reorganize/rename those project directories to the requested lowercase `compiler/`, `compilerlib/`, and `compilertest/` under the existing root, updating the solution and project references. Do not inspect or reuse files outside the compiler project root; do not introduce dependencies on sibling projects or third-party libraries.
 
-Use three Visual Studio projects: `jwcc2` is a thin executable wrapper that parses CLI arguments into library-defined `CompilerOptions` and invokes the library entry point; `jwcc2lib` is a static library containing all compiler behavior in `namespace jwcc2`; `jwcc2test` is the Microsoft C++ Unit Test project, linking to `jwcc2lib` only (in addition to the Visual Studio test infrastructure). Configure all three projects for C++20, `/W4`, and warnings-as-errors. Keep `jwcc2lib` independent of Windows headers, PCH scaffolding, sibling projects, and external compiler libraries. Use only the C++20 standard library in the compiler library.
+Use three Visual Studio projects: `compiler` is a thin executable wrapper that parses CLI arguments into library-defined `CompilerOptions` and invokes the library entry point; `compilerlib` is a static library containing all compiler behavior in `namespace compiler`; `compilertest` is the Microsoft C++ Unit Test project, linking to `compilerlib` only (in addition to the Visual Studio test infrastructure). Configure all three projects for C++20, `/W4`, and warnings-as-errors. Keep `compilerlib` independent of Windows headers, PCH scaffolding, sibling projects, and external compiler libraries. Use only the C++20 standard library in the compiler library.
 
 ## Proposed complete file tree
 
 ```text
-jwcc2/
-├── jwcc2.sln
-├── jwcc2/
-│   ├── jwcc2.vcxproj
+compiler/
+├── compiler.sln
+├── compiler/
+│   ├── compiler.vcxproj
 │   └── main.cpp
-├── jwcc2lib/
-│   ├── jwcc2lib.vcxproj
-│   ├── include/jwcc2/
+├── compilerlib/
+│   ├── compilerlib.vcxproj
+│   ├── include/compiler/
 │   │   ├── Compiler.h
 │   │   ├── CompilerOptions.h
 │   │   ├── Target.h
@@ -74,8 +74,8 @@ jwcc2/
 │           ├── SourceManager.cpp
 │           ├── DiagnosticEngine.cpp
 │           └── DiagnosticCatalog.cpp
-└── jwcc2test/
-	├── jwcc2test.vcxproj
+└── compilertest/
+	├── compilertest.vcxproj
 	├── DiagnosticTests.cpp
 	├── SourceManagerTests.cpp
 	├── LexerTests.cpp
@@ -125,4 +125,4 @@ Use `enum class DiagId` rather than parsing the displayed spelling as an ID. Pro
 5. **MASM code-generation backends** — Lower typed TAC and implement a target factory/interface plus independent emitters. `Masm16Emitter`: `.8086`/selected processor, `.MODEL SMALL` segmented sections, 16-bit registers and near-pointer model, with any supported far-pointer operations explicit. `Masm32Emitter`: `.686P`, `.MODEL FLAT, C`, 32-bit registers, external/public declarations and cdecl stack cleanup. `Masm64Emitter`: ml64 syntax without `.MODEL`, Windows x64 integer argument registers `RCX/RDX/R8/R9`, floating argument registers `XMM0-XMM3`, 32-byte shadow space, 16-byte stack alignment, and correct `.PUSHREG`/`.ALLOCSTACK`/`.ENDPROLOG` SEH unwind directives. Include function prologues/epilogues, calls, arithmetic, control flow, globals, and source-line comments for the supported C99 lowering. Add exact-output tests per emitter and error tests for unsupported/invariant cases. Gate: target output follows each MASM dialect and ABI contract.
 6. **End-to-end integration across all targets** — Exercise CLI option parsing, file loading, preprocessing through code generation, output writing, warning flags, and failure exit codes for all three `-m` modes. Add positive fixtures covering functions, globals, control flow, calls, initializers, and target-specific layout; negative fixtures assert exact diagnostic ID/severity/location and multiple-error behavior. Compare stable MASM output/golden fragments across targets; assemble representative outputs with `ml.exe`/`ml64.exe` where those tools are available, while keeping deterministic text tests unconditional. Gate: standalone projects have no sibling or third-party compiler dependencies, all unit/integration suites pass, and each target produces expected MASM output.
 
-At every milestone, build and run `jwcc2test`; do not leave TODOs or empty success paths in implemented compiler stages.
+At every milestone, build and run `compilertest`; do not leave TODOs or empty success paths in implemented compiler stages.

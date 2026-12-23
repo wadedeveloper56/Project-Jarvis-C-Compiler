@@ -34,6 +34,8 @@
     <File Path="JWasm2/tools/test_manual_form_extract.py" />
   </Folder>
   <Folder Name="/C Compiler/">
+    <File Path="../../.copilot/plans/compiler-architecture.md" />
+    <File Path=".github/instructions/compiler.instructions.md" />
     <File Path="Compiler/agent mode prompts.md" />
     <File Path="Compiler/copilot-instructions.md" />
     <File Path="Compiler/missing-pieces.md" />

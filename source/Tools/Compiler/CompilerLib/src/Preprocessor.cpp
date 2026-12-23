@@ -1,14 +1,5 @@
+#include "pch.h"
 #include "compiler/Preprocessor.h"
-
-#include <algorithm>
-#include <array>
-#include <charconv>
-#include <cctype>
-#include <format>
-#include <limits>
-#include <string_view>
-#include <system_error>
-#include <utility>
 
 namespace compiler
 {

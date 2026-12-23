@@ -1,3 +1,4 @@
+#include "pch.h"
 #include "compiler/Compiler.h"
 
 #include "compiler/DiagnosticEngine.h"
@@ -8,13 +9,6 @@
 #include "compiler/Semantic.h"
 #include "compiler/SourceManager.h"
 #include "compiler/Tac.h"
-
-#include <algorithm>
-#include <fstream>
-#include <iostream>
-#include <iterator>
-#include <string_view>
-#include <vector>
 
 namespace compiler
 {

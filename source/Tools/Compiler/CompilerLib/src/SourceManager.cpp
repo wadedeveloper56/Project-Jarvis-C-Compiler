@@ -1,8 +1,5 @@
+#include "pch.h"
 #include "compiler/SourceManager.h"
-
-#include <algorithm>
-#include <fstream>
-#include <iterator>
 
 namespace compiler
 {

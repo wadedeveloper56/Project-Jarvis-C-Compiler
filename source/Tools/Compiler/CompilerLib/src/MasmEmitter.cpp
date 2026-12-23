@@ -1,21 +1,8 @@
+#include "pch.h"
 #include "compiler/MasmEmitter.h"
 
 #include "compiler/TargetInfo.h"
 #include "compiler/Token.h"
-
-#include <algorithm>
-#include <charconv>
-#include <cstddef>
-#include <cstdint>
-#include <format>
-#include <limits>
-#include <cctype>
-#include <optional>
-#include <string_view>
-#include <unordered_map>
-#include <unordered_set>
-#include <utility>
-#include <vector>
 
 namespace compiler
 {

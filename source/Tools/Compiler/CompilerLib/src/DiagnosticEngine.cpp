@@ -1,8 +1,5 @@
+#include "pch.h"
 #include "compiler/DiagnosticEngine.h"
-
-#include <array>
-#include <format>
-#include <string>
 
 namespace compiler
 {

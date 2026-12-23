@@ -1,9 +1,5 @@
+#include "pch.h"
 #include "compiler/Tac.h"
-
-#include <algorithm>
-#include <charconv>
-#include <limits>
-#include <utility>
 
 namespace compiler
 {

@@ -1,10 +1,5 @@
+#include "pch.h"
 #include "compiler/Semantic.h"
-
-#include <algorithm>
-#include <charconv>
-#include <limits>
-#include <string_view>
-#include <vector>
 
 namespace compiler
 {

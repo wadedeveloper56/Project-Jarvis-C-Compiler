@@ -1,8 +1,5 @@
+#include "pch.h"
 #include "compiler/Lexer.h"
-
-#include <array>
-#include <string_view>
-#include <utility>
 
 namespace compiler
 {
