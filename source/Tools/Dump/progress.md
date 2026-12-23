@@ -3,7 +3,7 @@
 ## Checklist
 
 - [x] Step 1: Audit Decompiler project settings, source inventory, ownership/provenance, and existing tests.
-- [ ] Step 2: Establish the current build and representative output baseline without changing source behavior.
+- [x] Step 2: Establish the current build and representative output baseline without changing source behavior.
 - [ ] Step 3: Define C++20 compiler settings and C ABI compatibility rules for the Decompiler project.
 - [ ] Step 4: Convert shared, non-generated implementation code as a buildable pilot and resolve C++ compatibility errors.
 - [ ] Step 5: Convert architecture-specific implementation sources in controlled batches while preserving behavior.
@@ -26,3 +26,15 @@
 ## Audit Boundary
 
 This step inspected the Decompiler project and source tree plus solution-level project/test listings. No implementation files were changed, and no build or runtime baseline was run in this step.
+
+## Step 2 Baseline
+
+- The Visual Studio project build initially reported the Debug x64 project as up to date. Forced project-only MSBuild rebuilds then succeeded for Debug x64 and Debug Win32; both reported 0 errors. The x64 rebuild emitted 695 warnings and the Win32 rebuild emitted 579 warnings, primarily existing narrowing/sign-conversion warnings in Capstone/LLVM-derived sources.
+- No project-local executable or Decompiler test project exists, and `Decompiler.c` is only a placeholder. A temporary C++20 smoke program called the public Capstone API from the rebuilt Win32 static library; it was removed after the check.
+- Input bytes `48 89 D8 90 C3`, decoded as x86-64 from address `0x1000`, produced:
+  - `0x1000: mov rax, rbx`
+  - `0x1003: nop`
+  - `0x1004: ret`
+- The smoke check verified instruction count, addresses, mnemonics, and the `mov` operand string (`rax, rbx`). It exited successfully.
+- A first attempt to link the x64 smoke harness used the terminal's x86 compiler/runtime environment and failed with architecture/CRT linker errors. The check was rerun successfully against the Win32 library with the matching compiler; this was a harness environment mismatch, not a Decompiler project build failure.
+- No production source or project settings were changed. The baseline establishes library/disassembler behavior, not a higher-level decompiler output baseline; no such behavior is currently implemented by `Decompiler.c`.
