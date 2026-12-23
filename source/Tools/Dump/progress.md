@@ -5,7 +5,7 @@
 - [x] Step 1: Audit Decompiler project settings, source inventory, ownership/provenance, and existing tests.
 - [x] Step 2: Establish the current build and representative output baseline without changing source behavior.
 - [x] Step 3: Define C++20 compiler settings and C ABI compatibility rules for the Decompiler project.
-- [ ] Step 4: Convert shared, non-generated implementation code as a buildable pilot and resolve C++ compatibility errors.
+- [x] Step 4: Convert shared, non-generated implementation code as a buildable pilot and resolve C++ compatibility errors.
 - [ ] Step 5: Convert architecture-specific implementation sources in controlled batches while preserving behavior.
 - [ ] Step 6: Add or adapt regression checks for representative architectures and decompiler outputs.
 - [ ] Step 7: Remove temporary C-language compilation paths and finalize the C++20 project configuration.
@@ -47,3 +47,12 @@ This step inspected the Decompiler project and source tree plus solution-level p
 - Preserve the Capstone C ABI for public API functions. The public `include/capstone/*.h` headers contain C linkage guards, and `cs.c` includes `capstone/capstone.h`; keep migrated public function definitions tied to those declarations and verify exported names/API behavior during conversion.
 - Internal-only implementation declarations may use normal C++ linkage when all participating translation units have been migrated consistently. Do not wrap the entire source tree or internal helpers in `extern "C"` by default.
 - The existing `LanguageStandard_C` property can be removed only after no C source units remain (step 7). No `.vcxproj` edit was needed for step 3 because C++20 is already configured for all four project configurations.
+
+## Step 4 C++20 Pilot
+
+- Migrated the shared, non-generated instruction descriptor implementation from `MCInstrDesc.c` to `MCInstrDesc.cpp` and updated the project and Visual Studio filter entries.
+- Added `extern "C"` guards around the declarations in `MCInstrDesc.h` so the converted definitions retain the symbol names required by the remaining C translation units.
+- The first Win32 rebuild exposed C1853 because the pilot inherited the C-created precompiled header. Disabled precompiled-header use for `MCInstrDesc.cpp` only; no shared PCH or output/intermediate path changes were made.
+- Debug Win32 and x64 full project rebuilds both succeeded with 0 errors. Warning counts remained 579 for Win32 and 695 for x64, matching the baseline counts.
+- `dumpbin /symbols` showed C-style external names (for example `_MCOperandInfo_isPredicate` and `_MCInstrDesc_get` on Win32), confirming mixed C/C++ callers still resolve the pilot functions.
+- Re-ran the temporary public API smoke test successfully. Output remained `0x1000: mov rax, rbx`, `0x1003: nop`, and `0x1004: ret`; temporary source/object/executable artifacts were removed.

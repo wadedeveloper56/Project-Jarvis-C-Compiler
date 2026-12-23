@@ -151,6 +151,10 @@ typedef struct MCInstrDesc {
 	const MCOperandInfo *OpInfo; // 'NumOperands' entries about operands
 } MCInstrDesc;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool MCOperandInfo_isPredicate(const MCOperandInfo *m);
 
 bool MCOperandInfo_isOptionalDef(const MCOperandInfo *m);
@@ -162,5 +166,9 @@ int MCOperandInfo_getOperandConstraint(const MCInstrDesc *OpInfo,
 				       MCOI_OperandConstraint Constraint);
 const MCInstrDesc *MCInstrDesc_get(unsigned opcode, const MCInstrDesc *table,
 				   unsigned tbl_size);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

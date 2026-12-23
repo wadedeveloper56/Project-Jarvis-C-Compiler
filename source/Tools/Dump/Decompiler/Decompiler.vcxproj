@@ -434,7 +434,7 @@
     <ClCompile Include="Mapping.c" />
     <ClCompile Include="MCInst.c" />
     <ClCompile Include="MCInstPrinter.c" />
-    <ClCompile Include="MCInstrDesc.c" />
+    <ClCompile Include="MCInstrDesc.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="MCRegisterInfo.c" />
     <ClCompile Include="pch.c">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
