@@ -23,7 +23,7 @@ static bpf_internal *alloc_bpf_internal(const size_t code_len)
 
 	if (code_len < 8)
 		return NULL;
-	bpf = cs_mem_malloc(sizeof(bpf_internal));
+	bpf = (bpf_internal *)cs_mem_malloc(sizeof(bpf_internal));
 	if (bpf == NULL)
 		return NULL;
 	/* default value */

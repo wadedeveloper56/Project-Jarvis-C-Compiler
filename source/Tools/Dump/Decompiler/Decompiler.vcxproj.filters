@@ -617,13 +617,13 @@
     <ClCompile Include="arch\ARM\ARMModule.cpp">
       <Filter>Source Files\ARM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\BPF\BPFDisassembler.c">
+    <ClCompile Include="arch\BPF\BPFDisassembler.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
     <ClCompile Include="arch\BPF\BPFInstPrinter.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
-    <ClCompile Include="arch\BPF\BPFMapping.c">
+    <ClCompile Include="arch\BPF\BPFMapping.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
     <ClCompile Include="arch\BPF\BPFModule.cpp">
@@ -875,7 +875,7 @@
     <ClCompile Include="arch\TriCore\TriCoreModule.cpp">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\WASM\WASMDisassembler.c">
+    <ClCompile Include="arch\WASM\WASMDisassembler.cpp">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
     <ClCompile Include="arch\WASM\WASMInstPrinter.cpp">
