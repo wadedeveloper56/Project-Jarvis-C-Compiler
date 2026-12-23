@@ -344,8 +344,8 @@
     <ClCompile Include="arch\Alpha\AlphaMapping.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\Alpha\AlphaModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\ARC\ARCDisassembler.c" />
-    <ClCompile Include="arch\ARC\ARCInstPrinter.c" />
-    <ClCompile Include="arch\ARC\ARCMapping.c" />
+    <ClCompile Include="arch\ARC\ARCInstPrinter.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="arch\ARC\ARCMapping.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\ARC\ARCModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\ARM\ARMBaseInfo.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\ARM\ARMDisassembler.c" />
@@ -367,7 +367,7 @@
     <ClCompile Include="arch\LoongArch\LoongArchMapping.c" />
     <ClCompile Include="arch\LoongArch\LoongArchModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\M680X\M680XDisassembler.c" />
-    <ClCompile Include="arch\M680X\M680XInstPrinter.c" />
+    <ClCompile Include="arch\M680X\M680XInstPrinter.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\M680X\M680XModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\M68K\M68KDisassembler.c" />
     <ClCompile Include="arch\M68K\M68KInstPrinter.c" />
@@ -423,7 +423,7 @@
     <ClCompile Include="arch\X86\X86Module.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\XCore\XCoreDisassembler.c" />
     <ClCompile Include="arch\XCore\XCoreInstPrinter.c" />
-    <ClCompile Include="arch\XCore\XCoreMapping.c" />
+    <ClCompile Include="arch\XCore\XCoreMapping.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\XCore\XCoreModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\Xtensa\XtensaDisassembler.c" />
     <ClCompile Include="arch\Xtensa\XtensaInstPrinter.c" />

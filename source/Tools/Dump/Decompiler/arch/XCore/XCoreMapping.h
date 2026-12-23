@@ -5,6 +5,7 @@
 #define CS_XCORE_MAP_H
 
 #include "capstone/capstone.h"
+#include "../../cs_priv.h"
 
 #ifdef __cplusplus
 extern "C" {

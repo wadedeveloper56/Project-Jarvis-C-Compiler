@@ -590,10 +590,10 @@
     <ClCompile Include="arch\ARC\ARCDisassembler.c">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARC\ARCInstPrinter.c">
+    <ClCompile Include="arch\ARC\ARCInstPrinter.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARC\ARCMapping.c">
+    <ClCompile Include="arch\ARC\ARCMapping.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
     <ClCompile Include="arch\ARC\ARCModule.cpp">
@@ -710,7 +710,7 @@
     <ClCompile Include="arch\M680X\M680XDisassembler.c">
       <Filter>Source Files\M680K</Filter>
     </ClCompile>
-    <ClCompile Include="arch\M680X\M680XInstPrinter.c">
+    <ClCompile Include="arch\M680X\M680XInstPrinter.cpp">
       <Filter>Source Files\M680K</Filter>
     </ClCompile>
     <ClCompile Include="arch\M680X\M680XModule.cpp">
@@ -752,7 +752,7 @@
     <ClCompile Include="arch\XCore\XCoreInstPrinter.c">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreMapping.c">
+    <ClCompile Include="arch\XCore\XCoreMapping.cpp">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\XCore\XCoreModule.cpp">

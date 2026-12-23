@@ -142,7 +142,7 @@ bool ARC_getInstruction(csh handle, const uint8_t *code, size_t code_len,
 	uint64_t temp_size;
 	ARC_init_cs_detail(instr);
 	DecodeStatus Result = ARC_LLVM_getInstruction(instr, &temp_size, code,
-						      code_len, address, info);
+							  code_len, address, (SStream *)info);
 	ARC_set_instr_map_data(instr);
 	*size = temp_size;
 	if (Result == MCDisassembler_SoftFail) {
@@ -229,7 +229,7 @@ void ARC_add_cs_detail_0(MCInst *MI, int op_group, size_t OpNum)
 					      MCInst_getOpVal(MI, OpNum));
 		} else if (op_type == CS_OP_REG) {
 			ARC_set_detail_op_reg(MI, OpNum,
-					      MCInst_getOpVal(MI, OpNum));
+						  (arc_reg)MCInst_getOpVal(MI, OpNum));
 		} else {
 			// Expression
 			ARC_set_detail_op_imm(
@@ -247,7 +247,7 @@ void ARC_add_cs_detail_0(MCInst *MI, int op_group, size_t OpNum)
 	case ARC_OP_GROUP_MemOperandRI:
 		if (base_op_type == CS_OP_REG) {
 			ARC_set_detail_op_reg(MI, OpNum,
-					      MCInst_getOpVal(MI, OpNum));
+						  (arc_reg)MCInst_getOpVal(MI, OpNum));
 		} else
 			CS_ASSERT(0 && "Op type not handled.");
 		offset_op_type = map_get_op_type(MI, OpNum + 1);
