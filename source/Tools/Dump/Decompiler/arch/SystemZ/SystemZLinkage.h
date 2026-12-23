@@ -12,11 +12,19 @@
 #include "../../SStream.h"
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 DecodeStatus SystemZ_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
 					 size_t ByteLen, MCInst *MI,
 					 uint16_t *Size, uint64_t Address,
 					 void *Info);
 const char *SystemZ_LLVM_getRegisterName(unsigned RegNo);
 void SystemZ_LLVM_printInstruction(MCInst *MI, const char *Annot, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_SYSTEMZ_LINKAGE_H

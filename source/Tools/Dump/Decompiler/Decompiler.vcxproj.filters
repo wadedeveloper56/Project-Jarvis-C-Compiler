@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -782,7 +782,7 @@
     <ClCompile Include="arch\PowerPC\PPCDisassembler.c">
       <Filter>Source Files\PowerPC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCInstPrinter.c">
+    <ClCompile Include="arch\PowerPC\PPCInstPrinter.cpp">
       <Filter>Source Files\PowerPC</Filter>
     </ClCompile>
     <ClCompile Include="arch\PowerPC\PPCMapping.c">
@@ -839,7 +839,7 @@
     <ClCompile Include="arch\SystemZ\SystemZDisassemblerExtension.cpp">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZInstPrinter.c">
+    <ClCompile Include="arch\SystemZ\SystemZInstPrinter.cpp">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
     <ClCompile Include="arch\SystemZ\SystemZMapping.c">
@@ -869,7 +869,7 @@
     <ClCompile Include="arch\TriCore\TriCoreInstPrinter.cpp">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreMapping.c">
+    <ClCompile Include="arch\TriCore\TriCoreMapping.cpp">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\TriCore\TriCoreModule.cpp">

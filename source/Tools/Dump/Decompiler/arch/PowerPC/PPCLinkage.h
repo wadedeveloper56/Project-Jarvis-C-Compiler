@@ -12,11 +12,19 @@
 #include "../../SStream.h"
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 DecodeStatus PPC_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
 				     size_t ByteLen, MCInst *MI, uint16_t *Size,
 				     uint64_t Address, void *Info);
 const char *PPC_LLVM_getRegisterName(unsigned RegNo);
 void PPC_LLVM_printInst(MCInst *MI, uint64_t Address, const char *Annot,
 			SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_PPC_LINKAGE_H

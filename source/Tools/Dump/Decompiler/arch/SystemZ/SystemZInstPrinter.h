@@ -34,6 +34,11 @@
 
 #include "../../MCInstPrinter.h"
 #include "../../cs_priv.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define CONCAT(a, b) CONCAT_(a, b)
 #define CONCAT_(a, b) a##_##b
 
@@ -42,6 +47,10 @@
 //
 void printOperandAsmInfo(const MCOperand *MO, const MCAsmInfo *MAI, SStream *O);
 void printFormattedRegName(const MCAsmInfo *MAI, MCRegister Reg, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 // Print various types of operand.
 ;

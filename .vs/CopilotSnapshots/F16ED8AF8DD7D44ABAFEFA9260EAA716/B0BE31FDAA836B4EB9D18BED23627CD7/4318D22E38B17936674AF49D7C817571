@@ -1,4 +1,4 @@
-/* Capstone Disassembly Engine */
+﻿/* Capstone Disassembly Engine */
 /* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2014 */
 
 #include "pch.h"
@@ -206,7 +206,7 @@ bool TriCore_disasm(csh handle, const uint8_t *code, size_t code_len,
 
 void TriCore_printInst(MCInst *MI, SStream *O, void *Info)
 {
-	MI->MRI = Info;
+	MI->MRI = (MCRegisterInfo *)Info;
 	TriCore_LLVM_printInst(MI, MI->address, O);
 }
 

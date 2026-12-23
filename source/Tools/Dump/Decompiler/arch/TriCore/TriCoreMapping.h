@@ -6,6 +6,10 @@
 
 #include <capstone/capstone.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 // given internal insn id, return public instruction info
 void TriCore_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id);
 
@@ -26,5 +30,9 @@ bool TriCore_disasm(csh handle, const uint8_t *code, size_t code_len,
 void TriCore_printInst(MCInst *MI, SStream *O, void *Info);
 
 const char *TriCore_getRegisterName(csh handle, unsigned int RegNo);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

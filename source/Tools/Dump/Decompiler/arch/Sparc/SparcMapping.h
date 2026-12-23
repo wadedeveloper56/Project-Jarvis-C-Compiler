@@ -9,6 +9,10 @@
 #include "SparcLinkage.h"
 #include <capstone/capstone.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
 #include "SparcGenCSOpGroup.inc"
 } sparc_op_group;
@@ -34,5 +38,9 @@ void Sparc_set_detail_op_imm(MCInst *MI, unsigned OpNum, sparc_op_type ImmType,
 void Sparc_set_detail_op_reg(MCInst *MI, unsigned OpNum, sparc_reg Reg);
 void Sparc_add_cs_detail_0(MCInst *MI, sparc_op_group op_group, unsigned OpNo);
 void Sparc_set_instr_map_data(MCInst *MI);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
