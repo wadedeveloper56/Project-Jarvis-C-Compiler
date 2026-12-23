@@ -6,6 +6,10 @@
 
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern const insn_map *TMS320C64x_insns;
 extern const unsigned int TMS320C64x_insn_count;
 
@@ -24,5 +28,9 @@ tms320c64x_reg TMS320C64x_map_register(unsigned int r);
 
 // map register name to register ID
 tms320c64x_reg TMS320C64x_reg_id(char *name);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

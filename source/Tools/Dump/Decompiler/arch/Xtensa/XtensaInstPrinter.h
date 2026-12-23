@@ -34,6 +34,10 @@
 #include <stdlib.h>
 #include <capstone/platform.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define CONCAT(a, b) CONCAT_(a, b)
 #define CONCAT_(a, b) a##_##b
 
@@ -41,5 +45,9 @@
 
 const char *Xtensa_LLVM_getRegisterName(unsigned RegNo);
 void Xtensa_LLVM_printInstruction(MCInst *MI, uint64_t Address, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* LLVM_LIB_TARGET_XTENSA_MCTARGETDESC_XTENSAINSTPRINTER_H */

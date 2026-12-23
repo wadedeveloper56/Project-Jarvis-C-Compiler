@@ -38,6 +38,10 @@
 #include "RISCVBaseInfo.h"
 #include "RISCVDisassemblerExtension.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define CONCAT(a, b) CONCAT_(a, b)
 #define CONCAT_(a, b) a##_##b
 
@@ -60,5 +64,9 @@ const char *RISCV_LLVM_getRegisterName(unsigned RegNo, unsigned AltIdx);
 const char *getSysRegName(unsigned reg);
 
 bool isCompressed(MCInst *MI);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

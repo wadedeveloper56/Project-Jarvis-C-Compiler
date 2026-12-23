@@ -333,11 +333,15 @@
     <ClCompile Include="arch\HPPA\HPPAInstPrinter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAMapping.c" />
+    <ClCompile Include="arch\HPPA\HPPAMapping.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\HPPA\HPPAModule.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64BaseInfo.c" />
+    <ClCompile Include="arch\AArch64\AArch64BaseInfo.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\AArch64\AArch64Disassembler.c" />
     <ClCompile Include="arch\AArch64\AArch64DisassemblerExtension.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -378,7 +382,9 @@
     <ClCompile Include="arch\ARM\ARMDisassemblerExtension.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="arch\ARM\ARMInstPrinter.c" />
+    <ClCompile Include="arch\ARM\ARMInstPrinter.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\ARM\ARMMapping.c" />
     <ClCompile Include="arch\ARM\ARMModule.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -469,7 +475,9 @@
     <ClCompile Include="arch\RISCV\RISCVDisassemblerExtension.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVInstPrinter.c" />
+    <ClCompile Include="arch\RISCV\RISCVInstPrinter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\RISCV\RISCVMapping.c" />
     <ClCompile Include="arch\RISCV\RISCVModule.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -501,7 +509,9 @@
     <ClCompile Include="arch\SystemZ\SystemZInstPrinter.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZMapping.c" />
+    <ClCompile Include="arch\SystemZ\SystemZMapping.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\SystemZ\SystemZMCTargetDesc.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -509,8 +519,12 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="arch\TMS320C64x\TMS320C64xDisassembler.c" />
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xInstPrinter.c" />
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xMapping.c" />
+    <ClCompile Include="arch\TMS320C64x\TMS320C64xInstPrinter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="arch\TMS320C64x\TMS320C64xMapping.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\TMS320C64x\TMS320C64xModule.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -566,7 +580,9 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="arch\Xtensa\XtensaDisassembler.c" />
-    <ClCompile Include="arch\Xtensa\XtensaInstPrinter.c" />
+    <ClCompile Include="arch\Xtensa\XtensaInstPrinter.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="arch\Xtensa\XtensaMapping.c">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>

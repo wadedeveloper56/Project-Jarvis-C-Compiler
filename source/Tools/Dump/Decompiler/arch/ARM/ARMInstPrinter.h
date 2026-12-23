@@ -27,6 +27,14 @@
 #ifndef CS_ARM_INSTPRINTER_H
 #define CS_ARM_INSTPRINTER_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 unsigned translateShiftImm(unsigned imm);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_ARM_INSTPRINTER_H

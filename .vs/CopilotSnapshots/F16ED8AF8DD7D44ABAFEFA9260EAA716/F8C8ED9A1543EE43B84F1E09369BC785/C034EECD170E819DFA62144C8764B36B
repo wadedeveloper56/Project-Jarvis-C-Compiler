@@ -1,4 +1,4 @@
-/* Capstone Disassembly Engine */
+﻿/* Capstone Disassembly Engine */
 /* TMS320C64x Backend by Fotis Loukos <me@fotisl.com> 2016 */
 
 #include "pch.h"
@@ -635,8 +635,9 @@ static bool printAliasInstruction(MCInst *MI, SStream *O, MCRegisterInfo *MRI)
 
 void TMS320C64x_printInst(MCInst *MI, SStream *O, void *Info)
 {
-	if (!printAliasInstruction(MI, O, Info))
-		printInstruction(MI, O, Info);
+	MCRegisterInfo *MRI = (MCRegisterInfo *)Info;
+	if (!printAliasInstruction(MI, O, MRI))
+		printInstruction(MI, O, MRI);
 }
 
 #endif

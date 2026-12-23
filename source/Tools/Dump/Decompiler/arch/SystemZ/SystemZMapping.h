@@ -9,6 +9,10 @@
 #include "../../Mapping.h"
 #include "../../cs_priv.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
 #include "SystemZGenCSOpGroup.inc"
 } systemz_op_group;
@@ -38,5 +42,9 @@ void SystemZ_set_detail_op_mem(MCInst *MI, unsigned op_num, systemz_reg base,
 			       systemz_addr_mode am);
 void SystemZ_add_cs_detail_0(MCInst *MI, int /* systemz_op_group */ op_group,
 			     size_t op_num);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_SYSTEMZ_MAP_H
