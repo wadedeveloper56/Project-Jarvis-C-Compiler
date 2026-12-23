@@ -572,7 +572,7 @@
     <ClCompile Include="arch\AArch64\AArch64Mapping.c">
       <Filter>Source Files\AArch64</Filter>
     </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64Module.c">
+    <ClCompile Include="arch\AArch64\AArch64Module.cpp">
       <Filter>Source Files\AArch64</Filter>
     </ClCompile>
     <ClCompile Include="arch\Alpha\AlphaDisassembler.c">
@@ -584,7 +584,7 @@
     <ClCompile Include="arch\Alpha\AlphaMapping.c">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaModule.c">
+    <ClCompile Include="arch\Alpha\AlphaModule.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
     <ClCompile Include="arch\ARC\ARCDisassembler.c">
@@ -596,7 +596,7 @@
     <ClCompile Include="arch\ARC\ARCMapping.c">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARC\ARCModule.c">
+    <ClCompile Include="arch\ARC\ARCModule.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
     <ClCompile Include="arch\ARM\ARMBaseInfo.c">
@@ -614,7 +614,7 @@
     <ClCompile Include="arch\ARM\ARMMapping.c">
       <Filter>Source Files\ARM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARM\ARMModule.c">
+    <ClCompile Include="arch\ARM\ARMModule.cpp">
       <Filter>Source Files\ARM</Filter>
     </ClCompile>
     <ClCompile Include="arch\BPF\BPFDisassembler.c">
@@ -626,7 +626,7 @@
     <ClCompile Include="arch\BPF\BPFMapping.c">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
-    <ClCompile Include="arch\BPF\BPFModule.c">
+    <ClCompile Include="arch\BPF\BPFModule.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
     <ClCompile Include="arch\EVM\EVMDisassembler.c">
@@ -635,7 +635,7 @@
     <ClCompile Include="arch\EVM\EVMMapping.c">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\EVM\EVMModule.c">
+    <ClCompile Include="arch\EVM\EVMModule.cpp">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
     <ClCompile Include="arch\EVM\EVMInstPrinter.c">
@@ -650,7 +650,7 @@
     <ClCompile Include="arch\HPPA\HPPAMapping.c">
       <Filter>Source Files\HPPA</Filter>
     </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAModule.c">
+    <ClCompile Include="arch\HPPA\HPPAModule.cpp">
       <Filter>Source Files\HPPA</Filter>
     </ClCompile>
     <ClCompile Include="cs.c">
@@ -704,7 +704,7 @@
     <ClCompile Include="arch\M68K\M68KInstPrinter.c">
       <Filter>Source Files\M68K</Filter>
     </ClCompile>
-    <ClCompile Include="arch\M68K\M68KModule.c">
+    <ClCompile Include="arch\M68K\M68KModule.cpp">
       <Filter>Source Files\M68K</Filter>
     </ClCompile>
     <ClCompile Include="arch\M680X\M680XDisassembler.c">
@@ -725,7 +725,7 @@
     <ClCompile Include="arch\Mips\MipsMapping.c">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Mips\MipsModule.c">
+    <ClCompile Include="arch\Mips\MipsModule.cpp">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
     <ClCompile Include="arch\MOS65XX\MOS65XXDisassembler.cpp">
@@ -743,7 +743,7 @@
     <ClCompile Include="arch\Xtensa\XtensaMapping.c">
       <Filter>Source Files\XTensa</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Xtensa\XtensaModule.c">
+    <ClCompile Include="arch\Xtensa\XtensaModule.cpp">
       <Filter>Source Files\XTensa</Filter>
     </ClCompile>
     <ClCompile Include="arch\XCore\XCoreDisassembler.c">
@@ -755,7 +755,7 @@
     <ClCompile Include="arch\XCore\XCoreMapping.c">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreModule.c">
+    <ClCompile Include="arch\XCore\XCoreModule.cpp">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\X86\X86ATTInstPrinter.cpp">
@@ -788,7 +788,7 @@
     <ClCompile Include="arch\PowerPC\PPCMapping.c">
       <Filter>Source Files\PowerPC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCModule.c">
+    <ClCompile Include="arch\PowerPC\PPCModule.cpp">
       <Filter>Source Files\PowerPC</Filter>
     </ClCompile>
     <ClCompile Include="arch\RISCV\RISCVBaseInfo.c">
@@ -806,7 +806,7 @@
     <ClCompile Include="arch\RISCV\RISCVMapping.c">
       <Filter>Source Files\RISCV</Filter>
     </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVModule.c">
+    <ClCompile Include="arch\RISCV\RISCVModule.cpp">
       <Filter>Source Files\RISCV</Filter>
     </ClCompile>
     <ClCompile Include="arch\SH\SHDisassembler.c">
@@ -815,7 +815,7 @@
     <ClCompile Include="arch\SH\SHInstPrinter.c">
       <Filter>Source Files\SH</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SH\SHModule.c">
+    <ClCompile Include="arch\SH\SHModule.cpp">
       <Filter>Source Files\SH</Filter>
     </ClCompile>
     <ClCompile Include="arch\Sparc\SparcDisassembler.c">
@@ -830,7 +830,7 @@
     <ClCompile Include="arch\Sparc\SparcMapping.c">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcModule.c">
+    <ClCompile Include="arch\Sparc\SparcModule.cpp">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
     <ClCompile Include="arch\SystemZ\SystemZDisassembler.c">
@@ -848,7 +848,7 @@
     <ClCompile Include="arch\SystemZ\SystemZMCTargetDesc.c">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZModule.c">
+    <ClCompile Include="arch\SystemZ\SystemZModule.cpp">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
     <ClCompile Include="arch\TMS320C64x\TMS320C64xDisassembler.c">
@@ -860,7 +860,7 @@
     <ClCompile Include="arch\TMS320C64x\TMS320C64xMapping.c">
       <Filter>Source Files\TMS320C64x</Filter>
     </ClCompile>
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xModule.c">
+    <ClCompile Include="arch\TMS320C64x\TMS320C64xModule.cpp">
       <Filter>Source Files\TMS320C64x</Filter>
     </ClCompile>
     <ClCompile Include="arch\TriCore\TriCoreDisassembler.c">
@@ -872,7 +872,7 @@
     <ClCompile Include="arch\TriCore\TriCoreMapping.c">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreModule.c">
+    <ClCompile Include="arch\TriCore\TriCoreModule.cpp">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\WASM\WASMDisassembler.c">
@@ -884,7 +884,7 @@
     <ClCompile Include="arch\WASM\WASMMapping.c">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\WASM\WASMModule.c">
+    <ClCompile Include="arch\WASM\WASMModule.cpp">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
   </ItemGroup>
