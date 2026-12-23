@@ -17,13 +17,13 @@ static cs_bpf_op *expand_bpf_operands(cs_bpf *bpf)
 	return &bpf->operands[bpf->op_count++];
 }
 
-static void push_op_reg(cs_bpf *bpf, bpf_op_type val, uint8_t ac_mode)
+static void push_op_reg(cs_bpf *bpf, unsigned val, uint8_t ac_mode)
 {
 	cs_bpf_op *op = expand_bpf_operands(bpf);
 
 	op->type = BPF_OP_REG;
-	op->reg = val;
-	op->access = ac_mode;
+	op->reg = (uint8_t)val;
+	op->access = (cs_ac_type)ac_mode;
 }
 
 static void push_op_imm(cs_bpf *bpf, uint64_t val, const bool is_signed)
@@ -44,13 +44,13 @@ static void push_op_off(cs_bpf *bpf, uint32_t val, const bool is_signed)
 	op->is_signed = is_signed;
 }
 
-static void push_op_mem(cs_bpf *bpf, bpf_reg reg, uint32_t val,
+static void push_op_mem(cs_bpf *bpf, unsigned reg, uint32_t val,
 			const bool is_signed, const bool is_pkt)
 {
 	cs_bpf_op *op = expand_bpf_operands(bpf);
 
 	op->type = BPF_OP_MEM;
-	op->mem.base = reg;
+	op->mem.base = (bpf_reg)reg;
 	op->mem.disp = val;
 	op->is_signed = is_signed;
 	op->is_pkt = is_pkt;
@@ -94,8 +94,8 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 		case BPF_MODE_IMM:
 			if (EBPF_MODE(MI->csh->mode)) {
 				push_op_reg(bpf,
-					    MCOperand_getReg(
-						    MCInst_getOperand(MI, 0)),
+							(bpf_op_type)MCOperand_getReg(
+								MCInst_getOperand(MI, 0)),
 					    CS_AC_WRITE);
 				push_op_imm(bpf,
 					    MCOperand_getImm(
@@ -110,18 +110,18 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 			break;
 		case BPF_MODE_ABS:
 			op = MCInst_getOperand(MI, 0);
-			push_op_mem(bpf, BPF_REG_INVALID,
+			push_op_mem(bpf, (bpf_reg)BPF_REG_INVALID,
 				    (uint32_t)MCOperand_getImm(op),
 				    EBPF_MODE(MI->csh->mode), true);
 			break;
 		case BPF_MODE_IND:
 			op = MCInst_getOperand(MI, 0);
 			if (EBPF_MODE(MI->csh->mode))
-				push_op_mem(bpf, MCOperand_getReg(op), 0x0,
+				push_op_mem(bpf, (bpf_reg)MCOperand_getReg(op), 0x0,
 					    true, true);
 			else {
 				op2 = MCInst_getOperand(MI, 1);
-				push_op_mem(bpf, MCOperand_getReg(op),
+				push_op_mem(bpf, (bpf_reg)MCOperand_getReg(op),
 					    (uint32_t)MCOperand_getImm(op2),
 					    false, true);
 			}
@@ -130,12 +130,12 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 			if (EBPF_MODE(MI->csh->mode)) {
 				/* ldx{w,h,b,dw} dst, [src+off] */
 				push_op_reg(bpf,
-					    MCOperand_getReg(
-						    MCInst_getOperand(MI, 0)),
+							(bpf_op_type)MCOperand_getReg(
+								MCInst_getOperand(MI, 0)),
 					    CS_AC_WRITE);
 				op = MCInst_getOperand(MI, 1);
 				op2 = MCInst_getOperand(MI, 2);
-				push_op_mem(bpf, MCOperand_getReg(op),
+				push_op_mem(bpf, (bpf_reg)MCOperand_getReg(op),
 					    (uint32_t)MCOperand_getImm(op2),
 					    true, false);
 			} else {
@@ -170,14 +170,14 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 		 */
 		op = MCInst_getOperand(MI, 0);
 		op2 = MCInst_getOperand(MI, 1);
-		push_op_mem(bpf, MCOperand_getReg(op),
+		push_op_mem(bpf, (bpf_reg)MCOperand_getReg(op),
 			    (uint32_t)MCOperand_getImm(op2), true, false);
 
 		op = MCInst_getOperand(MI, 2);
 		if (MCOperand_isImm(op))
 			push_op_imm(bpf, MCOperand_getImm(op), false);
 		else if (MCOperand_isReg(op))
-			push_op_reg(bpf, MCOperand_getReg(op), CS_AC_READ);
+			push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op), CS_AC_READ);
 		return;
 	}
 
@@ -204,7 +204,7 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 					     i == 2))
 						push_op_off(
 							bpf,
-							MCOperand_getImm(op),
+							(uint32_t)MCOperand_getImm(op),
 							EBPF_MODE(
 								MI->csh->mode));
 					else
@@ -213,7 +213,7 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 							MCOperand_getImm(op),
 							true);
 				} else if (MCOperand_isReg(op)) {
-					push_op_reg(bpf, MCOperand_getReg(op),
+					push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op),
 						    CS_AC_READ);
 				}
 			}
@@ -228,7 +228,7 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 			if (MCOperand_isImm(op))
 				push_op_imm(bpf, MCOperand_getImm(op), false);
 			else if (MCOperand_isReg(op))
-				push_op_reg(bpf, MCOperand_getReg(op),
+				push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op),
 					    CS_AC_READ);
 		}
 		return;
@@ -247,18 +247,18 @@ static void convert_operands(MCInst *MI, cs_bpf *bpf)
 	 */
 	if (mc_op_count == 1) {
 		op = MCInst_getOperand(MI, 0);
-		push_op_reg(bpf, MCOperand_getReg(op),
+			push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op),
 			    CS_AC_READ | CS_AC_WRITE);
 	} else { // if (mc_op_count == 2)
 		op = MCInst_getOperand(MI, 0);
-		push_op_reg(bpf, MCOperand_getReg(op),
+		push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op),
 			    CS_AC_READ | CS_AC_WRITE);
 
 		op = MCInst_getOperand(MI, 1);
 		if (MCOperand_isImm(op))
 			push_op_imm(bpf, MCOperand_getImm(op), false);
 		else if (MCOperand_isReg(op))
-			push_op_reg(bpf, MCOperand_getReg(op), CS_AC_READ);
+			push_op_reg(bpf, (bpf_op_type)MCOperand_getReg(op), CS_AC_READ);
 	}
 }
 

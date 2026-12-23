@@ -8,6 +8,10 @@
 
 #include "../../cs_priv.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool BPF_getFeature(const cs_mode mode, const cs_mode feature);
 
 #define EBPF_MODE(mode) BPF_getFeature(mode, CS_MODE_BPF_EXTENDED)
@@ -19,5 +23,9 @@ void BPF_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id);
 void BPF_reg_access(const cs_insn *insn, cs_regs regs_read,
 		    uint8_t *regs_read_count, cs_regs regs_write,
 		    uint8_t *regs_write_count);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

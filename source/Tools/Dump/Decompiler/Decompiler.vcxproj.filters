@@ -581,7 +581,7 @@
     <ClCompile Include="arch\Alpha\AlphaInstPrinter.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaMapping.c">
+    <ClCompile Include="arch\Alpha\AlphaMapping.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
     <ClCompile Include="arch\Alpha\AlphaModule.cpp">
@@ -620,7 +620,7 @@
     <ClCompile Include="arch\BPF\BPFDisassembler.c">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
-    <ClCompile Include="arch\BPF\BPFInstPrinter.c">
+    <ClCompile Include="arch\BPF\BPFInstPrinter.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
     <ClCompile Include="arch\BPF\BPFMapping.c">
@@ -683,13 +683,13 @@
     <ClCompile Include="utils.c">
       <Filter>Source Files\Base</Filter>
     </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchDisassembler.c">
+    <ClCompile Include="arch\LoongArch\LoongArchDisassembler.cpp">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
     <ClCompile Include="arch\LoongArch\LoongArchDisassemblerExtension.cpp">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchInstPrinter.c">
+    <ClCompile Include="arch\LoongArch\LoongArchInstPrinter.cpp">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
     <ClCompile Include="arch\LoongArch\LoongArchMapping.c">

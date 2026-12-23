@@ -49,7 +49,8 @@ void Alpha_add_cs_detail(MCInst *MI, unsigned OpNum)
 		Alpha_set_detail_op_imm(MI, OpNum, ALPHA_OP_IMM,
 					MCInst_getOpVal(MI, OpNum));
 	else if (op_type == CS_OP_REG)
-		Alpha_set_detail_op_reg(MI, OpNum, MCInst_getOpVal(MI, OpNum));
+		Alpha_set_detail_op_reg(MI, OpNum,
+					(alpha_op_type)MCInst_getOpVal(MI, OpNum));
 	else
 		CS_ASSERT_RET(0 && "Op type not handled.");
 }

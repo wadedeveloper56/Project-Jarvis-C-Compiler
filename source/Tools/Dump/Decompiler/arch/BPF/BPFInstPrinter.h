@@ -11,6 +11,14 @@
 
 struct SStream;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void BPF_printInst(MCInst *MI, struct SStream *O, void *Info);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

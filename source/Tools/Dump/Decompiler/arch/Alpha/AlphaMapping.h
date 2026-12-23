@@ -9,6 +9,7 @@
 #include "../../Mapping.h"
 #include "../../SStream.h"
 #include <capstone/capstone.h>
+#include <capstone/alpha.h>
 
 #ifdef __cplusplus
 extern "C" {
