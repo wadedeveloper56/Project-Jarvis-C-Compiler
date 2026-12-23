@@ -416,7 +416,7 @@
     <ClCompile Include="arch\WASM\WASMModule.c" />
     <ClCompile Include="arch\X86\X86ATTInstPrinter.c" />
     <ClCompile Include="arch\X86\X86Disassembler.c" />
-    <ClCompile Include="arch\X86\X86DisassemblerDecoder.c" />
+    <ClCompile Include="arch\X86\X86DisassemblerDecoder.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\X86\X86InstPrinterCommon.c" />
     <ClCompile Include="arch\X86\X86IntelInstPrinter.c" />
     <ClCompile Include="arch\X86\X86Mapping.c" />

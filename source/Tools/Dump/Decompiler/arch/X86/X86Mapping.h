@@ -22,6 +22,10 @@ typedef struct insn_map_x86 {
 #endif
 } insn_map_x86;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern const insn_map_x86 insns[];
 
 // map sib_base to x86_reg
@@ -122,5 +126,9 @@ static inline uint64_t x86_get_address_mask(cs_mode mode)
 		return UINT32_MAX;
 	return UINT64_MAX;
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

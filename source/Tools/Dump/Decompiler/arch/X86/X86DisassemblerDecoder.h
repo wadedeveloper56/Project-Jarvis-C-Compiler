@@ -704,8 +704,16 @@ typedef struct InternalInstruction {
  * @param mode      - Capstone mode flags.
  * @return          - Nonzero if there was an error during decode, 0 otherwise.
  */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int decodeInstruction(struct InternalInstruction *insn, byteReader_t reader,
 		      const void *readerArg, uint64_t startLoc, cs_mode mode);
+
+#ifdef __cplusplus
+}
+#endif
 
 //const char *x86DisassemblerGetInstrName(unsigned Opcode, const void *mii);
 

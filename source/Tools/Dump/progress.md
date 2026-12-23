@@ -56,3 +56,11 @@ This step inspected the Decompiler project and source tree plus solution-level p
 - Debug Win32 and x64 full project rebuilds both succeeded with 0 errors. Warning counts remained 579 for Win32 and 695 for x64, matching the baseline counts.
 - `dumpbin /symbols` showed C-style external names (for example `_MCOperandInfo_isPredicate` and `_MCInstrDesc_get` on Win32), confirming mixed C/C++ callers still resolve the pilot functions.
 - Re-ran the temporary public API smoke test successfully. Output remained `0x1000: mov rax, rbx`, `0x1003: nop`, and `0x1004: ret`; temporary source/object/executable artifacts were removed.
+
+## Step 5 Architecture Batches (In Progress)
+
+- Batch 1 migrated the X86 instruction decoder from `arch/X86/X86DisassemblerDecoder.c` to `.cpp`.
+- Added C-linkage guards for `decodeInstruction` and the X86 mapping declarations used by the converted decoder, and disabled the C-created PCH for this C++ source only.
+- The first C++ compile exposed C-only implicit conversions (a table byte to `InstructionContext` and opaque `void*` reader arguments to `reader_info*`). Explicit casts now preserve the existing values and callback contract.
+- Debug Win32 and x64 full project rebuilds succeeded with 0 errors (579 and 695 existing warnings, respectively). The public API smoke output matched the baseline after the X86 decoder conversion.
+- The initial inventory had 100 architecture-specific `.c` sources; 99 remain. Step 5 is intentionally still unchecked until the remaining architecture sources are migrated and validated in controlled batches.

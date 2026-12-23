@@ -764,7 +764,7 @@
     <ClCompile Include="arch\X86\X86Disassembler.c">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86DisassemblerDecoder.c">
+    <ClCompile Include="arch\X86\X86DisassemblerDecoder.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
     <ClCompile Include="arch\X86\X86InstPrinterCommon.c">

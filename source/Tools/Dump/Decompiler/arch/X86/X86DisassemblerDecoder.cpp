@@ -77,7 +77,7 @@ struct ContextDecision {
  */
 static InstructionContext contextForAttrs(uint16_t attrMask)
 {
-	return CONTEXTS_SYM[attrMask];
+	return static_cast<InstructionContext>(CONTEXTS_SYM[attrMask]);
 }
 
 /*
@@ -284,7 +284,8 @@ static const struct InstructionSpecifier *specifierForUID(InstrUID uid)
  */
 static int consumeByte(struct InternalInstruction *insn, uint8_t *byte)
 {
-	int ret = insn->reader(insn->readerArg, byte, insn->readerCursor);
+	int ret = insn->reader(static_cast<const struct reader_info *>(insn->readerArg),
+				   byte, insn->readerCursor);
 
 	if (!ret)
 		++(insn->readerCursor);
@@ -301,7 +302,8 @@ static int consumeByte(struct InternalInstruction *insn, uint8_t *byte)
  */
 static int lookAtByte(struct InternalInstruction *insn, uint8_t *byte)
 {
-	return insn->reader(insn->readerArg, byte, insn->readerCursor);
+	return insn->reader(static_cast<const struct reader_info *>(insn->readerArg),
+				 byte, insn->readerCursor);
 }
 
 static void unconsumeByte(struct InternalInstruction *insn)
@@ -316,7 +318,7 @@ static void unconsumeByte(struct InternalInstruction *insn)
 		unsigned offset; \
 		for (offset = 0; offset < sizeof(type); ++offset) { \
 			uint8_t byte; \
-			int ret = insn->reader(insn->readerArg, &byte, \
+			int ret = insn->reader(static_cast<const struct reader_info *>(insn->readerArg), &byte, \
 					       insn->readerCursor + offset); \
 			if (ret) \
 				return ret; \
