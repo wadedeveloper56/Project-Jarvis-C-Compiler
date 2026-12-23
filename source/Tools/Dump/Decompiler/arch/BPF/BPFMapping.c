@@ -11,6 +11,8 @@
 #include "../../Mapping.h"
 #include "../../utils.h"
 
+#include <capstone/bpf.h>
+
 #ifndef CAPSTONE_DIET
 static const name_map group_name_maps[] = {
 	{ BPF_GRP_INVALID, NULL },

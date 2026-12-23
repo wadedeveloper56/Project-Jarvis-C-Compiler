@@ -629,10 +629,10 @@
     <ClCompile Include="arch\BPF\BPFModule.cpp">
       <Filter>Source Files\BPF</Filter>
     </ClCompile>
-    <ClCompile Include="arch\EVM\EVMDisassembler.c">
+    <ClCompile Include="arch\EVM\EVMDisassembler.cpp">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\EVM\EVMMapping.c">
+    <ClCompile Include="arch\EVM\EVMMapping.cpp">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
     <ClCompile Include="arch\EVM\EVMModule.cpp">
