@@ -11,11 +11,19 @@
 #include "../../SStream.h"
 #include "AlphaMapping.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 const char *ALPHA_LLVM_getRegisterName(csh handle, unsigned int id);
 void ALPHA_LLVM_printInstruction(MCInst *MI, SStream *O, void *Info);
 DecodeStatus ALPHA_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
 				       size_t ByteLen, MCInst *MI,
 				       uint16_t *Size, uint64_t Address,
 				       void *Info);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_ALPHA_LINKAGE_H

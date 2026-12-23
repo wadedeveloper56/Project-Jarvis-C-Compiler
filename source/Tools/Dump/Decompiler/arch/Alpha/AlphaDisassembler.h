@@ -18,6 +18,10 @@ extern "C" {
 #endif
 
 void Alpha_init(MCRegisterInfo *MRI);
+DecodeStatus ALPHA_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
+					   size_t ByteLen, MCInst *MI,
+					   uint16_t *Size, uint64_t Address,
+					   void *Info);
 
 #ifdef __cplusplus
 }

@@ -54,6 +54,7 @@
 static void printInst(MCInst *MI, uint64_t Address, const char *Annot,
 		      SStream *O)
 {
+	(void)Annot;
 	bool useAliasDetails = map_use_alias_details(MI);
 	map_set_fill_detail_ops(MI, useAliasDetails);
 
@@ -93,7 +94,7 @@ static void printRegName(MCInst *MI, SStream *O, MCRegister Reg)
 static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	LoongArch_add_cs_detail_0(MI, LoongArch_OP_GROUP_Operand, OpNo);
-	MCOperand *MO = MCInst_getOperand(MI, (OpNo));
+	MCOperand *MO = MCInst_getOperand(MI, OpNo);
 
 	if (MCOperand_isReg(MO)) {
 		printRegName(MI, O, MCOperand_getReg(MO));
@@ -136,7 +137,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 static void printAtomicMemOp(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	LoongArch_add_cs_detail_0(MI, LoongArch_OP_GROUP_AtomicMemOp, OpNo);
-	MCOperand *MO = MCInst_getOperand(MI, (OpNo));
+	MCOperand *MO = MCInst_getOperand(MI, OpNo);
 
 	printRegName(MI, O, MCOperand_getReg(MO));
 }

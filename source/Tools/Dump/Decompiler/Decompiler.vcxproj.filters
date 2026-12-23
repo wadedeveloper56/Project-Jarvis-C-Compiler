@@ -575,10 +575,10 @@
     <ClCompile Include="arch\AArch64\AArch64Module.cpp">
       <Filter>Source Files\AArch64</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaDisassembler.c">
+    <ClCompile Include="arch\Alpha\AlphaDisassembler.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaInstPrinter.c">
+    <ClCompile Include="arch\Alpha\AlphaInstPrinter.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
     <ClCompile Include="arch\Alpha\AlphaMapping.c">
@@ -599,10 +599,10 @@
     <ClCompile Include="arch\ARC\ARCModule.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARM\ARMBaseInfo.c">
+    <ClCompile Include="arch\ARM\ARMBaseInfo.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARM\ARMDisassemblerExtension.c">
+    <ClCompile Include="arch\ARM\ARMDisassemblerExtension.cpp">
       <Filter>Source Files\ARM</Filter>
     </ClCompile>
     <ClCompile Include="arch\ARM\ARMDisassembler.c">
@@ -686,7 +686,7 @@
     <ClCompile Include="arch\LoongArch\LoongArchDisassembler.c">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchDisassemblerExtension.c">
+    <ClCompile Include="arch\LoongArch\LoongArchDisassemblerExtension.cpp">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
     <ClCompile Include="arch\LoongArch\LoongArchInstPrinter.c">
@@ -878,7 +878,7 @@
     <ClCompile Include="arch\WASM\WASMDisassembler.c">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\WASM\WASMInstPrinter.c">
+    <ClCompile Include="arch\WASM\WASMInstPrinter.cpp">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
     <ClCompile Include="arch\WASM\WASMMapping.c">

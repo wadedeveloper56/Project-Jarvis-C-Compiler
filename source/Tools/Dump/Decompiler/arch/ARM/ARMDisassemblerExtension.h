@@ -12,7 +12,9 @@
 #include "ARMAddressingModes.h"
 #include "capstone/capstone.h"
 
-unsigned ARM_AM_getAM5FP16Opc(ARM_AM_AddrOpc Opc, unsigned char Offset);
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 bool ITBlock_push_back(ARM_ITBlock *it, char v);
 
@@ -45,5 +47,9 @@ void VPTBlock_advanceVPTState(ARM_VPTBlock *VPT);
 void VPTBlock_setVPTState(ARM_VPTBlock *VPT, char Mask);
 
 bool ARM_getFeatureBits(unsigned int mode, unsigned int feature);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_ARM_DISASSEMBLER_EXTENSION_H

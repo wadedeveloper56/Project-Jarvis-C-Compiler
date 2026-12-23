@@ -11,7 +11,15 @@
 
 struct SStream;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void WASM_printInst(MCInst *MI, struct SStream *O, void *Info);
 void printOperand(MCInst *MI, unsigned OpNo, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
