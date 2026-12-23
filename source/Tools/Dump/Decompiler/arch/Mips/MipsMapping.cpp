@@ -199,7 +199,7 @@ bool Mips_getInstruction(csh handle, const uint8_t *code, size_t code_len,
 	map_set_fill_detail_ops(instr, true);
 
 	DecodeStatus Result = Mips_LLVM_getInstruction(instr, &size64, code,
-							   code_len, address, (SStream *)info);
+						       code_len, address, info);
 	*size = size64;
 	if (Result != MCDisassembler_Fail) {
 		Mips_set_instr_map_data(instr);
@@ -314,12 +314,12 @@ static void Mips_set_detail_op_reg(MCInst *MI, unsigned OpNum, mips_reg Reg,
 
 static void Mips_set_detail_op_operand(MCInst *MI, unsigned OpNum)
 {
-	cs_op_type op_type = (cs_op_type)(map_get_op_type(MI, OpNum) & ~CS_OP_MEM);
+	cs_op_type op_type = map_get_op_type(MI, OpNum) & ~CS_OP_MEM;
 	int64_t value = MCInst_getOpVal(MI, OpNum);
 	if (op_type == CS_OP_IMM) {
 		Mips_set_detail_op_imm(MI, OpNum, value);
 	} else if (op_type == CS_OP_REG) {
-		Mips_set_detail_op_reg(MI, OpNum, (mips_reg)value, false);
+		Mips_set_detail_op_reg(MI, OpNum, value, false);
 	} else {
 		// Register list which ends with a memory operand
 		// Gives very large MCInst operand numbers but don't
@@ -328,7 +328,7 @@ static void Mips_set_detail_op_operand(MCInst *MI, unsigned OpNum)
 			Mips_get_detail_op(MI, 0)->type = MIPS_OP_MEM;
 			Mips_get_detail_op(MI, 0)->mem.disp = value;
 		} else if (MCOperand_isReg(MCInst_getOperand(MI, OpNum))) {
-			Mips_get_detail_op(MI, 0)->mem.base = (mips_reg)value;
+			Mips_get_detail_op(MI, 0)->mem.base = value;
 		} else {
 			printf("Operand type %d not handled!\n", op_type);
 		}
@@ -337,13 +337,13 @@ static void Mips_set_detail_op_operand(MCInst *MI, unsigned OpNum)
 
 static void Mips_set_detail_op_jump(MCInst *MI, unsigned OpNum)
 {
-	cs_op_type op_type = (cs_op_type)(map_get_op_type(MI, OpNum) & ~CS_OP_MEM);
+	cs_op_type op_type = map_get_op_type(MI, OpNum) & ~CS_OP_MEM;
 	if (op_type == CS_OP_IMM) {
 		uint64_t Base = MI->address & ~0x0fffffffull;
 		uint64_t Target = Base | (uint64_t)MCInst_getOpVal(MI, OpNum);
 		Mips_set_detail_op_uimm(MI, OpNum, Target);
 	} else if (op_type == CS_OP_REG) {
-		Mips_set_detail_op_reg(MI, OpNum, (mips_reg)MCInst_getOpVal(MI, OpNum),
+		Mips_set_detail_op_reg(MI, OpNum, MCInst_getOpVal(MI, OpNum),
 				       false);
 	} else
 		printf("Operand type %d not handled!\n", op_type);
@@ -351,12 +351,12 @@ static void Mips_set_detail_op_jump(MCInst *MI, unsigned OpNum)
 
 static void Mips_set_detail_op_branch(MCInst *MI, unsigned OpNum)
 {
-	cs_op_type op_type = (cs_op_type)(map_get_op_type(MI, OpNum) & ~CS_OP_MEM);
+	cs_op_type op_type = map_get_op_type(MI, OpNum) & ~CS_OP_MEM;
 	if (op_type == CS_OP_IMM) {
 		uint64_t Target = MI->address + MCInst_getOpVal(MI, OpNum);
 		Mips_set_detail_op_uimm(MI, OpNum, Target);
 	} else if (op_type == CS_OP_REG) {
-		Mips_set_detail_op_reg(MI, OpNum, (mips_reg)MCInst_getOpVal(MI, OpNum),
+		Mips_set_detail_op_reg(MI, OpNum, MCInst_getOpVal(MI, OpNum),
 				       false);
 	} else
 		printf("Operand type %d not handled!\n", op_type);
@@ -384,7 +384,7 @@ static void Mips_set_detail_op_mem_nanomips(MCInst *MI, unsigned OpNum)
 	MCOperand *Op = MCInst_getOperand(MI, OpNum);
 	Mips_get_detail_op(MI, 0)->type = MIPS_OP_MEM;
 	// Base is a register, but nanoMips uses the Imm value as register.
-	Mips_get_detail_op(MI, 0)->mem.base = (mips_reg)MCOperand_getImm(Op);
+	Mips_get_detail_op(MI, 0)->mem.base = MCOperand_getImm(Op);
 	Mips_get_detail_op(MI, 0)->access = map_get_op_access(MI, OpNum);
 }
 
@@ -393,7 +393,7 @@ static void Mips_set_detail_op_reglist(MCInst *MI, unsigned OpNum,
 {
 	if (isNanoMips) {
 		for (unsigned i = OpNum; i < MCInst_getNumOperands(MI); i++) {
-			Mips_set_detail_op_reg(MI, i, (mips_reg)MCInst_getOpVal(MI, i),
+			Mips_set_detail_op_reg(MI, i, MCInst_getOpVal(MI, i),
 					       true);
 		}
 		return;
@@ -402,7 +402,7 @@ static void Mips_set_detail_op_reglist(MCInst *MI, unsigned OpNum,
 	// and it is always followed by memory operand (base + offset).
 	for (unsigned i = OpNum, e = MCInst_getNumOperands(MI) - 2; i != e;
 	     ++i) {
-		Mips_set_detail_op_reg(MI, i, (mips_reg)MCInst_getOpVal(MI, i), true);
+		Mips_set_detail_op_reg(MI, i, MCInst_getOpVal(MI, i), true);
 	}
 }
 
@@ -507,7 +507,7 @@ void Mips_set_mem_access(MCInst *MI, bool status)
 #ifndef CAPSTONE_DIET
 		uint8_t access =
 			map_get_op_access(MI, Mips_get_detail(MI)->op_count);
-		Mips_get_detail_op(MI, 0)->access = (cs_ac_type)access;
+		Mips_get_detail_op(MI, 0)->access = access;
 #endif
 	} else {
 		// done, select the next operand slot
