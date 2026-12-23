@@ -1,11 +1,11 @@
 #include "pch.h"
-#include <jwlink2/diag/DiagnosticEngine.h>
+#include <linker/diag/DiagnosticEngine.h>
 
 #include <iomanip>
 #include <sstream>
 #include <utility>
 
-namespace jwlink2
+namespace linker
 {
 	std::string_view diag_code_name(DiagCode code) noexcept
 	{
@@ -94,7 +94,7 @@ namespace jwlink2
 		}
 
 		std::ostringstream result;
-		result << "jwlink2 : " << severity << ' ' << diag_code_name(diagnostic.code) << ": " << diagnostic.message;
+		result << "linker : " << severity << ' ' << diag_code_name(diagnostic.code) << ": " << diagnostic.message;
 		if (diagnostic.module_name)
 		{
 			result << " [in " << *diagnostic.module_name << ']';

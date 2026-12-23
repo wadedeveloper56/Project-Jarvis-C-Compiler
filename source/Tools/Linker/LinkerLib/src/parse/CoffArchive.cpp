@@ -1,7 +1,7 @@
 #include "pch.h"
-#include <jwlink2/parse/CoffArchive.h>
+#include <linker/parse/CoffArchive.h>
 
-#include <jwlink2/io/ByteStream.h>
+#include <linker/io/ByteStream.h>
 
 #include <algorithm>
 #include <array>
@@ -13,7 +13,7 @@
 #include <system_error>
 #include <vector>
 
-namespace jwlink2::parse
+namespace linker::parse
 {
 	namespace
 	{

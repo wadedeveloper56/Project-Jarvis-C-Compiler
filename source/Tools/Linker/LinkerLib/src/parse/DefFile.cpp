@@ -1,11 +1,11 @@
 #include "pch.h"
-#include <jwlink2/parse/DefFile.h>
+#include <linker/parse/DefFile.h>
 
 #include <charconv>
 #include <cctype>
 #include <string_view>
 
-namespace jwlink2::parse
+namespace linker::parse
 {
 	namespace
 	{

@@ -1,7 +1,7 @@
 #include "pch.h"
-#include <jwlink2/parse/OmfLibrary.h>
+#include <linker/parse/OmfLibrary.h>
 
-#include <jwlink2/io/ByteStream.h>
+#include <linker/io/ByteStream.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace jwlink2::parse
+namespace linker::parse
 {
 	namespace
 	{

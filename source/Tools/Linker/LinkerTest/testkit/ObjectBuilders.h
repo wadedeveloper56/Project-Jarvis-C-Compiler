@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace jwlink2::tests
+namespace linker::tests
 {
 	[[nodiscard]] std::vector<std::byte> make_coff_object(
 		bool x64 = false,

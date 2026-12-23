@@ -1,20 +1,20 @@
 #include "pch.h"
-#include <jwlink2/driver/Driver.h>
+#include <linker/driver/Driver.h>
 
-#include <jwlink2/driver/Options.h>
-#include <jwlink2/diag/Diagnostic.h>
-#include <jwlink2/emit/FlatEmitter.h>
-#include <jwlink2/emit/MzEmitter.h>
-#include <jwlink2/emit/NeEmitter.h>
-#include <jwlink2/emit/PeEmitter.h>
-#include <jwlink2/emit/CoffImportLibrary.h>
-#include <jwlink2/emit/ImportLibraries.h>
-#include <jwlink2/parse/CoffArchive.h>
-#include <jwlink2/parse/CoffObject.h>
-#include <jwlink2/parse/DefFile.h>
-#include <jwlink2/parse/OmfLibrary.h>
-#include <jwlink2/parse/OmfObject.h>
-#include <jwlink2/resolve/SymbolResolver.h>
+#include <linker/driver/Options.h>
+#include <linker/diag/Diagnostic.h>
+#include <linker/emit/FlatEmitter.h>
+#include <linker/emit/MzEmitter.h>
+#include <linker/emit/NeEmitter.h>
+#include <linker/emit/PeEmitter.h>
+#include <linker/emit/CoffImportLibrary.h>
+#include <linker/emit/ImportLibraries.h>
+#include <linker/parse/CoffArchive.h>
+#include <linker/parse/CoffObject.h>
+#include <linker/parse/DefFile.h>
+#include <linker/parse/OmfLibrary.h>
+#include <linker/parse/OmfObject.h>
+#include <linker/resolve/SymbolResolver.h>
 
 #include <filesystem>
 #include <algorithm>
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-namespace jwlink2
+namespace linker
 {
 	namespace
 	{

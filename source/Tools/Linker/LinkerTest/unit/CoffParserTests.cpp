@@ -1,24 +1,24 @@
 #include "pch.h"
 #include <CppUnitTest.h>
-#include <jwlink2/parse/CoffArchive.h>
-#include <jwlink2/parse/CoffObject.h>
-#include <jwlink2/driver/Options.h>
-#include <jwlink2/emit/FlatEmitter.h>
-#include <jwlink2/emit/MzEmitter.h>
-#include <jwlink2/emit/NeEmitter.h>
-#include <jwlink2/emit/ImportLibraries.h>
-#include <jwlink2/parse/OmfLibrary.h>
-#include <jwlink2/layout/SegmentedLayout.h>
-#include <jwlink2/resolve/EntryPoint.h>
-#include <jwlink2/resolve/SymbolResolver.h>
-#include <jwlink2/emit/CoffImportLibrary.h>
+#include <linker/parse/CoffArchive.h>
+#include <linker/parse/CoffObject.h>
+#include <linker/driver/Options.h>
+#include <linker/emit/FlatEmitter.h>
+#include <linker/emit/MzEmitter.h>
+#include <linker/emit/NeEmitter.h>
+#include <linker/emit/ImportLibraries.h>
+#include <linker/parse/OmfLibrary.h>
+#include <linker/layout/SegmentedLayout.h>
+#include <linker/resolve/EntryPoint.h>
+#include <linker/resolve/SymbolResolver.h>
+#include <linker/emit/CoffImportLibrary.h>
 
 #include "../testkit/ObjectBuilders.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
-using namespace jwlink2::parse;
+using namespace linker::parse;
 
-namespace jwlink2::tests
+namespace linker::tests
 {
 	template <typename Expected, typename Actual>
 	void assert_equal(const Expected& expected, const Actual& actual)
@@ -184,7 +184,7 @@ namespace jwlink2::tests
 			assert_equal(std::string("input object machine does not match target"), diagnostic.message);
 			Assert::IsTrue(diagnostic.module_name.has_value());
 			assert_equal(std::string("x86-input.obj"), *diagnostic.module_name);
-			assert_equal(std::string("jwlink2 : error JWL3007: input object machine does not match target [in x86-input.obj]"), format_diagnostic(diagnostic));
+			assert_equal(std::string("linker : error JWL3007: input object machine does not match target [in x86-input.obj]"), format_diagnostic(diagnostic));
 		}
 
 		TEST_METHOD(InfersEntryAndParsesCliWarnings)

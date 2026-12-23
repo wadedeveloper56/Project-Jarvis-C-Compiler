@@ -1,15 +1,15 @@
 #include "pch.h"
 #include <CppUnitTest.h>
-#include <jwlink2/parse/OmfLibrary.h>
-#include <jwlink2/parse/OmfObject.h>
-#include <jwlink2/parse/DefFile.h>
+#include <linker/parse/OmfLibrary.h>
+#include <linker/parse/OmfObject.h>
+#include <linker/parse/DefFile.h>
 
 #include "../testkit/ObjectBuilders.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
-using namespace jwlink2::parse;
+using namespace linker::parse;
 
-namespace jwlink2::tests
+namespace linker::tests
 {
 	template <typename Expected, typename Actual>
 	void assert_equal(const Expected& expected, const Actual& actual)

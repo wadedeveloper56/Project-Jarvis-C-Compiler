@@ -1,7 +1,7 @@
 #include "pch.h"
-#include <jwlink2/resolve/EntryPoint.h>
+#include <linker/resolve/EntryPoint.h>
 
-namespace jwlink2
+namespace linker
 {
 	std::optional<std::string> infer_entry_point(const LinkOptions& options, TargetMachine machine)
 	{

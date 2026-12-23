@@ -1,6 +1,6 @@
 # JWlink2 Missing Features
 
-Compared against [`jwlink2.instructions.md`](../.github/instructions/jwlink2.instructions.md). This report distinguishes confirmed implementation gaps from verification gaps; it does not repeat features that appear implemented.
+Compared against [`linker.instructions.md`](../.github/instructions/linker.instructions.md). This report distinguishes confirmed implementation gaps from verification gaps; it does not repeat features that appear implemented.
 
 ## Confirmed implementation gaps
 
@@ -14,7 +14,7 @@ Compared against [`jwlink2.instructions.md`](../.github/instructions/jwlink2.ins
 
 5. **Resolved: PE image-base and input-section alignment are validated.** PE emission reports `JWL4004` when an image base is not 64-KiB aligned or an input section alignment is zero or not a power of two. Tests cover invalid values and accept aligned bases with power-of-two section alignment for PE32 and PE32+. See `JWlink2/JWlink2Lib/src/emit/PeEmitter.cpp` and `JWlink2/JWlink2Test/unit/PeEmitterTests.cpp`.
 
-6. **Resolved: packed PE32/PE32+ header structures and size assertions are defined.** `FormatHeaders.h` now defines packed PE DOS stub, signature, data directory, PE32 and PE32+ optional headers, and section header structures with compile-time size and key-offset assertions. Tests verify the structure sizes and emitted PE header offsets for both PE widths. See `JWlink2/JWlink2Lib/include/jwlink2/io/FormatHeaders.h`, `JWlink2/JWlink2Test/unit/BinaryUtilityTests.cpp`, and `JWlink2/JWlink2Test/unit/PeEmitterTests.cpp`.
+6. **Resolved: packed PE32/PE32+ header structures and size assertions are defined.** `FormatHeaders.h` now defines packed PE DOS stub, signature, data directory, PE32 and PE32+ optional headers, and section header structures with compile-time size and key-offset assertions. Tests verify the structure sizes and emitted PE header offsets for both PE widths. See `JWlink2/JWlink2Lib/include/linker/io/FormatHeaders.h`, `JWlink2/JWlink2Test/unit/BinaryUtilityTests.cpp`, and `JWlink2/JWlink2Test/unit/PeEmitterTests.cpp`.
 
 ## Verification gaps
 

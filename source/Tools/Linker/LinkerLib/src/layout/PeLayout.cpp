@@ -1,12 +1,12 @@
 #include "pch.h"
-#include <jwlink2/layout/PeLayout.h>
+#include <linker/layout/PeLayout.h>
 
 #include <algorithm>
 #include <cctype>
 #include <limits>
 #include <string_view>
 
-namespace jwlink2::layout
+namespace linker::layout
 {
 	namespace
 	{

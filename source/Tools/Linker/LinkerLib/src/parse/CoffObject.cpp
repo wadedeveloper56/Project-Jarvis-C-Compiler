@@ -1,8 +1,8 @@
 #include "pch.h"
-#include <jwlink2/parse/CoffObject.h>
+#include <linker/parse/CoffObject.h>
 
-#include <jwlink2/io/ByteStream.h>
-#include <jwlink2/ir/Relocation.h>
+#include <linker/io/ByteStream.h>
+#include <linker/ir/Relocation.h>
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace jwlink2::parse
+namespace linker::parse
 {
 	namespace
 	{
@@ -55,7 +55,7 @@ namespace jwlink2::parse
 			diagnostics.report({Severity::Error, code, std::move(message), std::nullopt, std::string(module), std::nullopt});
 		}
 
-		bool read_section(jwlink2::io::ByteReader& reader, RawSection& section)
+		bool read_section(linker::io::ByteReader& reader, RawSection& section)
 		{
 			std::span<const std::byte> name;
 			if (!reader.read_bytes(8, name)) return false;
@@ -71,7 +71,7 @@ namespace jwlink2::parse
 				reader.read_u32_le(section.characteristics);
 		}
 
-		bool read_symbol(jwlink2::io::ByteReader& reader, RawSymbol& symbol)
+		bool read_symbol(linker::io::ByteReader& reader, RawSymbol& symbol)
 		{
 			std::span<const std::byte> name;
 			if (!reader.read_bytes(8, name)) return false;

@@ -1,12 +1,12 @@
 #include "pch.h"
-#include <jwlink2/layout/SegmentedLayout.h>
+#include <linker/layout/SegmentedLayout.h>
 
 #include <algorithm>
 #include <limits>
 #include <string>
 #include <unordered_map>
 
-namespace jwlink2::layout
+namespace linker::layout
 {
 	namespace
 	{

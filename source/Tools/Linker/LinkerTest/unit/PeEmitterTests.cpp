@@ -1,13 +1,13 @@
 #include "pch.h"
 #include <CppUnitTest.h>
-#include <jwlink2/emit/CoffImportLibrary.h>
-#include <jwlink2/emit/PeEmitter.h>
-#include <jwlink2/driver/Driver.h>
-#include <jwlink2/io/Checksum.h>
-#include <jwlink2/io/FormatHeaders.h>
-#include <jwlink2/parse/CoffArchive.h>
-#include <jwlink2/parse/OmfLibrary.h>
-#include <jwlink2/resolve/SymbolResolver.h>
+#include <linker/emit/CoffImportLibrary.h>
+#include <linker/emit/PeEmitter.h>
+#include <linker/driver/Driver.h>
+#include <linker/io/Checksum.h>
+#include <linker/io/FormatHeaders.h>
+#include <linker/parse/CoffArchive.h>
+#include <linker/parse/OmfLibrary.h>
+#include <linker/resolve/SymbolResolver.h>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -18,7 +18,7 @@
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
-namespace jwlink2::tests
+namespace linker::tests
 {
 	namespace
 	{
@@ -119,7 +119,7 @@ namespace jwlink2::tests
 		struct TempDirectory
 		{
 			std::filesystem::path path = std::filesystem::temp_directory_path() /
-				("jwlink2-phase5-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+				("linker-phase5-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
 
 			TempDirectory() { std::filesystem::create_directories(path); }
 			~TempDirectory() { std::error_code error; std::filesystem::remove_all(path, error); }

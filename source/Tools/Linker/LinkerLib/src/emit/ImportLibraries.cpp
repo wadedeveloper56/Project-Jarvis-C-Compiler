@@ -1,7 +1,7 @@
 #include "pch.h"
-#include <jwlink2/emit/ImportLibraries.h>
+#include <linker/emit/ImportLibraries.h>
 
-#include <jwlink2/io/ByteStream.h>
+#include <linker/io/ByteStream.h>
 
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace jwlink2::emit
+namespace linker::emit
 {
 	namespace
 	{

@@ -1,8 +1,8 @@
 #include "pch.h"
-#include <jwlink2/resolve/SymbolResolver.h>
-#include <jwlink2/resolve/EntryPoint.h>
+#include <linker/resolve/SymbolResolver.h>
+#include <linker/resolve/EntryPoint.h>
 
-#include <jwlink2/parse/CoffObject.h>
+#include <linker/parse/CoffObject.h>
 
 #include <algorithm>
 #include <deque>
@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace jwlink2
+namespace linker
 {
 	namespace
 	{

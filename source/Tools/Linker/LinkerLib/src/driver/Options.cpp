@@ -1,12 +1,12 @@
 #include "pch.h"
-#include <jwlink2/driver/Options.h>
-#include <jwlink2/diag/Diagnostic.h>
+#include <linker/driver/Options.h>
+#include <linker/diag/Diagnostic.h>
 
 #include <charconv>
 #include <optional>
 #include <string>
 
-namespace jwlink2
+namespace linker
 {
 	namespace
 	{

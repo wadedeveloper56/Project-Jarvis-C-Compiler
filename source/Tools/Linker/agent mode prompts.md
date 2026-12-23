@@ -1,22 +1,22 @@
-Once .copilot/plans/jwlink2-architecture.md is generated, switch Copilot Chat to Agent mode and run these prompts one by one:
+Once .copilot/plans/linker-architecture.md is generated, switch Copilot Chat to Agent mode and run these prompts one by one:
 
 Agent Prompt 1: Core IR & COFF/OMF Parsers (jwlink2lib)
 ```
-Using .copilot/plans/jwlink2-architecture.md and .github/instruction/jwlink2.instructions.md (ignoring all legacy code outside jwlink2*), 
+Using .copilot/plans/linker-architecture.md and .github/instruction/linker.instructions.md (ignoring all legacy code outside linker*), 
 implement Phase 1 (Numbered Diagnostic Subsystem JWL1000–JWL5999, Core IR & Binary Utilities) and 
 Phase 2 (COFF and OMF .obj/.lib Parsers) inside jwlink2lib/. 
 Ensure all parser errors and warnings emit structured JWL2xxx codes through DiagnosticEngine without writing directly to std::cerr. 
 Compile jwlink2lib with /std:c++20 /W4 /WX and fix any warnings or errors.
 
 ```
-Agent Prompt 2: Symbol Resolver, Thin main(), and Flat Binary Emitter (jwlink2lib, jwlink2, jwlink2test)
+Agent Prompt 2: Symbol Resolver, Thin main(), and Flat Binary Emitter (jwlink2lib, linker, jwlink2test)
 ```
 Implement Phase 3:
 1. Add the symbol resolver (iterative .lib extraction, .def parsing, dead-code elimination, JWL3xxx unresolved/duplicate/mismatch diagnostics, and automatic entry-point inference for GUI WinMain, Console main, DLL DllMain, and Driver DriverEntry) and Driver::run() CLI parser (/WX, /NOWARN:, /SUBSYSTEM:CONSOLE, /SUBSYSTEM:WINDOWS, /SUBSYSTEM:NATIVE, /DRIVER, /DRIVER:WDM, /OUT:, /MACHINE:, /BASE:, /PADBSS, /ENTRY:, /DLL, /IMPLIB:, /DEF:) to jwlink2lib/.
-2. Create jwlink2/main.cpp containing only main() calling jwlink2lib's Driver::run().
+2. Create linker/main.cpp containing only main() calling jwlink2lib's Driver::run().
 3. Implement the FLAT16, FLAT32, and FLAT64 raw binary emitter in jwlink2lib/ (emitting JWL3006 on DLL imports and JWL4003/JWL4005 on overflow).
 4. Implement the test harness in jwlink2test/ with both positive tests and negative tests asserting exact JWL1xxx–JWL4xxx diagnostic codes and /WX behavior.
-Build all three projects (jwlink2lib, jwlink2, jwlink2test) with zero warnings and run jwlink2test.exe to verify all tests pass.
+Build all three projects (jwlink2lib, linker, jwlink2test) with zero warnings and run jwlink2test.exe to verify all tests pass.
 ```
 Agent Prompt 3: 16-Bit DOS MZ, Windows NE, and OMF Import Library (jwlink2lib, jwlink2test)
 ```

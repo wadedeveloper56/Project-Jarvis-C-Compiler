@@ -1,9 +1,9 @@
 #include "pch.h"
-#include <jwlink2/io/Checksum.h>
+#include <linker/io/Checksum.h>
 
 #include <limits>
 
-namespace jwlink2::io
+namespace linker::io
 {
 	std::optional<std::uint32_t> compute_pe_checksum(
 		std::span<const std::byte> image,

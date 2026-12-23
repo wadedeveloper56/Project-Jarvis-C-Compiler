@@ -1,11 +1,11 @@
 #include "pch.h"
-#include <jwlink2/emit/PeEmitter.h>
+#include <linker/emit/PeEmitter.h>
 
-#include <jwlink2/io/ByteStream.h>
-#include <jwlink2/io/Checksum.h>
-#include <jwlink2/io/FormatHeaders.h>
-#include <jwlink2/layout/PeLayout.h>
-#include <jwlink2/resolve/EntryPoint.h>
+#include <linker/io/ByteStream.h>
+#include <linker/io/Checksum.h>
+#include <linker/io/FormatHeaders.h>
+#include <linker/layout/PeLayout.h>
+#include <linker/resolve/EntryPoint.h>
 
 #include <algorithm>
 #include <array>
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace jwlink2::emit
+namespace linker::emit
 {
 	namespace
 	{

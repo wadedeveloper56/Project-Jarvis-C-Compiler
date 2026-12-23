@@ -116,7 +116,7 @@ PE imports are emitted from imported-symbol metadata in input objects or short-i
 - **Relocation support is format- and type-specific.** Unsupported or out-of-range relocations fail with numbered diagnostics rather than being emitted as runtime fixups for every target format.
 - **Drivers and kernel imports.** PE `.idata` is generated from generic COFF import metadata. An x64 integration test verifies a `KeBugCheckEx` import from `ntoskrnl.exe`; the `hal.dll` case and 32-bit kernel-import behavior do not yet have dedicated end-to-end coverage.
 - **Combining relocation sources.** Tests cover preserved input `.reloc` data and generated base relocations separately; a test combining both in one emitted relocation directory is still missing.
-- **Diagnostics and exit status.** Diagnostics are formatted as `jwlink2 : <severity> JWL####: <message>` and written by the console wrapper to standard error. A failed parse, resolution, or emission returns a nonzero exit code. Relevant diagnostic codes are defined in `JWlink2/JWlink2Lib/include/jwlink2/diag/DiagCode.h`.
+- **Diagnostics and exit status.** Diagnostics are formatted as `linker : <severity> JWL####: <message>` and written by the console wrapper to standard error. A failed parse, resolution, or emission returns a nonzero exit code. Relevant diagnostic codes are defined in `JWlink2/JWlink2Lib/include/linker/diag/DiagCode.h`.
 
 For confirmed omissions and additional verification gaps, see [`missing-features.md`](missing-features.md).
 

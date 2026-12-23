@@ -1,9 +1,9 @@
 #include "pch.h"
 #include "ObjectBuilders.h"
 
-#include <jwlink2/io/ByteStream.h>
+#include <linker/io/ByteStream.h>
 
-namespace jwlink2::tests
+namespace linker::tests
 {
 	namespace
 	{

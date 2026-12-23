@@ -1,16 +1,16 @@
 #include "pch.h"
-#include <jwlink2/emit/MzEmitter.h>
+#include <linker/emit/MzEmitter.h>
 
-#include <jwlink2/io/FormatHeaders.h>
-#include <jwlink2/layout/SegmentedLayout.h>
-#include <jwlink2/resolve/EntryPoint.h>
+#include <linker/io/FormatHeaders.h>
+#include <linker/layout/SegmentedLayout.h>
+#include <linker/resolve/EntryPoint.h>
 
 #include <algorithm>
 #include <limits>
 #include <string>
 #include <utility>
 
-namespace jwlink2::emit
+namespace linker::emit
 {
 	namespace
 	{

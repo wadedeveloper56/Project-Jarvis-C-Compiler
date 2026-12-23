@@ -1,10 +1,10 @@
 #include "pch.h"
-#include <jwlink2/io/ByteStream.h>
+#include <linker/io/ByteStream.h>
 
 #include <limits>
 #include <utility>
 
-namespace jwlink2::io
+namespace linker::io
 {
 	ByteReader::ByteReader(std::span<const std::byte> bytes) noexcept : bytes_(bytes) {}
 

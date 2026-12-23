@@ -1,12 +1,12 @@
 #include "pch.h"
-#include <jwlink2/emit/FlatEmitter.h>
+#include <linker/emit/FlatEmitter.h>
 
 #include <algorithm>
 #include <limits>
 #include <optional>
 #include <string>
 
-namespace jwlink2::emit
+namespace linker::emit
 {
 	namespace
 	{
