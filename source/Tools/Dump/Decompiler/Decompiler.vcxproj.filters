@@ -716,13 +716,13 @@
     <ClCompile Include="arch\M680X\M680XModule.cpp">
       <Filter>Source Files\M680K</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Mips\MipsDisassembler.c">
+    <ClCompile Include="arch\Mips\MipsDisassembler.cpp">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Mips\MipsInstPrinter.c">
+    <ClCompile Include="arch\Mips\MipsInstPrinter.cpp">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Mips\MipsMapping.c">
+    <ClCompile Include="arch\Mips\MipsMapping.cpp">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
     <ClCompile Include="arch\Mips\MipsModule.cpp">

@@ -372,9 +372,9 @@
     <ClCompile Include="arch\M68K\M68KDisassembler.c" />
     <ClCompile Include="arch\M68K\M68KInstPrinter.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\M68K\M68KModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
-    <ClCompile Include="arch\Mips\MipsDisassembler.c" />
-    <ClCompile Include="arch\Mips\MipsInstPrinter.c" />
-    <ClCompile Include="arch\Mips\MipsMapping.c" />
+    <ClCompile Include="arch\Mips\MipsDisassembler.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="arch\Mips\MipsInstPrinter.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
+    <ClCompile Include="arch\Mips\MipsMapping.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\Mips\MipsModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\MOS65XX\MOS65XXDisassembler.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
     <ClCompile Include="arch\MOS65XX\MOS65XXModule.cpp"><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>

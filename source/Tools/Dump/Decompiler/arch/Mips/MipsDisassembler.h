@@ -8,8 +8,16 @@
 #include "../../MCInst.h"
 #include "../../MCRegisterInfo.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void Mips_init(MCRegisterInfo *MRI);
 
 bool Mips_getFeatureBits(unsigned int mode, unsigned int feature);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

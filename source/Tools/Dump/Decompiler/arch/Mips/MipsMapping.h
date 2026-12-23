@@ -8,6 +8,10 @@
 #include "../../utils.h"
 #include "../../Mapping.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
 #include "MipsGenCSOpGroup.inc"
 } mips_op_group;
@@ -47,5 +51,9 @@ static inline void set_mem_access(MCInst *MI, bool status)
 		return;
 	Mips_set_mem_access(MI, status);
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_MIPS_MAPPING_H

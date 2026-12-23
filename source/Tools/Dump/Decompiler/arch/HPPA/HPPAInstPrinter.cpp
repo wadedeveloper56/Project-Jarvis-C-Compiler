@@ -274,7 +274,7 @@ static void set_op_reg(cs_hppa *hppa, uint64_t val, cs_ac_type access)
 {
 	cs_hppa_op *op = &hppa->operands[hppa->op_count++];
 	op->type = HPPA_OP_REG;
-	op->reg = val;
+	op->reg = (hppa_reg)val;
 	op->access = access;
 }
 
@@ -282,7 +282,7 @@ static void set_op_idx_reg(cs_hppa *hppa, uint64_t reg)
 {
 	cs_hppa_op *op = &hppa->operands[hppa->op_count++];
 	op->type = HPPA_OP_IDX_REG;
-	op->reg = reg;
+	op->reg = (hppa_reg)reg;
 	op->access = CS_AC_READ;
 }
 
@@ -305,8 +305,8 @@ static void set_op_mem(cs_hppa *hppa, uint32_t base, uint32_t space,
 {
 	cs_hppa_op *op = &hppa->operands[hppa->op_count++];
 	op->type = HPPA_OP_MEM;
-	op->mem.base = base;
-	op->mem.space = space;
+	op->mem.base = (hppa_reg)base;
+	op->mem.space = (hppa_reg)space;
 	op->access = base_access;
 }
 /* HPPA instruction formats (access)
@@ -713,8 +713,8 @@ static void fill_operands(MCInst *MI, cs_hppa *hppa)
 					} else if (*fmt == 'b') {
 						base_access = CS_AC_READ;
 						if (hppa_ext->b_writeble)
-							base_access |=
-								CS_AC_WRITE;
+							base_access = (cs_ac_type)(base_access |
+										   CS_AC_WRITE);
 					}
 					fmt++;
 					space_reg_idx++;
