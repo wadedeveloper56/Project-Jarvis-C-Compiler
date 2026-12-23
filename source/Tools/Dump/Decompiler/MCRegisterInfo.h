@@ -95,6 +95,10 @@ typedef struct MCRegisterInfo {
 	// encodings.
 } MCRegisterInfo;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void MCRegisterInfo_InitMCRegisterInfo(
 	MCRegisterInfo *RI, const MCRegisterDesc *D, unsigned NR, unsigned RA,
 	unsigned PC, const MCRegisterClass *C, unsigned NC,
@@ -115,5 +119,9 @@ const MCRegisterClass *MCRegisterInfo_getRegClass(const MCRegisterInfo *RI,
 bool MCRegisterClass_contains(const MCRegisterClass *c, unsigned Reg);
 
 unsigned MCRegisterClass_getRegister(const MCRegisterClass *c, unsigned i);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

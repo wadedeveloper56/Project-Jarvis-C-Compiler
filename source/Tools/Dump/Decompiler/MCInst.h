@@ -50,6 +50,10 @@ struct MCOperand {
 	};
 };
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool MCOperand_isValid(const MCOperand *op);
 
 bool MCOperand_isReg(const MCOperand *op);
@@ -139,7 +143,6 @@ struct MCInst {
 	hppa_ext hppa_ext; ///< for HPPA operand. Contains info about modifiers and their effect on the instruction
 	MCAsmInfo MAI; ///< The equivalent to MCAsmInfo in LLVM. It holds flags relevant for the asm style to print.
 };
-
 void MCInst_Init(MCInst *inst, cs_arch arch);
 
 void MCInst_clear(MCInst *inst);
@@ -183,5 +186,9 @@ static inline bool MCInst_isAlias(const MCInst *MI)
 void MCInst_updateWithTmpMI(MCInst *MI, MCInst *TmpMI);
 
 void MCInst_setSoftFail(MCInst *MI);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

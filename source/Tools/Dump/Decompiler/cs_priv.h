@@ -135,6 +135,10 @@ struct cs_struct {
 /// Returns true of the 64bit flag is set.
 #define IS_64BIT(mode) ((mode & CS_MODE_64) != 0)
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern cs_malloc_t cs_mem_malloc;
 extern cs_calloc_t cs_mem_calloc;
 extern cs_realloc_t cs_mem_realloc;
@@ -146,6 +150,10 @@ static inline bool cs_mem_is_setup()
 	return cs_mem_malloc && cs_mem_calloc && cs_mem_realloc &&
 	       cs_mem_free && cs_vsnprintf;
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 /// Capstone assert macros. They can be configured to print warnings
 /// when the `expr` is false.

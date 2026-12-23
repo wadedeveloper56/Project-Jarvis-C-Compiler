@@ -9,8 +9,16 @@
 
 #define CS_X86_MAXIMUM_OPERAND_SIZE 6
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void printSSEAVXCC(MCInst *MI, unsigned Op, SStream *O);
 void printXOPCC(MCInst *MI, unsigned Op, SStream *O);
 void printRoundingControl(MCInst *MI, unsigned Op, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

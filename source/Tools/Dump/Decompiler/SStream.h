@@ -25,6 +25,10 @@ typedef struct SStream {
 	bool unsigned_num; ///< Print all numbers as unsigned. Set with CS_OPT_UNSIGNED.
 } SStream;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define SSTREAM_RETURN_IF_CLOSED(OS) \
 	do { \
 		if (OS->is_closed) \
@@ -93,5 +97,9 @@ void printFloatBang(SStream *O, float val);
 void printExpr(SStream *O, uint64_t val);
 
 SStream *markup_OS(SStream *OS, SStreamMarkup style);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

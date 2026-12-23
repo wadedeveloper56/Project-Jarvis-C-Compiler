@@ -20,7 +20,15 @@
 #include "../../MCInst.h"
 #include "../../SStream.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void X86_Intel_printInst(MCInst *MI, SStream *OS, void *Info);
 void X86_ATT_printInst(MCInst *MI, SStream *OS, void *Info);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

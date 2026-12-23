@@ -335,13 +335,13 @@ static void fixup_evex_opmask_access(MCInst *MI)
 		return;
 
 	for (i = count; i > 2; --i) {
-		x86->operands[access_index].access = arr[i - 1];
+		x86->operands[access_index].access = static_cast<cs_ac_type>(arr[i - 1]);
 		if (x86->operands[access_index].access == CS_AC_IGNORE)
-			x86->operands[access_index].access = 0;
+			x86->operands[access_index].access = static_cast<cs_ac_type>(0);
 		access_index++;
 	}
-	x86->operands[access_index++].access = arr[0];
-	x86->operands[access_index].access = arr[1];
+	x86->operands[access_index++].access = static_cast<cs_ac_type>(arr[0]);
+	x86->operands[access_index].access = static_cast<cs_ac_type>(arr[1]);
 }
 
 static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
@@ -378,7 +378,7 @@ static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = static_cast<cs_ac_type>(access[MI->flat_insn->detail->x86.op_count]);
 	}
 
 	SegReg = MCInst_getOperand(MI, Op + 1);
@@ -391,7 +391,7 @@ static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(reg);
+				.mem.segment = static_cast<x86_reg>(X86_register_map(reg));
 		}
 	}
 
@@ -435,7 +435,7 @@ static void printDstIdx(MCInst *MI, unsigned Op, SStream *O)
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = static_cast<cs_ac_type>(access[MI->flat_insn->detail->x86.op_count]);
 	}
 
 	// DI accesses are always ES-based on non-64bit mode
@@ -540,7 +540,7 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = static_cast<cs_ac_type>(access[MI->flat_insn->detail->x86.op_count]);
 	}
 
 	// If this has a segment register, print it.
@@ -552,7 +552,7 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(reg);
+				.mem.segment = static_cast<x86_reg>(X86_register_map(reg));
 		}
 	}
 
@@ -677,7 +677,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
-					.mem.base = X86_register_map(reg);
+					.mem.base = static_cast<x86_reg>(X86_register_map(reg));
 			} else {
 				uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
 
@@ -688,7 +688,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
-					.reg = X86_register_map(reg);
+					.reg = static_cast<x86_reg>(X86_register_map(reg));
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
@@ -703,8 +703,8 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
 					.access =
-					access[MI->flat_insn->detail->x86
-						       .op_count];
+					static_cast<cs_ac_type>(access[MI->flat_insn->detail->x86
+						       .op_count]);
 
 				MI->flat_insn->detail->x86.op_count++;
 			}
@@ -894,12 +894,12 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 			.mem.segment = X86_REG_INVALID;
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.mem.base = X86_register_map(MCOperand_getReg(BaseReg));
+			.mem.base = static_cast<x86_reg>(X86_register_map(MCOperand_getReg(BaseReg)));
 		if (MCOperand_getReg(IndexReg) != X86_EIZ) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.mem.index =
-				X86_register_map(MCOperand_getReg(IndexReg));
+				static_cast<x86_reg>(X86_register_map(MCOperand_getReg(IndexReg)));
 		}
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
@@ -912,7 +912,7 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = static_cast<cs_ac_type>(access[MI->flat_insn->detail->x86.op_count]);
 	}
 
 	// If this has a segment register, print it.
@@ -924,7 +924,7 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(segreg);
+				.mem.segment = static_cast<x86_reg>(X86_register_map(segreg));
 		}
 	}
 
@@ -1211,7 +1211,7 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 			MI->flat_insn->detail->x86.operands[0].reg = reg;
 			MI->flat_insn->detail->x86.operands[0].size =
 				MI->csh->regsize_map[reg];
-			MI->flat_insn->detail->x86.operands[0].access = access1;
+			MI->flat_insn->detail->x86.operands[0].access = static_cast<cs_ac_type>(access1);
 
 			MI->flat_insn->detail->x86.op_count++;
 		} else {
@@ -1224,7 +1224,7 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 				MI->flat_insn->detail->x86.operands[0].size =
 					MI->csh->regsize_map[reg];
 				MI->flat_insn->detail->x86.operands[0].access =
-					access1;
+					static_cast<cs_ac_type>(access1);
 				MI->flat_insn->detail->x86.operands[1].type =
 					X86_OP_REG;
 				MI->flat_insn->detail->x86.operands[1].reg =
@@ -1232,7 +1232,7 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 				MI->flat_insn->detail->x86.operands[1].size =
 					MI->csh->regsize_map[reg2];
 				MI->flat_insn->detail->x86.operands[1].access =
-					access2;
+					static_cast<cs_ac_type>(access2);
 				MI->flat_insn->detail->x86.op_count = 2;
 			}
 		}
@@ -1244,7 +1244,7 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 			    i < ARR_SIZE(access);
 		     i++) {
 			MI->flat_insn->detail->x86.operands[i].access =
-				access[i];
+				static_cast<cs_ac_type>(access[i]);
 		}
 		fixup_evex_opmask_access(MI);
 #endif

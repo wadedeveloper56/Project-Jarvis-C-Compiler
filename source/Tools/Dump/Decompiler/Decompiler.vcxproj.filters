@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Source Files">
@@ -713,7 +713,7 @@
     <ClCompile Include="arch\M680X\M680XInstPrinter.c">
       <Filter>Source Files\M680K</Filter>
     </ClCompile>
-    <ClCompile Include="arch\M680X\M680XModule.c">
+    <ClCompile Include="arch\M680X\M680XModule.cpp">
       <Filter>Source Files\M680K</Filter>
     </ClCompile>
     <ClCompile Include="arch\Mips\MipsDisassembler.c">
@@ -728,10 +728,10 @@
     <ClCompile Include="arch\Mips\MipsModule.c">
       <Filter>Source Files\Mips</Filter>
     </ClCompile>
-    <ClCompile Include="arch\MOS65XX\MOS65XXDisassembler.c">
+    <ClCompile Include="arch\MOS65XX\MOS65XXDisassembler.cpp">
       <Filter>Source Files\MOS65XX</Filter>
     </ClCompile>
-    <ClCompile Include="arch\MOS65XX\MOS65XXModule.c">
+    <ClCompile Include="arch\MOS65XX\MOS65XXModule.cpp">
       <Filter>Source Files\MOS65XX</Filter>
     </ClCompile>
     <ClCompile Include="arch\Xtensa\XtensaDisassembler.c">
@@ -758,25 +758,25 @@
     <ClCompile Include="arch\XCore\XCoreModule.c">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86ATTInstPrinter.c">
+    <ClCompile Include="arch\X86\X86ATTInstPrinter.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86Disassembler.c">
+    <ClCompile Include="arch\X86\X86Disassembler.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
     <ClCompile Include="arch\X86\X86DisassemblerDecoder.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86InstPrinterCommon.c">
+    <ClCompile Include="arch\X86\X86InstPrinterCommon.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86IntelInstPrinter.c">
+    <ClCompile Include="arch\X86\X86IntelInstPrinter.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
     <ClCompile Include="arch\X86\X86Mapping.c">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
-    <ClCompile Include="arch\X86\X86Module.c">
+    <ClCompile Include="arch\X86\X86Module.cpp">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
     <ClCompile Include="arch\PowerPC\PPCDisassembler.c">

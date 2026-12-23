@@ -1,4 +1,4 @@
-/* Capstone Disassembly Engine */
+﻿/* Capstone Disassembly Engine */
 /* MOS65XX Backend by Sebastian Macke <sebastian@macke.de> 2018 */
 
 #include "pch.h"

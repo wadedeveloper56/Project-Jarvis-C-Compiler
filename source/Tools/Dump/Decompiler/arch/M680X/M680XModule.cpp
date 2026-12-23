@@ -48,7 +48,7 @@ cs_err M680X_global_init(cs_struct *ud)
 		return CS_ERR_MODE;
 	}
 
-	info = cs_mem_malloc(sizeof(m680x_info));
+	info = static_cast<m680x_info *>(cs_mem_malloc(sizeof(m680x_info)));
 
 	if (!info)
 		return CS_ERR_MEM;
