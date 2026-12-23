@@ -6,8 +6,20 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "M68KDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "M68KInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
 #include "M68KModule.h"
 
 cs_err M68K_global_init(cs_struct *ud)

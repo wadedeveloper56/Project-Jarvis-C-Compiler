@@ -6,7 +6,13 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "PPCMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "PPCModule.h"
 
 cs_err PPC_global_init(cs_struct *ud)
@@ -38,12 +44,12 @@ cs_err PPC_option(cs_struct *handle, cs_opt_type type, size_t value)
 
 	if (type == CS_OPT_MODE) {
 		if (value == CS_MODE_LITTLE_ENDIAN) {
-			handle->mode = handle->mode & ~CS_MODE_BIG_ENDIAN;
+			handle->mode = static_cast<cs_mode>(handle->mode & ~CS_MODE_BIG_ENDIAN);
 			return CS_ERR_OK;
 		}
-		handle->mode |= (cs_mode)value;
+		handle->mode = static_cast<cs_mode>(handle->mode | static_cast<cs_mode>(value));
 		if (value & CS_MODE_MSYNC) {
-			handle->mode |= (cs_mode)CS_MODE_BOOKE;
+			handle->mode = static_cast<cs_mode>(handle->mode | CS_MODE_BOOKE);
 		}
 	}
 

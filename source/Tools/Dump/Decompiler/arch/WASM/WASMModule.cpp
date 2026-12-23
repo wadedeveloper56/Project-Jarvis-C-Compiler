@@ -5,9 +5,27 @@
 #ifdef CAPSTONE_HAS_WASM
 
 #include "../../cs_priv.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "WASMDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "WASMInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "WASMMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "WASMModule.h"
 
 cs_err WASM_global_init(cs_struct *ud)

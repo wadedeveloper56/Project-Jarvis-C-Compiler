@@ -6,6 +6,10 @@
 
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 extern const insn_map *XCore_insns;
 extern const unsigned int XCore_insn_count;
 
@@ -24,5 +28,9 @@ xcore_reg XCore_map_register(unsigned int r);
 
 // map register name to register ID
 xcore_reg XCore_reg_id(char *name);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

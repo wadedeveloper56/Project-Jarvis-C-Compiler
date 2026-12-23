@@ -9,7 +9,13 @@
 #include "ARCModule.h"
 #include "../../MCRegisterInfo.h"
 #include "../../cs_priv.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "ARCMapping.h"
+#ifdef __cplusplus
+}
+#endif
 
 cs_err ARC_global_init(cs_struct *ud)
 {

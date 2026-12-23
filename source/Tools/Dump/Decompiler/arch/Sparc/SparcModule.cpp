@@ -6,7 +6,13 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "SparcMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "SparcModule.h"
 
 cs_err Sparc_global_init(cs_struct *ud)
@@ -37,10 +43,10 @@ cs_err Sparc_option(cs_struct *handle, cs_opt_type type, size_t value)
 		handle->syntax = (int)value;
 
 	if (type == CS_OPT_MODE) {
-		handle->mode |= (cs_mode)value;
+		handle->mode = static_cast<cs_mode>(handle->mode | static_cast<cs_mode>(value));
 		if (value & CS_MODE_V9 || value & CS_MODE_64) {
 			// V9 implies 64bit.
-			handle->mode |= (CS_MODE_64 | CS_MODE_V9);
+			handle->mode = static_cast<cs_mode>(handle->mode | CS_MODE_64 | CS_MODE_V9);
 		}
 	}
 

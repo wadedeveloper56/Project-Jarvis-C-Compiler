@@ -563,7 +563,7 @@
     <ClCompile Include="arch\AArch64\AArch64Disassembler.c">
       <Filter>Source Files\AArch64</Filter>
     </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64DisassemblerExtension.c">
+    <ClCompile Include="arch\AArch64\AArch64DisassemblerExtension.cpp">
       <Filter>Source Files\AArch64</Filter>
     </ClCompile>
     <ClCompile Include="arch\AArch64\AArch64InstPrinter.c">
@@ -638,7 +638,7 @@
     <ClCompile Include="arch\EVM\EVMModule.cpp">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\EVM\EVMInstPrinter.c">
+    <ClCompile Include="arch\EVM\EVMInstPrinter.cpp">
       <Filter>Source Files\EVM</Filter>
     </ClCompile>
     <ClCompile Include="arch\HPPA\HPPADisassembler.c">
@@ -695,7 +695,7 @@
     <ClCompile Include="arch\LoongArch\LoongArchMapping.c">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchModule.c">
+    <ClCompile Include="arch\LoongArch\LoongArchModule.cpp">
       <Filter>Source Files\LoongArch</Filter>
     </ClCompile>
     <ClCompile Include="arch\M68K\M68KDisassembler.c">
@@ -791,13 +791,13 @@
     <ClCompile Include="arch\PowerPC\PPCModule.cpp">
       <Filter>Source Files\PowerPC</Filter>
     </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVBaseInfo.c">
+    <ClCompile Include="arch\RISCV\RISCVBaseInfo.cpp">
       <Filter>Source Files\RISCV</Filter>
     </ClCompile>
     <ClCompile Include="arch\RISCV\RISCVDisassembler.c">
       <Filter>Source Files\RISCV</Filter>
     </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVDisassemblerExtension.c">
+    <ClCompile Include="arch\RISCV\RISCVDisassemblerExtension.cpp">
       <Filter>Source Files\RISCV</Filter>
     </ClCompile>
     <ClCompile Include="arch\RISCV\RISCVInstPrinter.c">
@@ -821,7 +821,7 @@
     <ClCompile Include="arch\Sparc\SparcDisassembler.c">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcDisassemblerExtension.c">
+    <ClCompile Include="arch\Sparc\SparcDisassemblerExtension.cpp">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
     <ClCompile Include="arch\Sparc\SparcInstPrinter.c">
@@ -836,7 +836,7 @@
     <ClCompile Include="arch\SystemZ\SystemZDisassembler.c">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZDisassemblerExtension.c">
+    <ClCompile Include="arch\SystemZ\SystemZDisassemblerExtension.cpp">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
     <ClCompile Include="arch\SystemZ\SystemZInstPrinter.c">
@@ -845,7 +845,7 @@
     <ClCompile Include="arch\SystemZ\SystemZMapping.c">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZMCTargetDesc.c">
+    <ClCompile Include="arch\SystemZ\SystemZMCTargetDesc.cpp">
       <Filter>Source Files\SystemZ</Filter>
     </ClCompile>
     <ClCompile Include="arch\SystemZ\SystemZModule.cpp">

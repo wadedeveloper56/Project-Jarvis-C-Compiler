@@ -4,9 +4,27 @@
 
 #ifdef CAPSTONE_HAS_BPF
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "BPFDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "BPFInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "BPFMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "BPFModule.h"
 
 cs_err BPF_global_init(cs_struct *ud)

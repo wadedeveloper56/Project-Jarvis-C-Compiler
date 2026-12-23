@@ -6,9 +6,27 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "XCoreDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "XCoreInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "XCoreMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "XCoreModule.h"
 
 cs_err XCore_global_init(cs_struct *ud)

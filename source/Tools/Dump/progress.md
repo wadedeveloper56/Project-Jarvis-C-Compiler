@@ -59,8 +59,8 @@ This step inspected the Decompiler project and source tree plus solution-level p
 
 ## Step 5 Architecture Batches (In Progress)
 
-- Batch 1 migrated the X86 instruction decoder from `arch/X86/X86DisassemblerDecoder.c` to `.cpp`.
-- Added C-linkage guards for `decodeInstruction` and the X86 mapping declarations used by the converted decoder, and disabled the C-created PCH for this C++ source only.
-- The first C++ compile exposed C-only implicit conversions (a table byte to `InstructionContext` and opaque `void*` reader arguments to `reader_info*`). Explicit casts now preserve the existing values and callback contract.
-- Debug Win32 and x64 full project rebuilds succeeded with 0 errors (579 and 695 existing warnings, respectively). The public API smoke output matched the baseline after the X86 decoder conversion.
-- The initial inventory had 100 architecture-specific `.c` sources; 99 remain. Step 5 is intentionally still unchecked until the remaining architecture sources are migrated and validated in controlled batches.
+- Migrated seven X86 sources to C++20: `X86DisassemblerDecoder.cpp`, `X86Disassembler.cpp`, `X86InstPrinterCommon.cpp`, `X86Module.cpp`, `X86ATTInstPrinter.cpp`, and `X86IntelInstPrinter.cpp`; `X86Mapping.c` remains C after its C++ conversion exposed extensive integer-to-enum errors.
+- Added the required C-linkage guards for declarations shared with remaining C units and disabled the C-created PCH for each migrated C++ source. Added explicit casts for decoder callback/pointer conversions, X86 operand enums, and X86 module allocation/mode values.
+- Debug Win32 and x64 full rebuilds pass after the X86 batch (579/695 existing warnings). The Win32 public API smoke test retains baseline output: `mov rax, rbx`, `nop`, and `ret` at addresses `0x1000`, `0x1003`, and `0x1004`.
+- Converted all architecture module initialization sources to C++20 except those already counted as migrated; this includes MOS65XX, M680X, WASM, EVM, BPF, HPPA, SH, M68K, SystemZ, XCore, AArch64, Alpha, ARC, ARM, Mips, PowerPC, RISCV, Sparc, TMS320C64x, TriCore, Xtensa, and LoongArch. Added explicit allocator casts and enum-preserving assignments where required by C++.
+- Debug Win32 and x64 full project rebuilds pass for the converted module batch (579/695 warnings). The architecture inventory now has 72 remaining `.c` files, including non-module implementation units; therefore step 5 remains unchecked and in progress.

@@ -7,10 +7,28 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "RISCVInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "RISCVMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "RISCVModule.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "RISCVLinkage.h"
+#ifdef __cplusplus
+}
+#endif
 
 cs_err RISCV_global_init(cs_struct *ud)
 {

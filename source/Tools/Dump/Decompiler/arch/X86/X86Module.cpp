@@ -6,9 +6,27 @@
 
 #include "../../cs_priv.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "X86Disassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "X86InstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "X86Mapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "X86Module.h"
 
 cs_err X86_global_init(cs_struct *ud)

@@ -6,6 +6,10 @@
 
 #include "../../Mapping.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
 #include "XtensaGenCSOpGroup.inc"
 } xtensa_op_group;
@@ -27,5 +31,9 @@ void Xtensa_reg_access(const cs_insn *insn, cs_regs regs_read,
 #endif
 
 void Xtensa_add_cs_detail_0(MCInst *MI, xtensa_op_group op_group, int op_num);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -30,6 +30,10 @@
 
 #include "../../MCInstPrinter.h"
 #include "../../cs_priv.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 #define CONCAT(a, b) CONCAT_(a, b)
 #define CONCAT_(a, b) a##_##b
 
@@ -109,5 +113,9 @@ static inline unsigned SystemZMC_getRegAsVR128(unsigned Reg)
 
 #define GET_SUBTARGETINFO_ENUM
 #include "SystemZGenSubtargetInfo.inc"
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

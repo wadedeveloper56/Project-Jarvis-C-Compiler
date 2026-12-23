@@ -27,6 +27,10 @@
 #ifndef LLVM_LIB_TARGET_RISCV_MCTARGETDESC_RISCVBASEINFO_H
 #define LLVM_LIB_TARGET_RISCV_MCTARGETDESC_RISCVBASEINFO_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -294,5 +298,9 @@ void printVType(unsigned VType, SStream *OS);
 float getFPImm(unsigned Imm);
 
 void RISCVZC_printSpimm(int64_t Spimm, SStream *OS);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

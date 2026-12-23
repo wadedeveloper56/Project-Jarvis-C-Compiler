@@ -4,8 +4,20 @@
 #include "pch.h"
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "XtensaInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "XtensaMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "XtensaModule.h"
 
 cs_err Xtensa_global_init(cs_struct *ud)
@@ -39,7 +51,7 @@ cs_err Xtensa_option(cs_struct *handle, cs_opt_type type, size_t value)
 	}
 
 	if (type == CS_OPT_MODE) {
-		handle->mode |= (cs_mode)value;
+		handle->mode = static_cast<cs_mode>(handle->mode | static_cast<cs_mode>(value));
 	}
 
 	if (type == CS_OPT_LITBASE) {

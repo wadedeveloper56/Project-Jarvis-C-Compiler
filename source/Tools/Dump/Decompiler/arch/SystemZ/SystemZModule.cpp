@@ -6,7 +6,13 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "SystemZMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "SystemZModule.h"
 
 cs_err SystemZ_global_init(cs_struct *ud)

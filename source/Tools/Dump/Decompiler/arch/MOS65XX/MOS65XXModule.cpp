@@ -6,8 +6,20 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "MOS65XXDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "MOS65XXDisassemblerInternals.h"
+#ifdef __cplusplus
+}
+#endif
 #include "MOS65XXModule.h"
 
 cs_err MOS65XX_global_init(cs_struct *ud)

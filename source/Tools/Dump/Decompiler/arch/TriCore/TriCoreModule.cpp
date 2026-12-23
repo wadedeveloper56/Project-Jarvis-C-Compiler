@@ -5,9 +5,21 @@
 #ifdef CAPSTONE_HAS_TRICORE
 
 #include "../../utils.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "TriCoreMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "TriCoreModule.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "TriCoreDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
 
 cs_err TRICORE_global_init(cs_struct *ud)
 {

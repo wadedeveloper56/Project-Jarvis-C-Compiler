@@ -5,8 +5,20 @@
 #ifdef CAPSTONE_HAS_SH
 
 #include "../../cs_priv.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "SHDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "SHInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
 #include "SHModule.h"
 
 cs_err SH_global_init(cs_struct *ud)

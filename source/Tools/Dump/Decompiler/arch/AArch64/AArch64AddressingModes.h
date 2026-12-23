@@ -175,7 +175,8 @@ static inline AArch64_AM_ShiftExtendType AArch64_AM_getExtendType(unsigned Imm)
 {
 	switch (Imm) {
 	default:
-		CS_ASSERT_RET_VAL(0 && "Compiler bug!", 0);
+		CS_ASSERT_RET_VAL(0 && "Compiler bug!",
+				  (AArch64_AM_ShiftExtendType)0);
 	case 0:
 		return AArch64_AM_UXTB;
 	case 1:

@@ -4,9 +4,27 @@
 
 #ifdef CAPSTONE_HAS_HPPA
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "HPPADisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "HPPAInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "HPPAMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "HPPAModule.h"
 
 cs_err HPPA_global_init(cs_struct *ud)

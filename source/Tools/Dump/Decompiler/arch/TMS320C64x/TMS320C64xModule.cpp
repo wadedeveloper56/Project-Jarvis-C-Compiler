@@ -6,9 +6,27 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "TMS320C64xDisassembler.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "TMS320C64xInstPrinter.h"
+#ifdef __cplusplus
+}
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "TMS320C64xMapping.h"
+#ifdef __cplusplus
+}
+#endif
 #include "TMS320C64xModule.h"
 
 cs_err TMS320C64x_global_init(cs_struct *ud)
@@ -40,7 +58,7 @@ cs_err TMS320C64x_option(cs_struct *handle, cs_opt_type type, size_t value)
 {
 	switch (type) {
 	case CS_OPT_MODE:
-		handle->mode |= (cs_mode)value;
+		handle->mode = static_cast<cs_mode>(handle->mode | static_cast<cs_mode>(value));
 		break;
 	case CS_OPT_SYNTAX:
 		handle->syntax |= (int)value;

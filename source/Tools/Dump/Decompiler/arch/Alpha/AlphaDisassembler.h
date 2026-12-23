@@ -13,6 +13,14 @@
 #include "../../MCRegisterInfo.h"
 #include <capstone/capstone.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void Alpha_init(MCRegisterInfo *MRI);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_ALPHADISASSEMBLER_H

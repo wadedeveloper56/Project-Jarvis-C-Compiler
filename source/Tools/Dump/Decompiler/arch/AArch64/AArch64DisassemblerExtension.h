@@ -13,7 +13,15 @@
 #include "capstone/aarch64.h"
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool AArch64_getFeatureBits(unsigned int mode, unsigned int feature);
 bool AArch64_testFeatureList(unsigned int mode, const unsigned int *features);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_AARCH64_DISASSEMBLER_EXTENSION_H
