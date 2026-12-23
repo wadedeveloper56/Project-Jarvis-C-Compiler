@@ -10,6 +10,10 @@ typedef struct sh_info {
 	cs_sh op;
 } sh_info;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool SH_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 		       MCInst *instr, uint16_t *size, uint64_t address,
 		       void *info);
@@ -17,4 +21,8 @@ bool SH_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 void SH_reg_access(const cs_insn *insn, cs_regs regs_read,
 		   uint8_t *regs_read_count, cs_regs regs_write,
 		   uint8_t *regs_write_count);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

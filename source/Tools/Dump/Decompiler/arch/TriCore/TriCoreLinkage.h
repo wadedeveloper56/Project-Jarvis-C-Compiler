@@ -12,10 +12,18 @@
 #include "../../SStream.h"
 #include "capstone/capstone.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 bool TriCore_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
 				 size_t ByteLen, MCInst *MI, uint16_t *Size,
 				 uint64_t Address);
 const char *TriCore_LLVM_getRegisterName(unsigned RegNo);
 void TriCore_LLVM_printInst(MCInst *MI, uint64_t Address, SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_TRICORE_LINKAGE_H

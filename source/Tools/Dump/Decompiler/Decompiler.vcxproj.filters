@@ -587,7 +587,7 @@
     <ClCompile Include="arch\Alpha\AlphaModule.cpp">
       <Filter>Source Files\Alpha</Filter>
     </ClCompile>
-    <ClCompile Include="arch\ARC\ARCDisassembler.c">
+    <ClCompile Include="arch\ARC\ARCDisassembler.cpp">
       <Filter>Source Files\ARC</Filter>
     </ClCompile>
     <ClCompile Include="arch\ARC\ARCInstPrinter.cpp">
@@ -644,7 +644,7 @@
     <ClCompile Include="arch\HPPA\HPPADisassembler.c">
       <Filter>Source Files\HPPA</Filter>
     </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAInstPrinter.c">
+    <ClCompile Include="arch\HPPA\HPPAInstPrinter.cpp">
       <Filter>Source Files\HPPA</Filter>
     </ClCompile>
     <ClCompile Include="arch\HPPA\HPPAMapping.c">
@@ -701,7 +701,7 @@
     <ClCompile Include="arch\M68K\M68KDisassembler.c">
       <Filter>Source Files\M68K</Filter>
     </ClCompile>
-    <ClCompile Include="arch\M68K\M68KInstPrinter.c">
+    <ClCompile Include="arch\M68K\M68KInstPrinter.cpp">
       <Filter>Source Files\M68K</Filter>
     </ClCompile>
     <ClCompile Include="arch\M68K\M68KModule.cpp">
@@ -749,7 +749,7 @@
     <ClCompile Include="arch\XCore\XCoreDisassembler.c">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreInstPrinter.c">
+    <ClCompile Include="arch\XCore\XCoreInstPrinter.cpp">
       <Filter>Source Files\XCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\XCore\XCoreMapping.cpp">
@@ -812,7 +812,7 @@
     <ClCompile Include="arch\SH\SHDisassembler.c">
       <Filter>Source Files\SH</Filter>
     </ClCompile>
-    <ClCompile Include="arch\SH\SHInstPrinter.c">
+    <ClCompile Include="arch\SH\SHInstPrinter.cpp">
       <Filter>Source Files\SH</Filter>
     </ClCompile>
     <ClCompile Include="arch\SH\SHModule.cpp">
@@ -824,7 +824,7 @@
     <ClCompile Include="arch\Sparc\SparcDisassemblerExtension.cpp">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcInstPrinter.c">
+    <ClCompile Include="arch\Sparc\SparcInstPrinter.cpp">
       <Filter>Source Files\Sparc</Filter>
     </ClCompile>
     <ClCompile Include="arch\Sparc\SparcMapping.c">
@@ -866,7 +866,7 @@
     <ClCompile Include="arch\TriCore\TriCoreDisassembler.c">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreInstPrinter.c">
+    <ClCompile Include="arch\TriCore\TriCoreInstPrinter.cpp">
       <Filter>Source Files\TriCore</Filter>
     </ClCompile>
     <ClCompile Include="arch\TriCore\TriCoreMapping.c">
@@ -881,7 +881,7 @@
     <ClCompile Include="arch\WASM\WASMInstPrinter.cpp">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
-    <ClCompile Include="arch\WASM\WASMMapping.c">
+    <ClCompile Include="arch\WASM\WASMMapping.cpp">
       <Filter>Source Files\WASM</Filter>
     </ClCompile>
     <ClCompile Include="arch\WASM\WASMModule.cpp">

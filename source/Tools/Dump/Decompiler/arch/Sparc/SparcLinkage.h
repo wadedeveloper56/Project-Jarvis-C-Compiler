@@ -7,6 +7,10 @@
 #include "../../MCInst.h"
 #include "../../SStream.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 DecodeStatus Sparc_LLVM_getInstruction(csh handle, const uint8_t *Bytes,
 				       size_t ByteLen, MCInst *MI,
 				       uint16_t *Size, uint64_t Address,
@@ -16,5 +20,9 @@ void Sparc_LLVM_printInstruction(MCInst *MI, SStream *O,
 				 void * /* MCRegisterInfo* */ info);
 void Sparc_LLVM_printInst(MCInst *MI, uint64_t Address, const char *Annot,
 			  SStream *O);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif // CS_SPARC_LINKAGE_H
