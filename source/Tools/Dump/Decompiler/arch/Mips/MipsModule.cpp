@@ -9,13 +9,7 @@
 #include "MipsModule.h"
 #include "../../MCRegisterInfo.h"
 #include "../../cs_priv.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "MipsMapping.h"
-#ifdef __cplusplus
-}
-#endif
 
 cs_err Mips_global_init(cs_struct *ud)
 {

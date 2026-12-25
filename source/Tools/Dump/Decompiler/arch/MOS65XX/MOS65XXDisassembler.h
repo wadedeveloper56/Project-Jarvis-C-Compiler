@@ -6,10 +6,6 @@
 
 #include "../../utils.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void MOS65XX_printInst(MCInst *MI, struct SStream *O, void *PrinterInfo);
 
 void MOS65XX_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id);
@@ -23,9 +19,5 @@ const char *MOS65XX_reg_name(csh handle, unsigned int reg);
 bool MOS65XX_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			    MCInst *MI, uint16_t *size, uint64_t address,
 			    void *inst_info);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif //CAPSTONE_MOS65XXDISASSEMBLER_H

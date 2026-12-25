@@ -8,10 +8,6 @@
 #include "../../MCDisassembler.h"
 #include "capstone/capstone.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef enum {
 #include "PPCGenCSOpGroup.inc"
 } ppc_op_group;
@@ -66,9 +62,5 @@ void PPC_setup_op(cs_ppc_op *op);
 
 void PPC_check_updates_cr0(MCInst *MI);
 void PPC_set_instr_map_data(MCInst *MI, const uint8_t *Bytes, size_t BytesLen);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

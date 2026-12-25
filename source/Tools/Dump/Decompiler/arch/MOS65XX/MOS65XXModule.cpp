@@ -6,27 +6,13 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "MOS65XXDisassembler.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "MOS65XXDisassemblerInternals.h"
-#ifdef __cplusplus
-}
-#endif
 #include "MOS65XXModule.h"
 
 cs_err MOS65XX_global_init(cs_struct *ud)
 {
-	mos65xx_info *info;
-
-	info = static_cast<mos65xx_info *>(cs_mem_malloc(sizeof(*info)));
+	mos65xx_info *info = static_cast<mos65xx_info *>(cs_mem_malloc(sizeof(*info)));
 	if (!info)
 		return CS_ERR_MEM;
 
