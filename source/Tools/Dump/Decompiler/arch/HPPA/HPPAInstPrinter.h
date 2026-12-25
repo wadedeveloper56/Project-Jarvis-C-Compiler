@@ -20,14 +20,8 @@ struct pa_insn_fmt {
 	bool is_alternative; ///< true if some completer affects the instruction format
 };
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 void HPPA_printInst(MCInst *MI, SStream *O, void *Info);
 
-#ifdef __cplusplus
-}
-#endif
 
 #endif

@@ -11,10 +11,6 @@
 #include <capstone/capstone.h>
 #include <capstone/alpha.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 // unsigned int Alpha_map_insn_id(cs_struct *h, unsigned int id);
 
 extern const insn_map *Alpha_insns;
@@ -44,9 +40,5 @@ void Alpha_set_detail_op_reg(MCInst *MI, unsigned OpNum, alpha_op_type Reg);
 void Alpha_reg_access(const cs_insn *insn, cs_regs regs_read,
 		      uint8_t *regs_read_count, cs_regs regs_write,
 		      uint8_t *regs_write_count);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

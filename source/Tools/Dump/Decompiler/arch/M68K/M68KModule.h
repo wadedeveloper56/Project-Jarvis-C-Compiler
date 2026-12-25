@@ -6,16 +6,7 @@
 
 #include "../../utils.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-
 cs_err M68K_global_init(cs_struct *ud);
 cs_err M68K_option(cs_struct *handle, cs_opt_type type, size_t value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

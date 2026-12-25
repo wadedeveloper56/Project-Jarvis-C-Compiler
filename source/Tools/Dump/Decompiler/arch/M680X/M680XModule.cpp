@@ -6,27 +6,9 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "M680XDisassembler.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "M680XDisassemblerInternals.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "M680XInstPrinter.h"
-#ifdef __cplusplus
-}
-#endif
 #include "M680XModule.h"
 
 cs_err M680X_global_init(cs_struct *ud)

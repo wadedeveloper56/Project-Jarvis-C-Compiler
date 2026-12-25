@@ -10,10 +10,6 @@
 
 struct SStream;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void M680X_init(MCRegisterInfo *MRI);
 
 void M680X_printInst(MCInst *MI, struct SStream *O, void *Info);
@@ -22,9 +18,5 @@ const char *M680X_insn_name(csh handle, unsigned int id);
 const char *M680X_group_name(csh handle, unsigned int id);
 void M680X_post_printer(csh handle, cs_insn *flat_insn, char *insn_asm,
 			MCInst *mci);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

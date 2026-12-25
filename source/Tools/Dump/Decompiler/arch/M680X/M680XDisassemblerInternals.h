@@ -52,15 +52,8 @@ typedef struct m680x_info {
 	uint8_t insn_size; // byte size of instruction
 } m680x_info;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 extern cs_err M680X_disassembler_init(cs_struct *ud);
 extern cs_err M680X_instprinter_init(cs_struct *ud);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

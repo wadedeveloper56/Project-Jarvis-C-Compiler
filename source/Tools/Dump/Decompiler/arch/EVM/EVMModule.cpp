@@ -5,27 +5,9 @@
 #ifdef CAPSTONE_HAS_EVM
 
 #include "../../cs_priv.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "EVMDisassembler.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "EVMInstPrinter.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "EVMMapping.h"
-#ifdef __cplusplus
-}
-#endif
 #include "EVMModule.h"
 
 cs_err EVM_global_init(cs_struct *ud)

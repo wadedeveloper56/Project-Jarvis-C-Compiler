@@ -13,9 +13,6 @@ typedef enum {
 #include "LoongArchGenCSOpGroup.inc"
 } loongarch_op_group;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 void LoongArch_init_mri(MCRegisterInfo *MRI);
 
@@ -46,8 +43,5 @@ void LoongArch_add_cs_detail_0(MCInst *MI,
 			       int /* loongarch_op_group */ op_group,
 			       size_t op_num);
 
-#ifdef __cplusplus
-}
-#endif
 
 #endif // CS_LOONGARCH_MAPPING_H

@@ -8,10 +8,6 @@
 #include "../../include/capstone/capstone.h"
 #include "../../utils.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 typedef enum {
 #include "ARCGenCSOpGroup.inc"
 } arc_op_group;
@@ -44,9 +40,5 @@ void ARC_set_detail_op_imm(MCInst *MI, unsigned OpNum, arc_op_type ImmType,
 			   int64_t Imm);
 void ARC_add_cs_detail_0(MCInst *MI, int /* arc_op_group */ op_group,
 			 size_t op_num);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

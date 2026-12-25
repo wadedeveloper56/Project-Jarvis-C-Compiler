@@ -10,10 +10,6 @@
 
 struct SStream;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 void M68K_init(MCRegisterInfo *MRI);
 void M68K_printInst(MCInst *MI, struct SStream *O, void *Info);
 const char *M68K_reg_name(csh handle, unsigned int reg);
@@ -26,10 +22,6 @@ void M68K_post_printer(csh handle, cs_insn *flat_insn, char *insn_asm,
 void M68K_reg_access(const cs_insn *insn, cs_regs regs_read,
 		     uint8_t *regs_read_count, cs_regs regs_write,
 		     uint8_t *regs_write_count);
-#endif
-
-#ifdef __cplusplus
-}
 #endif
 
 #endif

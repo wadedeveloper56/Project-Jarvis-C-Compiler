@@ -13,9 +13,6 @@
 #include "../../SStream.h"
 #include "capstone/capstone.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 const char *LoongArch_LLVM_getRegisterName(unsigned RegNo, unsigned AltIdx);
 void LoongArch_LLVM_printInst(MCInst *MI, uint64_t Address, const char *Annot,
@@ -24,9 +21,5 @@ DecodeStatus LoongArch_LLVM_getInstruction(MCInst *MI, uint64_t *Size,
 					   const uint8_t *Bytes,
 					   size_t BytesLen, uint64_t Address,
 					   SStream *CS);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif // CS_LOONGARCH_LINKAGE_H

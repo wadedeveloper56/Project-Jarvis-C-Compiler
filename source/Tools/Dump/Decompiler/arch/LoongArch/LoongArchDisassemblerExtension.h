@@ -9,14 +9,7 @@
 
 #include "capstone/capstone.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 bool LoongArch_getFeatureBits(unsigned int mode, unsigned int feature);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif // CS_LOONGARCH_DISASSEMBLER_EXTENSION_H

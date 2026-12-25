@@ -12,10 +12,6 @@
 #include "ARMAddressingModes.h"
 #include "capstone/capstone.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 bool ITBlock_push_back(ARM_ITBlock *it, char v);
 
 bool ITBlock_instrInITBlock(ARM_ITBlock *it);
@@ -47,9 +43,5 @@ void VPTBlock_advanceVPTState(ARM_VPTBlock *VPT);
 void VPTBlock_setVPTState(ARM_VPTBlock *VPT, char Mask);
 
 bool ARM_getFeatureBits(unsigned int mode, unsigned int feature);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif // CS_ARM_DISASSEMBLER_EXTENSION_H

@@ -2,32 +2,16 @@
 /* By Dang Hoang Vu <danghvu@gmail.com> 2013 */
 #include "pch.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+
 #include "capstone/capstone.h"
-#ifdef __cplusplus
-}
-#endif
+
 #ifdef CAPSTONE_HAS_ARM
 
 #include "ARMModule.h"
 #include "../../MCRegisterInfo.h"
 #include "../../cs_priv.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "ARMInstPrinter.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "ARMMapping.h"
-#ifdef __cplusplus
-}
-#endif
 
 cs_err ARM_global_init(cs_struct *ud)
 {

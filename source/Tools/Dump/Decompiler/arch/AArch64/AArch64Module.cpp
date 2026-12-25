@@ -6,20 +6,9 @@
 
 #include "../../utils.h"
 #include "../../MCRegisterInfo.h"
-#ifdef __cplusplus
-extern "C" {
-#endif
+
 #include "AArch64InstPrinter.h"
-#ifdef __cplusplus
-}
-#endif
-#ifdef __cplusplus
-extern "C" {
-#endif
 #include "AArch64Mapping.h"
-#ifdef __cplusplus
-}
-#endif
 #include "AArch64Module.h"
 
 cs_err AArch64_global_init(cs_struct *ud)

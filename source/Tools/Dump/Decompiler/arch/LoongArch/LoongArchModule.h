@@ -7,16 +7,7 @@
 
 #include "../../utils.h"
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
-
 cs_err LoongArch_global_init(cs_struct *ud);
 cs_err LoongArch_option(cs_struct *handle, cs_opt_type type, size_t value);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif // CS_LOONGARCH_MODULE_H

@@ -366,16 +366,9 @@ static inline bool m68k_has_feature(const m68k_info *info,
 	return (available & features) != 0;
 }
 
-#ifdef __cplusplus
-extern "C" {
-#endif
 
 bool M68K_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			 MCInst *instr, uint16_t *size, uint64_t address,
 			 void *info);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif
