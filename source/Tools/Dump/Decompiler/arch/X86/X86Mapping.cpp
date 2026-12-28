@@ -46,7 +46,7 @@ enum {
 };
 
 static const x86_reg sib_index_map[] = { X86_REG_INVALID,
-#define ENTRY(x) X86_REG_##x,
+#define ENTRY(x) ((const x86_reg)X86_REG_##x),
 					 ALL_EA_BASES REGS_XMM REGS_YMM REGS_ZMM
 #undef ENTRY
 };
@@ -881,7 +881,7 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 
 		if (h->detail_opt) {
 #ifndef CAPSTONE_DIET
-			cs_mode mode = x86_get_bit_mode(h->mode);
+			cs_mode mode = (cs_mode)x86_get_bit_mode(h->mode);
 			memcpy(insn->detail->regs_read, insns[i].regs_use,
 			       sizeof(insns[i].regs_use));
 			insn->detail->regs_read_count =
@@ -1532,13 +1532,13 @@ static const struct insn_reg insn_regs_att[] = {
 	{ X86_SHRD32rrCL, X86_REG_CL, CS_AC_READ },
 	{ X86_SHRD64mrCL, X86_REG_CL, CS_AC_READ },
 	{ X86_SHRD64rrCL, X86_REG_CL, CS_AC_READ },
-	{ X86_XCHG16ar, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XCHG32ar, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XCHG64ar, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
+	{ X86_XCHG16ar, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XCHG32ar, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XCHG64ar, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
 };
 
 static const struct insn_reg insn_regs_att_extra[] = {
-	{ 0, 0 },
+	{ 0, (x86_reg)0 },
 #ifndef CAPSTONE_X86_REDUCE
 	{ X86_ADD_FrST0, X86_REG_ST0, CS_AC_READ },
 	{ X86_DIVR_FrST0, X86_REG_ST0, CS_AC_READ },
@@ -1558,22 +1558,22 @@ static const struct insn_reg insn_regs_att_extra[] = {
 };
 
 static const struct insn_reg insn_regs_intel[] = {
-	{ X86_ADC16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADC32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADC64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADC8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADD16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADD32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADD64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_ADD8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_AND16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_AND32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_AND64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_AND8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_CMP16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_CMP32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_CMP64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_CMP8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
+	{ X86_ADC16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADC32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADC64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADC8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADD16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADD32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADD64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_ADD8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_AND16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_AND32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_AND64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_AND8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_CMP16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_CMP32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_CMP64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_CMP8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
 	{ X86_IN16ri, X86_REG_AX, CS_AC_WRITE },
 	{ X86_IN32ri, X86_REG_EAX, CS_AC_WRITE },
 	{ X86_IN8ri, X86_REG_AL, CS_AC_WRITE },
@@ -1603,10 +1603,10 @@ static const struct insn_reg insn_regs_intel[] = {
 	  CS_AC_WRITE },                           
 	{ X86_MOV8ao64, X86_REG_AL,
 	  CS_AC_WRITE },              
-	{ X86_OR16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_OR32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_OR64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_OR8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
+	{ X86_OR16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_OR32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_OR64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_OR8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
 	{ X86_OUTSB, X86_REG_DX, CS_AC_WRITE },
 	{ X86_OUTSL, X86_REG_DX, CS_AC_WRITE },
 	{ X86_OUTSW, X86_REG_DX, CS_AC_WRITE },
@@ -1636,60 +1636,60 @@ static const struct insn_reg insn_regs_intel[] = {
 	{ X86_PUSHGS64, X86_REG_GS, CS_AC_READ },
 	{ X86_PUSHSS16, X86_REG_SS, CS_AC_READ },
 	{ X86_PUSHSS32, X86_REG_SS, CS_AC_READ },
-	{ X86_SBB16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SBB32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SBB64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SBB8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SCASB, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SCASL, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SCASQ, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SCASW, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SUB16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SUB32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SUB64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_SUB8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_TEST16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_TEST32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_TEST64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_TEST8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XOR16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XOR32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XOR64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
-	{ X86_XOR8i8, X86_REG_AL, CS_AC_WRITE | CS_AC_READ },
+	{ X86_SBB16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SBB32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SBB64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SBB8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SCASB, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SCASL, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SCASQ, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SCASW, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SUB16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SUB32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SUB64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_SUB8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_TEST16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_TEST32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_TEST64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_TEST8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XOR16i16, X86_REG_AX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XOR32i32, X86_REG_EAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XOR64i32, X86_REG_RAX, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
+	{ X86_XOR8i8, X86_REG_AL, (cs_ac_type)(CS_AC_WRITE | CS_AC_READ) },
 };
 
 static const struct insn_reg insn_regs_intel_extra[] = {
-	{ 0, 0, 0 },
+	{ 0, (x86_reg)0, (cs_ac_type)0 },
 #ifndef CAPSTONE_X86_REDUCE
-	{ X86_CMOVBE_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVB_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVE_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVNBE_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVNB_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVNE_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVNP_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_CMOVP_F, X86_REG_ST0, CS_AC_WRITE },
-	{ X86_FNSTSW16r, X86_REG_AX, CS_AC_WRITE },
-	{ X86_SKINIT, X86_REG_EAX, CS_AC_WRITE },
-	{ X86_VMLOAD32, X86_REG_EAX, CS_AC_WRITE },
-	{ X86_VMLOAD64, X86_REG_RAX, CS_AC_WRITE },
-	{ X86_VMRUN32, X86_REG_EAX, CS_AC_WRITE },
-	{ X86_VMRUN64, X86_REG_RAX, CS_AC_WRITE },
-	{ X86_VMSAVE32, X86_REG_EAX, CS_AC_READ },
-	{ X86_VMSAVE64, X86_REG_RAX, CS_AC_READ },
-	{ X86_XCH_F, X86_REG_ST0, CS_AC_WRITE },
+	{ X86_CMOVBE_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVB_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVE_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVNBE_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVNB_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVNE_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVNP_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_CMOVP_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
+	{ X86_FNSTSW16r, X86_REG_AX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_SKINIT, X86_REG_EAX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_VMLOAD32, X86_REG_EAX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_VMLOAD64, X86_REG_RAX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_VMRUN32, X86_REG_EAX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_VMRUN64, X86_REG_RAX, (cs_ac_type)CS_AC_WRITE },
+	{ X86_VMSAVE32, X86_REG_EAX, (cs_ac_type)CS_AC_READ },
+	{ X86_VMSAVE64, X86_REG_RAX, (cs_ac_type)CS_AC_READ },
+	{ X86_XCH_F, X86_REG_ST0, (cs_ac_type)CS_AC_WRITE },
 #endif
 };
 
 static const struct insn_reg2 insn_regs_intel2[] = {
-	{ X86_IN16rr, X86_REG_AX, X86_REG_DX, CS_AC_WRITE, CS_AC_READ },
-	{ X86_IN32rr, X86_REG_EAX, X86_REG_DX, CS_AC_WRITE, CS_AC_READ },
-	{ X86_IN8rr, X86_REG_AL, X86_REG_DX, CS_AC_WRITE, CS_AC_READ },
-	{ X86_INVLPGA32, X86_REG_EAX, X86_REG_ECX, CS_AC_READ, CS_AC_READ },
-	{ X86_INVLPGA64, X86_REG_RAX, X86_REG_ECX, CS_AC_READ, CS_AC_READ },
-	{ X86_OUT16rr, X86_REG_DX, X86_REG_AX, CS_AC_READ, CS_AC_READ },
-	{ X86_OUT32rr, X86_REG_DX, X86_REG_EAX, CS_AC_READ, CS_AC_READ },
-	{ X86_OUT8rr, X86_REG_DX, X86_REG_AL, CS_AC_READ, CS_AC_READ },
+	{ X86_IN16rr, X86_REG_AX, X86_REG_DX, (cs_ac_type)CS_AC_WRITE, (cs_ac_type)CS_AC_READ },
+	{ X86_IN32rr, X86_REG_EAX, X86_REG_DX, (cs_ac_type)CS_AC_WRITE, (cs_ac_type)CS_AC_READ },
+	{ X86_IN8rr, X86_REG_AL, X86_REG_DX, (cs_ac_type)CS_AC_WRITE, (cs_ac_type)CS_AC_READ },
+	{ X86_INVLPGA32, X86_REG_EAX, X86_REG_ECX, (cs_ac_type)CS_AC_READ, (cs_ac_type)CS_AC_READ },
+	{ X86_INVLPGA64, X86_REG_RAX, X86_REG_ECX, (cs_ac_type)CS_AC_READ, (cs_ac_type)CS_AC_READ },
+	{ X86_OUT16rr, X86_REG_DX, X86_REG_AX, (cs_ac_type)CS_AC_READ, (cs_ac_type)CS_AC_READ },
+	{ X86_OUT32rr, X86_REG_DX, X86_REG_EAX, (cs_ac_type)CS_AC_READ, (cs_ac_type)CS_AC_READ },
+	{ X86_OUT8rr, X86_REG_DX, X86_REG_AL, (cs_ac_type)CS_AC_READ, (cs_ac_type)CS_AC_READ },
 };
 
 static int binary_search1(const struct insn_reg *insns, unsigned int max,
@@ -1834,7 +1834,7 @@ x86_reg X86_insn_reg_intel(unsigned int id, enum cs_ac_type *access)
 		return insn_regs_intel_extra[i].reg;
 	}
 
-	return 0;
+	return (x86_reg)0;
 }
 
 x86_reg X86_insn_reg_intel_h(cs_struct *h, unsigned int id,
@@ -1844,7 +1844,7 @@ x86_reg X86_insn_reg_intel_h(cs_struct *h, unsigned int id,
 		uint16_t value = (uint16_t)(h->x86_insn_reg_lut[id] & 0xffff);
 		if (value)
 			return unpack_insn_reg(value, access);
-		return 0;
+		return (x86_reg)0;
 	}
 
 	return X86_insn_reg_intel(id, access);
@@ -1888,7 +1888,7 @@ x86_reg X86_insn_reg_att(unsigned int id, enum cs_ac_type *access)
 		return insn_regs_att_extra[i].reg;
 	}
 
-	return 0;
+	return (x86_reg)0;
 }
 
 x86_reg X86_insn_reg_att_h(cs_struct *h, unsigned int id,
@@ -1898,7 +1898,7 @@ x86_reg X86_insn_reg_att_h(cs_struct *h, unsigned int id,
 		uint16_t value = (uint16_t)(h->x86_insn_reg_lut[id] >> 16);
 		if (value)
 			return unpack_insn_reg(value, access);
-		return 0;
+		return (x86_reg)0;
 	}
 
 	return X86_insn_reg_att(id, access);
@@ -2273,7 +2273,7 @@ void op_addReg(MCInst *MI, int reg)
 			.type = X86_OP_REG;
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.reg = reg;
+			.reg = (x86_reg)reg;
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.size = MI->csh->regsize_map[reg];
@@ -2318,28 +2318,28 @@ void op_addImm(MCInst *MI, int v)
 void op_addXopCC(MCInst *MI, int v)
 {
 	if (MI->csh->detail_opt) {
-		MI->flat_insn->detail->x86.xop_cc = v;
+		MI->flat_insn->detail->x86.xop_cc = (x86_xop_cc)v;
 	}
 }
 
 void op_addSseCC(MCInst *MI, int v)
 {
 	if (MI->csh->detail_opt) {
-		MI->flat_insn->detail->x86.sse_cc = v;
+		MI->flat_insn->detail->x86.sse_cc = (x86_sse_cc)v;
 	}
 }
 
 void op_addAvxCC(MCInst *MI, int v)
 {
 	if (MI->csh->detail_opt) {
-		MI->flat_insn->detail->x86.avx_cc = v;
+		MI->flat_insn->detail->x86.avx_cc = (x86_avx_cc)v;
 	}
 }
 
 void op_addAvxRoundingMode(MCInst *MI, int v)
 {
 	if (MI->csh->detail_opt) {
-		MI->flat_insn->detail->x86.avx_rm = v;
+		MI->flat_insn->detail->x86.avx_rm = (x86_avx_rm)v;
 	}
 }
 

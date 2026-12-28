@@ -84,7 +84,7 @@ const char *SStream_rbuf(const SStream *ss)
 const char *SStream_replc(const SStream *ss, char elem, char repl)
 {
 	assert(ss);
-	char *found = strchr(ss->buffer, elem);
+	char *found = (char *)strchr(ss->buffer, elem);
 	if (!found || found == ss->buffer + (SSTREAM_BUF_LEN - 1)) {
 		return NULL;
 	}

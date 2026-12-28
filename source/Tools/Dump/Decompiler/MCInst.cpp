@@ -18,7 +18,7 @@
 void MCInst_Init(MCInst *inst, cs_arch arch)
 {
 	memset(inst, 0, sizeof(MCInst));
-	inst->Operands[0].Kind = kInvalid;
+	inst->Operands[0].Kind = MCOperand::kInvalid;
 	inst->Operands[0].ImmVal = 0;
 
 	inst->Opcode = 0;
@@ -104,37 +104,37 @@ void MCInst_addOperand2(MCInst *inst, MCOperand *Op)
 
 bool MCOperand_isValid(const MCOperand *op)
 {
-	return op->Kind != kInvalid;
+	return op->Kind != MCOperand::kInvalid;
 }
 
 bool MCOperand_isReg(const MCOperand *op)
 {
-	return op->Kind == kRegister || op->MachineOperandType == kRegister;
+	return op->Kind == MCOperand::kRegister || op->MachineOperandType == MCOperand::kRegister;
 }
 
 bool MCOperand_isImm(const MCOperand *op)
 {
-	return op->Kind == kImmediate || op->MachineOperandType == kImmediate;
+	return op->Kind == MCOperand::kImmediate || op->MachineOperandType == MCOperand::kImmediate;
 }
 
 bool MCOperand_isFPImm(const MCOperand *op)
 {
-	return op->Kind == kFPImmediate;
+	return op->Kind == MCOperand::kFPImmediate;
 }
 
 bool MCOperand_isDFPImm(const MCOperand *op)
 {
-	return op->Kind == kDFPImmediate;
+	return op->Kind == MCOperand::kDFPImmediate;
 }
 
 bool MCOperand_isExpr(const MCOperand *op)
 {
-	return op->Kind == kExpr;
+	return op->Kind == MCOperand::kExpr;
 }
 
 bool MCOperand_isInst(const MCOperand *op)
 {
-	return op->Kind == kInst;
+	return op->Kind == MCOperand::kInst;
 }
 
 unsigned MCOperand_getReg(const MCOperand *op)
@@ -176,8 +176,8 @@ MCOperand *MCOperand_CreateReg1(MCInst *mcInst, unsigned Reg)
 {
 	MCOperand *op = &(mcInst->Operands[MCINST_CACHE]);
 
-	op->MachineOperandType = kRegister;
-	op->Kind = kRegister;
+	op->MachineOperandType = MCOperand::kRegister;
+	op->Kind = MCOperand::kRegister;
 	op->RegVal = Reg;
 
 	return op;
@@ -189,8 +189,8 @@ void MCOperand_CreateReg0(MCInst *mcInst, unsigned Reg)
 	MCOperand *op = &(mcInst->Operands[mcInst->size]);
 	mcInst->size++;
 
-	op->MachineOperandType = kRegister;
-	op->Kind = kRegister;
+	op->MachineOperandType = MCOperand::kRegister;
+	op->Kind = MCOperand::kRegister;
 	op->RegVal = Reg;
 }
 
@@ -198,8 +198,8 @@ MCOperand *MCOperand_CreateImm1(MCInst *mcInst, int64_t Val)
 {
 	MCOperand *op = &(mcInst->Operands[MCINST_CACHE]);
 
-	op->MachineOperandType = kImmediate;
-	op->Kind = kImmediate;
+	op->MachineOperandType = MCOperand::kImmediate;
+	op->Kind = MCOperand::kImmediate;
 	op->ImmVal = Val;
 
 	return op;
@@ -211,8 +211,8 @@ void MCOperand_CreateImm0(MCInst *mcInst, int64_t Val)
 	MCOperand *op = &(mcInst->Operands[mcInst->size]);
 	mcInst->size++;
 
-	op->MachineOperandType = kImmediate;
-	op->Kind = kImmediate;
+	op->MachineOperandType = MCOperand::kImmediate;
+	op->Kind = MCOperand::kImmediate;
 	op->ImmVal = Val;
 }
 

@@ -17,7 +17,7 @@ cs_err populate_insn_map_cache(cs_struct *handle)
 
 	CS_ASSERT(!handle->insn_cache);
 
-	unsigned short *cache = cs_mem_calloc(cache_elements, sizeof(*cache));
+	unsigned short *cache = (unsigned short *)cs_mem_calloc(cache_elements, sizeof(*cache));
 	if (!cache) {
 		handle->errnum = CS_ERR_MEM;
 		return CS_ERR_MEM;
@@ -284,7 +284,7 @@ const cs_op_type mapping_get_op_type(MCInst *MI, unsigned OpNum,
 	assert(OpNum < sizeof(insn_ops_map[MI->Opcode].ops) /
 			       sizeof(insn_ops_map[MI->Opcode].ops[0]));
 
-	return insn_ops_map[MI->Opcode].ops[OpNum].type;
+	return (cs_op_type)insn_ops_map[MI->Opcode].ops[OpNum].type;
 }
 
 const cs_ac_type mapping_get_op_access(MCInst *MI, unsigned OpNum,
@@ -296,9 +296,9 @@ const cs_ac_type mapping_get_op_access(MCInst *MI, unsigned OpNum,
 	assert(OpNum < sizeof(insn_ops_map[MI->Opcode].ops) /
 			       sizeof(insn_ops_map[MI->Opcode].ops[0]));
 
-	cs_ac_type access = insn_ops_map[MI->Opcode].ops[OpNum].access;
+	cs_ac_type access = (cs_ac_type)insn_ops_map[MI->Opcode].ops[OpNum].access;
 	if (MCInst_opIsTied(MI, OpNum) || MCInst_opIsTying(MI, OpNum))
-		access |= (access == CS_AC_READ) ? CS_AC_WRITE : CS_AC_READ;
+		DO_OR_EQ(cs_ac_type,access, |=, (access == CS_AC_READ) ? CS_AC_WRITE : CS_AC_READ);
 	return access;
 }
 

@@ -34,12 +34,12 @@ unsigned int count_positive8(const unsigned char *list)
 char *cs_strdup(const char *str)
 {
 	size_t len = strlen(str) + 1;
-	void *new = cs_mem_malloc(len);
+	void *new1 = cs_mem_malloc(len);
 
-	if (new == NULL)
+	if (new1 == NULL)
 		return NULL;
 
-	return (char *)memmove(new, str, len);
+	return (char *)memmove(new1, str, len);
 }
 
 size_t cs_strnlen(const char *str, size_t n)
@@ -208,7 +208,7 @@ char *str_append(char *str_a, const char *str_b)
 		return NULL;
 	}
 	size_t asize = strlen(str_a) + strlen(str_b) + 1;
-	str_a = cs_mem_realloc(str_a, asize);
+	str_a = (char *)cs_mem_realloc(str_a, asize);
 	strncat(str_a, str_b, asize - strlen(str_a));
 	return str_a;
 }
@@ -222,7 +222,7 @@ char *byte_seq_to_str(uint8_t *bytes, size_t len)
 		return NULL;
 	}
 	char single_byte[8] = { 0 };
-	char *s = cs_mem_calloc(sizeof(char), 32);
+	char *s = (char *)cs_mem_calloc(sizeof(char), 32);
 	for (size_t i = 0; i < len; ++i) {
 		cs_snprintf(single_byte, sizeof(single_byte),
 			    "0x%02" PRIx8 "%s", bytes[i],

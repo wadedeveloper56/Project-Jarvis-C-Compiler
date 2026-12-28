@@ -16,7 +16,7 @@ cs_err X86_global_init(cs_struct *ud)
 	    x86_has_feature(ud->mode, CS_MODE_X86_INTEL))
 		return CS_ERR_MODE;
 
-	mri = cs_mem_calloc(1, sizeof(*mri));
+	mri = (MCRegisterInfo *)cs_mem_calloc(1, sizeof(*mri));
 	if (!mri)
 		return CS_ERR_MEM;
 
@@ -51,11 +51,11 @@ cs_err X86_option(cs_struct *handle, cs_opt_type type, size_t value)
 	default:
 		break;
 	case CS_OPT_MODE:
-		if ((x86_has_feature(value, CS_MODE_X86_INTEL) &&
-		     x86_has_feature(value, CS_MODE_X86_AMD)))
+		if ((x86_has_feature((cs_mode)value, CS_MODE_X86_INTEL) &&
+		     x86_has_feature((cs_mode)value, CS_MODE_X86_AMD)))
 			return CS_ERR_OPTION;
 
-		if (x86_has_feature(value, CS_MODE_64))
+		if (x86_has_feature((cs_mode)value, CS_MODE_64))
 			handle->regsize_map = regsize_map_64;
 		else
 			handle->regsize_map = regsize_map_32;

@@ -1,8 +1,7 @@
 
 #include "pch.h"
 
-#if defined(CAPSTONE_HAS_X86) && !defined(CAPSTONE_DIET) && \
-	!defined(CAPSTONE_X86_ATT_DISABLE)
+#ifdef CAPSTONE_HAS_X86
 
 #ifdef _MSC_VER
 #pragma warning(disable : 4996)
@@ -21,15 +20,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #endif
-
 #include <string.h>
 
 #include "../../utils.h"
 #include "../../MCInst.h"
 #include "../../SStream.h"
 #include "../../MCRegisterInfo.h"
+
+#include "X86InstPrinter.h"
 #include "X86Mapping.h"
-#include "X86BaseInfo.h"
 #include "X86InstPrinterCommon.h"
 
 #define GET_INSTRINFO_ENUM
@@ -41,6 +40,8 @@
 
 #define GET_REGINFO_ENUM
 #include "X86GenRegisterInfo.inc"
+
+#include "X86BaseInfo.h"
 
 static void printMemReference(MCInst *MI, unsigned Op, SStream *O);
 static void printOperand(MCInst *MI, unsigned OpNo, SStream *O);
@@ -57,6 +58,21 @@ static void set_mem_access(MCInst *MI, bool status)
 
 static void printopaquemem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	switch (MI->flat_insn->id) {
+	default:
+		SStream_concat0(O, "ptr ");
+		break;
+	case X86_INS_SGDT:
+	case X86_INS_SIDT:
+	case X86_INS_LGDT:
+	case X86_INS_LIDT:
+	case X86_INS_FXRSTOR:
+	case X86_INS_FXSAVE:
+	case X86_INS_LJMP:
+	case X86_INS_LCALL:
+		break;
+	}
+
 	switch (x86_get_bit_mode(MI->csh->mode)) {
 	case CS_MODE_16:
 		switch (MI->flat_insn->id) {
@@ -115,6 +131,7 @@ static void printopaquemem(MCInst *MI, unsigned OpNo, SStream *O)
 
 static void printi8mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "byte ptr ");
 	MI->x86opsize = 1;
 	printMemReference(MI, OpNo, O);
 }
@@ -122,31 +139,34 @@ static void printi8mem(MCInst *MI, unsigned OpNo, SStream *O)
 static void printi16mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	MI->x86opsize = 2;
-
+	SStream_concat0(O, "word ptr ");
 	printMemReference(MI, OpNo, O);
 }
 
 static void printi32mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	MI->x86opsize = 4;
-
+	SStream_concat0(O, "dword ptr ");
 	printMemReference(MI, OpNo, O);
 }
 
 static void printi64mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "qword ptr ");
 	MI->x86opsize = 8;
 	printMemReference(MI, OpNo, O);
 }
 
 static void printi128mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "xmmword ptr ");
 	MI->x86opsize = 16;
 	printMemReference(MI, OpNo, O);
 }
 
 static void printi512mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "zmmword ptr ");
 	MI->x86opsize = 64;
 	printMemReference(MI, OpNo, O);
 }
@@ -154,6 +174,7 @@ static void printi512mem(MCInst *MI, unsigned OpNo, SStream *O)
 #ifndef CAPSTONE_X86_REDUCE
 static void printi256mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "ymmword ptr ");
 	MI->x86opsize = 32;
 	printMemReference(MI, OpNo, O);
 }
@@ -162,6 +183,7 @@ static void printf32mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	switch (MCInst_getOpcode(MI)) {
 	default:
+		SStream_concat0(O, "dword ptr ");
 		MI->x86opsize = 4;
 		break;
 	case X86_FSTENVm:
@@ -185,53 +207,86 @@ static void printf32mem(MCInst *MI, unsigned OpNo, SStream *O)
 
 static void printf64mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
-	MI->x86opsize = 8;
+	if (MI->op1_size == 16) {
+		switch (MCInst_getOpcode(MI)) {
+		default:
+			SStream_concat0(O, "qword ptr ");
+			MI->x86opsize = 8;
+			break;
+		case X86_MOVPQI2QImr:
+			SStream_concat0(O, "xmmword ptr ");
+			MI->x86opsize = 16;
+			break;
+		}
+	} else {
+		SStream_concat0(O, "qword ptr ");
+		MI->x86opsize = 8;
+	}
+
 	printMemReference(MI, OpNo, O);
 }
 
 static void printf80mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	switch (MCInst_getOpcode(MI)) {
+	default:
+		SStream_concat0(O, "xword ptr ");
+		break;
+	case X86_FBLDm:
+	case X86_FBSTPm:
+		break;
+	}
+
 	MI->x86opsize = 10;
 	printMemReference(MI, OpNo, O);
 }
 
 static void printf128mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "xmmword ptr ");
 	MI->x86opsize = 16;
 	printMemReference(MI, OpNo, O);
 }
 
 static void printf256mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "ymmword ptr ");
 	MI->x86opsize = 32;
 	printMemReference(MI, OpNo, O);
 }
 
 static void printf512mem(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "zmmword ptr ");
 	MI->x86opsize = 64;
 	printMemReference(MI, OpNo, O);
 }
-
 #endif
 
-static void printRegName(SStream *OS, unsigned RegNo);
-
-static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
+static const char *getRegisterName(unsigned RegNo);
+static void printRegName(SStream *OS, unsigned RegNo)
 {
-	MCOperand *Op = MCInst_getOperand(MI, OpNo);
-	if (MCOperand_isReg(Op)) {
-		printRegName(O, MCOperand_getReg(Op));
-	} else if (MCOperand_isImm(Op)) {
-		uint8_t encsize;
-		uint8_t opsize =
-			X86_immediate_size(MCInst_getOpcode(MI), &encsize);
+	SStream_concat0(OS, getRegisterName(RegNo));
+}
 
-		int64_t imm = MCOperand_getImm(Op);
-		if (imm < 0) {
-			if (MI->csh->imm_unsigned) {
-				if (opsize) {
-					switch (opsize) {
+static bool need_zero_prefix(uint64_t imm)
+{
+	while (imm >= 0x10)
+		imm >>= 4;
+
+	if (imm < 0xa)
+		return false;
+	else     
+		return true;
+}
+
+static void printImm(MCInst *MI, SStream *O, int64_t imm, bool positive)
+{
+	if (positive) {
+		if (MI->csh->syntax == CS_OPT_SYNTAX_MASM) {
+			if (imm < 0) {
+				if (MI->op1_size) {
+					switch (MI->op1_size) {
 					default:
 						break;
 					case 1:
@@ -246,77 +301,135 @@ static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					}
 				}
 
-				SStream_concat(O, "$0x%" PRIx64, imm);
-			} else {
-				if (imm < -HEX_THRESHOLD)
-					SStream_concat(O, "$-0x%" PRIx64, -imm);
+				if (imm == 0x8000000000000000LL)    
+					SStream_concat0(O, "8000000000000000h");
+				else if (need_zero_prefix(imm))
+					SStream_concat(O, "0%" PRIx64 "h", imm);
 				else
-					SStream_concat(O, "$-%" PRIu64, -imm);
+					SStream_concat(O, "%" PRIx64 "h", imm);
+			} else {
+				if (imm > HEX_THRESHOLD) {
+					if (need_zero_prefix(imm))
+						SStream_concat(O,
+							       "0%" PRIx64 "h",
+							       imm);
+					else
+						SStream_concat(
+							O, "%" PRIx64 "h", imm);
+				} else
+					SStream_concat(O, "%" PRIu64, imm);
 			}
-		} else {
-			if (imm > HEX_THRESHOLD)
-				SStream_concat(O, "$0x%" PRIx64, imm);
-			else
-				SStream_concat(O, "$%" PRIu64, imm);
+		} else {   
+			if (imm < 0) {
+				if (MI->op1_size) {
+					switch (MI->op1_size) {
+					default:
+						break;
+					case 1:
+						imm &= 0xff;
+						break;
+					case 2:
+						imm &= 0xffff;
+						break;
+					case 4:
+						imm &= 0xffffffff;
+						break;
+					}
+				}
+
+				SStream_concat(O, "0x%" PRIx64, imm);
+			} else {
+				if (imm > HEX_THRESHOLD)
+					SStream_concat(O, "0x%" PRIx64, imm);
+				else
+					SStream_concat(O, "%" PRIu64, imm);
+			}
+		}
+	} else {
+		if (MI->csh->syntax == CS_OPT_SYNTAX_MASM) {
+			if (imm < 0) {
+				if (imm == 0x8000000000000000LL)    
+					SStream_concat0(O, "8000000000000000h");
+				else if (imm < -HEX_THRESHOLD) {
+					if (need_zero_prefix(imm))
+						SStream_concat(O,
+							       "-0%" PRIx64 "h",
+							       -imm);
+					else
+						SStream_concat(O,
+							       "-%" PRIx64 "h",
+							       -imm);
+				} else
+					SStream_concat(O, "-%" PRIu64, -imm);
+			} else {
+				if (imm > HEX_THRESHOLD) {
+					if (need_zero_prefix(imm))
+						SStream_concat(O,
+							       "0%" PRIx64 "h",
+							       imm);
+					else
+						SStream_concat(
+							O, "%" PRIx64 "h", imm);
+				} else
+					SStream_concat(O, "%" PRIu64, imm);
+			}
+		} else {   
+			if (imm < 0) {
+				if (imm == 0x8000000000000000LL)    
+					SStream_concat0(O,
+							"0x8000000000000000");
+				else if (imm < -HEX_THRESHOLD)
+					SStream_concat(O, "-0x%" PRIx64, -imm);
+				else
+					SStream_concat(O, "-%" PRIu64, -imm);
+
+			} else {
+				if (imm > HEX_THRESHOLD)
+					SStream_concat(O, "0x%" PRIx64, imm);
+				else
+					SStream_concat(O, "%" PRIu64, imm);
+			}
 		}
 	}
 }
 
+static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
+{
+	MCOperand *Op = MCInst_getOperand(MI, OpNo);
+	if (MCOperand_isReg(Op)) {
+		printRegName(O, MCOperand_getReg(Op));
+	} else if (MCOperand_isImm(Op)) {
+		int64_t imm = MCOperand_getImm(Op);
+		printImm(MI, O, imm, MI->csh->imm_unsigned);
+	}
+}
+
+#ifndef CAPSTONE_DIET
 static void get_op_access(cs_struct *h, unsigned int id, uint8_t *access,
 			  uint64_t *eflags)
 {
-	uint8_t count, i;
+#ifndef CAPSTONE_DIET
+	uint8_t i;
 	const uint8_t *arr = X86_get_op_access(h, id, eflags);
 
 	memset(access, 0, CS_X86_MAXIMUM_OPERAND_SIZE * sizeof(access[0]));
+
 	if (!arr) {
+		access[0] = 0;
 		return;
 	}
 
-	for (count = 0; arr[count]; count++)
-		;
-
-	if (count == 0)
-		return;
-
-	count--;
-	for (i = 0; i <= count && ((count - i) < CS_X86_MAXIMUM_OPERAND_SIZE) &&
-		    i < CS_X86_MAXIMUM_OPERAND_SIZE;
-	     i++) {
-		if (arr[count - i] != CS_AC_IGNORE)
-			access[i] = arr[count - i];
+	for (i = 0; arr[i]; i++) {
+		if (arr[i] != CS_AC_IGNORE)
+			access[i] = arr[i];
 		else
 			access[i] = 0;
 	}
+
+	access[i] = 0;
+#endif
 }
-
-static void fixup_evex_opmask_access(MCInst *MI)
-{
-	cs_x86 *x86 = &MI->flat_insn->detail->x86;
-	const uint8_t *arr;
-	uint8_t count, i, access_index = 0;
-	if (!(MI->flags & X86_IP_HAS_EVEX_OPMASK))
-		return;
-
-	arr = X86_get_op_access(MI->csh, MCInst_getOpcode(MI), &x86->eflags);
-	if (!arr)
-		return;
-	for (count = 0; count < CS_X86_MAXIMUM_OPERAND_SIZE; ++count) {
-		if (!arr[count])
-			break;
-	}
-	if (count < 2 || count != x86->op_count)
-		return;
-
-	for (i = count; i > 2; --i) {
-		x86->operands[access_index].access = arr[i - 1];
-		if (x86->operands[access_index].access == CS_AC_IGNORE)
-			x86->operands[access_index].access = 0;
-		access_index++;
-	}
-	x86->operands[access_index++].access = arr[0];
-	x86->operands[access_index].access = arr[1];
-}
+#endif
 
 static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 {
@@ -324,7 +437,9 @@ static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 	int reg;
 
 	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
 		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
 
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
@@ -348,39 +463,41 @@ static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.mem.disp = 0;
 
+#ifndef CAPSTONE_DIET
 		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = (cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
 	}
 
 	SegReg = MCInst_getOperand(MI, Op + 1);
 	reg = MCOperand_getReg(SegReg);
+
 	if (reg) {
 		_printOperand(MI, Op + 1, O);
-		SStream_concat0(O, ":");
-
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(reg);
+				.mem.segment = (x86_reg)X86_register_map(reg);
 		}
+		SStream_concat0(O, ":");
 	}
 
-	SStream_concat0(O, "(");
+	SStream_concat0(O, "[");
 	set_mem_access(MI, true);
-
 	printOperand(MI, Op, O);
-
-	SStream_concat0(O, ")");
+	SStream_concat0(O, "]");
 	set_mem_access(MI, false);
 }
 
 static void printDstIdx(MCInst *MI, unsigned Op, SStream *O)
 {
 	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
 		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
 
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
@@ -404,75 +521,83 @@ static void printDstIdx(MCInst *MI, unsigned Op, SStream *O)
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.mem.disp = 0;
 
+#ifndef CAPSTONE_DIET
 		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = (cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
 	}
 
 	if (!(x86_has_feature(MI->csh->mode, CS_MODE_64))) {
-		SStream_concat0(O, "%es:(");
+		SStream_concat0(O, "es:[");
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.mem.segment = X86_REG_ES;
 		}
 	} else
-		SStream_concat0(O, "(");
+		SStream_concat0(O, "[");
 
 	set_mem_access(MI, true);
-
 	printOperand(MI, Op, O);
-
-	SStream_concat0(O, ")");
+	SStream_concat0(O, "]");
 	set_mem_access(MI, false);
 }
 
 static void printSrcIdx8(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "byte ptr ");
 	MI->x86opsize = 1;
 	printSrcIdx(MI, OpNo, O);
 }
 
 static void printSrcIdx16(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "word ptr ");
 	MI->x86opsize = 2;
 	printSrcIdx(MI, OpNo, O);
 }
 
 static void printSrcIdx32(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "dword ptr ");
 	MI->x86opsize = 4;
 	printSrcIdx(MI, OpNo, O);
 }
 
 static void printSrcIdx64(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "qword ptr ");
 	MI->x86opsize = 8;
 	printSrcIdx(MI, OpNo, O);
 }
 
 static void printDstIdx8(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "byte ptr ");
 	MI->x86opsize = 1;
 	printDstIdx(MI, OpNo, O);
 }
 
 static void printDstIdx16(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "word ptr ");
 	MI->x86opsize = 2;
 	printDstIdx(MI, OpNo, O);
 }
 
 static void printDstIdx32(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "dword ptr ");
 	MI->x86opsize = 4;
 	printDstIdx(MI, OpNo, O);
 }
 
 static void printDstIdx64(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "qword ptr ");
 	MI->x86opsize = 8;
 	printDstIdx(MI, OpNo, O);
 }
@@ -484,7 +609,9 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 	int reg;
 
 	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
 		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
 
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
@@ -508,24 +635,27 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.mem.disp = 0;
 
+#ifndef CAPSTONE_DIET
 		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = (cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
 	}
 
 	reg = MCOperand_getReg(SegReg);
 	if (reg) {
 		_printOperand(MI, Op + 1, O);
 		SStream_concat0(O, ":");
-
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(reg);
+				.mem.segment = (x86_reg)X86_register_map(reg);
 		}
 	}
+
+	SStream_concat0(O, "[");
 
 	if (MCOperand_isImm(DispSpec)) {
 		int64_t imm = MCOperand_getImm(DispSpec);
@@ -533,33 +663,36 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.mem.disp = imm;
-		if (imm < 0) {
-			SStream_concat(
-				O, "0x%" PRIx64,
-				arch_masks[x86_get_bit_mode(MI->csh->mode)] &
-					imm);
-		} else {
-			if (imm > HEX_THRESHOLD)
-				SStream_concat(O, "0x%" PRIx64, imm);
-			else
-				SStream_concat(O, "%" PRIu64, imm);
-		}
+
+		if (imm < 0)
+			printImm(MI, O,
+				 arch_masks[x86_get_bit_mode(MI->csh->mode)] &
+					 imm,
+				 true);
+		else
+			printImm(MI, O, imm, true);
 	}
+
+	SStream_concat0(O, "]");
 
 	if (MI->csh->detail_opt)
 		MI->flat_insn->detail->x86.op_count++;
+
+	if (MI->op1_size == 0)
+		MI->op1_size = MI->x86opsize;
 }
 
 static void printU8Imm(MCInst *MI, unsigned Op, SStream *O)
 {
 	uint8_t val = MCOperand_getImm(MCInst_getOperand(MI, Op)) & 0xff;
 
-	if (val > HEX_THRESHOLD)
-		SStream_concat(O, "$0x%x", val);
-	else
-		SStream_concat(O, "$%" PRIu8, val);
+	printImm(MI, O, val, true);
 
 	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
+		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
+
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.type = X86_OP_IMM;
@@ -569,32 +702,123 @@ static void printU8Imm(MCInst *MI, unsigned Op, SStream *O)
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.size = 1;
+
+#ifndef CAPSTONE_DIET
+		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
+			      &MI->flat_insn->detail->x86.eflags);
+		MI->flat_insn->detail->x86
+			.operands[MI->flat_insn->detail->x86.op_count]
+			.access = (cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
+
 		MI->flat_insn->detail->x86.op_count++;
 	}
 }
 
 static void printMemOffs8(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "byte ptr ");
 	MI->x86opsize = 1;
 	printMemOffset(MI, OpNo, O);
 }
 
 static void printMemOffs16(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "word ptr ");
 	MI->x86opsize = 2;
 	printMemOffset(MI, OpNo, O);
 }
 
 static void printMemOffs32(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "dword ptr ");
 	MI->x86opsize = 4;
 	printMemOffset(MI, OpNo, O);
 }
 
 static void printMemOffs64(MCInst *MI, unsigned OpNo, SStream *O)
 {
+	SStream_concat0(O, "qword ptr ");
 	MI->x86opsize = 8;
 	printMemOffset(MI, OpNo, O);
+}
+
+static void printInstruction(MCInst *MI, SStream *O);
+
+void X86_Intel_printInst(MCInst *MI, SStream *O, void *Info)
+{
+	x86_reg reg = X86_REG_INVALID, reg2;
+	enum cs_ac_type access1, access2;
+
+
+	if (MI->assembly[0]) {
+		strncpy(O->buffer, MI->assembly, sizeof(O->buffer));
+		return;
+	}
+
+	X86_lockrep(MI, O);
+	printInstruction(MI, O);
+
+	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
+		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE] = { 0 };
+#endif
+
+		reg = X86_insn_reg_intel_h(MI->csh, MCInst_getOpcode(MI),
+					   &access1);
+		if (reg) {
+			memmove(&(MI->flat_insn->detail->x86.operands[1]),
+				&(MI->flat_insn->detail->x86.operands[0]),
+				sizeof(MI->flat_insn->detail->x86.operands[0]) *
+					(ARR_SIZE(MI->flat_insn->detail->x86
+							  .operands) -
+					 1));
+			memset(&(MI->flat_insn->detail->x86.operands[0]), 0,
+			       sizeof(MI->flat_insn->detail->x86.operands[0]));
+			MI->flat_insn->detail->x86.operands[0].type =
+				X86_OP_REG;
+			MI->flat_insn->detail->x86.operands[0].reg = reg;
+			MI->flat_insn->detail->x86.operands[0].size =
+				MI->csh->regsize_map[reg];
+			MI->flat_insn->detail->x86.operands[0].access = access1;
+			MI->flat_insn->detail->x86.op_count++;
+		} else {
+			if (X86_insn_reg_intel2(MCInst_getOpcode(MI), &reg,
+						&access1, &reg2, &access2)) {
+				MI->flat_insn->detail->x86.operands[0].type =
+					X86_OP_REG;
+				MI->flat_insn->detail->x86.operands[0].reg =
+					reg;
+				MI->flat_insn->detail->x86.operands[0].size =
+					MI->csh->regsize_map[reg];
+				MI->flat_insn->detail->x86.operands[0].access =
+					access1;
+				MI->flat_insn->detail->x86.operands[1].type =
+					X86_OP_REG;
+				MI->flat_insn->detail->x86.operands[1].reg =
+					reg2;
+				MI->flat_insn->detail->x86.operands[1].size =
+					MI->csh->regsize_map[reg2];
+				MI->flat_insn->detail->x86.operands[1].access =
+					access2;
+				MI->flat_insn->detail->x86.op_count = 2;
+			}
+		}
+
+#ifndef CAPSTONE_DIET
+		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
+			      &MI->flat_insn->detail->x86.eflags);
+		for (uint8_t i = 0; i < MI->flat_insn->detail->x86.op_count &&
+				    i < ARR_SIZE(access);
+		     i++) {
+			MI->flat_insn->detail->x86.operands[i].access =
+				(cs_ac_type)access[i];
+		}
+#endif
+	}
+
+	if (MI->op1_size == 0 && reg)
+		MI->op1_size = MI->csh->regsize_map[reg];
 }
 
 static void printPCRelImm(MCInst *MI, unsigned OpNo, SStream *O)
@@ -603,6 +827,7 @@ static void printPCRelImm(MCInst *MI, unsigned OpNo, SStream *O)
 	if (MCOperand_isImm(Op)) {
 		int64_t imm = MCOperand_getImm(Op) + MI->flat_insn->size +
 			      MI->address;
+		uint8_t opsize = X86_immediate_size(MI->Opcode, NULL);
 
 		if (!(x86_has_feature(MI->csh->mode, CS_MODE_64))) {
 			imm = imm & 0xffffffff;
@@ -611,41 +836,72 @@ static void printPCRelImm(MCInst *MI, unsigned OpNo, SStream *O)
 			imm &= 0xffff;
 		}
 
-		if (imm < 0) {
-			SStream_concat(O, "0x%" PRIx64, imm);
-		} else {
-			if (imm > HEX_THRESHOLD)
-				SStream_concat(O, "0x%" PRIx64, imm);
-			else
-				SStream_concat(O, "%" PRIu64, imm);
-		}
+		printImm(MI, O, imm, true);
+
 		if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
+			uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
+
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.type = X86_OP_IMM;
-			MI->has_imm = true;
+			if (MI->flat_insn->detail->x86.op_count > 0)
+				MI->flat_insn->detail->x86
+					.operands[MI->flat_insn->detail->x86
+							  .op_count]
+					.size =
+					MI->flat_insn->detail->x86.operands[0]
+						.size;
+			else if (opsize > 0)
+				MI->flat_insn->detail->x86
+					.operands[MI->flat_insn->detail->x86
+							  .op_count]
+					.size = opsize;
+			else
+				MI->flat_insn->detail->x86
+					.operands[MI->flat_insn->detail->x86
+							  .op_count]
+					.size = MI->imm_size;
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.imm = imm;
+
+#ifndef CAPSTONE_DIET
+			get_op_access(MI->csh, MCInst_getOpcode(MI), access,
+				      &MI->flat_insn->detail->x86.eflags);
+			MI->flat_insn->detail->x86
+				.operands[MI->flat_insn->detail->x86.op_count]
+				.access =
+				(cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
+
 			MI->flat_insn->detail->x86.op_count++;
 		}
+
+		if (MI->op1_size == 0)
+			MI->op1_size = MI->imm_size;
 	}
 }
 
 static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	MCOperand *Op = MCInst_getOperand(MI, OpNo);
+
 	if (MCOperand_isReg(Op)) {
 		unsigned int reg = MCOperand_getReg(Op);
+
 		printRegName(O, reg);
 		if (MI->csh->detail_opt) {
 			if (MI->csh->doing_mem) {
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
-					.mem.base = X86_register_map(reg);
+					.mem.base = (x86_reg)X86_register_map(reg);
 			} else {
+#ifndef CAPSTONE_DIET
 				uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
 
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
@@ -654,7 +910,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
-					.reg = X86_register_map(reg);
+					.reg = (x86_reg)X86_register_map(reg);
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
@@ -662,6 +918,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					MI->csh->regsize_map[X86_register_map(
 						reg)];
 
+#ifndef CAPSTONE_DIET
 				get_op_access(
 					MI->csh, MCInst_getOpcode(MI), access,
 					&MI->flat_insn->detail->x86.eflags);
@@ -669,112 +926,73 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
 					.access =
-					access[MI->flat_insn->detail->x86
+					(cs_ac_type)access[MI->flat_insn->detail->x86
 						       .op_count];
+#endif
 
 				MI->flat_insn->detail->x86.op_count++;
 			}
 		}
+
+		if (MI->op1_size == 0)
+			MI->op1_size =
+				MI->csh->regsize_map[X86_register_map(reg)];
 	} else if (MCOperand_isImm(Op)) {
 		uint8_t encsize;
 		int64_t imm = MCOperand_getImm(Op);
 		uint8_t opsize =
 			X86_immediate_size(MCInst_getOpcode(MI), &encsize);
 
-		if (opsize == 1) {        
+		if (opsize == 1)        
 			imm = imm & 0xff;
-		}
 
 		switch (MI->flat_insn->id) {
 		default:
-			if (imm >= 0) {
-				if (imm > HEX_THRESHOLD)
-					SStream_concat(O, "$0x%" PRIx64, imm);
-				else
-					SStream_concat(O, "$%" PRIu64, imm);
-			} else {
-				if (MI->csh->imm_unsigned) {
-					int64_t p = imm;
-					if (opsize) {
-						switch (opsize) {
-						default:
-							break;
-						case 2:
-							p &= 0xffff;
-							break;
-						case 4:
-							p &= 0xffffffff;
-							break;
-						}
-					}
-
-					SStream_concat(O, "$0x%" PRIx64, p);
-				} else {
-					if (imm ==
-					    0x8000000000000000LL)    
-						SStream_concat0(
-							O,
-							"$0x8000000000000000");
-					else if (imm < -HEX_THRESHOLD)
-						SStream_concat(O,
-							       "$-0x%" PRIx64,
-							       -imm);
-					else
-						SStream_concat(O, "$-%" PRIu64,
-							       -imm);
-				}
-			}
+			printImm(MI, O, imm, MI->csh->imm_unsigned);
 			break;
 
 		case X86_INS_MOVABS:
 		case X86_INS_MOV:
-			if ((uint64_t)imm > HEX_THRESHOLD)
-				SStream_concat(O, "$0x%" PRIx64, imm);
-			else
-				SStream_concat(O, "$%" PRIu64, imm);
+			printImm(MI, O, imm, true);
 			break;
 
 		case X86_INS_IN:
 		case X86_INS_OUT:
 		case X86_INS_INT:
 			imm = imm & 0xff;
-			if (imm >= 0 && imm <= HEX_THRESHOLD)
-				SStream_concat(O, "$%" PRIu64, imm);
-			else {
-				SStream_concat(O, "$0x%x", imm);
-			}
+			printImm(MI, O, imm, true);
 			break;
 
 		case X86_INS_LCALL:
 		case X86_INS_LJMP:
 		case X86_INS_JMP:
-			if (OpNo == 1) {    
+			if (OpNo == 1) {   
 				imm = imm & 0xffff;
 				opsize = 2;
 			} else
 				opsize = 4;
-			SStream_concat(O, "$0x%" PRIx64, imm);
+			printImm(MI, O, imm, true);
 			break;
 
 		case X86_INS_AND:
 		case X86_INS_OR:
 		case X86_INS_XOR:
 			if (imm >= 0 && imm <= HEX_THRESHOLD)
-				SStream_concat(O, "$%" PRIu64, imm);
+				printImm(MI, O, imm, true);
 			else {
 				imm = arch_masks[opsize ? opsize : MI->imm_size] &
 				      imm;
-				SStream_concat(O, "$0x%" PRIx64, imm);
+				printImm(MI, O, imm, true);
 			}
 			break;
 
 		case X86_INS_RET:
 		case X86_INS_RETF:
 			if (imm >= 0 && imm <= HEX_THRESHOLD)
-				SStream_concat(O, "$%" PRIu64, imm);
+				printImm(MI, O, imm, true);
 			else {
 				imm = 0xffff & imm;
-				SStream_concat(O, "$0x%x", imm);
+				printImm(MI, O, imm, true);
 			}
 			break;
 		}
@@ -784,22 +1002,16 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
-					.type = X86_OP_MEM;
-				MI->flat_insn->detail->x86
-					.operands[MI->flat_insn->detail->x86
-							  .op_count]
 					.mem.disp = imm;
 			} else {
+#ifndef CAPSTONE_DIET
+				uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
+
 				MI->flat_insn->detail->x86
 					.operands[MI->flat_insn->detail->x86
 							  .op_count]
 					.type = X86_OP_IMM;
-				MI->has_imm = true;
-				MI->flat_insn->detail->x86
-					.operands[MI->flat_insn->detail->x86
-							  .op_count]
-					.imm = imm;
-
 				if (opsize > 0) {
 					MI->flat_insn->detail->x86
 						.operands[MI->flat_insn->detail
@@ -807,16 +1019,49 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 						.size = opsize;
 					MI->flat_insn->detail->x86.encoding
 						.imm_size = encsize;
-				} else if (MI->op1_size > 0)
-					MI->flat_insn->detail->x86
-						.operands[MI->flat_insn->detail
-								  ->x86.op_count]
-						.size = MI->op1_size;
-				else
+				} else if (MI->flat_insn->detail->x86.op_count >
+					   0) {
+					if (MI->flat_insn->id !=
+						    X86_INS_LCALL &&
+					    MI->flat_insn->id != X86_INS_LJMP) {
+						MI->flat_insn->detail->x86
+							.operands[MI->flat_insn
+									  ->detail
+									  ->x86
+									  .op_count]
+							.size =
+							MI->flat_insn->detail
+								->x86
+								.operands[0]
+								.size;
+					} else
+						MI->flat_insn->detail->x86
+							.operands[MI->flat_insn
+									  ->detail
+									  ->x86
+									  .op_count]
+							.size = MI->imm_size;
+				} else
 					MI->flat_insn->detail->x86
 						.operands[MI->flat_insn->detail
 								  ->x86.op_count]
 						.size = MI->imm_size;
+				MI->flat_insn->detail->x86
+					.operands[MI->flat_insn->detail->x86
+							  .op_count]
+					.imm = imm;
+
+#ifndef CAPSTONE_DIET
+				get_op_access(
+					MI->csh, MCInst_getOpcode(MI), access,
+					&MI->flat_insn->detail->x86.eflags);
+				MI->flat_insn->detail->x86
+					.operands[MI->flat_insn->detail->x86
+							  .op_count]
+					.access =
+					(cs_ac_type)access[MI->flat_insn->detail->x86
+						       .op_count];
+#endif
 
 				MI->flat_insn->detail->x86.op_count++;
 			}
@@ -826,16 +1071,19 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 
 static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 {
+	bool NeedPlus = false;
 	MCOperand *BaseReg = MCInst_getOperand(MI, Op + X86_AddrBaseReg);
+	uint64_t ScaleVal =
+		MCOperand_getImm(MCInst_getOperand(MI, Op + X86_AddrScaleAmt));
 	MCOperand *IndexReg = MCInst_getOperand(MI, Op + X86_AddrIndexReg);
 	MCOperand *DispSpec = MCInst_getOperand(MI, Op + X86_AddrDisp);
 	MCOperand *SegReg = MCInst_getOperand(MI, Op + X86_AddrSegmentReg);
-	uint64_t ScaleVal;
-	int segreg;
-	int64_t DispVal = 1;
+	int reg;
 
 	if (MI->csh->detail_opt) {
+#ifndef CAPSTONE_DIET
 		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE];
+#endif
 
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
@@ -848,97 +1096,99 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 			.mem.segment = X86_REG_INVALID;
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.mem.base = X86_register_map(MCOperand_getReg(BaseReg));
+			.mem.base = (x86_reg)X86_register_map(MCOperand_getReg(BaseReg));
 		if (MCOperand_getReg(IndexReg) != X86_EIZ) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.mem.index =
-				X86_register_map(MCOperand_getReg(IndexReg));
+				(x86_reg)X86_register_map(MCOperand_getReg(IndexReg));
 		}
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.mem.scale = 1;
+			.mem.scale = (int)ScaleVal;
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.mem.disp = 0;
 
+#ifndef CAPSTONE_DIET
 		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
 			      &MI->flat_insn->detail->x86.eflags);
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
-			.access = access[MI->flat_insn->detail->x86.op_count];
+			.access = (cs_ac_type)access[MI->flat_insn->detail->x86.op_count];
+#endif
 	}
 
-	segreg = MCOperand_getReg(SegReg);
-	if (segreg) {
+	reg = MCOperand_getReg(SegReg);
+	if (reg) {
 		_printOperand(MI, Op + X86_AddrSegmentReg, O);
-		SStream_concat0(O, ":");
-
 		if (MI->csh->detail_opt) {
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
-				.mem.segment = X86_register_map(segreg);
+				.mem.segment = (x86_reg)X86_register_map(reg);
 		}
+		SStream_concat0(O, ":");
+	}
+
+	SStream_concat0(O, "[");
+
+	if (MCOperand_getReg(BaseReg)) {
+		_printOperand(MI, Op + X86_AddrBaseReg, O);
+		NeedPlus = true;
+	}
+
+	if (MCOperand_getReg(IndexReg) &&
+	    MCOperand_getReg(IndexReg) != X86_EIZ) {
+		if (NeedPlus)
+			SStream_concat0(O, " + ");
+		_printOperand(MI, Op + X86_AddrIndexReg, O);
+		if (ScaleVal != 1)
+			SStream_concat(O, "*%" PRIu64, ScaleVal);
+		NeedPlus = true;
 	}
 
 	if (MCOperand_isImm(DispSpec)) {
-		DispVal = MCOperand_getImm(DispSpec);
+		int64_t DispVal = MCOperand_getImm(DispSpec);
 		if (MI->csh->detail_opt)
 			MI->flat_insn->detail->x86
 				.operands[MI->flat_insn->detail->x86.op_count]
 				.mem.disp = DispVal;
 		if (DispVal) {
-			if (MCOperand_getReg(IndexReg) ||
-			    MCOperand_getReg(BaseReg)) {
-				printInt64(O, DispVal);
-			} else {
+			if (NeedPlus) {
 				if (DispVal < 0) {
-					SStream_concat(O, "0x%" PRIx64,
-						       x86_get_address_mask(
-							       MI->csh->mode) &
-							       DispVal);
+					SStream_concat0(O, " - ");
+					printImm(MI, O, -DispVal, true);
 				} else {
-					if (DispVal > HEX_THRESHOLD)
-						SStream_concat(O, "0x%" PRIx64,
-							       DispVal);
-					else
-						SStream_concat(O, "%" PRIu64,
-							       DispVal);
+					SStream_concat0(O, " + ");
+					printImm(MI, O, DispVal, true);
+				}
+			} else {
+				if (x86_has_feature(MI->csh->mode, CS_MODE_64))
+					MI->op1_size = 8;
+				if (DispVal < 0) {
+					printImm(MI, O,
+						 x86_get_address_mask(
+							 MI->csh->mode) &
+							 DispVal,
+						 true);
+				} else {
+					printImm(MI, O, DispVal, true);
 				}
 			}
+
+		} else {
+			if (!NeedPlus)  
+				SStream_concat0(O, "0");
 		}
 	}
 
-	if (MCOperand_getReg(IndexReg) || MCOperand_getReg(BaseReg)) {
-		SStream_concat0(O, "(");
-
-		if (MCOperand_getReg(BaseReg))
-			_printOperand(MI, Op + X86_AddrBaseReg, O);
-
-		if (MCOperand_getReg(IndexReg) &&
-		    MCOperand_getReg(IndexReg) != X86_EIZ) {
-			SStream_concat0(O, ", ");
-			_printOperand(MI, Op + X86_AddrIndexReg, O);
-			ScaleVal = MCOperand_getImm(
-				MCInst_getOperand(MI, Op + X86_AddrScaleAmt));
-			if (MI->csh->detail_opt)
-				MI->flat_insn->detail->x86
-					.operands[MI->flat_insn->detail->x86
-							  .op_count]
-					.mem.scale = (int)ScaleVal;
-			if (ScaleVal != 1) {
-				SStream_concat(O, ", %" PRIu64, ScaleVal);
-			}
-		}
-
-		SStream_concat0(O, ")");
-	} else {
-		if (!DispVal)
-			SStream_concat0(O, "0");
-	}
+	SStream_concat0(O, "]");
 
 	if (MI->csh->detail_opt)
 		MI->flat_insn->detail->x86.op_count++;
+
+	if (MI->op1_size == 0)
+		MI->op1_size = MI->x86opsize;
 }
 
 static void printanymem(MCInst *MI, unsigned OpNo, SStream *O)
@@ -973,215 +1223,12 @@ static void printanymem(MCInst *MI, unsigned OpNo, SStream *O)
 	printMemReference(MI, OpNo, O);
 }
 
-#include "X86InstPrinter.h"
-
 #ifdef CAPSTONE_X86_REDUCE
-#include "X86GenAsmWriter_reduce.inc"
+#include "X86GenAsmWriter1_reduce.inc"
 #else
-#include "X86GenAsmWriter.inc"
+#include "X86GenAsmWriter1.inc"
 #endif
 
-#include "X86GenRegisterName.inc"
-
-static void printRegName(SStream *OS, unsigned RegNo)
-{
-	SStream_concat(OS, "%%%s", getRegisterName(RegNo));
-}
-
-void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
-{
-	x86_reg reg, reg2;
-	enum cs_ac_type access1, access2;
-	int i;
-
-	if (MI->assembly[0]) {
-		strncpy(OS->buffer, MI->assembly, sizeof(OS->buffer));
-		return;
-	}
-
-	if ((x86_has_feature(MI->csh->mode, CS_MODE_64)) &&
-	    MCInst_getOpcode(MI) == X86_CALLpcrel32) {
-		SStream_concat0(OS, "callq\t");
-		MCInst_setOpcodePub(MI, X86_INS_CALL);
-		printPCRelImm(MI, 0, OS);
-		return;
-	}
-
-	X86_lockrep(MI, OS);
-	printInstruction(MI, OS);
-
-	if (MI->has_imm) {
-		if (MI->flat_insn->detail->x86.op_count > 1) {
-			if (MI->flat_insn->id != X86_INS_LCALL &&
-			    MI->flat_insn->id != X86_INS_LJMP &&
-			    MI->flat_insn->id != X86_INS_JMP) {
-				for (i = 0;
-				     i < MI->flat_insn->detail->x86.op_count;
-				     i++) {
-					if (MI->flat_insn->detail->x86
-						    .operands[i]
-						    .type == X86_OP_IMM)
-						MI->flat_insn->detail->x86
-							.operands[i]
-							.size =
-							MI->flat_insn->detail
-								->x86
-								.operands
-									[MI->flat_insn
-										 ->detail
-										 ->x86
-										 .op_count -
-									 1]
-								.size;
-				}
-			}
-		} else if (!MI->flat_insn->detail->x86.operands[0].size) {
-			MI->flat_insn->detail->x86.operands[0].size =
-				MI->imm_size;
-		}
-	}
-
-	if (MI->csh->detail_opt) {
-		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE] = { 0 };
-
-		switch (MCInst_getOpcode(MI)) {
-		default:
-			break;
-		case X86_SHL8r1:
-		case X86_SHL16r1:
-		case X86_SHL32r1:
-		case X86_SHL64r1:
-		case X86_SAL8r1:
-		case X86_SAL16r1:
-		case X86_SAL32r1:
-		case X86_SAL64r1:
-		case X86_SHR8r1:
-		case X86_SHR16r1:
-		case X86_SHR32r1:
-		case X86_SHR64r1:
-		case X86_SAR8r1:
-		case X86_SAR16r1:
-		case X86_SAR32r1:
-		case X86_SAR64r1:
-		case X86_RCL8r1:
-		case X86_RCL16r1:
-		case X86_RCL32r1:
-		case X86_RCL64r1:
-		case X86_RCR8r1:
-		case X86_RCR16r1:
-		case X86_RCR32r1:
-		case X86_RCR64r1:
-		case X86_ROL8r1:
-		case X86_ROL16r1:
-		case X86_ROL32r1:
-		case X86_ROL64r1:
-		case X86_ROR8r1:
-		case X86_ROR16r1:
-		case X86_ROR32r1:
-		case X86_ROR64r1:
-		case X86_SHL8m1:
-		case X86_SHL16m1:
-		case X86_SHL32m1:
-		case X86_SHL64m1:
-		case X86_SAL8m1:
-		case X86_SAL16m1:
-		case X86_SAL32m1:
-		case X86_SAL64m1:
-		case X86_SHR8m1:
-		case X86_SHR16m1:
-		case X86_SHR32m1:
-		case X86_SHR64m1:
-		case X86_SAR8m1:
-		case X86_SAR16m1:
-		case X86_SAR32m1:
-		case X86_SAR64m1:
-		case X86_RCL8m1:
-		case X86_RCL16m1:
-		case X86_RCL32m1:
-		case X86_RCL64m1:
-		case X86_RCR8m1:
-		case X86_RCR16m1:
-		case X86_RCR32m1:
-		case X86_RCR64m1:
-		case X86_ROL8m1:
-		case X86_ROL16m1:
-		case X86_ROL32m1:
-		case X86_ROL64m1:
-		case X86_ROR8m1:
-		case X86_ROR16m1:
-		case X86_ROR32m1:
-		case X86_ROR64m1:
-			memmove(&(MI->flat_insn->detail->x86.operands[1]),
-				&(MI->flat_insn->detail->x86.operands[0]),
-				sizeof(MI->flat_insn->detail->x86.operands[0]) *
-					(ARR_SIZE(MI->flat_insn->detail->x86
-							  .operands) -
-					 1));
-			memset(&(MI->flat_insn->detail->x86.operands[0]), 0,
-			       sizeof(MI->flat_insn->detail->x86.operands[0]));
-			MI->flat_insn->detail->x86.operands[0].type =
-				X86_OP_IMM;
-			MI->flat_insn->detail->x86.operands[0].imm = 1;
-			MI->flat_insn->detail->x86.operands[0].size = 1;
-			MI->flat_insn->detail->x86.op_count++;
-		}
-
-
-
-		reg = X86_insn_reg_att_h(MI->csh, MCInst_getOpcode(MI),
-					 &access1);
-		if (reg) {
-			memmove(&(MI->flat_insn->detail->x86.operands[1]),
-				&(MI->flat_insn->detail->x86.operands[0]),
-				sizeof(MI->flat_insn->detail->x86.operands[0]) *
-					(ARR_SIZE(MI->flat_insn->detail->x86
-							  .operands) -
-					 1));
-			memset(&(MI->flat_insn->detail->x86.operands[0]), 0,
-			       sizeof(MI->flat_insn->detail->x86.operands[0]));
-			MI->flat_insn->detail->x86.operands[0].type =
-				X86_OP_REG;
-			MI->flat_insn->detail->x86.operands[0].reg = reg;
-			MI->flat_insn->detail->x86.operands[0].size =
-				MI->csh->regsize_map[reg];
-			MI->flat_insn->detail->x86.operands[0].access = access1;
-
-			MI->flat_insn->detail->x86.op_count++;
-		} else {
-			if (X86_insn_reg_att2(MCInst_getOpcode(MI), &reg,
-					      &access1, &reg2, &access2)) {
-				MI->flat_insn->detail->x86.operands[0].type =
-					X86_OP_REG;
-				MI->flat_insn->detail->x86.operands[0].reg =
-					reg;
-				MI->flat_insn->detail->x86.operands[0].size =
-					MI->csh->regsize_map[reg];
-				MI->flat_insn->detail->x86.operands[0].access =
-					access1;
-				MI->flat_insn->detail->x86.operands[1].type =
-					X86_OP_REG;
-				MI->flat_insn->detail->x86.operands[1].reg =
-					reg2;
-				MI->flat_insn->detail->x86.operands[1].size =
-					MI->csh->regsize_map[reg2];
-				MI->flat_insn->detail->x86.operands[1].access =
-					access2;
-				MI->flat_insn->detail->x86.op_count = 2;
-			}
-		}
-
-#ifndef CAPSTONE_DIET
-		get_op_access(MI->csh, MCInst_getOpcode(MI), access,
-			      &MI->flat_insn->detail->x86.eflags);
-		for (i = 0; i < MI->flat_insn->detail->x86.op_count &&
-			    i < ARR_SIZE(access);
-		     i++) {
-			MI->flat_insn->detail->x86.operands[i].access =
-				access[i];
-		}
-		fixup_evex_opmask_access(MI);
-#endif
-	}
-}
+#include "X86GenRegisterName1.inc"
 
 #endif

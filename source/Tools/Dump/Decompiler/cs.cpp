@@ -90,68 +90,68 @@ typedef struct cs_arch_config {
 	{ \
 		X86_global_init, \
 		X86_option, \
-		~(CS_MODE_LITTLE_ENDIAN | CS_MODE_32 | CS_MODE_64 | \
-		  CS_MODE_16 | CS_MODE_X86_INTEL | CS_MODE_X86_AMD), \
+		((cs_mode)~(CS_MODE_LITTLE_ENDIAN | CS_MODE_32 | CS_MODE_64 | \
+		  CS_MODE_16 | CS_MODE_X86_INTEL | CS_MODE_X86_AMD)), \
 	}
 #define CS_ARCH_CONFIG_PPC \
 	{ \
 		PPC_global_init, \
 		PPC_option, \
-		~(CS_MODE_LITTLE_ENDIAN | CS_MODE_32 | CS_MODE_64 | \
+		((cs_mode)~(CS_MODE_LITTLE_ENDIAN | CS_MODE_32 | CS_MODE_64 | \
 		  CS_MODE_BIG_ENDIAN | CS_MODE_QPX | CS_MODE_PS | \
 		  CS_MODE_BOOKE | CS_MODE_SPE | CS_MODE_AIX_OS | \
 		  CS_MODE_PWR7 | CS_MODE_PWR8 | CS_MODE_PWR9 | CS_MODE_PWR10 | \
 		  CS_MODE_PPC_ISA_FUTURE | CS_MODE_MSYNC | \
-		  CS_MODE_MODERN_AIX_AS), \
+		  CS_MODE_MODERN_AIX_AS)), \
 	}
 #define CS_ARCH_CONFIG_SPARC \
 	{ \
 		Sparc_global_init, \
 		Sparc_option, \
-		~(CS_MODE_LITTLE_ENDIAN | CS_MODE_BIG_ENDIAN | CS_MODE_V9 | \
-		  CS_MODE_64 | CS_MODE_32), \
+		((cs_mode)~(CS_MODE_LITTLE_ENDIAN | CS_MODE_BIG_ENDIAN | CS_MODE_V9 | \
+		  CS_MODE_64 | CS_MODE_32)), \
 	}
 #define CS_ARCH_CONFIG_SYSTEMZ \
 	{ \
 		SystemZ_global_init, \
 		SystemZ_option, \
-		~(CS_MODE_BIG_ENDIAN | CS_MODE_SYSTEMZ_ARCH8 | \
+		((cs_mode)~(CS_MODE_BIG_ENDIAN | CS_MODE_SYSTEMZ_ARCH8 | \
 		  CS_MODE_SYSTEMZ_ARCH9 | CS_MODE_SYSTEMZ_ARCH10 | \
 		  CS_MODE_SYSTEMZ_ARCH11 | CS_MODE_SYSTEMZ_ARCH12 | \
 		  CS_MODE_SYSTEMZ_ARCH13 | CS_MODE_SYSTEMZ_ARCH14 | \
 		  CS_MODE_SYSTEMZ_Z10 | CS_MODE_SYSTEMZ_Z196 | \
 		  CS_MODE_SYSTEMZ_ZEC12 | CS_MODE_SYSTEMZ_Z13 | \
 		  CS_MODE_SYSTEMZ_Z14 | CS_MODE_SYSTEMZ_Z15 | \
-		  CS_MODE_SYSTEMZ_Z16 | CS_MODE_SYSTEMZ_GENERIC), \
+		  CS_MODE_SYSTEMZ_Z16 | CS_MODE_SYSTEMZ_GENERIC)), \
 	}
 #define CS_ARCH_CONFIG_XCORE \
 	{ \
 		XCore_global_init, \
 		XCore_option, \
-		~(CS_MODE_BIG_ENDIAN), \
+		((cs_mode)~(CS_MODE_BIG_ENDIAN)), \
 	}
 #define CS_ARCH_CONFIG_M68K \
 	{ \
 		M68K_global_init, \
 		M68K_option, \
-		~(CS_MODE_BIG_ENDIAN | CS_MODE_M68K_FEATURE_MASK), \
+		((cs_mode)~(CS_MODE_BIG_ENDIAN | CS_MODE_M68K_FEATURE_MASK)), \
 	}
 #define CS_ARCH_CONFIG_TMS320C64X \
 	{ \
 		TMS320C64x_global_init, \
 		TMS320C64x_option, \
-		~(CS_MODE_LITTLE_ENDIAN | CS_MODE_BIG_ENDIAN), \
+		((cs_mode)~(CS_MODE_LITTLE_ENDIAN | CS_MODE_BIG_ENDIAN)), \
 	}
 #define CS_ARCH_CONFIG_M680X \
 	{ \
 		M680X_global_init, \
 		M680X_option, \
-		~(CS_MODE_M680X_6301 | CS_MODE_M680X_6309 | \
+		((cs_mode)~(CS_MODE_M680X_6301 | CS_MODE_M680X_6309 | \
 		  CS_MODE_M680X_6800 | CS_MODE_M680X_6801 | \
 		  CS_MODE_M680X_6805 | CS_MODE_M680X_6808 | \
 		  CS_MODE_M680X_6809 | CS_MODE_M680X_6811 | \
 		  CS_MODE_M680X_CPU12 | CS_MODE_M680X_HCS08 | \
-		  CS_MODE_M680X_RS08 | CS_MODE_M680X_HCS12X), \
+		  CS_MODE_M680X_RS08 | CS_MODE_M680X_HCS12X)), \
 	}
 #define CS_ARCH_CONFIG_EVM \
 	{ \
@@ -248,97 +248,97 @@ static const cs_arch_config arch_configs[MAX_ARCH] = {
 #ifdef CAPSTONE_HAS_ARM
 	CS_ARCH_CONFIG_ARM,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_AARCH64
 	CS_ARCH_CONFIG_AARCH64,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_SYSTEMZ
 	CS_ARCH_CONFIG_SYSTEMZ,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_MIPS
 	CS_ARCH_CONFIG_MIPS,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_X86
 	CS_ARCH_CONFIG_X86,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_POWERPC
 	CS_ARCH_CONFIG_PPC,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_SPARC
 	CS_ARCH_CONFIG_SPARC,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_XCORE
 	CS_ARCH_CONFIG_XCORE,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_M68K
 	CS_ARCH_CONFIG_M68K,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_TMS320C64X
 	CS_ARCH_CONFIG_TMS320C64X,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_M680X
 	CS_ARCH_CONFIG_M680X,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_EVM
 	CS_ARCH_CONFIG_EVM,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_MOS65XX
 	CS_ARCH_CONFIG_MOS65XX,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_WASM
 	CS_ARCH_CONFIG_WASM,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_BPF
 	CS_ARCH_CONFIG_BPF,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_RISCV
 	CS_ARCH_CONFIG_RISCV,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_SH
 	CS_ARCH_CONFIG_SH,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_TRICORE
 	CS_ARCH_CONFIG_TRICORE,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_ALPHA
 	CS_ARCH_CONFIG_ALPHA,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_HPPA
 	{
@@ -348,22 +348,22 @@ static const cs_arch_config arch_configs[MAX_ARCH] = {
 		  CS_MODE_HPPA_20 | CS_MODE_HPPA_20W),
 	},
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_LOONGARCH
 	CS_ARCH_CONFIG_LOONGARCH,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_XTENSA
 	CS_ARCH_CONFIG_XTENSA,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 #ifdef CAPSTONE_HAS_ARC
 	CS_ARCH_CONFIG_ARC,
 #else
-	{ NULL, NULL, 0 },
+	{ NULL, NULL, (cs_mode)0 },
 #endif
 };
 
@@ -783,7 +783,7 @@ cs_err CAPSTONE_API cs_open(cs_arch arch, cs_mode mode, csh *handle)
 		goto fail;
 	}
 
-	ud = cs_mem_calloc(1, sizeof(*ud));
+	ud = (cs_struct *)cs_mem_calloc(1, sizeof(*ud));
 	if (!ud) {
 		err = CS_ERR_MEM;
 		goto fail;
@@ -1006,7 +1006,7 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 		return CS_ERR_OK;
 
 	case CS_OPT_DETAIL:
-		handle->detail_opt |= (cs_opt_value)value;
+		DO_OR_EQ(cs_opt_value,handle->detail_opt, |=, (cs_opt_value)value);
 		return CS_ERR_OK;
 
 	case CS_OPT_SKIPDATA:
@@ -1051,7 +1051,7 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 				}
 
 				if (!tmp) {
-					tmp = cs_mem_malloc(sizeof(*tmp));
+					tmp = (struct insn_mnem *)cs_mem_malloc(sizeof(*tmp));
 					if (!tmp) {
 						return CS_ERR_MEM;
 					}
@@ -1189,7 +1189,7 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 		return 0;
 	}
 
-	insn_cache = total;
+	insn_cache = (cs_insn *)total;
 
 	while (size > 0) {
 		MCInst_Init(&mci, handle->arch);
@@ -1199,7 +1199,7 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 
 		if (handle->detail_opt) {
 			insn_cache->detail =
-				cs_mem_calloc(1, sizeof(cs_detail));
+				(cs_detail *)cs_mem_calloc(1, sizeof(cs_detail));
 			if (!insn_cache->detail) {
 				insn_cache = (cs_insn *)total;
 				for (i = 0; i < c; i++, insn_cache++)
@@ -1349,7 +1349,7 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 		total = tmp;
 	}
 
-	*insn = total;
+	*insn = (cs_insn *)total;
 
 	return c;
 }
@@ -1371,13 +1371,13 @@ cs_insn *CAPSTONE_API cs_malloc(csh ud)
 	cs_insn *insn;
 	struct cs_struct *handle = (struct cs_struct *)(uintptr_t)ud;
 
-	insn = cs_mem_malloc(sizeof(cs_insn));
+	insn = (cs_insn *)cs_mem_malloc(sizeof(cs_insn));
 	if (!insn) {
 		handle->errnum = CS_ERR_MEM;
 		return NULL;
 	} else {
 		if (handle->detail_opt) {
-			insn->detail = cs_mem_malloc(sizeof(cs_detail));
+			insn->detail = (cs_detail *)cs_mem_malloc(sizeof(cs_detail));
 			if (insn->detail == NULL) {   
 				cs_mem_free(insn);
 				handle->errnum = CS_ERR_MEM;
