@@ -1,26 +1,8 @@
-//=== MC/MCRegisterInfo.cpp - Target Register Description -------*- C++ -*-===//
-//
-//                     The LLVM Compiler Infrastructure
-//
-// This file is distributed under the University of Illinois Open Source
-// License. See LICENSE.TXT for details.
-//
-//===----------------------------------------------------------------------===//
-//
-// This file implements MCRegisterInfo functions.
-//
-//===----------------------------------------------------------------------===//
 
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 
 #include "pch.h"
 #include "MCRegisterInfo.h"
 
-/// DiffListIterator - Base iterator class that can traverse the
-/// differentially encoded register and regunit lists in DiffLists.
-/// Don't use this class directly, use one of the specialized sub-classes
-/// defined below.
 typedef struct DiffListIterator {
 	uint16_t Val;
 	const MCPhysReg *List;
@@ -133,7 +115,6 @@ unsigned MCRegisterInfo_getSubReg(const MCRegisterInfo *RI, unsigned Reg,
 const MCRegisterClass *MCRegisterInfo_getRegClass(const MCRegisterInfo *RI,
 						  unsigned i)
 {
-	//assert(i < getNumRegClasses() && "Register Class ID out of range");
 	if (i >= RI->NumClasses)
 		return 0;
 	return &(RI->Classes[i]);
@@ -144,8 +125,6 @@ bool MCRegisterClass_contains(const MCRegisterClass *c, unsigned Reg)
 	unsigned InByte = 0;
 	unsigned Byte = 0;
 
-	// Make sure that MCRegisterInfo_getRegClass didn't return 0
-	// (for calls to GETREGCLASS_CONTAIN0)
 	if (!c)
 		return false;
 

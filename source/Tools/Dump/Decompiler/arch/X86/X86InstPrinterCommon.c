@@ -1,25 +1,8 @@
-//===--- X86InstPrinterCommon.cpp - X86 assembly instruction printing -----===//
-//
-//                     The LLVM Compiler Infrastructure
-//
-// This file is distributed under the University of Illinois Open Source
-// License. See LICENSE.TXT for details.
-//
-//===----------------------------------------------------------------------===//
-//
-// This file includes common code for rendering MCInst instances as Intel-style
-// and Intel-style assembly.
-//
-//===----------------------------------------------------------------------===//
 
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 
 #ifdef _MSC_VER
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 4996)
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 28719)
 #endif
 
@@ -52,7 +35,7 @@ void printSSEAVXCC(MCInst *MI, unsigned Op, SStream *O)
 		(uint8_t)(MCOperand_getImm(MCInst_getOperand(MI, Op)) & 0x1f);
 	switch (Imm) {
 	default:
-		break; //printf("Invalid avxcc argument!\n"); break;
+		break;    
 	case 0:
 		SStream_concat0(O, "eq");
 		op_addAvxCC(MI, X86_AVX_CC_EQ);
@@ -191,7 +174,7 @@ void printXOPCC(MCInst *MI, unsigned Op, SStream *O)
 	int64_t Imm = MCOperand_getImm(MCInst_getOperand(MI, Op));
 
 	switch (Imm) {
-	default: // llvm_unreachable("Invalid xopcc argument!");
+	default:    
 	case 0:
 		SStream_concat0(O, "lt");
 		op_addXopCC(MI, X86_XOP_CC_LT);
@@ -252,7 +235,7 @@ void printRoundingControl(MCInst *MI, unsigned Op, SStream *O)
 		op_addAvxRoundingMode(MI, X86_AVX_RM_RZ);
 		break;
 	default:
-		break; // never reach
+		break;   
 	}
 }
 #endif

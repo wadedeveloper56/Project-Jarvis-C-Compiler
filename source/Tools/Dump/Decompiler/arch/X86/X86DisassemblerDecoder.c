@@ -1,29 +1,13 @@
-/*===-- X86DisassemblerDecoder.c - Disassembler decoder ------------*- C -*-===*
- *
- *                     The LLVM Compiler Infrastructure
- *
- * This file is distributed under the University of Illinois Open Source
- * License. See LICENSE.TXT for details.
- *
- *===----------------------------------------------------------------------===*
- *
- * This file is part of the X86 Disassembler.
- * It contains the implementation of the instruction decoder.
- * Documentation for the disassembler can be found in X86Disassembler.h.
- *
- *===----------------------------------------------------------------------===*/
 
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 
 #ifdef CAPSTONE_HAS_X86
 
-#include <stdarg.h> /* for va_*()       */
+#include <stdarg.h>          
 #if defined(CAPSTONE_HAS_OSXKERNEL)
 #include <libkern/libkern.h>
 #else
-#include <stdlib.h> /* for exit()       */
+#include <stdlib.h>          
 #endif
 
 #include <string.h>
@@ -34,25 +18,15 @@
 #include "X86DisassemblerDecoder.h"
 #include "X86Mapping.h"
 
-/// Specifies whether a ModR/M byte is needed and (if so) which
-/// instruction each possible value of the ModR/M byte corresponds to.  Once
-/// this information is known, we have narrowed down to a single instruction.
 struct ModRMDecision {
 	uint8_t modrm_type;
 	uint16_t instructionIDs;
 };
 
-/// Specifies which set of ModR/M->instruction tables to look at
-/// given a particular opcode.
 struct OpcodeDecision {
 	struct ModRMDecision modRMDecisions[256];
 };
 
-/// Specifies which opcode->instruction tables to look at given
-/// a particular context (set of attributes).  Since there are many possible
-/// contexts, the decoder first uses CONTEXTS_SYM to determine which context
-/// applies given a specific set of attributes.  Hence there are only IC_max
-/// entries in this table, rather than 2^(ATTR_max).
 struct ContextDecision {
 	struct OpcodeDecision opcodeDecisions[IC_max];
 };
@@ -67,30 +41,11 @@ struct ContextDecision {
 #include "X86Lookup16.inc"
 #endif
 
-/*
- * contextForAttrs - Client for the instruction context table.  Takes a set of
- *   attributes and returns the appropriate decode context.
- *
- * @param attrMask  - Attributes, from the enumeration attributeBits.
- * @return          - The InstructionContext to use when looking up an
- *                    an instruction with these attributes.
- */
 static InstructionContext contextForAttrs(uint16_t attrMask)
 {
 	return CONTEXTS_SYM[attrMask];
 }
 
-/*
- * modRMRequired - Reads the appropriate instruction table to determine whether
- *   the ModR/M byte is required to decode a particular instruction.
- *
- * @param type        - The opcode type (i.e., how many bytes it has).
- * @param insnContext - The context for the instruction, as returned by
- *                      contextForAttrs.
- * @param opcode      - The last byte of the instruction's opcode, not counting
- *                      ModR/M extensions and escapes.
- * @return            - true if the ModR/M byte is required, false otherwise.
- */
 static int modRMRequired(OpcodeType type, InstructionContext insnContext,
 			 uint16_t opcode)
 {
@@ -131,12 +86,10 @@ static int modRMRequired(OpcodeType type, InstructionContext insnContext,
 		indextable = index_x86DisassemblerXOPAOpcodes;
 		break;
 	case THREEDNOW_MAP:
-		// 3DNow instructions always have ModRM byte
 		return true;
 #endif
 	}
 
-	// return decision->opcodeDecisions[insnContext].modRMDecisions[opcode].modrm_type != MODRM_ONEENTRY;
 	index = indextable[insnContext];
 	if (index)
 		return decision[index - 1].modRMDecisions[opcode].modrm_type !=
@@ -145,16 +98,6 @@ static int modRMRequired(OpcodeType type, InstructionContext insnContext,
 		return false;
 }
 
-/*
- * decode - Reads the appropriate instruction table to obtain the unique ID of
- *   an instruction.
- *
- * @param type        - See modRMRequired().
- * @param insnContext - See modRMRequired().
- * @param opcode      - See modRMRequired().
- * @param modRM       - The ModR/M byte if required, or any value if not.
- * @return            - The UID of the instruction, or 0 on failure.
- */
 static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 		       uint8_t opcode, uint8_t modRM)
 {
@@ -166,7 +109,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 	default:
 		return 0;
 	case ONEBYTE:
-		// dec = &ONEBYTE_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerOneByteOpcodes[insnContext];
 		if (index)
 			dec = &ONEBYTE_SYM[index - 1].modRMDecisions[opcode];
@@ -174,7 +116,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case TWOBYTE:
-		//dec = &TWOBYTE_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerTwoByteOpcodes[insnContext];
 		if (index)
 			dec = &TWOBYTE_SYM[index - 1].modRMDecisions[opcode];
@@ -182,7 +123,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case THREEBYTE_38:
-		// dec = &THREEBYTE38_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerThreeByte38Opcodes[insnContext];
 		if (index)
 			dec = &THREEBYTE38_SYM[index - 1].modRMDecisions[opcode];
@@ -190,7 +130,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case THREEBYTE_3A:
-		//dec = &THREEBYTE3A_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerThreeByte3AOpcodes[insnContext];
 		if (index)
 			dec = &THREEBYTE3A_SYM[index - 1].modRMDecisions[opcode];
@@ -199,7 +138,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 		break;
 #ifndef CAPSTONE_X86_REDUCE
 	case XOP8_MAP:
-		// dec = &XOP8_MAP_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerXOP8Opcodes[insnContext];
 		if (index)
 			dec = &XOP8_MAP_SYM[index - 1].modRMDecisions[opcode];
@@ -207,7 +145,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case XOP9_MAP:
-		// dec = &XOP9_MAP_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerXOP9Opcodes[insnContext];
 		if (index)
 			dec = &XOP9_MAP_SYM[index - 1].modRMDecisions[opcode];
@@ -215,7 +152,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case XOPA_MAP:
-		// dec = &XOPA_MAP_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86DisassemblerXOPAOpcodes[insnContext];
 		if (index)
 			dec = &XOPA_MAP_SYM[index - 1].modRMDecisions[opcode];
@@ -223,7 +159,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 			dec = &emptyDecision.modRMDecisions[opcode];
 		break;
 	case THREEDNOW_MAP:
-		// dec = &THREEDNOW_MAP_SYM.opcodeDecisions[insnContext].modRMDecisions[opcode];
 		index = index_x86Disassembler3DNowOpcodes[insnContext];
 		if (index)
 			dec = &THREEDNOW_MAP_SYM[index - 1]
@@ -236,7 +171,6 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 
 	switch (dec->modrm_type) {
 	default:
-		// debug("Corrupt table!  Unknown modrm_type");
 		return 0;
 	case MODRM_ONEENTRY:
 		return modRMTable[dec->instructionIDs];
@@ -259,29 +193,11 @@ static InstrUID decode(OpcodeType type, InstructionContext insnContext,
 	}
 }
 
-/*
- * specifierForUID - Given a UID, returns the name and operand specification for
- *   that instruction.
- *
- * @param uid - The unique ID for the instruction.  This should be returned by
- *              decode(); specifierForUID will not check bounds.
- * @return    - A pointer to the specification for that instruction.
- */
 static const struct InstructionSpecifier *specifierForUID(InstrUID uid)
 {
 	return &INSTRUCTIONS_SYM[uid];
 }
 
-/*
- * consumeByte - Uses the reader function provided by the user to consume one
- *   byte from the instruction's memory and advance the cursor.
- *
- * @param insn  - The instruction with the reader function to use.  The cursor
- *                for this instruction is advanced.
- * @param byte  - A pointer to a pre-allocated memory buffer to be populated
- *                with the data read.
- * @return      - 0 if the read was successful; nonzero otherwise.
- */
 static int consumeByte(struct InternalInstruction *insn, uint8_t *byte)
 {
 	int ret = insn->reader(insn->readerArg, byte, insn->readerCursor);
@@ -292,13 +208,6 @@ static int consumeByte(struct InternalInstruction *insn, uint8_t *byte)
 	return ret;
 }
 
-/*
- * lookAtByte - Like consumeByte, but does not advance the cursor.
- *
- * @param insn  - See consumeByte().
- * @param byte  - See consumeByte().
- * @return      - See consumeByte().
- */
 static int lookAtByte(struct InternalInstruction *insn, uint8_t *byte)
 {
 	return insn->reader(insn->readerArg, byte, insn->readerCursor);
@@ -328,16 +237,6 @@ static void unconsumeByte(struct InternalInstruction *insn)
 		return 0; \
 	}
 
-/*
- * consume* - Use the reader function provided by the user to consume data
- *   values of various sizes from the instruction's memory and advance the
- *   cursor appropriately.  These readers perform endian conversion.
- *
- * @param insn    - See consumeByte().
- * @param ptr     - A pointer to a pre-allocated memory of appropriate size to
- *                  be populated with the data read.
- * @return        - See consumeByte().
- */
 CONSUME_FUNC(consumeInt8, int8_t)
 CONSUME_FUNC(consumeInt16, int16_t)
 CONSUME_FUNC(consumeInt32, int32_t)
@@ -353,76 +252,45 @@ static bool isREX(struct InternalInstruction *insn, uint8_t prefix)
 	return false;
 }
 
-/*
- * setGroup0Prefix - Updates the decoded instruction according to the group 0-prefix.
- *
- * @param insn      - The instruction to be updated.
- * @param prefix    - The group 0 prefix that is present.
- */
 static void setGroup0Prefix(struct InternalInstruction *insn, uint8_t prefix)
 {
 	switch (prefix) {
-	case 0xf0: // LOCK
+	case 0xf0:  
 		insn->hasLockPrefix = true;
 		break;
 
-	case 0xf2: // REPNE/REPNZ
-	case 0xf3: // REP or REPE/REPZ
+	case 0xf2:  
+	case 0xf3:    
 		insn->repeatPrefix = prefix;
 		break;
 	}
 }
 
-/*
- * setSegmentOverride - Overrides an instruction's prefix1 based on CPU mode.
- *
- * @param insn      - The instruction to be overridden.
- * @param prefix    - The segment override to use.
- * @param byte      - The current decoded prefix byte. Must be a segment override.
- */
 static void setSegmentOverride(struct InternalInstruction *insn,
 			       SegmentOverride prefix, uint8_t byte)
 {
-	// In 32-bit or 16-bit mode all segment override prefixes are used.
 	if (insn->mode != MODE_64BIT) {
 		insn->segmentOverride = prefix;
 		insn->prefix1 = byte;
 		return;
 	}
 
-	// In 64-bit mode, the ES/CS/SS/DS segment overrides should be ignored.
-	// In the case there are multiple segment overrides, do not override
-	// an existing FS or GS segment prefix.
 	switch (insn->prefix1) {
-	case 0x64: // FS
-	case 0x65: // GS
+	case 0x64:  
+	case 0x65:  
 		return;
 	}
 
-	// If the proposed override is for FS or GS, mark it overridden.
-	// All other segment prefixes are ignored.
 	switch (byte) {
-	case 0x64: // FS
-	case 0x65: // GS
+	case 0x64:  
+	case 0x65:  
 		insn->segmentOverride = prefix;
 		break;
 	}
 
-	// `prefix1` may later be used to decode the `notrack` prefix.
-	// The `notrack` prefix reuses the DS segment override, so we
-	// need to store the prefix even if it is ignored for the segment overrides.
 	insn->prefix1 = byte;
 }
 
-/*
- * readPrefixes - Consumes all of an instruction's prefix bytes, and marks the
- *   instruction as having them.  Also sets the instruction's default operand,
- *   address, and other relevant data sizes to report operands correctly.
- *
- * @param insn  - The instruction whose prefixes are to be read.
- * @return      - 0 if the instruction could be read until the end of the prefix
- *                bytes, and no prefixes conflicted; nonzero otherwise.
- */
 static int readPrefixes(struct InternalInstruction *insn)
 {
 	bool isPrefix = true;
@@ -430,24 +298,20 @@ static int readPrefixes(struct InternalInstruction *insn)
 	uint8_t nextByte;
 
 	while (isPrefix) {
-		/* If we fail reading prefixes, just stop here and let the opcode reader deal with it */
 		if (consumeByte(insn, &byte))
 			return -1;
 
 		if (insn->readerCursor - 1 == insn->startLocation &&
 		    (byte == 0xf2 || byte == 0xf3)) {
-			// prefix requires next byte
 			if (lookAtByte(insn, &nextByte))
 				return -1;
 
 			if (isREX(insn, nextByte)) {
 				uint8_t nnextByte;
 
-				// Go to REX prefix after the current one
 				if (consumeByte(insn, &nnextByte))
 					return -1;
 
-				// We should be able to read next byte after REX prefix
 				if (lookAtByte(insn, &nnextByte))
 					return -1;
 
@@ -456,21 +320,20 @@ static int readPrefixes(struct InternalInstruction *insn)
 		}
 
 		switch (byte) {
-		case 0xf0: /* LOCK */
-		case 0xf2: /* REPNE/REPNZ */
-		case 0xf3: /* REP or REPE/REPZ */
-			// only accept the last prefix
+		case 0xf0:   
+		case 0xf2:   
+		case 0xf3:     
 			setGroup0Prefix(insn, byte);
 			insn->prefix0 = byte;
 			insn->rexPrefix = 0;
 			break;
 
-		case 0x2e: /* CS segment override -OR- Branch not taken */
-		case 0x36: /* SS segment override -OR- Branch taken */
-		case 0x3e: /* DS segment override */
-		case 0x26: /* ES segment override */
-		case 0x64: /* FS segment override */
-		case 0x65: /* GS segment override */
+		case 0x2e:         
+		case 0x36:        
+		case 0x3e:     
+		case 0x26:     
+		case 0x64:     
+		case 0x65:     
 			switch (byte) {
 			case 0x2e:
 				setSegmentOverride(insn, SEG_OVERRIDE_CS, byte);
@@ -491,29 +354,26 @@ static int readPrefixes(struct InternalInstruction *insn)
 				setSegmentOverride(insn, SEG_OVERRIDE_GS, byte);
 				break;
 			default:
-				// debug("Unhandled override");
 				return -1;
 			}
 			insn->rexPrefix = 0;
 			break;
 
-		case 0x66: /* Operand-size override */
+		case 0x66:    
 			insn->hasOpSize = true;
 			insn->prefix2 = byte;
 			insn->rexPrefix = 0;
 			break;
 
-		case 0x67: /* Address-size override */
+		case 0x67:    
 			insn->hasAdSize = true;
 			insn->prefix3 = byte;
 			insn->rexPrefix = 0;
 			break;
 		default:
 			if (isREX(insn, byte)) {
-				/* REX prefix byte */
 				insn->rexPrefix = byte;
 			} else {
-				/* Not a prefix byte */
 				isPrefix = false;
 			}
 			break;
@@ -526,22 +386,20 @@ static int readPrefixes(struct InternalInstruction *insn)
 		uint8_t byte1, byte2;
 
 		if (consumeByte(insn, &byte1)) {
-			// dbgprintf(insn, "Couldn't read second byte of EVEX prefix");
 			return -1;
 		}
 
 		if (lookAtByte(insn, &byte2)) {
-			// dbgprintf(insn, "Couldn't read third byte of EVEX prefix");
-			unconsumeByte(insn); /* unconsume byte1 */
-			unconsumeByte(insn); /* unconsume byte  */
+			unconsumeByte(insn);    
+			unconsumeByte(insn);     
 		} else {
 			if ((insn->mode == MODE_64BIT ||
 			     (byte1 & 0xc0) == 0xc0) &&
 			    ((~byte1 & 0xc) == 0xc) && ((byte2 & 0x4) == 0x4)) {
 				insn->vectorExtensionType = TYPE_EVEX;
 			} else {
-				unconsumeByte(insn); /* unconsume byte1 */
-				unconsumeByte(insn); /* unconsume byte  */
+				unconsumeByte(insn);    
+				unconsumeByte(insn);     
 			}
 		}
 
@@ -550,17 +408,14 @@ static int readPrefixes(struct InternalInstruction *insn)
 			insn->vectorExtensionPrefix[1] = byte1;
 			if (consumeByte(insn,
 					&insn->vectorExtensionPrefix[2])) {
-				// dbgprintf(insn, "Couldn't read third byte of EVEX prefix");
 				return -1;
 			}
 
 			if (consumeByte(insn,
 					&insn->vectorExtensionPrefix[3])) {
-				// dbgprintf(insn, "Couldn't read fourth byte of EVEX prefix");
 				return -1;
 			}
 
-			/* We simulate the REX prefix for simplicity's sake */
 			if (insn->mode == MODE_64BIT) {
 				insn->rexPrefix =
 					0x40 |
@@ -578,15 +433,11 @@ static int readPrefixes(struct InternalInstruction *insn)
 					 << 0);
 			}
 
-			// dbgprintf(insn, "Found EVEX prefix 0x%hhx 0x%hhx 0x%hhx 0x%hhx",
-			// 		insn->vectorExtensionPrefix[0], insn->vectorExtensionPrefix[1],
-			// 		insn->vectorExtensionPrefix[2], insn->vectorExtensionPrefix[3]);
 		}
 	} else if (byte == 0xc4) {
 		uint8_t byte1;
 
 		if (lookAtByte(insn, &byte1)) {
-			// dbgprintf(insn, "Couldn't read second byte of VEX");
 			return -1;
 		}
 
@@ -600,7 +451,6 @@ static int readPrefixes(struct InternalInstruction *insn)
 			consumeByte(insn, &insn->vectorExtensionPrefix[1]);
 			consumeByte(insn, &insn->vectorExtensionPrefix[2]);
 
-			/* We simulate the REX prefix for simplicity's sake */
 			if (insn->mode == MODE_64BIT)
 				insn->rexPrefix =
 					0x40 |
@@ -617,15 +467,11 @@ static int readPrefixes(struct InternalInstruction *insn)
 						 insn->vectorExtensionPrefix[1])
 					 << 0);
 
-			// dbgprintf(insn, "Found VEX prefix 0x%hhx 0x%hhx 0x%hhx",
-			// 		insn->vectorExtensionPrefix[0], insn->vectorExtensionPrefix[1],
-			// 		insn->vectorExtensionPrefix[2]);
 		}
 	} else if (byte == 0xc5) {
 		uint8_t byte1;
 
 		if (lookAtByte(insn, &byte1)) {
-			// dbgprintf(insn, "Couldn't read second byte of VEX");
 			return -1;
 		}
 
@@ -653,20 +499,16 @@ static int readPrefixes(struct InternalInstruction *insn)
 				break;
 			}
 
-			// dbgprintf(insn, "Found VEX prefix 0x%hhx 0x%hhx",
-			// 		insn->vectorExtensionPrefix[0],
-			// 		insn->vectorExtensionPrefix[1]);
 		}
 	} else if (byte == 0x8f) {
 		uint8_t byte1;
 
 		if (lookAtByte(insn, &byte1)) {
-			// dbgprintf(insn, "Couldn't read second byte of XOP");
 			return -1;
 		}
 
 		if ((byte1 & 0x38) !=
-		    0x0) /* 0 in these 3 bits is a POP instruction. */
+		    0x0)           
 			insn->vectorExtensionType = TYPE_XOP;
 		else
 			unconsumeByte(insn);
@@ -676,7 +518,6 @@ static int readPrefixes(struct InternalInstruction *insn)
 			consumeByte(insn, &insn->vectorExtensionPrefix[1]);
 			consumeByte(insn, &insn->vectorExtensionPrefix[2]);
 
-			/* We simulate the REX prefix for simplicity's sake */
 			if (insn->mode == MODE_64BIT)
 				insn->rexPrefix =
 					0x40 |
@@ -701,9 +542,6 @@ static int readPrefixes(struct InternalInstruction *insn)
 				break;
 			}
 
-			// dbgprintf(insn, "Found XOP prefix 0x%hhx 0x%hhx 0x%hhx",
-			// 		insn->vectorExtensionPrefix[0], insn->vectorExtensionPrefix[1],
-			// 		insn->vectorExtensionPrefix[2]);
 		}
 	} else
 		unconsumeByte(insn);
@@ -712,25 +550,12 @@ static int readPrefixes(struct InternalInstruction *insn)
 		if (lookAtByte(insn, &nextByte))
 			return -1;
 
-		/*
-		* REP prefix is present, and any of the following conditions are
-		* met:
-		* - it is followed by a LOCK (0xf0) prefix
-		* - it is followed by an xchg instruction (except for 0x90 - NOP/PAUSE)
-		* then it should be disassembled as a xacquire/xrelease not repne/rep.
-		*/
 		if ((insn->hasLockPrefix || ((nextByte & 0xfe) == 0x86 ||
 					     (nextByte & 0xf8) == 0x90)) &&
 		    nextByte != 0x90) {
 			insn->xAcquireRelease = insn->repeatPrefix;
 		}
 
-		/*
-		* Also if the REP prefix is 0xf3, and the following condition is met:
-		* - it is followed by a "mov mem, reg" (opcode 0x88/0x89) or
-		*                       "mov mem, imm" (opcode 0xc6/0xc7) instructions.
-		* then it should be disassembled as an xrelease not rep.
-		*/
 		if (insn->repeatPrefix == 0xf3 &&
 		    (nextByte == 0x88 || nextByte == 0x89 || nextByte == 0xc6 ||
 		     nextByte == 0xc7)) {
@@ -771,26 +596,16 @@ static int readPrefixes(struct InternalInstruction *insn)
 
 static int readModRM(struct InternalInstruction *insn);
 
-/*
- * readOpcode - Reads the opcode (excepting the ModR/M byte in the case of
- *   extended or escape opcodes).
- *
- * @param insn  - The instruction whose opcode is to be read.
- * @return      - 0 if the opcode could be read successfully; nonzero otherwise.
- */
 static int readOpcode(struct InternalInstruction *insn)
 {
 	uint8_t current;
 
-	// dbgprintf(insn, "readOpcode()");
 
 	insn->opcodeType = ONEBYTE;
 
 	if (insn->vectorExtensionType == TYPE_EVEX) {
 		switch (mmFromEVEX2of4(insn->vectorExtensionPrefix[1])) {
 		default:
-			// dbgprintf(insn, "Unhandled mm field for instruction (0x%hhx)",
-			// 		mmFromEVEX2of4(insn->vectorExtensionPrefix[1]));
 			return -1;
 		case VEX_LOB_0F:
 			insn->opcodeType = TWOBYTE;
@@ -805,31 +620,23 @@ static int readOpcode(struct InternalInstruction *insn)
 	} else if (insn->vectorExtensionType == TYPE_VEX_3B) {
 		switch (mmmmmFromVEX2of3(insn->vectorExtensionPrefix[1])) {
 		default:
-			// dbgprintf(insn, "Unhandled m-mmmm field for instruction (0x%hhx)",
-			// 		mmmmmFromVEX2of3(insn->vectorExtensionPrefix[1]));
 			return -1;
 		case VEX_LOB_0F:
-			//insn->twoByteEscape = 0x0f;
 			insn->opcodeType = TWOBYTE;
 			return consumeByte(insn, &insn->opcode);
 		case VEX_LOB_0F38:
-			//insn->twoByteEscape = 0x0f;
 			insn->opcodeType = THREEBYTE_38;
 			return consumeByte(insn, &insn->opcode);
 		case VEX_LOB_0F3A:
-			//insn->twoByteEscape = 0x0f;
 			insn->opcodeType = THREEBYTE_3A;
 			return consumeByte(insn, &insn->opcode);
 		}
 	} else if (insn->vectorExtensionType == TYPE_VEX_2B) {
-		//insn->twoByteEscape = 0x0f;
 		insn->opcodeType = TWOBYTE;
 		return consumeByte(insn, &insn->opcode);
 	} else if (insn->vectorExtensionType == TYPE_XOP) {
 		switch (mmmmmFromXOP2of3(insn->vectorExtensionPrefix[1])) {
 		default:
-			// dbgprintf(insn, "Unhandled m-mmmm field for instruction (0x%hhx)",
-			// 		mmmmmFromVEX2of3(insn->vectorExtensionPrefix[1]));
 			return -1;
 		case XOP_MAP_SELECT_8:
 			insn->opcodeType = XOP8_MAP;
@@ -846,31 +653,25 @@ static int readOpcode(struct InternalInstruction *insn)
 	if (consumeByte(insn, &current))
 		return -1;
 
-	// save this first byte for MOVcr, MOVdr, MOVrc, MOVrd
 	insn->firstByte = current;
 
 	if (current == 0x0f) {
-		// dbgprintf(insn, "Found a two-byte escape prefix (0x%hhx)", current);
 		insn->twoByteEscape = current;
 
 		if (consumeByte(insn, &current))
 			return -1;
 
 		if (current == 0x38) {
-			// dbgprintf(insn, "Found a three-byte escape prefix (0x%hhx)", current);
 			if (consumeByte(insn, &current))
 				return -1;
 
 			insn->opcodeType = THREEBYTE_38;
 		} else if (current == 0x3a) {
-			// dbgprintf(insn, "Found a three-byte escape prefix (0x%hhx)", current);
 			if (consumeByte(insn, &current))
 				return -1;
 
 			insn->opcodeType = THREEBYTE_3A;
 		} else if (current == 0x0f) {
-			// dbgprintf(insn, "Found a 3dnow escape prefix (0x%hhx)", current);
-			// Consume operands before the opcode to comply with the 3DNow encoding
 			if (readModRM(insn))
 				return -1;
 
@@ -879,22 +680,16 @@ static int readOpcode(struct InternalInstruction *insn)
 
 			insn->opcodeType = THREEDNOW_MAP;
 		} else {
-			// dbgprintf(insn, "Didn't find a three-byte escape prefix");
 			insn->opcodeType = TWOBYTE;
 		}
 	}
 
-	/*
-	 * At this point we have consumed the full opcode.
-	 * Anything we consume from here on must be unconsumed.
-	 */
 
 	insn->opcode = current;
 
 	return 0;
 }
 
-// Hacky for FEMMS
 #define GET_INSTRINFO_ENUM
 #ifndef CAPSTONE_X86_REDUCE
 #include "X86GenInstrInfo.inc"
@@ -902,18 +697,6 @@ static int readOpcode(struct InternalInstruction *insn)
 #include "X86GenInstrInfo_reduce.inc"
 #endif
 
-/*
- * getIDWithAttrMask - Determines the ID of an instruction, consuming
- *   the ModR/M byte as appropriate for extended and escape opcodes,
- *   and using a supplied attribute mask.
- *
- * @param instructionID - A pointer whose target is filled in with the ID of the
- *                        instruction.
- * @param insn          - The instruction whose ID is to be determined.
- * @param attrMask      - The attribute mask to search.
- * @return              - 0 if the ModR/M could be read when needed or was not
- *                        needed; nonzero otherwise.
- */
 static int getIDWithAttrMask(uint16_t *instructionID,
 			     struct InternalInstruction *insn,
 			     uint16_t attrMask)
@@ -939,13 +722,6 @@ static int getIDWithAttrMask(uint16_t *instructionID,
 	return 0;
 }
 
-/*
- * is16BitEquivalent - Determines whether two instruction names refer to
- * equivalent instructions but one is 16-bit whereas the other is not.
- *
- * @param orig  - The instruction ID that is not 16-bit
- * @param equiv - The instruction ID that is 16-bit
- */
 static bool is16BitEquivalent(unsigned orig, unsigned equiv)
 {
 	size_t i;
@@ -963,11 +739,6 @@ static bool is16BitEquivalent(unsigned orig, unsigned equiv)
 	return false;
 }
 
-/*
- * is64Bit - Determines whether this instruction is a 64-bit instruction.
- *
- * @param name - The instruction that is not 16-bit
- */
 static bool is64Bit(uint16_t id)
 {
 	unsigned int i = find_insn(id);
@@ -975,7 +746,6 @@ static bool is64Bit(uint16_t id)
 		return insns[i].is64bit;
 	}
 
-	// not found??
 	return false;
 }
 
@@ -985,84 +755,30 @@ typedef enum {
 	IGNORE_DATA_SIZE = 2,
 } MandatoryPrefixResolution;
 
-/*
- * shouldResolveMandatoryPrefixConflict - Resolves conflicts between the 
- * data size override prefix and the REP/REPNZ prefixes in the attribute 
- * mask when needed.
- *
- * We need to resolve these conflicts, because the TableGen lookups we 
- * perform distinguish between instructions with and without REP.
- * For example, there may be an entry for SHLD with a DATA16 data size 
- * override prefix, but no entry for REP + DATA16.
- * These entries are split, because in some cases the REP and DATA16
- * prefixes are used as mandatory prefixes.
- * When both are mandatory prefixes, the effect of prefixing both 
- * to an instruction at the same time is not specified by
- * reference manuals.
- *
- * Conflicts are resolved by one of these three resolutions:
- *   - If conflicts should not be resolved, take no action.
- *   - If conflicts should be resolved and the instruction has no 
- *     mandatory prefixes, resolves in favor of data size override.
- *   - If conflicts should be resolved and the instruction has mandatory 
- *     prefixes, resolves in favor of REP/REPNZ.
- * 
- * @param insn - The instruction
- * @param attrMask - The current attribute mask.
- */
 static uint16_t resolveMandatoryPrefixConflict(struct InternalInstruction *insn,
 					       uint16_t attrMask)
 {
 	MandatoryPrefixResolution resolution = DO_NOT_RESOLVE;
 
-	// We inspect the opcode map and opcode to determine how we need to resolve
-	// a mandatory prefix conflict.
 	switch (insn->opcodeType) {
-	// No one-byte opcodes have mandatory prefixes.
 	case ONEBYTE:
 		resolution = DO_NOT_RESOLVE;
 		break;
 	case TWOBYTE:
-		// Exceptions for instructions that operate on data size-overridable
-		// operands.
 		if (
-			// XADD
 			(insn->opcode & 0xFE) == 0xC0
 
-			// BSWAP
 			|| (insn->opcode & 0xF8) == 0xC8
 
-			// CMPXCHG, LSS, BTR, LFS, LGS, MOVZX
 			|| (insn->opcode & 0xF8) == 0xB0
 
-			// Group 16, various NOPs
 			|| (insn->opcode & 0xF8) == 0x18
 
-			// UD0
 			|| insn->opcode == 0xFF) {
 			resolution = IGNORE_REP;
 			break;
 		}
 
-		// We inspect the instruction to determine if it operates on xmm
-		// registers or general-purpose registers.
-		//
-		// If it operates on general purpose registers, the data size override
-		// prefix is not a mandatory prefix and should not be ignored.
-		// In most cases, this also means that the REP prefix is not a mandatory
-		// prefix and should be ignored.
-		//
-		// If the instruction operates on xmm registers, the data size override
-		// is used to select the operation type (SS, SD, PS, or PD).
-		// In this case, the REP prefixes take priority over the data size [1]
-		// override prefixes, and when both are present the data size override
-		// prefix should be ignored.
-		//
-		// The exception is 0xB0, where the REP prefixes are mandatory prefixes
-		// but the data size override prefix should still be respected.
-		// For this case we return DO_NOT_RESOLVE, which returns attrMask as-is.
-		//
-		// [1]: https://stackoverflow.com/a/7197365
 		switch (insn->opcode & 0xf0) {
 		case 0x10:
 		case 0x50:
@@ -1083,39 +799,28 @@ static uint16_t resolveMandatoryPrefixConflict(struct InternalInstruction *insn,
 		case 0xA0:
 			resolution = IGNORE_REP;
 			break;
-		default: // 0xB0
+		default:  
 			resolution = DO_NOT_RESOLVE;
 			break;
 		}
 		break;
 	case THREEBYTE_38:
-		// Exception: the ADOX and CRC32 instructions.
-		// These ignore the data size override prefix even though they
-		// operate on general-purpose registers.
 		if ((insn->opcode & 0xF0) == 0xF0) {
 			resolution = IGNORE_DATA_SIZE;
 			break;
 		}
 
-		// Do not need to be resolved, all REP+DATA16 combinations are UD
-		// or separately specified.
 		resolution = DO_NOT_RESOLVE;
 		break;
 	case THREEBYTE_3A:
-		// Do not need to be resolved, all REP+DATA16 combinations are UD
-		// or separately specified.
 		resolution = DO_NOT_RESOLVE;
 		break;
 	case XOP8_MAP:
 	case XOP9_MAP:
 	case XOPA_MAP:
-		// These instructions do not appear to operate on XMM/SSE registers,
-		// so the REP prefixes can be safely ignored.
 		resolution = IGNORE_REP;
 		break;
 	case THREEDNOW_MAP:
-		// AMD Reference Manual Volume 3, Section 1.2.1, states that all
-		// 3DNow! instructions ignore the data size override prefix.
 		resolution = IGNORE_DATA_SIZE;
 		break;
 	}
@@ -1131,22 +836,12 @@ static uint16_t resolveMandatoryPrefixConflict(struct InternalInstruction *insn,
 	}
 }
 
-/*
- * getID - Determines the ID of an instruction, consuming the ModR/M byte as
- *   appropriate for extended and escape opcodes.  Determines the attributes and
- *   context for the instruction before doing so.
- *
- * @param insn  - The instruction whose ID is to be determined.
- * @return      - 0 if the ModR/M could be read when needed or was not needed;
- *                nonzero otherwise.
- */
 static int getID(struct InternalInstruction *insn, cs_mode mode)
 {
 	uint16_t attrMask;
 	uint16_t instructionID;
 	bool rexWOverridesOpSize;
 
-	/* REX.W overrides the operand-sized prefix for near RET in 64-bit mode */
 	rexWOverridesOpSize = insn->mode == MODE_64BIT && insn->hasOpSize &&
 			      insn->opcodeType == ONEBYTE &&
 			      (insn->opcode == 0xC2 || insn->opcode == 0xC3) &&
@@ -1244,7 +939,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 		if (insn->opcodeType == ONEBYTE) {
 			if (insn->repeatPrefix == 0xf3 &&
 			    (insn->opcode == 0x90))
-				// Special support for PAUSE
 				attrMask |= ATTR_XS;
 		} else {
 			if (insn->repeatPrefix == 0xf2)
@@ -1265,23 +959,14 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 		attrMask &= ~ATTR_ADSIZE;
 	}
 
-	/*
-	 * JCXZ/JECXZ need special handling for 16-bit mode because the meaning
-	 * of the AdSize prefix is inverted w.r.t. 32-bit mode.
-	 */
 	if (insn->mode == MODE_16BIT && insn->opcodeType == ONEBYTE &&
 	    insn->opcode == 0xE3)
 		attrMask ^= ATTR_ADSIZE;
 
-	/*
-	 * CALL/JMP ignore 66 in 64-bit mode. Near Jcc preserve their previous
-	 * behavior unless an Intel or AMD mode is selected.
-	 */
 	if ((insn->mode == MODE_64BIT) && insn->hasOpSize) {
 		switch (insn->opcode) {
 		case 0xE8:
 		case 0xE9:
-			// Take care of psubsb and other mmx instructions.
 			if (insn->opcodeType == ONEBYTE) {
 				attrMask ^= ATTR_OPSIZE;
 				insn->immediateSize = 4;
@@ -1304,7 +989,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 		case 0x8D:
 		case 0x8E:
 		case 0x8F:
-			// Take care of lea and three byte ops.
 			if (insn->opcodeType != TWOBYTE)
 				break;
 
@@ -1332,17 +1016,12 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 		}
 	}
 
-	/* The following clauses compensate for limitations of the tables. */
 	if (insn->mode != MODE_64BIT &&
 	    insn->vectorExtensionType != TYPE_NO_VEX_XOP) {
 		if (getIDWithAttrMask(&instructionID, insn, attrMask)) {
 			return -1;
 		}
 
-		/*
-		 * The tables can't distinguish between cases where the W-bit is used to
-		 * select register size and cases where it's a required part of the opcode.
-		 */
 		if ((insn->vectorExtensionType == TYPE_EVEX &&
 		     wFromEVEX3of4(insn->vectorExtensionPrefix[2])) ||
 		    (insn->vectorExtensionType == TYPE_VEX_3B &&
@@ -1358,7 +1037,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 				return 0;
 			}
 
-			// If not a 64-bit instruction. Switch the opcode.
 			if (!is64Bit(instructionIDWithREXW)) {
 				insn->instructionID = instructionIDWithREXW;
 				insn->spec =
@@ -1369,28 +1047,18 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 		}
 	}
 
-	/*
-	 * Absolute moves, umonitor, and movdir64b need special handling.
-	 * -For 16-bit mode because the meaning of the AdSize and OpSize prefixes are
-	 *  inverted w.r.t.
-	 * -For 32-bit mode we need to ensure the ADSIZE prefix is observed in
-	 *  any position.
-	 */
 	if ((insn->opcodeType == ONEBYTE && ((insn->opcode & 0xFC) == 0xA0)) ||
 	    (insn->opcodeType == TWOBYTE && (insn->opcode == 0xAE)) ||
 	    (insn->opcodeType == THREEBYTE_38 && insn->opcode == 0xF8)) {
-		/* Make sure we observed the prefixes in any position. */
 		if (insn->hasAdSize)
 			attrMask |= ATTR_ADSIZE;
 
 		if (insn->hasOpSize)
 			attrMask |= ATTR_OPSIZE;
 
-		/* In 16-bit, invert the attributes. */
 		if (insn->mode == MODE_16BIT) {
 			attrMask ^= ATTR_ADSIZE;
 
-			/* The OpSize attribute is only valid with the absolute moves. */
 			if (insn->opcodeType == ONEBYTE &&
 			    ((insn->opcode & 0xFC) == 0xA0))
 				attrMask ^= ATTR_OPSIZE;
@@ -1412,13 +1080,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 	if ((insn->mode == MODE_16BIT ||
 	     (insn->hasOpSize && !rexWOverridesOpSize)) &&
 	    !(attrMask & ATTR_OPSIZE)) {
-		/*
-		 * The instruction tables make no distinction between instructions that
-		 * allow OpSize anywhere (i.e., 16-bit operations) and that need it in a
-		 * particular spot (i.e., many MMX operations).  In general we're
-		 * conservative, but in the specific case where OpSize is present but not
-		 * in the right place we check if there's a 16-bit operation.
-		 */
 		const struct InstructionSpecifier *spec;
 		uint16_t instructionIDWithOpsize;
 
@@ -1426,10 +1087,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 
 		if (getIDWithAttrMask(&instructionIDWithOpsize, insn,
 				      attrMask | ATTR_OPSIZE)) {
-			/*
-			 * ModRM required with OpSize but not present; give up and return version
-			 * without OpSize set
-			 */
 			insn->instructionID = instructionID;
 			insn->spec = spec;
 
@@ -1450,17 +1107,12 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 
 	if (insn->opcodeType == ONEBYTE && insn->opcode == 0x90 &&
 	    insn->rexPrefix & 0x01) {
-		/*
-		 * NOOP shouldn't decode as NOOP if REX.b is set. Instead
-		 * it should decode as XCHG %r8, %eax.
-		 */
 		const struct InstructionSpecifier *spec;
 		uint16_t instructionIDWithNewOpcode;
 		const struct InstructionSpecifier *specWithNewOpcode;
 
 		spec = specifierForUID(instructionID);
 
-		/* Borrow opcode from one of the other XCHGar opcodes */
 		insn->opcode = 0x91;
 
 		if (getIDWithAttrMask(&instructionIDWithNewOpcode, insn,
@@ -1475,7 +1127,6 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 
 		specWithNewOpcode = specifierForUID(instructionIDWithNewOpcode);
 
-		/* Change back */
 		insn->opcode = 0x90;
 
 		insn->instructionID = instructionIDWithNewOpcode;
@@ -1490,19 +1141,11 @@ static int getID(struct InternalInstruction *insn, cs_mode mode)
 	return 0;
 }
 
-/*
- * readSIB - Consumes the SIB byte to determine addressing information for an
- *   instruction.
- *
- * @param insn  - The instruction whose SIB byte is to be read.
- * @return      - 0 if the SIB byte was successfully read; nonzero otherwise.
- */
 static int readSIB(struct InternalInstruction *insn)
 {
 	SIBBase sibBaseBase = SIB_BASE_NONE;
 	uint8_t index, base;
 
-	// dbgprintf(insn, "readSIB()");
 
 	if (insn->consumedSIB)
 		return 0;
@@ -1511,7 +1154,6 @@ static int readSIB(struct InternalInstruction *insn)
 
 	switch (insn->addressSize) {
 	case 2:
-		// dbgprintf(insn, "SIB-based addressing doesn't work in 16-bit mode");
 		return -1;
 	case 4:
 		insn->sibIndexBase = SIB_INDEX_EAX;
@@ -1555,7 +1197,6 @@ static int readSIB(struct InternalInstruction *insn)
 			insn->sibBase = (SIBBase)(sibBaseBase + base);
 			break;
 		case 0x3:
-			// debug("Cannot have Mod = 0b11 and a SIB byte");
 			return -1;
 		}
 		break;
@@ -1567,20 +1208,12 @@ static int readSIB(struct InternalInstruction *insn)
 	return 0;
 }
 
-/*
- * readDisplacement - Consumes the displacement of an instruction.
- *
- * @param insn  - The instruction whose displacement is to be read.
- * @return      - 0 if the displacement byte was successfully read; nonzero
- *                otherwise.
- */
 static int readDisplacement(struct InternalInstruction *insn)
 {
 	int8_t d8;
 	int16_t d16;
 	int32_t d32;
 
-	// dbgprintf(insn, "readDisplacement()");
 
 	if (insn->consumedDisplacement)
 		return 0;
@@ -1612,18 +1245,10 @@ static int readDisplacement(struct InternalInstruction *insn)
 	return 0;
 }
 
-/*
- * readModRM - Consumes all addressing information (ModR/M byte, SIB byte, and
- *   displacement) for an instruction and interprets it.
- *
- * @param insn  - The instruction whose addressing information is to be read.
- * @return      - 0 if the information was successfully read; nonzero otherwise.
- */
 static int readModRM(struct InternalInstruction *insn)
 {
 	uint8_t mod, rm, reg, evexrm;
 
-	// dbgprintf(insn, "readModRM()");
 
 	if (insn->consumedModRM)
 		return 0;
@@ -1635,10 +1260,8 @@ static int readModRM(struct InternalInstruction *insn)
 
 	insn->consumedModRM = true;
 
-	// save original ModRM for later reference
 	insn->orgModRM = insn->modRM;
 
-	// handle MOVcr, MOVdr, MOVrc, MOVrd by pretending they have MRM.mod = 3
 	if ((insn->firstByte == 0x0f && insn->opcodeType == TWOBYTE) &&
 	    (insn->opcode >= 0x20 && insn->opcode <= 0x23))
 		insn->modRM |= 0xC0;
@@ -1647,11 +1270,6 @@ static int readModRM(struct InternalInstruction *insn)
 	rm = rmFromModRM(insn->modRM);
 	reg = regFromModRM(insn->modRM);
 
-	/*
-	 * This goes by insn->registerSize to pick the correct register, which messes
-	 * up if we're using (say) XMM or 8-bit register operands.  That gets fixed in
-	 * fixupReg().
-	 */
 	switch (insn->registerSize) {
 	case 2:
 		insn->regBase = MODRM_REG_AX;
@@ -1727,19 +1345,16 @@ static int readModRM(struct InternalInstruction *insn)
 			break;
 		case 0x0:
 			insn->eaDisplacement =
-				EA_DISP_NONE; /* readSIB may override this */
-			// In determining whether RIP-relative mode is used (rm=5),
-			// or whether a SIB byte is present (rm=4),
-			// the extension bits (REX.b and EVEX.x) are ignored.
+				EA_DISP_NONE;      
 			switch (rm & 7) {
-			case 0x4: // SIB byte is present
+			case 0x4:     
 				insn->eaBase = (insn->addressSize == 4 ?
 							EA_BASE_sib :
 							EA_BASE_sib64);
 				if (readSIB(insn) || readDisplacement(insn))
 					return -1;
 				break;
-			case 0x5: // RIP-relative
+			case 0x5:  
 				insn->eaBase = EA_BASE_NONE;
 				insn->eaDisplacement = EA_DISP_32;
 				if (readDisplacement(insn))
@@ -1752,12 +1367,11 @@ static int readModRM(struct InternalInstruction *insn)
 			break;
 		case 0x1:
 			insn->displacementSize = 1;
-			/* FALLTHROUGH */
 		case 0x2:
 			insn->eaDisplacement =
 				(mod == 0x1 ? EA_DISP_8 : EA_DISP_32);
 			switch (rm & 7) {
-			case 0x4: // SIB byte is present
+			case 0x4:     
 				insn->eaBase = EA_BASE_sib;
 				if (readSIB(insn) || readDisplacement(insn))
 					return -1;
@@ -1777,7 +1391,7 @@ static int readModRM(struct InternalInstruction *insn)
 
 		break;
 	}
-	} /* switch (insn->addressSize) */
+	}    
 
 	return 0;
 }
@@ -1851,31 +1465,9 @@ static int readModRM(struct InternalInstruction *insn)
 		} \
 	}
 
-/*
- * fixup*Value - Consults an operand type to determine the meaning of the
- *   reg or R/M field.  If the operand is an XMM operand, for example, an
- *   operand would be XMM0 instead of AX, which readModRM() would otherwise
- *   misinterpret it as.
- *
- * @param insn  - The instruction containing the operand.
- * @param type  - The operand type.
- * @param index - The existing value of the field as reported by readModRM().
- * @param valid - The address of a uint8_t.  The target is set to 1 if the
- *                field is valid for the register class; 0 if not.
- * @return      - The proper value.
- */
 GENERIC_FIXUP_FUNC(fixupRegValue, insn->regBase, MODRM_REG, 0x1f)
 GENERIC_FIXUP_FUNC(fixupRMValue, insn->eaRegBase, EA_REG, 0xf)
 
-/*
- * fixupReg - Consults an operand specifier to determine which of the
- *   fixup*Value functions to use in correcting readModRM()'ss interpretation.
- *
- * @param insn  - See fixup*Value().
- * @param op    - The operand specifier.
- * @return      - 0 if fixup was successful; -1 if the register returned was
- *                invalid for its class.
- */
 static int fixupReg(struct InternalInstruction *insn,
 		    const struct OperandSpecifier *op)
 {
@@ -1883,7 +1475,6 @@ static int fixupReg(struct InternalInstruction *insn,
 
 	switch ((OperandEncoding)op->encoding) {
 	default:
-		// debug("Expected a REG or R/M encoding in fixupReg");
 		return -1;
 	case ENCODING_VVVV:
 		insn->vvvv = (Reg)fixupRegValue(insn, (OperandType)op->type,
@@ -1912,17 +1503,6 @@ CASE_ENCODING_RM:
 	return 0;
 }
 
-/*
- * readOpcodeRegister - Reads an operand from the opcode field of an
- *   instruction and interprets it appropriately given the operand width.
- *   Handles AddRegFrm instructions.
- *
- * @param insn  - the instruction whose opcode field is to be read.
- * @param size  - The width (in bytes) of the register being specified.
- *                1 means AL and friends, 2 means AX, 4 means EAX, and 8 means
- *                RAX.
- * @return      - 0 on success; nonzero otherwise.
- */
 static int readOpcodeRegister(struct InternalInstruction *insn, uint8_t size)
 {
 	if (size == 0)
@@ -1962,15 +1542,6 @@ static int readOpcodeRegister(struct InternalInstruction *insn, uint8_t size)
 	return 0;
 }
 
-/*
- * readImmediate - Consumes an immediate operand from an instruction, given the
- *   desired operand size.
- *
- * @param insn  - The instruction whose operand is to be read.
- * @param size  - The width (in bytes) of the operand.
- * @return      - 0 if the immediate was successfully consumed; nonzero
- *                otherwise.
- */
 static int readImmediate(struct InternalInstruction *insn, uint8_t size)
 {
 	uint8_t imm8;
@@ -1979,7 +1550,6 @@ static int readImmediate(struct InternalInstruction *insn, uint8_t size)
 	uint64_t imm64;
 
 	if (insn->numImmediatesConsumed == 2) {
-		// debug("Already consumed two immediates");
 		return -1;
 	}
 
@@ -2021,13 +1591,6 @@ static int readImmediate(struct InternalInstruction *insn, uint8_t size)
 	return 0;
 }
 
-/*
- * readVVVV - Consumes vvvv from an instruction if it has a VEX prefix.
- *
- * @param insn  - The instruction whose operand is to be read.
- * @return      - 0 if the vvvv was successfully consumed; nonzero
- *                otherwise.
- */
 static int readVVVV(struct InternalInstruction *insn)
 {
 	int vvvv;
@@ -2045,20 +1608,13 @@ static int readVVVV(struct InternalInstruction *insn)
 		return -1;
 
 	if (insn->mode != MODE_64BIT)
-		vvvv &= 0xf; // Can only clear bit 4. Bit 3 must be cleared later.
+		vvvv &= 0xf;            
 
 	insn->vvvv = (Reg)vvvv;
 
 	return 0;
 }
 
-/*
- * readMaskRegister - Reads an mask register from the opcode field of an
- *   instruction.
- *
- * @param insn    - The instruction whose opcode field is to be read.
- * @return        - 0 on success; nonzero otherwise.
- */
 static int readMaskRegister(struct InternalInstruction *insn)
 {
 	if (insn->vectorExtensionType != TYPE_EVEX)
@@ -2070,21 +1626,12 @@ static int readMaskRegister(struct InternalInstruction *insn)
 	return 0;
 }
 
-/*
- * readOperands - Consults the specifier for an instruction and consumes all
- *   operands for that instruction, interpreting them as it goes.
- *
- * @param insn  - The instruction whose operands are to be read and interpreted.
- * @return      - 0 if all operands could be read; nonzero otherwise.
- */
 static int readOperands(struct InternalInstruction *insn)
 {
 	int hasVVVV, needVVVV;
 	int sawRegImm = 0;
 	int i;
 
-	/* If non-zero vvvv specified, need to make sure one of the operands
-	   uses it. */
 	hasVVVV = !readVVVV(insn);
 	needVVVV = hasVVVV && (insn->vvvv != 0);
 
@@ -2098,34 +1645,28 @@ static int readOperands(struct InternalInstruction *insn)
 			break;
 
 CASE_ENCODING_VSIB:
-			// VSIB can use the V2 bit so check only the other bits.
 			if (needVVVV)
 				needVVVV = hasVVVV & ((insn->vvvv & 0xf) != 0);
 
 			if (readModRM(insn))
 				return -1;
 
-			// Reject if SIB wasn't used.
 			if (insn->eaBase != EA_BASE_sib &&
 			    insn->eaBase != EA_BASE_sib64)
 				return -1;
 
-			// If sibIndex was set to SIB_INDEX_NONE, index offset is 4.
 			if (insn->sibIndex == SIB_INDEX_NONE)
 				insn->sibIndex =
 					(SIBIndex)(insn->sibIndexBase + 4);
 
-			// If EVEX.v2 is set this is one of the 16-31 registers.
 			if (insn->vectorExtensionType == TYPE_EVEX &&
 			    insn->mode == MODE_64BIT &&
 			    v2FromEVEX4of4(insn->vectorExtensionPrefix[3]))
 				insn->sibIndex =
 					(SIBIndex)(insn->sibIndex + 16);
 
-			// Adjust the index register to the correct size.
 			switch (op->type) {
 			default:
-				// debug("Unhandled VSIB index type");
 				return -1;
 			case TYPE_MVSIBX:
 				insn->sibIndex =
@@ -2147,7 +1688,6 @@ CASE_ENCODING_VSIB:
 				break;
 			}
 
-			// Apply the AVX512 compressed displacement scaling factor.
 			if (op->encoding != ENCODING_REG &&
 			    insn->eaDisplacement == EA_DISP_8)
 				insn->displacement *=
@@ -2162,7 +1702,6 @@ CASE_ENCODING_RM:
 			if (fixupReg(insn, op))
 				return -1;
 
-			// Apply the AVX512 compressed displacement scaling factor.
 			if (op->encoding != ENCODING_REG &&
 			    insn->eaDisplacement == EA_DISP_8)
 				insn->displacement *=
@@ -2171,8 +1710,6 @@ CASE_ENCODING_RM:
 
 		case ENCODING_IB:
 			if (sawRegImm) {
-				/* Saw a register immediate so don't read again and instead split the
-					   previous immediate.  FIXME: This is a hack. */
 				insn->immediates[insn->numImmediatesConsumed] =
 					insn->immediates
 						[insn->numImmediatesConsumed -
@@ -2210,9 +1747,6 @@ CASE_ENCODING_RM:
 		case ENCODING_Ia:
 			if (readImmediate(insn, insn->addressSize))
 				return -1;
-			/* Direct memory-offset (moffset) immediate will get mapped
-				   to memory operand later. We want the encoding info to
-				   reflect that as well. */
 			insn->displacementOffset = insn->immediateOffset;
 			insn->consumedDisplacement = true;
 			insn->displacementSize = insn->immediateSize;
@@ -2263,7 +1797,7 @@ CASE_ENCODING_RM:
 				return -1;
 
 			needVVVV =
-				0; /* Mark that we have found a VVVV operand. */
+				0;          
 
 			if (insn->mode != MODE_64BIT)
 				insn->vvvv = (Reg)(insn->vvvv & 0x7);
@@ -2281,39 +1815,30 @@ CASE_ENCODING_RM:
 			break;
 
 		default:
-			// dbgprintf(insn, "Encountered an operand with an unknown encoding.");
 			return -1;
 		}
 	}
 
-	/* If we didn't find ENCODING_VVVV operand, but non-zero vvvv present, fail */
 	if (needVVVV)
 		return -1;
 
 	return 0;
 }
 
-// return True if instruction is illegal to use with prefixes
-// This also check & fix the isPrefixNN when a prefix is irrelevant.
 static bool checkPrefix(struct InternalInstruction *insn)
 {
-	// LOCK prefix
 	if (insn->hasLockPrefix) {
 		switch (insn->instructionID) {
 		default:
-			// invalid LOCK
 			return true;
 
-		// nop dword [rax]
 		case X86_NOOPL:
 
-		// DEC
 		case X86_DEC16m:
 		case X86_DEC32m:
 		case X86_DEC64m:
 		case X86_DEC8m:
 
-		// ADC
 		case X86_ADC16mi:
 		case X86_ADC16mi8:
 		case X86_ADC16mr:
@@ -2331,7 +1856,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_ADC32rm:
 		case X86_ADC64rm:
 
-		// ADD
 		case X86_ADD16mi:
 		case X86_ADD16mi8:
 		case X86_ADD16mr:
@@ -2349,7 +1873,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_ADD32rm:
 		case X86_ADD64rm:
 
-		// AND
 		case X86_AND16mi:
 		case X86_AND16mi8:
 		case X86_AND16mr:
@@ -2367,7 +1890,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_AND32rm:
 		case X86_AND64rm:
 
-		// BTC
 		case X86_BTC16mi8:
 		case X86_BTC16mr:
 		case X86_BTC32mi8:
@@ -2375,7 +1897,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_BTC64mi8:
 		case X86_BTC64mr:
 
-		// BTR
 		case X86_BTR16mi8:
 		case X86_BTR16mr:
 		case X86_BTR32mi8:
@@ -2383,7 +1904,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_BTR64mi8:
 		case X86_BTR64mr:
 
-		// BTS
 		case X86_BTS16mi8:
 		case X86_BTS16mr:
 		case X86_BTS32mi8:
@@ -2391,7 +1911,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_BTS64mi8:
 		case X86_BTS64mr:
 
-		// CMPXCHG
 		case X86_CMPXCHG16B:
 		case X86_CMPXCHG16rm:
 		case X86_CMPXCHG32rm:
@@ -2399,25 +1918,21 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_CMPXCHG8rm:
 		case X86_CMPXCHG8B:
 
-		// INC
 		case X86_INC16m:
 		case X86_INC32m:
 		case X86_INC64m:
 		case X86_INC8m:
 
-		// NEG
 		case X86_NEG16m:
 		case X86_NEG32m:
 		case X86_NEG64m:
 		case X86_NEG8m:
 
-		// NOT
 		case X86_NOT16m:
 		case X86_NOT32m:
 		case X86_NOT64m:
 		case X86_NOT8m:
 
-		// OR
 		case X86_OR16mi:
 		case X86_OR16mi8:
 		case X86_OR16mr:
@@ -2435,7 +1950,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_OR32rm:
 		case X86_OR64rm:
 
-		// SBB
 		case X86_SBB16mi:
 		case X86_SBB16mi8:
 		case X86_SBB16mr:
@@ -2449,7 +1963,6 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_SBB8mi8:
 		case X86_SBB8mr:
 
-		// SUB
 		case X86_SUB16mi:
 		case X86_SUB16mi8:
 		case X86_SUB16mr:
@@ -2467,19 +1980,16 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_SUB32rm:
 		case X86_SUB64rm:
 
-		// XADD
 		case X86_XADD16rm:
 		case X86_XADD32rm:
 		case X86_XADD64rm:
 		case X86_XADD8rm:
 
-		// XCHG
 		case X86_XCHG16rm:
 		case X86_XCHG32rm:
 		case X86_XCHG64rm:
 		case X86_XCHG8rm:
 
-		// XOR
 		case X86_XOR16mi:
 		case X86_XOR16mi8:
 		case X86_XOR16mr:
@@ -2497,40 +2007,21 @@ static bool checkPrefix(struct InternalInstruction *insn)
 		case X86_XOR32rm:
 		case X86_XOR64rm:
 
-			// this instruction can be used with LOCK prefix
 			return false;
 		}
 	}
 
 #if 0
-	// REPNE prefix
 	if (insn->repeatPrefix) {
-		// 0xf2 can be a part of instruction encoding, but not really a prefix.
-		// In such a case, clear it.
 		if (insn->twoByteEscape == 0x0f) {
 			insn->prefix0 = 0;
 		}
 	}
 #endif
 
-	// no invalid prefixes
 	return false;
 }
 
-/*
- * decodeInstruction - Reads and interprets a full instruction provided by the
- *   user.
- *
- * @param insn      - A pointer to the instruction to be populated.  Must be
- *                    pre-allocated.
- * @param reader    - The function to be used to read the instruction's bytes.
- * @param readerArg - A generic argument to be passed to the reader to store
- *                    any internal state.
- * @param startLoc  - The address (in the reader's address space) of the first
- *                    byte in the instruction.
- * @param mode      - Capstone mode flags.
- * @return          - 0 if instruction is valid; nonzero if not.
- */
 int decodeInstruction(struct InternalInstruction *insn, byteReader_t reader,
 		      const void *readerArg, uint64_t startLoc, cs_mode mode)
 {
@@ -2552,7 +2043,6 @@ int decodeInstruction(struct InternalInstruction *insn, byteReader_t reader,
 
 	insn->length = (size_t)(insn->readerCursor - insn->startLocation);
 
-	// instruction length must be <= 15 to be valid
 	if (insn->length > 15)
 		return -1;
 

@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Dang Hoang Vu <danghvu@gmail.com> 2013 */
 #include "pch.h"
 
 #ifdef CAPSTONE_HAS_X86
@@ -24,7 +22,6 @@ cs_err X86_global_init(cs_struct *ud)
 
 	X86_init(mri);
 
-	// by default, we use Intel syntax
 	ud->printer = X86_Intel_printInst;
 	ud->syntax = CS_OPT_SYNTAX_INTEL;
 	ud->printer_info = mri;
@@ -70,7 +67,6 @@ cs_err X86_option(cs_struct *handle, cs_opt_type type, size_t value)
 	case CS_OPT_SYNTAX:
 		switch (value) {
 		default:
-			// wrong syntax value
 			handle->errnum = CS_ERR_OPTION;
 			return CS_ERR_OPTION;
 
@@ -91,11 +87,9 @@ cs_err X86_option(cs_struct *handle, cs_opt_type type, size_t value)
 			handle->syntax = CS_OPT_SYNTAX_ATT;
 			break;
 #elif !defined(CAPSTONE_DIET) && defined(CAPSTONE_X86_ATT_DISABLE)
-			// ATT syntax is unsupported
 			handle->errnum = CS_ERR_X86_ATT;
 			return CS_ERR_X86_ATT;
 #else
-			// this is irrelevant in CAPSTONE_DIET mode
 			handle->errnum = CS_ERR_DIET;
 			return CS_ERR_DIET;
 #endif

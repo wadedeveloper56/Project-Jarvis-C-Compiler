@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 
 #ifdef CAPSTONE_HAS_X86
@@ -23,13 +21,13 @@
 const uint64_t arch_masks[9] = {
 	0,
 	0xff,
-	0xffff, // 16bit
+	0xffff,  
 	0,
-	0xffffffff, // 32bit
+	0xffffffff,  
 	0,
 	0,
 	0,
-	0xffffffffffffffffLL // 64bit
+	0xffffffffffffffffLL  
 };
 
 static const x86_reg sib_base_map[] = { X86_REG_INVALID,
@@ -38,9 +36,6 @@ static const x86_reg sib_base_map[] = { X86_REG_INVALID,
 #undef ENTRY
 };
 
-// Fill-ins to make the compiler happy.  These constants are never actually
-// assigned; they are just filler to make an automatically-generated switch
-// statement work.
 enum {
 	X86_REG_BX_SI = 500,
 	X86_REG_BX_DI = 501,
@@ -207,504 +202,502 @@ static const name_map reg_name_maps[] = {
 };
 #endif
 
-// register size in non-64bit mode
 const uint8_t regsize_map_32[] = {
-	0, // 	{ X86_REG_INVALID, NULL },
-	1, // { X86_REG_AH, "ah" },
-	1, // { X86_REG_AL, "al" },
-	2, // { X86_REG_AX, "ax" },
-	1, // { X86_REG_BH, "bh" },
-	1, // { X86_REG_BL, "bl" },
-	2, // { X86_REG_BP, "bp" },
-	1, // { X86_REG_BPL, "bpl" },
-	2, // { X86_REG_BX, "bx" },
-	1, // { X86_REG_CH, "ch" },
-	1, // { X86_REG_CL, "cl" },
-	2, // { X86_REG_CS, "cs" },
-	2, // { X86_REG_CX, "cx" },
-	1, // { X86_REG_DH, "dh" },
-	2, // { X86_REG_DI, "di" },
-	1, // { X86_REG_DIL, "dil" },
-	1, // { X86_REG_DL, "dl" },
-	2, // { X86_REG_DS, "ds" },
-	2, // { X86_REG_DX, "dx" },
-	4, // { X86_REG_EAX, "eax" },
-	4, // { X86_REG_EBP, "ebp" },
-	4, // { X86_REG_EBX, "ebx" },
-	4, // { X86_REG_ECX, "ecx" },
-	4, // { X86_REG_EDI, "edi" },
-	4, // { X86_REG_EDX, "edx" },
-	4, // { X86_REG_EFLAGS, "flags" },
-	4, // { X86_REG_EIP, "eip" },
-	4, // { X86_REG_EIZ, "eiz" },
-	2, // { X86_REG_ES, "es" },
-	4, // { X86_REG_ESI, "esi" },
-	4, // { X86_REG_ESP, "esp" },
-	10, // { X86_REG_FPSW, "fpsw" },
-	2, // { X86_REG_FS, "fs" },
-	2, // { X86_REG_GS, "gs" },
-	2, // { X86_REG_IP, "ip" },
-	8, // { X86_REG_RAX, "rax" },
-	8, // { X86_REG_RBP, "rbp" },
-	8, // { X86_REG_RBX, "rbx" },
-	8, // { X86_REG_RCX, "rcx" },
-	8, // { X86_REG_RDI, "rdi" },
-	8, // { X86_REG_RDX, "rdx" },
-	8, // { X86_REG_RIP, "rip" },
-	8, // { X86_REG_RIZ, "riz" },
-	8, // { X86_REG_RSI, "rsi" },
-	8, // { X86_REG_RSP, "rsp" },
-	2, // { X86_REG_SI, "si" },
-	1, // { X86_REG_SIL, "sil" },
-	2, // { X86_REG_SP, "sp" },
-	1, // { X86_REG_SPL, "spl" },
-	2, // { X86_REG_SS, "ss" },
-	4, // { X86_REG_CR0, "cr0" },
-	4, // { X86_REG_CR1, "cr1" },
-	4, // { X86_REG_CR2, "cr2" },
-	4, // { X86_REG_CR3, "cr3" },
-	4, // { X86_REG_CR4, "cr4" },
-	8, // { X86_REG_CR5, "cr5" },
-	8, // { X86_REG_CR6, "cr6" },
-	8, // { X86_REG_CR7, "cr7" },
-	8, // { X86_REG_CR8, "cr8" },
-	8, // { X86_REG_CR9, "cr9" },
-	8, // { X86_REG_CR10, "cr10" },
-	8, // { X86_REG_CR11, "cr11" },
-	8, // { X86_REG_CR12, "cr12" },
-	8, // { X86_REG_CR13, "cr13" },
-	8, // { X86_REG_CR14, "cr14" },
-	8, // { X86_REG_CR15, "cr15" },
-	4, // { X86_REG_DR0, "dr0" },
-	4, // { X86_REG_DR1, "dr1" },
-	4, // { X86_REG_DR2, "dr2" },
-	4, // { X86_REG_DR3, "dr3" },
-	4, // { X86_REG_DR4, "dr4" },
-	4, // { X86_REG_DR5, "dr5" },
-	4, // { X86_REG_DR6, "dr6" },
-	4, // { X86_REG_DR7, "dr7" },
-	4, // { X86_REG_DR8, "dr8" },
-	4, // { X86_REG_DR9, "dr9" },
-	4, // { X86_REG_DR10, "dr10" },
-	4, // { X86_REG_DR11, "dr11" },
-	4, // { X86_REG_DR12, "dr12" },
-	4, // { X86_REG_DR13, "dr13" },
-	4, // { X86_REG_DR14, "dr14" },
-	4, // { X86_REG_DR15, "dr15" },
-	10, // { X86_REG_FP0, "fp0" },
-	10, // { X86_REG_FP1, "fp1" },
-	10, // { X86_REG_FP2, "fp2" },
-	10, // { X86_REG_FP3, "fp3" },
-	10, // { X86_REG_FP4, "fp4" },
-	10, // { X86_REG_FP5, "fp5" },
-	10, // { X86_REG_FP6, "fp6" },
-	10, // { X86_REG_FP7, "fp7" },
-	2, // { X86_REG_K0, "k0" },
-	2, // { X86_REG_K1, "k1" },
-	2, // { X86_REG_K2, "k2" },
-	2, // { X86_REG_K3, "k3" },
-	2, // { X86_REG_K4, "k4" },
-	2, // { X86_REG_K5, "k5" },
-	2, // { X86_REG_K6, "k6" },
-	2, // { X86_REG_K7, "k7" },
-	8, // { X86_REG_MM0, "mm0" },
-	8, // { X86_REG_MM1, "mm1" },
-	8, // { X86_REG_MM2, "mm2" },
-	8, // { X86_REG_MM3, "mm3" },
-	8, // { X86_REG_MM4, "mm4" },
-	8, // { X86_REG_MM5, "mm5" },
-	8, // { X86_REG_MM6, "mm6" },
-	8, // { X86_REG_MM7, "mm7" },
-	8, // { X86_REG_R8, "r8" },
-	8, // { X86_REG_R9, "r9" },
-	8, // { X86_REG_R10, "r10" },
-	8, // { X86_REG_R11, "r11" },
-	8, // { X86_REG_R12, "r12" },
-	8, // { X86_REG_R13, "r13" },
-	8, // { X86_REG_R14, "r14" },
-	8, // { X86_REG_R15, "r15" },
-	10, // { X86_REG_ST0, "st0" },
-	10, // { X86_REG_ST1, "st1" },
-	10, // { X86_REG_ST2, "st2" },
-	10, // { X86_REG_ST3, "st3" },
-	10, // { X86_REG_ST4, "st4" },
-	10, // { X86_REG_ST5, "st5" },
-	10, // { X86_REG_ST6, "st6" },
-	10, // { X86_REG_ST7, "st7" },
-	16, // { X86_REG_XMM0, "xmm0" },
-	16, // { X86_REG_XMM1, "xmm1" },
-	16, // { X86_REG_XMM2, "xmm2" },
-	16, // { X86_REG_XMM3, "xmm3" },
-	16, // { X86_REG_XMM4, "xmm4" },
-	16, // { X86_REG_XMM5, "xmm5" },
-	16, // { X86_REG_XMM6, "xmm6" },
-	16, // { X86_REG_XMM7, "xmm7" },
-	16, // { X86_REG_XMM8, "xmm8" },
-	16, // { X86_REG_XMM9, "xmm9" },
-	16, // { X86_REG_XMM10, "xmm10" },
-	16, // { X86_REG_XMM11, "xmm11" },
-	16, // { X86_REG_XMM12, "xmm12" },
-	16, // { X86_REG_XMM13, "xmm13" },
-	16, // { X86_REG_XMM14, "xmm14" },
-	16, // { X86_REG_XMM15, "xmm15" },
-	16, // { X86_REG_XMM16, "xmm16" },
-	16, // { X86_REG_XMM17, "xmm17" },
-	16, // { X86_REG_XMM18, "xmm18" },
-	16, // { X86_REG_XMM19, "xmm19" },
-	16, // { X86_REG_XMM20, "xmm20" },
-	16, // { X86_REG_XMM21, "xmm21" },
-	16, // { X86_REG_XMM22, "xmm22" },
-	16, // { X86_REG_XMM23, "xmm23" },
-	16, // { X86_REG_XMM24, "xmm24" },
-	16, // { X86_REG_XMM25, "xmm25" },
-	16, // { X86_REG_XMM26, "xmm26" },
-	16, // { X86_REG_XMM27, "xmm27" },
-	16, // { X86_REG_XMM28, "xmm28" },
-	16, // { X86_REG_XMM29, "xmm29" },
-	16, // { X86_REG_XMM30, "xmm30" },
-	16, // { X86_REG_XMM31, "xmm31" },
-	32, // { X86_REG_YMM0, "ymm0" },
-	32, // { X86_REG_YMM1, "ymm1" },
-	32, // { X86_REG_YMM2, "ymm2" },
-	32, // { X86_REG_YMM3, "ymm3" },
-	32, // { X86_REG_YMM4, "ymm4" },
-	32, // { X86_REG_YMM5, "ymm5" },
-	32, // { X86_REG_YMM6, "ymm6" },
-	32, // { X86_REG_YMM7, "ymm7" },
-	32, // { X86_REG_YMM8, "ymm8" },
-	32, // { X86_REG_YMM9, "ymm9" },
-	32, // { X86_REG_YMM10, "ymm10" },
-	32, // { X86_REG_YMM11, "ymm11" },
-	32, // { X86_REG_YMM12, "ymm12" },
-	32, // { X86_REG_YMM13, "ymm13" },
-	32, // { X86_REG_YMM14, "ymm14" },
-	32, // { X86_REG_YMM15, "ymm15" },
-	32, // { X86_REG_YMM16, "ymm16" },
-	32, // { X86_REG_YMM17, "ymm17" },
-	32, // { X86_REG_YMM18, "ymm18" },
-	32, // { X86_REG_YMM19, "ymm19" },
-	32, // { X86_REG_YMM20, "ymm20" },
-	32, // { X86_REG_YMM21, "ymm21" },
-	32, // { X86_REG_YMM22, "ymm22" },
-	32, // { X86_REG_YMM23, "ymm23" },
-	32, // { X86_REG_YMM24, "ymm24" },
-	32, // { X86_REG_YMM25, "ymm25" },
-	32, // { X86_REG_YMM26, "ymm26" },
-	32, // { X86_REG_YMM27, "ymm27" },
-	32, // { X86_REG_YMM28, "ymm28" },
-	32, // { X86_REG_YMM29, "ymm29" },
-	32, // { X86_REG_YMM30, "ymm30" },
-	32, // { X86_REG_YMM31, "ymm31" },
-	64, // { X86_REG_ZMM0, "zmm0" },
-	64, // { X86_REG_ZMM1, "zmm1" },
-	64, // { X86_REG_ZMM2, "zmm2" },
-	64, // { X86_REG_ZMM3, "zmm3" },
-	64, // { X86_REG_ZMM4, "zmm4" },
-	64, // { X86_REG_ZMM5, "zmm5" },
-	64, // { X86_REG_ZMM6, "zmm6" },
-	64, // { X86_REG_ZMM7, "zmm7" },
-	64, // { X86_REG_ZMM8, "zmm8" },
-	64, // { X86_REG_ZMM9, "zmm9" },
-	64, // { X86_REG_ZMM10, "zmm10" },
-	64, // { X86_REG_ZMM11, "zmm11" },
-	64, // { X86_REG_ZMM12, "zmm12" },
-	64, // { X86_REG_ZMM13, "zmm13" },
-	64, // { X86_REG_ZMM14, "zmm14" },
-	64, // { X86_REG_ZMM15, "zmm15" },
-	64, // { X86_REG_ZMM16, "zmm16" },
-	64, // { X86_REG_ZMM17, "zmm17" },
-	64, // { X86_REG_ZMM18, "zmm18" },
-	64, // { X86_REG_ZMM19, "zmm19" },
-	64, // { X86_REG_ZMM20, "zmm20" },
-	64, // { X86_REG_ZMM21, "zmm21" },
-	64, // { X86_REG_ZMM22, "zmm22" },
-	64, // { X86_REG_ZMM23, "zmm23" },
-	64, // { X86_REG_ZMM24, "zmm24" },
-	64, // { X86_REG_ZMM25, "zmm25" },
-	64, // { X86_REG_ZMM26, "zmm26" },
-	64, // { X86_REG_ZMM27, "zmm27" },
-	64, // { X86_REG_ZMM28, "zmm28" },
-	64, // { X86_REG_ZMM29, "zmm29" },
-	64, // { X86_REG_ZMM30, "zmm30" },
-	64, // { X86_REG_ZMM31, "zmm31" },
-	1, // { X86_REG_R8B, "r8b" },
-	1, // { X86_REG_R9B, "r9b" },
-	1, // { X86_REG_R10B, "r10b" },
-	1, // { X86_REG_R11B, "r11b" },
-	1, // { X86_REG_R12B, "r12b" },
-	1, // { X86_REG_R13B, "r13b" },
-	1, // { X86_REG_R14B, "r14b" },
-	1, // { X86_REG_R15B, "r15b" },
-	4, // { X86_REG_R8D, "r8d" },
-	4, // { X86_REG_R9D, "r9d" },
-	4, // { X86_REG_R10D, "r10d" },
-	4, // { X86_REG_R11D, "r11d" },
-	4, // { X86_REG_R12D, "r12d" },
-	4, // { X86_REG_R13D, "r13d" },
-	4, // { X86_REG_R14D, "r14d" },
-	4, // { X86_REG_R15D, "r15d" },
-	2, // { X86_REG_R8W, "r8w" },
-	2, // { X86_REG_R9W, "r9w" },
-	2, // { X86_REG_R10W, "r10w" },
-	2, // { X86_REG_R11W, "r11w" },
-	2, // { X86_REG_R12W, "r12w" },
-	2, // { X86_REG_R13W, "r13w" },
-	2, // { X86_REG_R14W, "r14w" },
-	2, // { X86_REG_R15W, "r15w" },
-	16, // { X86_REG_BND0, "bnd0" },
-	16, // { X86_REG_BND1, "bnd0" },
-	16, // { X86_REG_BND2, "bnd0" },
-	16, // { X86_REG_BND3, "bnd0" },
+	0,  	   
+	1,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	2,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	2,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	2,     
+	4,     
+	4,     
+	10,     
+	2,     
+	2,     
+	2,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	2,     
+	1,     
+	2,     
+	1,     
+	2,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	16,     
+	16,     
+	16,     
+	16,     
 };
 
-// register size in 64bit mode
 const uint8_t regsize_map_64[] = {
-	0, // 	{ X86_REG_INVALID, NULL },
-	1, // { X86_REG_AH, "ah" },
-	1, // { X86_REG_AL, "al" },
-	2, // { X86_REG_AX, "ax" },
-	1, // { X86_REG_BH, "bh" },
-	1, // { X86_REG_BL, "bl" },
-	2, // { X86_REG_BP, "bp" },
-	1, // { X86_REG_BPL, "bpl" },
-	2, // { X86_REG_BX, "bx" },
-	1, // { X86_REG_CH, "ch" },
-	1, // { X86_REG_CL, "cl" },
-	2, // { X86_REG_CS, "cs" },
-	2, // { X86_REG_CX, "cx" },
-	1, // { X86_REG_DH, "dh" },
-	2, // { X86_REG_DI, "di" },
-	1, // { X86_REG_DIL, "dil" },
-	1, // { X86_REG_DL, "dl" },
-	2, // { X86_REG_DS, "ds" },
-	2, // { X86_REG_DX, "dx" },
-	4, // { X86_REG_EAX, "eax" },
-	4, // { X86_REG_EBP, "ebp" },
-	4, // { X86_REG_EBX, "ebx" },
-	4, // { X86_REG_ECX, "ecx" },
-	4, // { X86_REG_EDI, "edi" },
-	4, // { X86_REG_EDX, "edx" },
-	8, // { X86_REG_EFLAGS, "flags" },
-	4, // { X86_REG_EIP, "eip" },
-	4, // { X86_REG_EIZ, "eiz" },
-	2, // { X86_REG_ES, "es" },
-	4, // { X86_REG_ESI, "esi" },
-	4, // { X86_REG_ESP, "esp" },
-	10, // { X86_REG_FPSW, "fpsw" },
-	2, // { X86_REG_FS, "fs" },
-	2, // { X86_REG_GS, "gs" },
-	2, // { X86_REG_IP, "ip" },
-	8, // { X86_REG_RAX, "rax" },
-	8, // { X86_REG_RBP, "rbp" },
-	8, // { X86_REG_RBX, "rbx" },
-	8, // { X86_REG_RCX, "rcx" },
-	8, // { X86_REG_RDI, "rdi" },
-	8, // { X86_REG_RDX, "rdx" },
-	8, // { X86_REG_RIP, "rip" },
-	8, // { X86_REG_RIZ, "riz" },
-	8, // { X86_REG_RSI, "rsi" },
-	8, // { X86_REG_RSP, "rsp" },
-	2, // { X86_REG_SI, "si" },
-	1, // { X86_REG_SIL, "sil" },
-	2, // { X86_REG_SP, "sp" },
-	1, // { X86_REG_SPL, "spl" },
-	2, // { X86_REG_SS, "ss" },
-	8, // { X86_REG_CR0, "cr0" },
-	8, // { X86_REG_CR1, "cr1" },
-	8, // { X86_REG_CR2, "cr2" },
-	8, // { X86_REG_CR3, "cr3" },
-	8, // { X86_REG_CR4, "cr4" },
-	8, // { X86_REG_CR5, "cr5" },
-	8, // { X86_REG_CR6, "cr6" },
-	8, // { X86_REG_CR7, "cr7" },
-	8, // { X86_REG_CR8, "cr8" },
-	8, // { X86_REG_CR9, "cr9" },
-	8, // { X86_REG_CR10, "cr10" },
-	8, // { X86_REG_CR11, "cr11" },
-	8, // { X86_REG_CR12, "cr12" },
-	8, // { X86_REG_CR13, "cr13" },
-	8, // { X86_REG_CR14, "cr14" },
-	8, // { X86_REG_CR15, "cr15" },
-	8, // { X86_REG_DR0, "dr0" },
-	8, // { X86_REG_DR1, "dr1" },
-	8, // { X86_REG_DR2, "dr2" },
-	8, // { X86_REG_DR3, "dr3" },
-	8, // { X86_REG_DR4, "dr4" },
-	8, // { X86_REG_DR5, "dr5" },
-	8, // { X86_REG_DR6, "dr6" },
-	8, // { X86_REG_DR7, "dr7" },
-	8, // { X86_REG_DR8, "dr8" },
-	8, // { X86_REG_DR9, "dr9" },
-	8, // { X86_REG_DR10, "dr10" },
-	8, // { X86_REG_DR11, "dr11" },
-	8, // { X86_REG_DR12, "dr12" },
-	8, // { X86_REG_DR13, "dr13" },
-	8, // { X86_REG_DR14, "dr14" },
-	8, // { X86_REG_DR15, "dr15" },
-	10, // { X86_REG_FP0, "fp0" },
-	10, // { X86_REG_FP1, "fp1" },
-	10, // { X86_REG_FP2, "fp2" },
-	10, // { X86_REG_FP3, "fp3" },
-	10, // { X86_REG_FP4, "fp4" },
-	10, // { X86_REG_FP5, "fp5" },
-	10, // { X86_REG_FP6, "fp6" },
-	10, // { X86_REG_FP7, "fp7" },
-	2, // { X86_REG_K0, "k0" },
-	2, // { X86_REG_K1, "k1" },
-	2, // { X86_REG_K2, "k2" },
-	2, // { X86_REG_K3, "k3" },
-	2, // { X86_REG_K4, "k4" },
-	2, // { X86_REG_K5, "k5" },
-	2, // { X86_REG_K6, "k6" },
-	2, // { X86_REG_K7, "k7" },
-	8, // { X86_REG_MM0, "mm0" },
-	8, // { X86_REG_MM1, "mm1" },
-	8, // { X86_REG_MM2, "mm2" },
-	8, // { X86_REG_MM3, "mm3" },
-	8, // { X86_REG_MM4, "mm4" },
-	8, // { X86_REG_MM5, "mm5" },
-	8, // { X86_REG_MM6, "mm6" },
-	8, // { X86_REG_MM7, "mm7" },
-	8, // { X86_REG_R8, "r8" },
-	8, // { X86_REG_R9, "r9" },
-	8, // { X86_REG_R10, "r10" },
-	8, // { X86_REG_R11, "r11" },
-	8, // { X86_REG_R12, "r12" },
-	8, // { X86_REG_R13, "r13" },
-	8, // { X86_REG_R14, "r14" },
-	8, // { X86_REG_R15, "r15" },
-	10, // { X86_REG_ST0, "st0" },
-	10, // { X86_REG_ST1, "st1" },
-	10, // { X86_REG_ST2, "st2" },
-	10, // { X86_REG_ST3, "st3" },
-	10, // { X86_REG_ST4, "st4" },
-	10, // { X86_REG_ST5, "st5" },
-	10, // { X86_REG_ST6, "st6" },
-	10, // { X86_REG_ST7, "st7" },
-	16, // { X86_REG_XMM0, "xmm0" },
-	16, // { X86_REG_XMM1, "xmm1" },
-	16, // { X86_REG_XMM2, "xmm2" },
-	16, // { X86_REG_XMM3, "xmm3" },
-	16, // { X86_REG_XMM4, "xmm4" },
-	16, // { X86_REG_XMM5, "xmm5" },
-	16, // { X86_REG_XMM6, "xmm6" },
-	16, // { X86_REG_XMM7, "xmm7" },
-	16, // { X86_REG_XMM8, "xmm8" },
-	16, // { X86_REG_XMM9, "xmm9" },
-	16, // { X86_REG_XMM10, "xmm10" },
-	16, // { X86_REG_XMM11, "xmm11" },
-	16, // { X86_REG_XMM12, "xmm12" },
-	16, // { X86_REG_XMM13, "xmm13" },
-	16, // { X86_REG_XMM14, "xmm14" },
-	16, // { X86_REG_XMM15, "xmm15" },
-	16, // { X86_REG_XMM16, "xmm16" },
-	16, // { X86_REG_XMM17, "xmm17" },
-	16, // { X86_REG_XMM18, "xmm18" },
-	16, // { X86_REG_XMM19, "xmm19" },
-	16, // { X86_REG_XMM20, "xmm20" },
-	16, // { X86_REG_XMM21, "xmm21" },
-	16, // { X86_REG_XMM22, "xmm22" },
-	16, // { X86_REG_XMM23, "xmm23" },
-	16, // { X86_REG_XMM24, "xmm24" },
-	16, // { X86_REG_XMM25, "xmm25" },
-	16, // { X86_REG_XMM26, "xmm26" },
-	16, // { X86_REG_XMM27, "xmm27" },
-	16, // { X86_REG_XMM28, "xmm28" },
-	16, // { X86_REG_XMM29, "xmm29" },
-	16, // { X86_REG_XMM30, "xmm30" },
-	16, // { X86_REG_XMM31, "xmm31" },
-	32, // { X86_REG_YMM0, "ymm0" },
-	32, // { X86_REG_YMM1, "ymm1" },
-	32, // { X86_REG_YMM2, "ymm2" },
-	32, // { X86_REG_YMM3, "ymm3" },
-	32, // { X86_REG_YMM4, "ymm4" },
-	32, // { X86_REG_YMM5, "ymm5" },
-	32, // { X86_REG_YMM6, "ymm6" },
-	32, // { X86_REG_YMM7, "ymm7" },
-	32, // { X86_REG_YMM8, "ymm8" },
-	32, // { X86_REG_YMM9, "ymm9" },
-	32, // { X86_REG_YMM10, "ymm10" },
-	32, // { X86_REG_YMM11, "ymm11" },
-	32, // { X86_REG_YMM12, "ymm12" },
-	32, // { X86_REG_YMM13, "ymm13" },
-	32, // { X86_REG_YMM14, "ymm14" },
-	32, // { X86_REG_YMM15, "ymm15" },
-	32, // { X86_REG_YMM16, "ymm16" },
-	32, // { X86_REG_YMM17, "ymm17" },
-	32, // { X86_REG_YMM18, "ymm18" },
-	32, // { X86_REG_YMM19, "ymm19" },
-	32, // { X86_REG_YMM20, "ymm20" },
-	32, // { X86_REG_YMM21, "ymm21" },
-	32, // { X86_REG_YMM22, "ymm22" },
-	32, // { X86_REG_YMM23, "ymm23" },
-	32, // { X86_REG_YMM24, "ymm24" },
-	32, // { X86_REG_YMM25, "ymm25" },
-	32, // { X86_REG_YMM26, "ymm26" },
-	32, // { X86_REG_YMM27, "ymm27" },
-	32, // { X86_REG_YMM28, "ymm28" },
-	32, // { X86_REG_YMM29, "ymm29" },
-	32, // { X86_REG_YMM30, "ymm30" },
-	32, // { X86_REG_YMM31, "ymm31" },
-	64, // { X86_REG_ZMM0, "zmm0" },
-	64, // { X86_REG_ZMM1, "zmm1" },
-	64, // { X86_REG_ZMM2, "zmm2" },
-	64, // { X86_REG_ZMM3, "zmm3" },
-	64, // { X86_REG_ZMM4, "zmm4" },
-	64, // { X86_REG_ZMM5, "zmm5" },
-	64, // { X86_REG_ZMM6, "zmm6" },
-	64, // { X86_REG_ZMM7, "zmm7" },
-	64, // { X86_REG_ZMM8, "zmm8" },
-	64, // { X86_REG_ZMM9, "zmm9" },
-	64, // { X86_REG_ZMM10, "zmm10" },
-	64, // { X86_REG_ZMM11, "zmm11" },
-	64, // { X86_REG_ZMM12, "zmm12" },
-	64, // { X86_REG_ZMM13, "zmm13" },
-	64, // { X86_REG_ZMM14, "zmm14" },
-	64, // { X86_REG_ZMM15, "zmm15" },
-	64, // { X86_REG_ZMM16, "zmm16" },
-	64, // { X86_REG_ZMM17, "zmm17" },
-	64, // { X86_REG_ZMM18, "zmm18" },
-	64, // { X86_REG_ZMM19, "zmm19" },
-	64, // { X86_REG_ZMM20, "zmm20" },
-	64, // { X86_REG_ZMM21, "zmm21" },
-	64, // { X86_REG_ZMM22, "zmm22" },
-	64, // { X86_REG_ZMM23, "zmm23" },
-	64, // { X86_REG_ZMM24, "zmm24" },
-	64, // { X86_REG_ZMM25, "zmm25" },
-	64, // { X86_REG_ZMM26, "zmm26" },
-	64, // { X86_REG_ZMM27, "zmm27" },
-	64, // { X86_REG_ZMM28, "zmm28" },
-	64, // { X86_REG_ZMM29, "zmm29" },
-	64, // { X86_REG_ZMM30, "zmm30" },
-	64, // { X86_REG_ZMM31, "zmm31" },
-	1, // { X86_REG_R8B, "r8b" },
-	1, // { X86_REG_R9B, "r9b" },
-	1, // { X86_REG_R10B, "r10b" },
-	1, // { X86_REG_R11B, "r11b" },
-	1, // { X86_REG_R12B, "r12b" },
-	1, // { X86_REG_R13B, "r13b" },
-	1, // { X86_REG_R14B, "r14b" },
-	1, // { X86_REG_R15B, "r15b" },
-	4, // { X86_REG_R8D, "r8d" },
-	4, // { X86_REG_R9D, "r9d" },
-	4, // { X86_REG_R10D, "r10d" },
-	4, // { X86_REG_R11D, "r11d" },
-	4, // { X86_REG_R12D, "r12d" },
-	4, // { X86_REG_R13D, "r13d" },
-	4, // { X86_REG_R14D, "r14d" },
-	4, // { X86_REG_R15D, "r15d" },
-	2, // { X86_REG_R8W, "r8w" },
-	2, // { X86_REG_R9W, "r9w" },
-	2, // { X86_REG_R10W, "r10w" },
-	2, // { X86_REG_R11W, "r11w" },
-	2, // { X86_REG_R12W, "r12w" },
-	2, // { X86_REG_R13W, "r13w" },
-	2, // { X86_REG_R14W, "r14w" },
-	2, // { X86_REG_R15W, "r15w" },
-	16, // { X86_REG_BND0, "bnd0" },
-	16, // { X86_REG_BND1, "bnd0" },
-	16, // { X86_REG_BND2, "bnd0" },
-	16, // { X86_REG_BND3, "bnd0" },
+	0,  	   
+	1,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	2,     
+	1,     
+	2,     
+	1,     
+	1,     
+	2,     
+	2,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	8,     
+	4,     
+	4,     
+	2,     
+	4,     
+	4,     
+	10,     
+	2,     
+	2,     
+	2,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	2,     
+	1,     
+	2,     
+	1,     
+	2,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	8,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	10,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	16,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	32,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	64,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	1,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	4,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	2,     
+	16,     
+	16,     
+	16,     
+	16,     
 };
 
 const char *X86_reg_name(csh handle, unsigned int reg)
@@ -730,7 +723,7 @@ const char *X86_reg_name(csh handle, unsigned int reg)
 
 #ifndef CAPSTONE_DIET
 static const char *const insn_name_maps[] = {
-	NULL, // X86_INS_INVALID
+	NULL,  
 #ifndef CAPSTONE_X86_REDUCE
 #include "X86MappingInsnName.inc"
 #else
@@ -739,7 +732,6 @@ static const char *const insn_name_maps[] = {
 };
 #endif
 
-// NOTE: insn_name_maps[] is sorted in order
 const char *X86_insn_name(csh handle, unsigned int id)
 {
 #ifndef CAPSTONE_DIET
@@ -754,7 +746,6 @@ const char *X86_insn_name(csh handle, unsigned int id)
 
 #ifndef CAPSTONE_DIET
 static const name_map group_name_maps[] = {
-	// generic groups
 	{ X86_GRP_INVALID, NULL },
 	{ X86_GRP_JUMP, "jump" },
 	{ X86_GRP_CALL, "call" },
@@ -764,7 +755,6 @@ static const name_map group_name_maps[] = {
 	{ X86_GRP_PRIVILEGE, "privilege" },
 	{ X86_GRP_BRANCH_RELATIVE, "branch_relative" },
 
-	// architecture-specific groups
 	{ X86_GRP_VM, "vm" },
 	{ X86_GRP_3DNOW, "3dnow" },
 	{ X86_GRP_AES, "aes" },
@@ -823,21 +813,18 @@ const char *X86_group_name(csh handle, unsigned int id)
 #ifdef CAPSTONE_X86_REDUCE
 #include "X86GenInstrInfo_reduce.inc"
 
-/// reduce x86 instructions
 const insn_map_x86 insns[] = {
 #include "X86MappingInsn_reduce.inc"
 };
 #else
 #include "X86GenInstrInfo.inc"
 
-/// full x86 instructions
 const insn_map_x86 insns[] = {
 #include "X86MappingInsn.inc"
 };
 #endif
 
 #ifndef CAPSTONE_DIET
-// in arr, replace r1 = r2
 static void arr_replace(uint16_t *arr, uint8_t max, x86_reg r1, x86_reg r2)
 {
 	uint8_t i;
@@ -851,18 +838,14 @@ static void arr_replace(uint16_t *arr, uint8_t max, x86_reg r1, x86_reg r2)
 }
 #endif
 
-// look for @id in @insns
-// return -1 if not found
 unsigned int find_insn(unsigned int id)
 {
-	// binary searching since the IDs are sorted in order
 	unsigned int left, right, m;
 	unsigned int max = ARR_SIZE(insns);
 
 	right = max - 1;
 
 	if (id < insns[0].id || id > insns[right].id)
-		// not found
 		return -1;
 
 	left = 0;
@@ -879,8 +862,6 @@ unsigned int find_insn(unsigned int id)
 			left = m + 1;
 	}
 
-	// not found
-	// printf("NOT FOUNDDDDDDDDDDDDDDD id = %u\n", id);
 	return -1;
 }
 
@@ -892,7 +873,6 @@ static inline unsigned int find_insn_h(cs_struct *h, unsigned int id)
 	return find_insn(id);
 }
 
-// given internal insn id, return public instruction info
 void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 {
 	unsigned int i = find_insn_h(h, id);
@@ -907,7 +887,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 			insn->detail->regs_read_count =
 				(uint8_t)count_positive(insns[i].regs_use);
 
-			// special cases when regs_write[] depends on arch
 			switch (id) {
 			default:
 				memcpy(insn->detail->regs_write,
@@ -959,7 +938,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 			case X86_INS_LOOP:
 			case X86_INS_LOOPE:
 			case X86_INS_LOOPNE:
-				// The instruction pointer register follows the mode.
 				switch (mode) {
 				default:
 					break;
@@ -984,8 +962,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 						X86_REG_EIP, X86_REG_RIP);
 					break;
 				}
-				// The loop counter register follows the effective address
-				// size, which a 0x67 address-size prefix can override.
 				if (insn->detail->x86.addr_size == 2) {
 					arr_replace(
 						insn->detail->regs_read,
@@ -1360,7 +1336,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 				(uint8_t)count_positive8(insns[i].groups);
 
 			if (insns[i].branch || insns[i].indirect_branch) {
-				// this insn also belongs to JUMP group. add JUMP group
 				insn->detail
 					->groups[insn->detail->groups_count] =
 					X86_GRP_JUMP;
@@ -1397,8 +1372,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 			case X86_OUT16ir:
 			case X86_OUT32ir:
 				if (insn->detail->x86.operands[0].imm == -78) {
-					// Writing to port 0xb2 causes an SMI on most platforms
-					// See: http://cs.gmu.edu/~tr-admin/papers/GMU-CS-TR-2011-8.pdf
 					insn->detail->groups
 						[insn->detail->groups_count] =
 						X86_GRP_INT;
@@ -1414,9 +1387,6 @@ void X86_get_insn_id(cs_struct *h, cs_insn *insn, unsigned int id)
 	}
 }
 
-// map special instructions with accumulate registers.
-// this is needed because LLVM embeds these register names into AsmStrs[],
-// but not separately in operands
 struct insn_reg {
 	uint16_t insn;
 	x86_reg reg;
@@ -1568,7 +1538,6 @@ static const struct insn_reg insn_regs_att[] = {
 };
 
 static const struct insn_reg insn_regs_att_extra[] = {
-	// dummy entry, to avoid empty array
 	{ 0, 0 },
 #ifndef CAPSTONE_X86_REDUCE
 	{ X86_ADD_FrST0, X86_REG_ST0, CS_AC_READ },
@@ -1613,27 +1582,27 @@ static const struct insn_reg insn_regs_intel[] = {
 	{ X86_LODSQ, X86_REG_RAX, CS_AC_WRITE },
 	{ X86_LODSW, X86_REG_AX, CS_AC_WRITE },
 	{ X86_MOV16ao16, X86_REG_AX,
-	  CS_AC_WRITE }, // 16-bit A1 1020                  // mov     ax, word ptr [0x2010]
+	  CS_AC_WRITE },                               
 	{ X86_MOV16ao32, X86_REG_AX,
-	  CS_AC_WRITE }, // 32-bit A1 10203040              // mov     ax, word ptr [0x40302010]
+	  CS_AC_WRITE },                           
 	{ X86_MOV16ao64, X86_REG_AX,
-	  CS_AC_WRITE }, // 64-bit 66 A1 1020304050607080   // movabs  ax, word ptr [0x8070605040302010]
+	  CS_AC_WRITE },              
 	{ X86_MOV32ao16, X86_REG_EAX,
-	  CS_AC_WRITE }, // 32-bit 67 A1 1020               // mov     eax, dword ptr [0x2010]
+	  CS_AC_WRITE },                             
 	{ X86_MOV32ao32, X86_REG_EAX,
-	  CS_AC_WRITE }, // 32-bit A1 10203040              // mov     eax, dword ptr [0x40302010]
+	  CS_AC_WRITE },                           
 	{ X86_MOV32ao64, X86_REG_EAX,
-	  CS_AC_WRITE }, // 64-bit A1 1020304050607080      // movabs  eax, dword ptr [0x8070605040302010]
+	  CS_AC_WRITE },                
 	{ X86_MOV64ao32, X86_REG_RAX,
-	  CS_AC_WRITE }, // 64-bit 48 8B04 10203040         // mov     rax, qword ptr [0x40302010]
+	  CS_AC_WRITE },                       
 	{ X86_MOV64ao64, X86_REG_RAX,
-	  CS_AC_WRITE }, // 64-bit 48 A1 1020304050607080   // movabs  rax, qword ptr [0x8070605040302010]
+	  CS_AC_WRITE },              
 	{ X86_MOV8ao16, X86_REG_AL,
-	  CS_AC_WRITE }, // 16-bit A0 1020                  // mov     al, byte ptr [0x2010]
+	  CS_AC_WRITE },                               
 	{ X86_MOV8ao32, X86_REG_AL,
-	  CS_AC_WRITE }, // 32-bit A0 10203040              // mov     al, byte ptr [0x40302010]
+	  CS_AC_WRITE },                           
 	{ X86_MOV8ao64, X86_REG_AL,
-	  CS_AC_WRITE }, // 64-bit 66 A0 1020304050607080   // movabs  al, byte ptr [0x8070605040302010]
+	  CS_AC_WRITE },              
 	{ X86_OR16i16, X86_REG_AX, CS_AC_WRITE | CS_AC_READ },
 	{ X86_OR32i32, X86_REG_EAX, CS_AC_WRITE | CS_AC_READ },
 	{ X86_OR64i32, X86_REG_RAX, CS_AC_WRITE | CS_AC_READ },
@@ -1690,7 +1659,6 @@ static const struct insn_reg insn_regs_intel[] = {
 };
 
 static const struct insn_reg insn_regs_intel_extra[] = {
-	// dummy entry, to avoid empty array
 	{ 0, 0, 0 },
 #ifndef CAPSTONE_X86_REDUCE
 	{ X86_CMOVBE_F, X86_REG_ST0, CS_AC_WRITE },
@@ -1701,8 +1669,6 @@ static const struct insn_reg insn_regs_intel_extra[] = {
 	{ X86_CMOVNE_F, X86_REG_ST0, CS_AC_WRITE },
 	{ X86_CMOVNP_F, X86_REG_ST0, CS_AC_WRITE },
 	{ X86_CMOVP_F, X86_REG_ST0, CS_AC_WRITE },
-	// { X86_COMP_FST0r, X86_REG_ST0, CS_AC_WRITE },
-	// { X86_COM_FST0r, X86_REG_ST0, CS_AC_WRITE },
 	{ X86_FNSTSW16r, X86_REG_AX, CS_AC_WRITE },
 	{ X86_SKINIT, X86_REG_EAX, CS_AC_WRITE },
 	{ X86_VMLOAD32, X86_REG_EAX, CS_AC_WRITE },
@@ -1735,7 +1701,6 @@ static int binary_search1(const struct insn_reg *insns, unsigned int max,
 	last = max - 1;
 
 	if (insns[0].insn > id || insns[last].insn < id) {
-		// not found
 		return -1;
 	}
 
@@ -1752,7 +1717,6 @@ static int binary_search1(const struct insn_reg *insns, unsigned int max,
 		}
 	}
 
-	// not found
 	return -1;
 }
 
@@ -1765,7 +1729,6 @@ static int binary_search2(const struct insn_reg2 *insns, unsigned int max,
 	last = max - 1;
 
 	if (insns[0].insn > id || insns[last].insn < id) {
-		// not found
 		return -1;
 	}
 
@@ -1782,7 +1745,6 @@ static int binary_search2(const struct insn_reg2 *insns, unsigned int max,
 		}
 	}
 
-	// not found
 	return -1;
 }
 
@@ -1851,9 +1813,6 @@ void X86_build_lookup_tables(cs_struct *h)
 	}
 }
 
-// return register of given instruction id
-// return 0 if not found
-// this is to handle instructions embedding accumulate registers into AsmStrs[]
 x86_reg X86_insn_reg_intel(unsigned int id, enum cs_ac_type *access)
 {
 	int i;
@@ -1875,7 +1834,6 @@ x86_reg X86_insn_reg_intel(unsigned int id, enum cs_ac_type *access)
 		return insn_regs_intel_extra[i].reg;
 	}
 
-	// not found
 	return 0;
 }
 
@@ -1908,7 +1866,6 @@ bool X86_insn_reg_intel2(unsigned int id, x86_reg *reg1,
 		return true;
 	}
 
-	// not found
 	return false;
 }
 
@@ -1931,7 +1888,6 @@ x86_reg X86_insn_reg_att(unsigned int id, enum cs_ac_type *access)
 		return insn_regs_att_extra[i].reg;
 	}
 
-	// not found
 	return 0;
 }
 
@@ -1948,7 +1904,6 @@ x86_reg X86_insn_reg_att_h(cs_struct *h, unsigned int id,
 	return X86_insn_reg_att(id, access);
 }
 
-// ATT just reuses Intel data, but with the order of registers reversed
 bool X86_insn_reg_att2(unsigned int id, x86_reg *reg1, enum cs_ac_type *access1,
 		       x86_reg *reg2, enum cs_ac_type *access2)
 {
@@ -1964,11 +1919,9 @@ bool X86_insn_reg_att2(unsigned int id, x86_reg *reg1, enum cs_ac_type *access1,
 		return true;
 	}
 
-	// not found
 	return false;
 }
 
-// given MCInst's id, find out if this insn is valid for REPNE prefix
 static bool valid_repne(cs_struct *h, unsigned int opcode)
 {
 	unsigned int id;
@@ -2014,30 +1967,27 @@ static bool valid_repne(cs_struct *h, unsigned int opcode)
 			return true;
 
 		case X86_INS_MOVSD:
-			if (opcode == X86_MOVSW) // REP MOVSB
+			if (opcode == X86_MOVSW)   
 				return true;
-			else if (opcode == X86_MOVSL) // REP MOVSD
+			else if (opcode == X86_MOVSL)   
 				return true;
 			return false;
 
 		case X86_INS_CMPSD:
-			if (opcode == X86_CMPSL) // REP CMPSD
+			if (opcode == X86_CMPSL)   
 				return true;
 			return false;
 
 		case X86_INS_SCASD:
-			if (opcode == X86_SCASL) // REP SCASD
+			if (opcode == X86_SCASL)   
 				return true;
 			return false;
 		}
 	}
 
-	// not found
 	return false;
 }
 
-// given MCInst's id, find out if this insn is valid for BND prefix
-// BND prefix is valid for CALL/JMP/RET
 #ifndef CAPSTONE_DIET
 static bool valid_bnd(cs_struct *h, unsigned int opcode)
 {
@@ -2078,12 +2028,10 @@ static bool valid_bnd(cs_struct *h, unsigned int opcode)
 		}
 	}
 
-	// not found
 	return false;
 }
 #endif
 
-// given MCInst's id, find out if this insn is valid for REP prefix
 static bool valid_rep(cs_struct *h, unsigned int opcode)
 {
 	unsigned int id;
@@ -2115,34 +2063,27 @@ static bool valid_rep(cs_struct *h, unsigned int opcode)
 		case X86_INS_OUTSD:
 			return true;
 
-		// following are some confused instructions, which have the same
-		// mnemonics in 128bit media instructions. Intel is horribly crazy!
 		case X86_INS_MOVSD:
-			if (opcode == X86_MOVSL) // REP MOVSD
+			if (opcode == X86_MOVSL)   
 				return true;
 			return false;
 
 		case X86_INS_LODSD:
-			if (opcode == X86_LODSL) // REP LODSD
+			if (opcode == X86_LODSL)   
 				return true;
 			return false;
 
 		case X86_INS_STOSD:
-			if (opcode == X86_STOSL) // REP STOSD
+			if (opcode == X86_STOSL)   
 				return true;
 			return false;
 		}
 	}
 
-	// not found
 	return false;
 }
 
 #ifndef CAPSTONE_DIET
-// given MCInst's id, find if this is a "repz ret" instruction
-// gcc generates "repz ret" (f3 c3) instructions in some cases as an
-// optimization for AMD platforms, see:
-// https://gcc.gnu.org/legacy-ml/gcc-patches/2003-05/msg02117.html
 static bool valid_ret_repz(cs_struct *h, unsigned int opcode)
 {
 	unsigned int id;
@@ -2153,12 +2094,10 @@ static bool valid_ret_repz(cs_struct *h, unsigned int opcode)
 		return id == X86_INS_RET;
 	}
 
-	// not found
 	return false;
 }
 #endif
 
-// given MCInst's id, find out if this insn is valid for REPE prefix
 static bool valid_repe(cs_struct *h, unsigned int opcode)
 {
 	unsigned int id;
@@ -2178,26 +2117,21 @@ static bool valid_repe(cs_struct *h, unsigned int opcode)
 		case X86_INS_SCASQ:
 			return true;
 
-		// following are some confused instructions, which have the same
-		// mnemonics in 128bit media instructions. Intel is horribly crazy!
 		case X86_INS_CMPSD:
-			if (opcode == X86_CMPSL) // REP CMPSD
+			if (opcode == X86_CMPSL)   
 				return true;
 			return false;
 
 		case X86_INS_SCASD:
-			if (opcode == X86_SCASL) // REP SCASD
+			if (opcode == X86_SCASL)   
 				return true;
 			return false;
 		}
 	}
 
-	// not found
 	return false;
 }
 
-// Given MCInst's id, find out if this insn is valid for NOTRACK prefix.
-// NOTRACK prefix is valid for CALL/JMP.
 static bool valid_notrack(cs_struct *h, unsigned int opcode)
 {
 	unsigned int id;
@@ -2213,12 +2147,10 @@ static bool valid_notrack(cs_struct *h, unsigned int opcode)
 		}
 	}
 
-	// not found
 	return false;
 }
 
 #ifndef CAPSTONE_DIET
-// add *CX register to regs_read[] & regs_write[]
 static void add_cx(MCInst *MI)
 {
 	if (MI->csh->detail_opt) {
@@ -2228,7 +2160,7 @@ static void add_cx(MCInst *MI)
 			cx = X86_REG_CX;
 		else if (x86_has_feature(MI->csh->mode, CS_MODE_32))
 			cx = X86_REG_ECX;
-		else // 64-bit
+		else  
 			cx = X86_REG_RCX;
 
 		MI->flat_insn->detail
@@ -2244,7 +2176,6 @@ static void add_cx(MCInst *MI)
 }
 #endif
 
-// return true if we patch the mnemonic
 bool X86_lockrep(MCInst *MI, SStream *O)
 {
 	unsigned int opcode;
@@ -2265,11 +2196,6 @@ bool X86_lockrep(MCInst *MI, SStream *O)
 
 	if (MI->xAcquireRelease) {
 		if (MI->x86Lock) {
-			// Force LOCK prefix as group 0 prefix for XACQUIRE and XRELEASE if a LOCK is also present.
-			// This is an arbitrary choice, since there are effectively two group 0 prefixes present.
-			// The Intel SDM is not clear on how we should interpret group 0 in this case. It states:
-			// "it is only useful to include up to one prefix code from each of the four groups"
-			// ...and then defines instructions where both an F2/F3 and F0 are useful anyway.
 			MI->x86_prefix[0] = 0xF0;
 		}
 	} else {
@@ -2283,7 +2209,6 @@ bool X86_lockrep(MCInst *MI, SStream *O)
 			} else if (valid_bnd(MI->csh, opcode)) {
 				SStream_concat(O, "bnd|");
 			} else {
-				// invalid prefix
 				MI->x86_prefix[0] = 0;
 			}
 #else
@@ -2304,7 +2229,6 @@ bool X86_lockrep(MCInst *MI, SStream *O)
 			} else if (valid_ret_repz(MI->csh, opcode)) {
 				SStream_concat(O, "repz|");
 			} else {
-				// invalid prefix
 				MI->x86_prefix[0] = 0;
 			}
 #else
@@ -2319,8 +2243,6 @@ bool X86_lockrep(MCInst *MI, SStream *O)
 		}
 	}
 
-	// LOCK and F2/F3 may both be present (for XACQUIRE/XRELEASE).
-	// There are also XRELEASEs that can be LOCKless.
 	if (MI->x86Lock) {
 		SStream_concat(O, "lock|");
 	}
@@ -2336,7 +2258,6 @@ bool X86_lockrep(MCInst *MI, SStream *O)
 		break;
 	}
 
-	// copy normalized prefix[] back to x86.prefix[]
 	if (MI->csh->detail_opt)
 		memcpy(MI->flat_insn->detail->x86.prefix, MI->x86_prefix,
 		       ARR_SIZE(MI->x86_prefix));
@@ -2372,7 +2293,6 @@ void op_addImm(MCInst *MI, int v)
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count]
 			.imm = v;
-		// if op_count > 0, then this operand's size is taken from the destination op
 		if (MI->csh->syntax != CS_OPT_SYNTAX_ATT) {
 			if (MI->flat_insn->detail->x86.op_count > 0)
 				MI->flat_insn->detail->x86
@@ -2423,11 +2343,9 @@ void op_addAvxRoundingMode(MCInst *MI, int v)
 	}
 }
 
-// below functions supply details to X86GenAsmWriter*.inc
 void op_addAvxZeroOpmask(MCInst *MI)
 {
 	if (MI->csh->detail_opt) {
-		// link with the previous operand
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count - 1]
 			.avx_zero_opmask = true;
@@ -2444,7 +2362,6 @@ void op_addAvxSae(MCInst *MI)
 void op_addAvxBroadcast(MCInst *MI, x86_avx_bcast v)
 {
 	if (MI->csh->detail_opt) {
-		// link with the previous operand
 		MI->flat_insn->detail->x86
 			.operands[MI->flat_insn->detail->x86.op_count - 1]
 			.avx_bcast = v;
@@ -2452,9 +2369,8 @@ void op_addAvxBroadcast(MCInst *MI, x86_avx_bcast v)
 }
 
 #ifndef CAPSTONE_DIET
-// map instruction to its characteristics
 typedef struct insn_op {
-	uint64_t flags; // how this instruction update EFLAGS(arithmetic instructions) of FPU FLAGS(for FPU instructions)
+	uint64_t flags;            
 	uint8_t access[6];
 } insn_op;
 
@@ -2466,7 +2382,6 @@ static const insn_op insn_ops[] = {
 #endif
 };
 
-// given internal insn id, return operand access info
 const uint8_t *X86_get_op_access(cs_struct *h, unsigned int id,
 				 uint64_t *eflags)
 {
@@ -2490,13 +2405,11 @@ void X86_reg_access(const cs_insn *insn, cs_regs regs_read,
 	read_count = insn->detail->regs_read_count;
 	write_count = insn->detail->regs_write_count;
 
-	// implicit registers
 	memcpy(regs_read, insn->detail->regs_read,
 	       read_count * sizeof(insn->detail->regs_read[0]));
 	memcpy(regs_write, insn->detail->regs_write,
 	       write_count * sizeof(insn->detail->regs_write[0]));
 
-	// explicit registers
 	for (i = 0; i < x86->op_count; i++) {
 		cs_x86_op *op = &(x86->operands[i]);
 		switch ((int)op->type) {
@@ -2513,7 +2426,6 @@ void X86_reg_access(const cs_insn *insn, cs_regs regs_read,
 			}
 			break;
 		case X86_OP_MEM:
-			// registers appeared in memory references always being read
 			if ((op->mem.segment != X86_REG_INVALID)) {
 				regs_read[read_count] = op->mem.segment;
 				read_count++;
@@ -2538,8 +2450,6 @@ void X86_reg_access(const cs_insn *insn, cs_regs regs_read,
 }
 #endif
 
-// map immediate size to instruction id
-// this array is sorted for binary searching
 static const struct size_id {
 	uint8_t enc_size;
 	uint8_t size;
@@ -2548,16 +2458,13 @@ static const struct size_id {
 #include "X86ImmSize.inc"
 };
 
-// given the instruction name, return the size of its immediate operand (or 0)
 uint8_t X86_immediate_size(unsigned int id, uint8_t *enc_size)
 {
-	// binary searching since the IDs are sorted in order
 	unsigned int left, right, m;
 
 	right = ARR_SIZE(x86_imm_size) - 1;
 
 	if (id < x86_imm_size[0].id || id > x86_imm_size[right].id)
-		// not found
 		return 0;
 
 	left = 0;
@@ -2580,25 +2487,20 @@ uint8_t X86_immediate_size(unsigned int id, uint8_t *enc_size)
 		}
 	}
 
-	// not found
 	return 0;
 }
 
 #define GET_REGINFO_ENUM
 #include "X86GenRegisterInfo.inc"
 
-// map internal register id to public register id
 static const struct register_map {
 	unsigned short id;
 	unsigned short pub_id;
 } reg_map[] = {
-	// first dummy map
 	{ 0, 0 },
 #include "X86MappingReg.inc"
 };
 
-// return 0 on invalid input, or public register ID otherwise
-// NOTE: reg_map is sorted in order of internal register
 unsigned short X86_register_map(unsigned short id)
 {
 	if (id < ARR_SIZE(reg_map))
@@ -2607,8 +2509,6 @@ unsigned short X86_register_map(unsigned short id)
 	return 0;
 }
 
-/// The post-printer function. Used to fixup flaws in the disassembly information
-/// of certain instructions.
 void X86_postprinter(csh handle, cs_insn *insn, SStream *mnem, MCInst *mci)
 {
 	if (!insn || !insn->detail) {
@@ -2618,7 +2518,6 @@ void X86_postprinter(csh handle, cs_insn *insn, SStream *mnem, MCInst *mci)
 	default:
 		break;
 	case X86_INS_RCL:
-		// Addmissing 1 immediate
 		if (insn->detail->x86.op_count > 1) {
 			return;
 		}

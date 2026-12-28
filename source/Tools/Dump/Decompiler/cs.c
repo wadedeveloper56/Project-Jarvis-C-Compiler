@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 
 #include "pch.h"
 #include "SStream.h"
@@ -23,7 +21,6 @@
 #include "windows\winkernel_mm.h"
 #endif
 
-// Issue #681: Windows kernel does not support formatting float point
 #if defined(_KERNEL_MODE) && !defined(CAPSTONE_DIET)
 #if defined(CAPSTONE_HAS_ARM) || defined(CAPSTONE_HAS_AARCH64) || \
 	defined(CAPSTONE_HAS_M68K)
@@ -40,56 +37,24 @@
 #undef CAPSTONE_STR
 #undef CAPSTONE_STR_INTERNAL
 #endif
-#endif // defined(_KERNEL_MODE) && !defined(CAPSTONE_DIET)
+#endif    
 
 #if !defined(CAPSTONE_HAS_OSXKERNEL) && !defined(CAPSTONE_DIET) && \
 	!defined(_KERNEL_MODE)
 #define INSN_CACHE_SIZE 32
 #else
-// reduce stack variable size for kernel/firmware
 #define INSN_CACHE_SIZE 8
 #endif
 
-// default SKIPDATA mnemonic
 #ifndef CAPSTONE_DIET
 #define SKIPDATA_MNEM ".byte"
-#else // No printing is available in diet mode
+#else        
 #define SKIPDATA_MNEM NULL
 #endif
-/*
-#include "arch/AArch64/AArch64Module.h"
-#include "arch/ARC/ARCModule.h"
-#include "arch/ARM/ARMModule.h"
-#include "arch/Alpha/AlphaModule.h"
-#include "arch/BPF/BPFModule.h"
-#include "arch/EVM/EVMModule.h"
-#include "arch/HPPA/HPPAModule.h"
-#include "arch/LoongArch/LoongArchModule.h"
-#include "arch/M680X/M680XModule.h"
-#include "arch/M68K/M68KModule.h"
-#include "arch/MOS65XX/MOS65XXModule.h"
-#include "arch/Mips/MipsModule.h"
-#include "arch/PowerPC/PPCModule.h"
-#include "arch/RISCV/RISCVModule.h"
-#include "arch/SH/SHModule.h"
-#include "arch/Sparc/SparcModule.h"
-#include "arch/SystemZ/SystemZModule.h"
-#include "arch/TMS320C64x/TMS320C64xModule.h"
-#include "arch/TriCore/TriCoreModule.h"
-#include "arch/WASM/WASMModule.h"
-*/
 #include "arch/X86/X86Module.h"
-/*
-#include "arch/XCore/XCoreModule.h"
-#include "arch/Xtensa/XtensaModule.h"
-*/
 typedef struct cs_arch_config {
-	// constructor initialization
 	cs_err (*arch_init)(cs_struct *);
-	// support cs_option()
 	cs_err (*arch_option)(cs_struct *, cs_opt_type, size_t value);
-	// bitmask for finding disallowed modes for an arch:
-	// to be called in cs_open()/cs_option()
 	cs_mode arch_disallowed_mode_mask;
 } cs_arch_config;
 
@@ -402,7 +367,6 @@ static const cs_arch_config arch_configs[MAX_ARCH] = {
 #endif
 };
 
-// bitmask of enabled architectures
 static const uint32_t all_arch = 0
 #ifdef CAPSTONE_HAS_ARM
 				 | (1 << CS_ARCH_ARM)
@@ -478,7 +442,6 @@ static const uint32_t all_arch = 0
 
 #if defined(CAPSTONE_USE_SYS_DYN_MEM)
 #if !defined(CAPSTONE_HAS_OSXKERNEL) && !defined(_KERNEL_MODE)
-// default
 cs_malloc_t cs_mem_malloc = malloc;
 cs_calloc_t cs_mem_calloc = calloc;
 cs_realloc_t cs_mem_realloc = realloc;
@@ -487,17 +450,15 @@ cs_free_t cs_mem_free = free;
 cs_vsnprintf_t cs_vsnprintf = _vsnprintf;
 #else
 cs_vsnprintf_t cs_vsnprintf = vsnprintf;
-#endif // defined(_WIN32_WCE)
+#endif  
 
 #elif defined(_KERNEL_MODE)
-// Windows driver
 cs_malloc_t cs_mem_malloc = cs_winkernel_malloc;
 cs_calloc_t cs_mem_calloc = cs_winkernel_calloc;
 cs_realloc_t cs_mem_realloc = cs_winkernel_realloc;
 cs_free_t cs_mem_free = cs_winkernel_free;
 cs_vsnprintf_t cs_vsnprintf = cs_winkernel_vsnprintf;
 #else
-// OSX kernel
 extern void *kern_os_malloc(size_t size);
 extern void kern_os_free(void *addr);
 extern void *kern_os_realloc(void *addr, size_t nsize);
@@ -506,9 +467,9 @@ static void *cs_kern_os_calloc(size_t num, size_t size)
 {
 	size_t alloc = num * size;
 	if (num && size != alloc / num) {
-		return NULL; // overflow check
+		return NULL;   
 	}
-	return kern_os_malloc(alloc); // malloc bzeroes the buffer
+	return kern_os_malloc(alloc);     
 }
 
 cs_malloc_t cs_mem_malloc = kern_os_malloc;
@@ -516,16 +477,15 @@ cs_calloc_t cs_mem_calloc = cs_kern_os_calloc;
 cs_realloc_t cs_mem_realloc = kern_os_realloc;
 cs_free_t cs_mem_free = kern_os_free;
 cs_vsnprintf_t cs_vsnprintf = vsnprintf;
-#endif // !defined(CAPSTONE_HAS_OSXKERNEL) && !defined(_KERNEL_MODE)
+#endif      
 #else
-// User-defined
 cs_malloc_t cs_mem_malloc = NULL;
 cs_calloc_t cs_mem_calloc = NULL;
 cs_realloc_t cs_mem_realloc = NULL;
 cs_free_t cs_mem_free = NULL;
 cs_vsnprintf_t cs_vsnprintf = NULL;
 
-#endif // defined(CAPSTONE_USE_SYS_DYN_MEM)
+#endif  
 
 CAPSTONE_EXPORT
 unsigned int CAPSTONE_API cs_version(int *major, int *minor)
@@ -748,7 +708,6 @@ bool CAPSTONE_API cs_support(int query)
 #endif
 	}
 
-	// unsupported query
 	return false;
 }
 
@@ -810,8 +769,6 @@ cs_err CAPSTONE_API cs_open(cs_arch arch, cs_mode mode, csh *handle)
 	struct cs_struct *ud = NULL;
 
 	if (!cs_mem_is_setup()) {
-		// Error: before cs_open(), dynamic memory management must be initialized
-		// with cs_option(CS_OPT_MEM)
 		err = CS_ERR_MEMSETUP;
 		goto fail;
 	}
@@ -821,7 +778,6 @@ cs_err CAPSTONE_API cs_open(cs_arch arch, cs_mode mode, csh *handle)
 		goto fail;
 	}
 
-	// verify if requested mode is valid
 	if (mode & arch_configs[arch].arch_disallowed_mode_mask) {
 		err = CS_ERR_MODE;
 		goto fail;
@@ -836,11 +792,9 @@ cs_err CAPSTONE_API cs_open(cs_arch arch, cs_mode mode, csh *handle)
 	ud->errnum = CS_ERR_OK;
 	ud->arch = arch;
 	ud->mode = mode;
-	// by default, do not break instruction into details
 	ud->detail_opt = CS_OPT_OFF;
 	ud->PrintBranchImmAsAddress = true;
 
-	// default skipdata setup
 	ud->skipdata_setup.mnemonic = SKIPDATA_MNEM;
 
 	if ((err = arch_configs[ud->arch].arch_init(ud)))
@@ -867,7 +821,6 @@ cs_err CAPSTONE_API cs_close(csh *handle)
 	struct insn_mnem *next = NULL, *tmp = NULL;
 
 	if (*handle == 0)
-		// invalid handle
 		return CS_ERR_CSH;
 
 	ud = (struct cs_struct *)(*handle);
@@ -875,7 +828,6 @@ cs_err CAPSTONE_API cs_close(csh *handle)
 	if (ud->printer_info)
 		cs_mem_free(ud->printer_info);
 
-	// free the linked list of customized mnemonic
 	tmp = ud->mnem_list;
 	while (tmp) {
 		next = tmp->next;
@@ -890,16 +842,11 @@ cs_err CAPSTONE_API cs_close(csh *handle)
 	memset(ud, 0, sizeof(*ud));
 	cs_mem_free(ud);
 
-	// invalidate this handle by ZERO out its value.
-	// this is to make sure it is unusable after cs_close()
 	*handle = 0;
 
 	return CS_ERR_OK;
 }
 
-/// replace str1 in target with str2; target starts with str1
-/// output is put into result (which is array of char with size CS_MNEMONIC_SIZE)
-/// return 0 on success, -1 on failure
 #ifndef CAPSTONE_DIET
 static int str_replace(char *result, char *target, const char *str1, char *str2)
 {
@@ -909,10 +856,7 @@ static int str_replace(char *result, char *target, const char *str1, char *str2)
 		return -1;
 	}
 
-	// only perform replacement if the output fits into result
 	if (target_len - str1_len + strlen(str2) <= CS_MNEMONIC_SIZE - 1) {
-		// copy str2 to beginning of result
-		// skip str1 - already replaced by str2
 		snprintf(result, CS_MNEMONIC_SIZE, "%s%s", str2,
 			 target + str1_len);
 
@@ -922,7 +866,6 @@ static int str_replace(char *result, char *target, const char *str1, char *str2)
 }
 #endif
 
-// fill insn with mnemonic & operands info
 static void fill_insn(struct cs_struct *handle, cs_insn *insn, SStream *OS,
 		      MCInst *mci, PostPrinter_t postprinter,
 		      const uint8_t *code)
@@ -933,17 +876,13 @@ static void fill_insn(struct cs_struct *handle, cs_insn *insn, SStream *OS,
 	SStream_trimls(OS);
 	uint16_t copy_size = MIN(sizeof(insn->bytes), insn->size);
 
-	// fill the instruction bytes.
-	// we might skip some redundant bytes in front in the case of X86
 	memcpy(insn->bytes, code + insn->size - copy_size, copy_size);
 	insn->op_str[0] = '\0';
 	insn->size = copy_size;
 
-	// alias instruction might have ID saved in OpcodePub
 	if (MCInst_getOpcodePub(mci))
 		insn->id = MCInst_getOpcodePub(mci);
 
-	// post printer handles some corner cases (hacky)
 	if (postprinter)
 		postprinter((csh)handle, insn, OS, mci);
 
@@ -953,11 +892,10 @@ static void fill_insn(struct cs_struct *handle, cs_insn *insn, SStream *OS,
 	SStream_extract_mnem_opstr(OS, insn->mnemonic, sizeof(insn->mnemonic),
 				   insn->op_str, sizeof(insn->op_str));
 	for (sp = insn->mnemonic; *sp; sp++) {
-		if (*sp == '|') // lock|rep prefix for x86
+		if (*sp == '|')     
 			*sp = ' ';
 	}
 
-	// we might have customized mnemonic
 	if (handle->mnem_list) {
 		struct insn_mnem *tmp = handle->mnem_list;
 		while (tmp) {
@@ -968,7 +906,6 @@ static void fill_insn(struct cs_struct *handle, cs_insn *insn, SStream *OS,
 						 cs_insn_name((csh)handle,
 							      insn->id),
 						 tmp->insn.mnemonic)) {
-					// copy result to mnemonic
 					CS_ASSERT_RET(sizeof(insn->mnemonic) ==
 						      sizeof(str));
 					(void)memcpy(insn->mnemonic, str,
@@ -985,81 +922,55 @@ static void fill_insn(struct cs_struct *handle, cs_insn *insn, SStream *OS,
 #endif
 }
 
-// how many bytes will we skip when encountering data (CS_OPT_SKIPDATA)?
-// this very much depends on instruction alignment requirement of each arch.
 static uint8_t skipdata_size(cs_struct *handle)
 {
 	switch (handle->arch) {
 	default:
-		// should never reach
 		return (uint8_t)-1;
 	case CS_ARCH_ARM:
-		// skip 2 bytes on Thumb mode.
 		if (handle->mode & CS_MODE_THUMB)
 			return 2;
-		// otherwise, skip 4 bytes
 		return 4;
 	case CS_ARCH_AARCH64:
 	case CS_ARCH_MIPS:
 	case CS_ARCH_PPC:
 	case CS_ARCH_SPARC:
-		// skip 4 bytes
 		return 4;
 	case CS_ARCH_SYSTEMZ:
-		// SystemZ instruction's length can be 2, 4 or 6 bytes,
-		// so we just skip 2 bytes
 		return 2;
 	case CS_ARCH_X86:
-		// X86 has no restriction on instruction alignment
 		return 1;
 	case CS_ARCH_XCORE:
-		// XCore instruction's length can be 2 or 4 bytes,
-		// so we just skip 2 bytes
 		return 2;
 	case CS_ARCH_M68K:
-		// M68K has 2 bytes instruction alignment but contain multibyte instruction so we skip 2 bytes
 		return 2;
 	case CS_ARCH_TMS320C64X:
-		// TMS320C64x alignment is 4.
 		return 4;
 	case CS_ARCH_M680X:
-		// M680X alignment is 1.
 		return 1;
 	case CS_ARCH_EVM:
-		// EVM alignment is 1.
 		return 1;
 	case CS_ARCH_WASM:
-		//WASM alignment is 1
 		return 1;
 	case CS_ARCH_MOS65XX:
-		// MOS65XX alignment is 1.
 		return 1;
 	case CS_ARCH_BPF:
-		// both classic and extended BPF have alignment 8.
 		return 8;
 	case CS_ARCH_RISCV:
-		// special compress mode
 		if (handle->mode & CS_MODE_RISCV_C)
 			return 2;
 		return 4;
 	case CS_ARCH_SH:
 		return 2;
 	case CS_ARCH_TRICORE:
-		// TriCore instruction's length can be 2 or 4 bytes,
-		// so we just skip 2 bytes
 		return 2;
 	case CS_ARCH_ALPHA:
-		// Alpha alignment is 4.
 		return 4;
 	case CS_ARCH_HPPA:
-		// Hppa alignment is 4.
 		return 4;
 	case CS_ARCH_LOONGARCH:
-		// LoongArch alignment is 4.
 		return 4;
 	case CS_ARCH_ARC:
-		// ARC instruction's length can be 2, 4, 6 or 8 bytes,
-		// therefore, skip 2 bytes
 		return 2;
 	}
 }
@@ -1070,8 +981,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 	struct cs_struct *handle;
 	cs_opt_mnem *opt;
 
-	// cs_option() can be called with NULL handle just for CS_OPT_MEM
-	// This is supposed to be executed before all other APIs (even cs_open())
 	if (type == CS_OPT_MEM) {
 		cs_opt_mem *mem = (cs_opt_mem *)value;
 
@@ -1104,7 +1013,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 		handle->skipdata = (value == CS_OPT_ON);
 		if (handle->skipdata) {
 			if (handle->skipdata_size == 0) {
-				// set the default skipdata size
 				handle->skipdata_size = skipdata_size(handle);
 			}
 		}
@@ -1125,12 +1033,9 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 			if (opt->mnemonic) {
 				struct insn_mnem *tmp;
 
-				// add new instruction, or replace existing instruction
-				// 1. find if we already had this insn in the linked list
 				tmp = handle->mnem_list;
 				while (tmp) {
 					if (tmp->insn.id == opt->id) {
-						// found this instruction, so replace its mnemonic
 						(void)strncpy(
 							tmp->insn.mnemonic,
 							opt->mnemonic,
@@ -1145,7 +1050,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 					tmp = tmp->next;
 				}
 
-				// 2. add this instruction if we have not had it yet
 				if (!tmp) {
 					tmp = cs_mem_malloc(sizeof(*tmp));
 					if (!tmp) {
@@ -1160,7 +1064,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 					tmp->insn.mnemonic
 						[sizeof(tmp->insn.mnemonic) - 1] =
 						'\0';
-					// this new instruction is heading the list
 					tmp->next = handle->mnem_list;
 					handle->mnem_list = tmp;
 				}
@@ -1168,15 +1071,11 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 			} else {
 				struct insn_mnem *prev, *tmp;
 
-				// we want to delete an existing instruction
-				// iterate the list to find the instruction to remove it
 				tmp = handle->mnem_list;
 				prev = tmp;
 				while (tmp) {
 					if (tmp->insn.id == opt->id) {
-						// delete this instruction
 						if (tmp == prev) {
-							// head of the list
 							handle->mnem_list =
 								tmp->next;
 						} else {
@@ -1193,7 +1092,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 		return CS_ERR_OK;
 
 	case CS_OPT_MODE:
-		// verify if requested mode is valid
 		if (value &
 		    arch_configs[handle->arch].arch_disallowed_mode_mask) {
 			return CS_ERR_OPTION;
@@ -1211,7 +1109,6 @@ cs_err CAPSTONE_API cs_option(csh ud, cs_opt_type type, uintptr_t value)
 	return arch_configs[handle->arch].arch_option(handle, type, value);
 }
 
-// generate @op_str for data instruction of SKIPDATA
 #ifndef CAPSTONE_DIET
 static void skipdata_opstr(char *opstr, const uint8_t *buffer, size_t size)
 {
@@ -1247,8 +1144,6 @@ static void skipdata_opstr(char *opstr, const uint8_t *buffer, size_t size)
 }
 #endif
 
-// dynamically allocate memory to contain disasm insn
-// NOTE: caller must free() the allocated memory itself to avoid memory leaking
 CAPSTONE_EXPORT
 size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 			      uint64_t offset, size_t count, cs_insn **insn)
@@ -1257,15 +1152,15 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 	MCInst mci;
 	uint16_t insn_size;
 	size_t c = 0, i;
-	unsigned int f = 0; // index of the next instruction in the cache
-	cs_insn *insn_cache; // cache contains disassembled instructions
+	unsigned int f = 0;         
+	cs_insn *insn_cache;     
 	void *total = NULL;
 	size_t total_size =
-		0; // total size of output buffer containing all insns
+		0;         
 	bool r;
 	void *tmp;
 	size_t skipdata_bytes;
-	uint64_t offset_org; // save all the original info of the buffer
+	uint64_t offset_org;         
 	size_t size_org;
 	const uint8_t *buffer_org;
 	unsigned int cache_size = INSN_CACHE_SIZE;
@@ -1273,8 +1168,6 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 
 	handle = (struct cs_struct *)(uintptr_t)ud;
 	if (!handle) {
-		// FIXME: how to handle this case:
-		// handle->errnum = CS_ERR_HANDLE;
 		return 0;
 	}
 
@@ -1285,7 +1178,6 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 		cache_size = (unsigned int)count;
 #endif
 
-	// save the original offset for SKIPDATA
 	buffer_org = buffer;
 	offset_org = offset;
 	size_org = size;
@@ -1293,7 +1185,6 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 	total_size = sizeof(cs_insn) * cache_size;
 	total = cs_mem_calloc(sizeof(cs_insn), cache_size);
 	if (total == NULL) {
-		// insufficient memory
 		handle->errnum = CS_ERR_MEM;
 		return 0;
 	}
@@ -1304,11 +1195,9 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 		MCInst_Init(&mci, handle->arch);
 		mci.csh = handle;
 
-		// relative branches need to know the address & size of current insn
 		mci.address = offset;
 
 		if (handle->detail_opt) {
-			// allocate memory for @detail pointer
 			insn_cache->detail =
 				cs_mem_calloc(1, sizeof(cs_detail));
 			if (!insn_cache->detail) {
@@ -1326,11 +1215,9 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 			insn_cache->detail = NULL;
 		}
 
-		// save all the information for non-detailed mode
 		mci.flat_insn = insn_cache;
 		mci.flat_insn->address = offset;
 #ifdef CAPSTONE_DIET
-		// zero out mnemonic & op_str
 		mci.flat_insn->mnemonic[0] = '\0';
 		mci.flat_insn->op_str[0] = '\0';
 #endif
@@ -1343,7 +1230,6 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 
 			mci.flat_insn->size = insn_size;
 
-			// map internal instruction opcode to public insn ID
 
 			handle->insn_id(handle, insn_cache, mci.Opcode);
 
@@ -1352,22 +1238,17 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 			fill_insn(handle, insn_cache, &ss, &mci,
 				  handle->post_printer, buffer);
 
-			// adjust for pseudo opcode (X86)
 			if (handle->arch == CS_ARCH_X86 &&
 			    insn_cache->id != X86_INS_VCMP)
 				insn_cache->id += mci.popcode_adjust;
 
 			next_offset = insn_size;
 		} else {
-			// encounter a broken instruction
 
-			// free memory of @detail pointer
 			if (handle->detail_opt) {
 				cs_mem_free(insn_cache->detail);
 			}
 
-			// if there is no request to skip data, or remaining data is too small,
-			// then bail out
 			if (!handle->skipdata || handle->skipdata_size > size)
 				break;
 
@@ -1377,17 +1258,13 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 					(size_t)(offset - offset_org),
 					handle->skipdata_setup.user_data);
 				if (skipdata_bytes > size)
-					// remaining data is not enough
 					break;
 
 				if (!skipdata_bytes)
-					// user requested not to skip data, so bail out
 					break;
 			} else
 				skipdata_bytes = handle->skipdata_size;
 
-			// we have to skip some amount of data, depending on arch & mode
-			// invalid ID for this "data" instruction
 			insn_cache->id = 0;
 			insn_cache->address = offset;
 			insn_cache->size = (uint16_t)MIN(
@@ -1409,22 +1286,18 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 			next_offset = skipdata_bytes;
 		}
 
-		// one more instruction entering the cache
 		f++;
 
-		// one more instruction disassembled
 		c++;
 		if (count > 0 && c == count)
-			// already got requested number of instructions
 			break;
 
 		if (f == cache_size) {
-			// full cache, so expand the cache to contain incoming insns
-			cache_size = cache_size * 8 / 5; // * 1.6 ~ golden ratio
+			cache_size = cache_size * 8 / 5;          
 			size_t old_total_size = total_size;
 			total_size += (sizeof(cs_insn) * cache_size);
 			tmp = cs_mem_realloc(total, total_size);
-			if (tmp == NULL) { // insufficient memory
+			if (tmp == NULL) {   
 				if (handle->detail_opt) {
 					insn_cache = (cs_insn *)total;
 					for (i = 0; i < c; i++, insn_cache++)
@@ -1436,17 +1309,13 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 				handle->errnum = CS_ERR_MEM;
 				return 0;
 			}
-			// Zero reallocated memory to prevent
-			// access to uninitialized memory down the line.
 			memset(((uint8_t *)tmp) + old_total_size, 0,
 			       total_size - old_total_size);
 
 			total = tmp;
-			// continue to fill in the cache after the last instruction
 			insn_cache = (cs_insn *)((char *)total +
 						 sizeof(cs_insn) * c);
 
-			// reset f back to 0, so we fill in the cache from beginning
 			f = 0;
 		} else
 			insn_cache++;
@@ -1457,16 +1326,13 @@ size_t CAPSTONE_API cs_disasm(csh ud, const uint8_t *buffer, size_t size,
 	}
 
 	if (!c) {
-		// we did not disassemble any instruction
 		cs_mem_free(total);
 		total = NULL;
 	} else if (f != cache_size) {
-		// total did not fully use the last cache, so downsize it
 		tmp = cs_mem_realloc(total,
 				     total_size - (cache_size - f) *
 							  sizeof(*insn_cache));
-		if (tmp == NULL) { // insufficient memory
-			// free all detail pointers
+		if (tmp == NULL) {   
 			if (handle->detail_opt) {
 				insn_cache = (cs_insn *)total;
 				for (i = 0; i < c; i++, insn_cache++)
@@ -1493,11 +1359,9 @@ void CAPSTONE_API cs_free(cs_insn *insn, size_t count)
 {
 	size_t i;
 
-	// free all detail pointers
 	for (i = 0; i < count; i++)
 		cs_mem_free(insn[i].detail);
 
-	// then free pointer to cs_insn array
 	cs_mem_free(insn);
 }
 
@@ -1509,14 +1373,12 @@ cs_insn *CAPSTONE_API cs_malloc(csh ud)
 
 	insn = cs_mem_malloc(sizeof(cs_insn));
 	if (!insn) {
-		// insufficient memory
 		handle->errnum = CS_ERR_MEM;
 		return NULL;
 	} else {
 		if (handle->detail_opt) {
-			// allocate memory for @detail pointer
 			insn->detail = cs_mem_malloc(sizeof(cs_detail));
-			if (insn->detail == NULL) { // insufficient memory
+			if (insn->detail == NULL) {   
 				cs_mem_free(insn);
 				handle->errnum = CS_ERR_MEM;
 				return NULL;
@@ -1528,7 +1390,6 @@ cs_insn *CAPSTONE_API cs_malloc(csh ud)
 	return insn;
 }
 
-// iterator for instruction "single-stepping"
 CAPSTONE_EXPORT
 bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 				 uint64_t *address, cs_insn *insn)
@@ -1551,14 +1412,11 @@ bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 	MCInst_Init(&mci, handle->arch);
 	mci.csh = handle;
 
-	// relative branches need to know the address & size of current insn
 	mci.address = *address;
 
-	// save all the information for non-detailed mode
 	mci.flat_insn = insn;
 	mci.flat_insn->address = *address;
 #ifdef CAPSTONE_DIET
-	// zero out mnemonic & op_str
 	mci.flat_insn->mnemonic[0] = '\0';
 	mci.flat_insn->op_str[0] = '\0';
 #endif
@@ -1571,7 +1429,6 @@ bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 
 		mci.flat_insn->size = insn_size;
 
-		// map internal instruction opcode to public insn ID
 		handle->insn_id(handle, insn, mci.Opcode);
 
 		SStream_opt_unum(&ss, handle->imm_unsigned);
@@ -1579,18 +1436,15 @@ bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 
 		fill_insn(handle, insn, &ss, &mci, handle->post_printer, *code);
 
-		// adjust for pseudo opcode (X86)
 		if (handle->arch == CS_ARCH_X86)
 			insn->id += mci.popcode_adjust;
 
 		*code += insn_size;
 		*size -= insn_size;
 		*address += insn_size;
-	} else { // encounter a broken instruction
+	} else {     
 		size_t skipdata_bytes;
 
-		// if there is no request to skip data, or remaining data is too small,
-		// then bail out
 		if (!handle->skipdata || handle->skipdata_size > *size)
 			return false;
 
@@ -1599,17 +1453,14 @@ bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 				*code, *size, 0,
 				handle->skipdata_setup.user_data);
 			if (skipdata_bytes > *size)
-				// remaining data is not enough
 				return false;
 
 			if (!skipdata_bytes)
-				// user requested not to skip data, so bail out
 				return false;
 		} else
 			skipdata_bytes = handle->skipdata_size;
 
-		// we have to skip some amount of data, depending on arch & mode
-		insn->id = 0; // invalid ID for this "data" instruction
+		insn->id = 0;       
 		insn->address = *address;
 		insn->size = (uint16_t)MIN(skipdata_bytes, sizeof(insn->bytes));
 		memcpy(insn->bytes, *code,
@@ -1631,7 +1482,6 @@ bool CAPSTONE_API cs_disasm_iter(csh ud, const uint8_t **code, size_t *size,
 	return true;
 }
 
-// return friendly name of register in a string
 CAPSTONE_EXPORT
 const char *CAPSTONE_API cs_reg_name(csh ud, unsigned int reg)
 {
@@ -2161,7 +2011,6 @@ cs_err CAPSTONE_API cs_regs_access(csh ud, const cs_insn *insn,
 	handle = (struct cs_struct *)(uintptr_t)ud;
 
 #ifdef CAPSTONE_DIET
-	// This API does not work in DIET mode
 	handle->errnum = CS_ERR_DIET;
 	return CS_ERR_DIET;
 #else
@@ -2184,7 +2033,6 @@ cs_err CAPSTONE_API cs_regs_access(csh ud, const cs_insn *insn,
 		handle->reg_access(insn, regs_read, regs_read_count, regs_write,
 				   regs_write_count);
 	} else {
-		// this arch is unsupported yet
 		handle->errnum = CS_ERR_ARCH;
 		return CS_ERR_ARCH;
 	}

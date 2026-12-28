@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 
 #include "pch.h"
 #if defined(CAPSTONE_HAS_OSXKERNEL)
@@ -13,8 +11,6 @@
 
 #include "utils.h"
 
-// count number of positive members in a list.
-// NOTE: list must be guaranteed to end in 0
 unsigned int count_positive(const uint16_t *list)
 {
 	unsigned int c;
@@ -25,8 +21,6 @@ unsigned int count_positive(const uint16_t *list)
 	return c;
 }
 
-// count number of positive members in a list.
-// NOTE: list must be guaranteed to end in 0
 unsigned int count_positive8(const unsigned char *list)
 {
 	unsigned int c;
@@ -48,8 +42,6 @@ char *cs_strdup(const char *str)
 	return (char *)memmove(new, str, len);
 }
 
-// Portable strnlen replacement for platforms that lack it
-// (e.g. Mac OS X 10.5 Leopard).
 size_t cs_strnlen(const char *str, size_t n)
 {
 	if (!str)
@@ -63,7 +55,6 @@ size_t cs_strnlen(const char *str, size_t n)
 	return l;
 }
 
-// we need this since Windows doesn't have snprintf()
 int cs_snprintf(char *buffer, size_t size, const char *fmt, ...)
 {
 	int ret;
@@ -100,11 +91,6 @@ bool arr_exist(uint16_t *arr, unsigned char max, unsigned int id)
 	return false;
 }
 
-/// @brief Checks if the @id is in the @table. @table has @table_size elements.
-/// @param table The table with the values to compare to.
-/// @param table_size The number elements in the table.
-/// @param id The identifier to search for in the table.
-/// @return True if @id is part of the @table, false otherwise.
 bool arr_exist_int(int *table, size_t table_size, int id)
 {
 	int i;
@@ -116,7 +102,6 @@ bool arr_exist_int(int *table, size_t table_size, int id)
 	return false;
 }
 
-/// Reads 8 bytes in the endian order specified in MI->cs->mode.
 uint64_t readBytes64(MCInst *MI, const uint8_t *Bytes)
 {
 	assert(MI && Bytes);
@@ -134,7 +119,6 @@ uint64_t readBytes64(MCInst *MI, const uint8_t *Bytes)
 	return Insn;
 }
 
-/// Reads 6 bytes in the endian order specified in MI->cs->mode.
 uint64_t readBytes48(MCInst *MI, const uint8_t *Bytes)
 {
 	assert(MI && Bytes);
@@ -150,7 +134,6 @@ uint64_t readBytes48(MCInst *MI, const uint8_t *Bytes)
 	return Insn;
 }
 
-/// Reads 4 bytes in the endian order specified in MI->cs->mode.
 uint32_t readBytes32(MCInst *MI, const uint8_t *Bytes)
 {
 	assert(MI && Bytes);
@@ -164,7 +147,6 @@ uint32_t readBytes32(MCInst *MI, const uint8_t *Bytes)
 	return Insn;
 }
 
-/// Reads 3 bytes in the endian order specified in MI->cs->mode.
 uint32_t readBytes24(MCInst *MI, const uint8_t *Bytes)
 {
 	assert(MI && Bytes);
@@ -178,7 +160,6 @@ uint32_t readBytes24(MCInst *MI, const uint8_t *Bytes)
 	return Insn;
 }
 
-/// Reads 2 bytes in the endian order specified in MI->cs->mode.
 uint16_t readBytes16(MCInst *MI, const uint8_t *Bytes)
 {
 	assert(MI && Bytes);
@@ -191,11 +172,6 @@ uint16_t readBytes16(MCInst *MI, const uint8_t *Bytes)
 	return Insn;
 }
 
-/// @brief Appends the string @p src to the string @p str. @p src is put to lower case.
-/// @param str The string to append to.
-/// @param str_size The length of @p str
-/// @param src The string to append.
-/// Does nothing if any of the given strings is NULL.
 void append_to_str_lower(char *str, size_t str_size, const char *src)
 {
 	if (!str || !src) {
@@ -214,13 +190,6 @@ void append_to_str_lower(char *str, size_t str_size, const char *src)
 	str[i] = '\0';
 }
 
-/// @brief Appends the string @p src to the string @p dest.
-/// @p dest is can be a stack allocated buffer.
-///
-/// @param dest The string to append to.
-/// @param dest_buf_size Size of buffer @p str.
-/// @param src The string to append.
-/// Does nothing if any of the given strings is NULL.
 void str_append_no_realloc(char *dest, size_t dest_buf_size, const char *src)
 {
 	if (!dest || !src) {
@@ -233,11 +202,6 @@ void str_append_no_realloc(char *dest, size_t dest_buf_size, const char *src)
 	strncat(dest, src, dest_buf_size - strlen(dest));
 }
 
-/// Allocates memory of strlen(str_a) + strlen(str_b) + 1 chars
-/// and copies all strings into it as str_a + str_b
-/// str_a is passed to realloc and should not be used afterwards.
-/// Returns the concatenated string.
-/// Returns NULL in case of failure.
 char *str_append(char *str_a, const char *str_b)
 {
 	if (!str_a || !str_b) {
@@ -249,9 +213,6 @@ char *str_append(char *str_a, const char *str_b)
 	return str_a;
 }
 
-/// Returns the given byte sequence @bytes as a string of the
-/// form: 0xXX,0xXX...
-/// Returns NULL in case of failure.
 char *byte_seq_to_str(uint8_t *bytes, size_t len)
 {
 	if (!bytes) {

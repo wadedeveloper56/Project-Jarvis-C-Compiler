@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 
 #include "pch.h"
 #include <stdarg.h>
@@ -77,19 +75,12 @@ void SStream_opt_unum(SStream *ss, bool print_unsigned_numbers)
 	ss->unsigned_num = print_unsigned_numbers;
 }
 
-/// Returns the a pointer to the internal string buffer of the stream.
-/// For reading only.
 const char *SStream_rbuf(const SStream *ss)
 {
 	assert(ss);
 	return ss->buffer;
 }
 
-/// Searches in the stream for the first (from the left) occurrence of @elem and replaces
-/// it with @repl. It returns the pointer *after* the replaced character
-/// or NULL if no character was replaced.
-///
-/// It will never replace the final \0 byte in the stream buffer.
 const char *SStream_replc(const SStream *ss, char elem, char repl)
 {
 	assert(ss);
@@ -102,8 +93,6 @@ const char *SStream_replc(const SStream *ss, char elem, char repl)
 	return found;
 }
 
-/// Searches in the stream for the first (from the left) occurrence of @chr and replaces
-/// it with @rstr.
 void SStream_replc_str(SStream *ss, char chr, const char *rstr)
 {
 	assert(ss && rstr);
@@ -122,12 +111,10 @@ void SStream_replc_str(SStream *ss, char chr, const char *rstr)
 	ss->index = strlen(ss->buffer);
 }
 
-/// Removes the space characters '\t' and ' ' from the beginning of the stream buffer.
 void SStream_trimls(SStream *ss)
 {
 	assert(ss);
 	size_t buf_off = 0;
-	/// Remove leading spaces
 	while (ss->buffer[buf_off] == ' ' || ss->buffer[buf_off] == '\t') {
 		buf_off++;
 	}
@@ -138,9 +125,6 @@ void SStream_trimls(SStream *ss)
 	}
 }
 
-/// Extract the mnemonic to @mnem_buf and the operand string into @op_str_buf from the stream buffer.
-/// The mnemonic is everything up until the first ' ' or '\t' character.
-/// The operand string is everything after the first ' ' or '\t' sequence.
 void SStream_extract_mnem_opstr(const SStream *ss, char *mnem_buf,
 				size_t mnem_buf_size, char *op_str_buf,
 				size_t op_str_buf_size)
@@ -148,11 +132,9 @@ void SStream_extract_mnem_opstr(const SStream *ss, char *mnem_buf,
 	assert(ss && mnem_buf && mnem_buf_size > 0 && op_str_buf &&
 	       op_str_buf_size > 0);
 	size_t off = 0;
-	// Copy all non space chars to as mnemonic.
 	while (ss->buffer[off] && ss->buffer[off] != ' ' &&
 	       ss->buffer[off] != '\t') {
 		if (off < mnem_buf_size - 1) {
-			// Only copy if there is space left.
 			mnem_buf[off] = ss->buffer[off];
 		}
 		off++;
@@ -161,7 +143,6 @@ void SStream_extract_mnem_opstr(const SStream *ss, char *mnem_buf,
 		return;
 	}
 
-	// Iterate until next non space char.
 	do {
 		off++;
 	} while (ss->buffer[off] &&
@@ -171,7 +152,6 @@ void SStream_extract_mnem_opstr(const SStream *ss, char *mnem_buf,
 		return;
 	}
 
-	// Copy all follow up characters as op_str
 	const char *ss_op_str = ss->buffer + off;
 	off = 0;
 	while (ss_op_str[off] && off < op_str_buf_size - 1) {
@@ -180,8 +160,6 @@ void SStream_extract_mnem_opstr(const SStream *ss, char *mnem_buf,
 	}
 }
 
-/// Empty the stream @ss to given @file (stdin/stderr).
-/// @file can be NULL. Then the buffer content is not emitted.
 void SStream_Flush(SStream *ss, FILE *file)
 {
 	assert(ss);
@@ -191,27 +169,18 @@ void SStream_Flush(SStream *ss, FILE *file)
 	SStream_Init(ss);
 }
 
-/**
- * Open the output stream. Every write attempt is accepted again.
- */
 void SStream_Open(SStream *ss)
 {
 	assert(ss);
 	ss->is_closed = false;
 }
 
-/**
- * Closes the output stream. Every write attempt is ignored.
- */
 void SStream_Close(SStream *ss)
 {
 	assert(ss);
 	ss->is_closed = true;
 }
 
-/**
- * Copy the string \p s to the buffer of \p ss and terminate it with a '\\0' byte.
- */
 void SStream_concat0(SStream *ss, const char *s)
 {
 #ifndef CAPSTONE_DIET
@@ -227,9 +196,6 @@ void SStream_concat0(SStream *ss, const char *s)
 #endif
 }
 
-/**
- * Copy the single char \p c to the buffer of \p ss.
- */
 void SStream_concat1(SStream *ss, const char c)
 {
 #ifndef CAPSTONE_DIET
@@ -245,9 +211,6 @@ void SStream_concat1(SStream *ss, const char c)
 #endif
 }
 
-/**
- * Copy all strings given to the buffer of \p ss according to formatting \p fmt.
- */
 void SStream_concat(SStream *ss, const char *fmt, ...)
 {
 #ifndef CAPSTONE_DIET
@@ -278,7 +241,6 @@ void SStream_concat(SStream *ss, const char *fmt, ...)
 #endif
 }
 
-// print number with prefix #
 void printInt64Bang(SStream *ss, int64_t val)
 {
 	assert(ss);
@@ -299,7 +261,6 @@ void printUInt64Bang(SStream *ss, uint64_t val)
 	printUInt64(ss, val);
 }
 
-// print number
 void printInt64(SStream *ss, int64_t val)
 {
 	assert(ss);
@@ -336,7 +297,6 @@ void printUInt64(SStream *ss, uint64_t val)
 		SStream_concat(ss, "%" PRIu64, val);
 }
 
-// print number in decimal mode
 void printInt32BangDec(SStream *ss, int32_t val)
 {
 	assert(ss);
@@ -565,7 +525,7 @@ SStream *markup_OS(SStream *OS, SStreamMarkup style)
 	if (OS->is_closed || !OS->markup_stream) {
 		return OS;
 	}
-	OS->markup_stream = false; // Disable temporarily.
+	OS->markup_stream = false;   
 	switch (style) {
 	default:
 		SStream_concat0(OS, "<UNKNOWN:");

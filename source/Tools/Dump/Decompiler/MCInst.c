@@ -1,5 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 #if defined(CAPSTONE_HAS_OSXKERNEL)
 #include <Availability.h>
@@ -20,7 +18,6 @@
 void MCInst_Init(MCInst *inst, cs_arch arch)
 {
 	memset(inst, 0, sizeof(MCInst));
-	// unnecessary to initialize in loop . its expensive and inst->size should be honored
 	inst->Operands[0].Kind = kInvalid;
 	inst->Operands[0].ImmVal = 0;
 
@@ -40,7 +37,6 @@ void MCInst_Init(MCInst *inst, cs_arch arch)
 	inst->fillDetailOps = false;
 	memset(&inst->hppa_ext, 0, sizeof(inst->hppa_ext));
 
-	// Set default assembly dialect.
 	switch (arch) {
 	default:
 		break;
@@ -55,14 +51,12 @@ void MCInst_clear(MCInst *inst)
 	inst->size = 0;
 }
 
-// does not free @Op
 void MCInst_insert0(MCInst *inst, int index, MCOperand *Op)
 {
 	CS_ASSERT_RET(index < MAX_MC_OPS && inst->size < MAX_MC_OPS);
 	int i;
 
 	for (i = inst->size; i > index; i--)
-		//memcpy(&(inst->Operands[i]), &(inst->Operands[i-1]), sizeof(MCOperand));
 		inst->Operands[i] = inst->Operands[i - 1];
 
 	inst->Operands[index] = *Op;
@@ -100,7 +94,6 @@ unsigned MCInst_getNumOperands(const MCInst *inst)
 	return inst->size;
 }
 
-// This addOperand2 function doesn't free Op
 void MCInst_addOperand2(MCInst *inst, MCOperand *Op)
 {
 	CS_ASSERT_RET(inst->size < MAX_MC_OPS);
@@ -144,13 +137,11 @@ bool MCOperand_isInst(const MCOperand *op)
 	return op->Kind == kInst;
 }
 
-/// getReg - Returns the register number.
 unsigned MCOperand_getReg(const MCOperand *op)
 {
 	return op->RegVal;
 }
 
-/// setReg - Set the register number.
 void MCOperand_setReg(MCOperand *op, unsigned Reg)
 {
 	op->RegVal = Reg;
@@ -225,7 +216,6 @@ void MCOperand_CreateImm0(MCInst *mcInst, int64_t Val)
 	op->ImmVal = Val;
 }
 
-/// Check if any operand of the MCInstrDesc is predicable
 bool MCInst_isPredicable(const MCInstrDesc *MIDesc)
 {
 	const MCOperandInfo *OpInfo = MIDesc->OpInfo;
@@ -238,9 +228,6 @@ bool MCInst_isPredicable(const MCInstrDesc *MIDesc)
 	return false;
 }
 
-/// Checks if tied operands exist in the instruction and sets
-/// - The writeback flag in detail
-/// - Saves the indices of the tied destination operands.
 void MCInst_handleWriteback(MCInst *MI, const MCInstrDesc *InstDescTable,
 			    unsigned tbl_size)
 {
@@ -272,8 +259,6 @@ void MCInst_handleWriteback(MCInst *MI, const MCInstrDesc *InstDescTable,
 	}
 }
 
-/// Check if operand with OpNum is tied by another operand
-/// (operand is tying destination).
 bool MCInst_opIsTied(const MCInst *MI, unsigned OpNum)
 {
 	assert(OpNum < MAX_MC_OPS && "Maximum number of MC operands exceeded.");
@@ -284,15 +269,12 @@ bool MCInst_opIsTied(const MCInst *MI, unsigned OpNum)
 	return false;
 }
 
-/// Check if operand with OpNum is tying another operand
-/// (operand is tying src).
 bool MCInst_opIsTying(const MCInst *MI, unsigned OpNum)
 {
 	assert(OpNum < MAX_MC_OPS && "Maximum number of MC operands exceeded.");
 	return MI->tied_op_idx[OpNum] != -1;
 }
 
-/// Returns the value of the @MCInst operand at index @OpNum.
 uint64_t MCInst_getOpVal(MCInst *MI, unsigned OpNum)
 {
 	assert(OpNum < MAX_MC_OPS);
@@ -313,10 +295,6 @@ void MCInst_setIsAlias(MCInst *MI, bool Flag)
 	MI->flat_insn->is_alias = Flag;
 }
 
-/// @brief Copies the relevant members of a temporary MCInst to
-/// the main MCInst. This is used if TryDecode was run on a temporary MCInst.
-/// @param MI The main MCInst
-/// @param TmpMI The temporary MCInst.
 void MCInst_updateWithTmpMI(MCInst *MI, MCInst *TmpMI)
 {
 	MI->size = TmpMI->size;
@@ -326,11 +304,6 @@ void MCInst_updateWithTmpMI(MCInst *MI, MCInst *TmpMI)
 	       sizeof(MI->Operands[0]) * MI->size);
 }
 
-/// @brief Sets the softfail/illegal flag in the cs_insn.
-/// Setting it indicates the instruction can be decoded, but is invalid
-/// due to not allowed operands or an illegal context.
-///
-/// @param MI The MCInst holding the cs_insn currently decoded.
 void MCInst_setSoftFail(MCInst *MI)
 {
 	assert(MI && MI->flat_insn);

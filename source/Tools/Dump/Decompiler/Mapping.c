@@ -1,6 +1,3 @@
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
-/*    Rot127 <unisono@quyllur.org>, 2022-2023 */
 
 #include "pch.h"
 #include "Mapping.h"
@@ -8,23 +5,16 @@
 #include "cs_priv.h"
 #include "utils.h"
 
-// Create a cache to map LLVM instruction IDs to capstone instruction IDs, if
-// the architecture needs this.
 cs_err populate_insn_map_cache(cs_struct *handle)
 {
 	unsigned int i;
 
-	// If this architecture doesn't use instruction mapping, do nothing
 	if (!handle->insn_map || handle->insn_map_size <= 0)
 		return CS_ERR_OK;
 
-	// Since the instruction map is assumed to be stored in ascending
-	// order, we can get the maximum LLVM instruction id just by looking at
-	// the last element.
 	unsigned int cache_elements =
 		handle->insn_map[handle->insn_map_size - 1].id + 1;
 
-	// This should not be initialized yet.
 	CS_ASSERT(!handle->insn_cache);
 
 	unsigned short *cache = cs_mem_calloc(cache_elements, sizeof(*cache));
@@ -42,8 +32,6 @@ cs_err populate_insn_map_cache(cs_struct *handle)
 
 const insn_map *lookup_insn_map(cs_struct *handle, unsigned short id)
 {
-	// If this is getting called, we need the cache to already be populated
-	// (this should be done when populate_insn_map_cache() gets called).
 	CS_ASSERT(handle->insn_cache);
 	CS_ASSERT(handle->insn_map_size);
 
@@ -57,8 +45,6 @@ const insn_map *lookup_insn_map(cs_struct *handle, unsigned short id)
 	return &handle->insn_map[i];
 }
 
-// Gives the id for the given @name if it is saved in @map.
-// Returns the id or -1 if not found.
 int name2id(const name_map *map, int max, const char *name)
 {
 	CS_ASSERT_RET_VAL(map && name, -1);
@@ -73,12 +59,9 @@ int name2id(const name_map *map, int max, const char *name)
 		}
 	}
 
-	// nothing match
 	return -1;
 }
 
-// Gives the name for the given @id if it is saved in @map.
-// Returns the name or NULL if not found.
 const char *id2name(const name_map *map, int max, const unsigned int id)
 {
 	int i;
@@ -89,12 +72,9 @@ const char *id2name(const name_map *map, int max, const unsigned int id)
 		}
 	}
 
-	// nothing match
 	return NULL;
 }
 
-/// Adds a register to the implicit write register list.
-/// It will not add the same register twice.
 void map_add_implicit_write(MCInst *MI, uint32_t Reg)
 {
 	if (!MI->flat_insn->detail)
@@ -112,8 +92,6 @@ void map_add_implicit_write(MCInst *MI, uint32_t Reg)
 	}
 }
 
-/// Adds a register to the implicit read register list.
-/// It will not add the same register twice.
 void map_add_implicit_read(MCInst *MI, uint32_t Reg)
 {
 	if (!MI->flat_insn->detail)
@@ -131,7 +109,6 @@ void map_add_implicit_read(MCInst *MI, uint32_t Reg)
 	}
 }
 
-/// Removes a register from the implicit write register list.
 void map_remove_implicit_write(MCInst *MI, uint32_t Reg)
 {
 	if (!MI->flat_insn->detail)
@@ -148,15 +125,12 @@ void map_remove_implicit_write(MCInst *MI, uint32_t Reg)
 
 		if (regs_write[i] == Reg) {
 			MI->flat_insn->detail->regs_write_count--;
-			// The register should exist only once in the list.
 			CS_ASSERT_RET(!shorten_list);
 			shorten_list = true;
 		}
 	}
 }
 
-/// Copies the implicit read registers of @imap to @MI->flat_insn.
-/// Already present registers will be preserved.
 void map_implicit_reads(MCInst *MI, const insn_map *imap)
 {
 #ifndef CAPSTONE_DIET
@@ -176,15 +150,12 @@ void map_implicit_reads(MCInst *MI, const insn_map *imap)
 		}
 		detail->regs_read[detail->regs_read_count++] = reg;
 		if (i + 1 < MAX_IMPL_R_REGS) {
-			// Select next one
 			reg = imap[Opcode].regs_use[++i];
 		}
 	}
-#endif // CAPSTONE_DIET
+#endif  
 }
 
-/// Copies the implicit write registers of @imap to @MI->flat_insn.
-/// Already present registers will be preserved.
 void map_implicit_writes(MCInst *MI, const insn_map *imap)
 {
 #ifndef CAPSTONE_DIET
@@ -204,16 +175,13 @@ void map_implicit_writes(MCInst *MI, const insn_map *imap)
 		}
 		detail->regs_write[detail->regs_write_count++] = reg;
 		if (i + 1 < MAX_IMPL_W_REGS) {
-			// Select next one
 			reg = imap[Opcode].regs_mod[++i];
 		}
 	}
-#endif // CAPSTONE_DIET
+#endif  
 }
 
-/// Adds a given group to @MI->flat_insn.
-/// A group is never added twice.
-void add_group(MCInst *MI, unsigned /* arch_group */ group)
+void add_group(MCInst *MI, unsigned    group)
 {
 #ifndef CAPSTONE_DIET
 	if (!MI->flat_insn->detail)
@@ -230,11 +198,9 @@ void add_group(MCInst *MI, unsigned /* arch_group */ group)
 		}
 	}
 	detail->groups[detail->groups_count++] = group;
-#endif // CAPSTONE_DIET
+#endif  
 }
 
-/// Copies the groups from @imap to @MI->flat_insn.
-/// Already present groups will be preserved.
 void map_groups(MCInst *MI, const insn_map *imap)
 {
 #ifndef CAPSTONE_DIET
@@ -253,11 +219,9 @@ void map_groups(MCInst *MI, const insn_map *imap)
 		detail->groups[detail->groups_count++] = group;
 		group = imap[Opcode].groups[++i];
 	}
-#endif // CAPSTONE_DIET
+#endif  
 }
 
-/// Returns the pointer to the supllementary information in
-/// the instruction mapping table @imap or NULL in case of failure.
 const void *map_get_suppl_info(MCInst *MI, const insn_map *imap)
 {
 #ifndef CAPSTONE_DIET
@@ -268,22 +232,18 @@ const void *map_get_suppl_info(MCInst *MI, const insn_map *imap)
 	return &imap[Opcode].suppl_info;
 #else
 	return NULL;
-#endif // CAPSTONE_DIET
+#endif  
 }
 
-// Search for the CS instruction id for the given @MC_Opcode in @imap.
-// return -1 if none is found.
 unsigned int find_cs_id(unsigned MC_Opcode, const insn_map *imap,
 			unsigned imap_size)
 {
-	// binary searching since the IDs are sorted in order
 	unsigned int left, right, m;
 	unsigned int max = imap_size;
 
 	right = max - 1;
 
 	if (MC_Opcode < imap[0].id || MC_Opcode > imap[right].id)
-		// not found
 		return -1;
 
 	left = 0;
@@ -303,8 +263,6 @@ unsigned int find_cs_id(unsigned MC_Opcode, const insn_map *imap,
 	return -1;
 }
 
-/// Sets the Capstone instruction id which maps to the @MI opcode.
-/// If no mapping is found the function returns and prints an error.
 void map_cs_id(MCInst *MI, const insn_map *imap, unsigned int imap_size)
 {
 	unsigned int i = find_cs_id(MCInst_getOpcode(MI), imap, imap_size);
@@ -317,9 +275,6 @@ void map_cs_id(MCInst *MI, const insn_map *imap, unsigned int imap_size)
 	return;
 }
 
-/// Returns the operand type information from the
-/// mapping table for instruction operands.
-/// Only usable by `auto-sync` archs!
 const cs_op_type mapping_get_op_type(MCInst *MI, unsigned OpNum,
 				     const map_insn_ops *insn_ops_map,
 				     size_t map_size)
@@ -332,9 +287,6 @@ const cs_op_type mapping_get_op_type(MCInst *MI, unsigned OpNum,
 	return insn_ops_map[MI->Opcode].ops[OpNum].type;
 }
 
-/// Returns the operand access flags from the
-/// mapping table for instruction operands.
-/// Only usable by `auto-sync` archs!
 const cs_ac_type mapping_get_op_access(MCInst *MI, unsigned OpNum,
 				       const map_insn_ops *insn_ops_map,
 				       size_t map_size)
@@ -350,8 +302,6 @@ const cs_ac_type mapping_get_op_access(MCInst *MI, unsigned OpNum,
 	return access;
 }
 
-/// Returns the operand at detail->arch.operands[op_count + offset]
-/// Or NULL if detail is not set or the offset would be out of bounds.
 #define DEFINE_get_detail_op(arch, ARCH, ARCH_UPPER) \
 	cs_##arch##_op *ARCH##_get_detail_op(MCInst *MI, int offset) \
 	{ \
@@ -379,8 +329,6 @@ DEFINE_get_detail_op(bpf, BPF, BPF);
 DEFINE_get_detail_op(arc, ARC, ARC);
 DEFINE_get_detail_op(sparc, Sparc, SPARC);
 
-/// Returns the operand at detail->arch.operands[index]
-/// Or NULL if detail is not set or the index would be out of bounds.
 #define DEFINE_get_detail_op_at(arch, ARCH, ARCH_UPPER) \
 	cs_##arch##_op *ARCH##_get_detail_op_at(MCInst *MI, int index) \
 	{ \
@@ -407,10 +355,6 @@ DEFINE_get_detail_op_at(bpf, BPF, BPF);
 DEFINE_get_detail_op_at(arc, ARC, ARC);
 DEFINE_get_detail_op_at(sparc, Sparc, SPARC);
 
-/// Returns true if for this architecture the
-/// alias operands should be filled.
-/// TODO: Replace this with a proper option.
-/// 			So it can be toggled between disas() calls.
 bool map_use_alias_details(const MCInst *MI)
 {
 	assert(MI);
@@ -418,8 +362,6 @@ bool map_use_alias_details(const MCInst *MI)
 	       !(MI->csh->detail_opt & CS_OPT_DETAIL_REAL);
 }
 
-/// Sets the setDetailOps flag to @p Val.
-/// If detail == NULLit refuses to set the flag to true.
 void map_set_fill_detail_ops(MCInst *MI, bool Val)
 {
 	CS_ASSERT_RET(MI);
@@ -431,7 +373,6 @@ void map_set_fill_detail_ops(MCInst *MI, bool Val)
 	MI->fillDetailOps = Val;
 }
 
-/// Sets the instruction alias flags and the given alias id.
 void map_set_is_alias_insn(MCInst *MI, bool Val, uint64_t Alias)
 {
 	CS_ASSERT_RET(MI);
@@ -453,9 +394,6 @@ static inline bool char_ends_mnem(const char c, cs_arch arch)
 	}
 }
 
-/// Sets an alternative id for some instruction.
-/// Or -1 if it fails.
-/// You must add (<ARCH>_INS_ALIAS_BEGIN + 1) to the id to get the real id.
 void map_set_alias_id(MCInst *MI, const SStream *O,
 		      const name_map *alias_mnem_id_map, int map_size)
 {
@@ -467,7 +405,6 @@ void map_set_alias_id(MCInst *MI, const SStream *O,
 	char alias_mnem[16] = { 0 };
 	int i = 0, j = 0;
 	const char *asm_str_buf = O->buffer;
-	// Skip spaces and tabs
 	while (is_blank_char(asm_str_buf[i])) {
 		if (!asm_str_buf[i]) {
 			MI->flat_insn->alias_id = 0;
@@ -485,12 +422,6 @@ void map_set_alias_id(MCInst *MI, const SStream *O,
 	MI->flat_insn->alias_id = alias_id < 0 ? 0 : alias_id;
 }
 
-/// Does a binary search over the given map and searches for @id.
-/// If @id exists in @map, it sets @found to true and returns
-/// the value for the @id.
-/// Otherwise, @found is set to false and it returns UINT64_MAX.
-///
-/// Of course it assumes the map is sorted.
 uint64_t enum_map_bin_search(const cs_enum_id_map *map, size_t map_len,
 			     const char *id, bool *found)
 {
@@ -519,7 +450,6 @@ uint64_t enum_map_bin_search(const cs_enum_id_map *map, size_t map_len,
 		}
 		if ((m == 0 && id[i] < map[m].str[j]) ||
 		    (l + r) / 2 >= map_len) {
-			// Break before we go out of bounds.
 			break;
 		}
 	}

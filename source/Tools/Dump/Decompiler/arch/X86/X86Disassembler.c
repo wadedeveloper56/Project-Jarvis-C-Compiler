@@ -1,88 +1,10 @@
-//===-- X86Disassembler.cpp - Disassembler for x86 and x86_64 -------------===//
-//
-//                     The LLVM Compiler Infrastructure
-//
-// This file is distributed under the University of Illinois Open Source
-// License. See LICENSE.TXT for details.
-//
-//===----------------------------------------------------------------------===//
-//
-// This file is part of the X86 Disassembler.
-// It contains code to translate the data produced by the decoder into
-//  MCInsts.
-//
-// The X86 disassembler is a table-driven disassembler for the 16-, 32-, and
-// 64-bit X86 instruction sets.  The main decode sequence for an assembly
-// instruction in this disassembler is:
-//
-// 1. Read the prefix bytes and determine the attributes of the instruction.
-//    These attributes, recorded in enum attributeBits
-//    (X86DisassemblerDecoderCommon.h), form a bitmask.  The table CONTEXTS_SYM
-//    provides a mapping from bitmasks to contexts, which are represented by
-//    enum InstructionContext (ibid.).
-//
-// 2. Read the opcode, and determine what kind of opcode it is.  The
-//    disassembler distinguishes four kinds of opcodes, which are enumerated in
-//    OpcodeType (X86DisassemblerDecoderCommon.h): one-byte (0xnn), two-byte
-//    (0x0f 0xnn), three-byte-38 (0x0f 0x38 0xnn), or three-byte-3a
-//    (0x0f 0x3a 0xnn).  Mandatory prefixes are treated as part of the context.
-//
-// 3. Depending on the opcode type, look in one of four ClassDecision structures
-//    (X86DisassemblerDecoderCommon.h).  Use the opcode class to determine which
-//    OpcodeDecision (ibid.) to look the opcode in.  Look up the opcode, to get
-//    a ModRMDecision (ibid.).
-//
-// 4. Some instructions, such as escape opcodes or extended opcodes, or even
-//    instructions that have ModRM*Reg / ModRM*Mem forms in LLVM, need the
-//    ModR/M byte to complete decode.  The ModRMDecision's type is an entry from
-//    ModRMDecisionType (X86DisassemblerDecoderCommon.h) that indicates if the
-//    ModR/M byte is required and how to interpret it.
-//
-// 5. After resolving the ModRMDecision, the disassembler has a unique ID
-//    of type InstrUID (X86DisassemblerDecoderCommon.h).  Looking this ID up in
-//    INSTRUCTIONS_SYM yields the name of the instruction and the encodings and
-//    meanings of its operands.
-//
-// 6. For each operand, its encoding is an entry from OperandEncoding
-//    (X86DisassemblerDecoderCommon.h) and its type is an entry from
-//    OperandType (ibid.).  The encoding indicates how to read it from the
-//    instruction; the type indicates how to interpret the value once it has
-//    been read.  For example, a register operand could be stored in the R/M
-//    field of the ModR/M byte, the REG field of the ModR/M byte, or added to
-//    the main opcode.  This is orthogonal from its meaning (an GPR or an XMM
-//    register, for instance).  Given this information, the operands can be
-//    extracted and interpreted.
-//
-// 7. As the last step, the disassembler translates the instruction information
-//    and operands into a format understandable by the client - in this case, an
-//    MCInst for use by the MC infrastructure.
-//
-// The disassembler is broken broadly into two parts: the table emitter that
-// emits the instruction decode tables discussed above during compilation, and
-// the disassembler itself.  The table emitter is documented in more detail in
-// utils/TableGen/X86DisassemblerEmitter.h.
-//
-// X86Disassembler.cpp contains the code responsible for step 7, and for
-//   invoking the decoder to execute steps 1-6.
-// X86DisassemblerDecoderCommon.h contains the definitions needed by both the
-//   table emitter and the disassembler.
-// X86DisassemblerDecoder.h contains the public interface of the decoder,
-//   factored out into C for possible use by other projects.
-// X86DisassemblerDecoder.c contains the source code of the decoder, which is
-//   responsible for steps 1-6.
-//
-//===----------------------------------------------------------------------===//
 
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 
 #ifdef CAPSTONE_HAS_X86
 
 #ifdef _MSC_VER
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 4996)
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 28719)
 #endif
 
@@ -115,9 +37,6 @@
 #include "X86GenInstrInfo.inc"
 #endif
 
-// Fill-ins to make the compiler happy.  These constants are never actually
-//   assigned; they are just filler to make an automatically-generated switch
-//   statement work.
 enum {
 	X86_BX_SI = 500,
 	X86_BX_DI = 501,
@@ -127,15 +46,7 @@ enum {
 	X86_sib64 = 505
 };
 
-//
-// Private code that translates from struct InternalInstructions to MCInsts.
-//
 
-/// translateRegister - Translates an internal register to the appropriate LLVM
-///   register, and appends it as an operand to an MCInst.
-///
-/// @param mcInst     - The MCInst to append to.
-/// @param reg        - The Reg to append.
 static void translateRegister(MCInst *mcInst, Reg reg)
 {
 #define ENTRY(x) X86_##x,
@@ -147,14 +58,10 @@ static void translateRegister(MCInst *mcInst, Reg reg)
 }
 
 static const uint8_t segmentRegnums[SEG_OVERRIDE_max] = {
-	0, // SEG_OVERRIDE_NONE
+	0,  
 	X86_CS, X86_SS, X86_DS, X86_ES, X86_FS, X86_GS
 };
 
-/// translateSrcIndex   - Appends a source index operand to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param insn         - The internal instruction.
 static bool translateSrcIndex(MCInst *mcInst, InternalInstruction *insn)
 {
 	unsigned baseRegNo;
@@ -164,7 +71,6 @@ static bool translateSrcIndex(MCInst *mcInst, InternalInstruction *insn)
 	else if (insn->mode == MODE_32BIT)
 		baseRegNo = insn->hasAdSize ? X86_SI : X86_ESI;
 	else {
-		// assert(insn->mode == MODE_16BIT);
 		baseRegNo = insn->hasAdSize ? X86_ESI : X86_SI;
 	}
 
@@ -175,10 +81,6 @@ static bool translateSrcIndex(MCInst *mcInst, InternalInstruction *insn)
 	return false;
 }
 
-/// translateDstIndex   - Appends a destination index operand to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param insn         - The internal instruction.
 static bool translateDstIndex(MCInst *mcInst, InternalInstruction *insn)
 {
 	unsigned baseRegNo;
@@ -188,7 +90,6 @@ static bool translateDstIndex(MCInst *mcInst, InternalInstruction *insn)
 	else if (insn->mode == MODE_32BIT)
 		baseRegNo = insn->hasAdSize ? X86_DI : X86_EDI;
 	else {
-		// assert(insn->mode == MODE_16BIT);
 		baseRegNo = insn->hasAdSize ? X86_EDI : X86_DI;
 	}
 
@@ -197,12 +98,6 @@ static bool translateDstIndex(MCInst *mcInst, InternalInstruction *insn)
 	return false;
 }
 
-/// translateImmediate  - Appends an immediate operand to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param immediate    - The immediate value to append.
-/// @param operand      - The operand, as stored in the descriptor table.
-/// @param insn         - The internal instruction.
 static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 			       const OperandSpecifier *operand,
 			       InternalInstruction *insn)
@@ -211,8 +106,6 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 
 	type = (OperandType)operand->type;
 	if (type == TYPE_REL) {
-		//isBranch = true;
-		//pcrel = insn->startLocation + insn->immediateOffset + insn->immediateSize;
 		switch (operand->encoding) {
 		default:
 			break;
@@ -249,7 +142,7 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 				immediate |= ~(0xffffffffull);
 			break;
 		}
-	} // By default sign-extend all X86 immediates based on their encoding.
+	}           
 	else if (type == TYPE_IMM) {
 		switch (operand->encoding) {
 		default:
@@ -271,13 +164,12 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 		}
 	} else if (type == TYPE_IMM3) {
 #ifndef CAPSTONE_X86_REDUCE
-		// Check for immediates that printSSECC can't handle.
 		if (immediate >= 8) {
 			unsigned NewOpc = 0;
 
 			switch (MCInst_getOpcode(mcInst)) {
 			default:
-				break; // never reach
+				break;   
 			case X86_CMPPDrmi:
 				NewOpc = X86_CMPPDrmi_alt;
 				break;
@@ -352,7 +244,6 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 				break;
 			}
 
-			// Switch opcode to the one that doesn't get special printing.
 			if (NewOpc != 0) {
 				MCInst_setOpcode(mcInst, NewOpc);
 			}
@@ -360,13 +251,12 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 #endif
 	} else if (type == TYPE_IMM5) {
 #ifndef CAPSTONE_X86_REDUCE
-		// Check for immediates that printAVXCC can't handle.
 		if (immediate >= 32) {
 			unsigned NewOpc = 0;
 
 			switch (MCInst_getOpcode(mcInst)) {
 			default:
-				break; // unexpected opcode
+				break;   
 			case X86_VCMPPDrmi:
 				NewOpc = X86_VCMPPDrmi_alt;
 				break;
@@ -465,7 +355,6 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 				break;
 			}
 
-			// Switch opcode to the one that doesn't get special printing.
 			if (NewOpc != 0) {
 				MCInst_setOpcode(mcInst, NewOpc);
 			}
@@ -476,7 +365,7 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 		if (immediate >= 8 || ((immediate & 0x3) == 3)) {
 			unsigned NewOpc = 0;
 			switch (MCInst_getOpcode(mcInst)) {
-			default: // llvm_unreachable("unexpected opcode");
+			default:   
 			case X86_VPCMPBZ128rmi:
 				NewOpc = X86_VPCMPBZ128rmi_alt;
 				break;
@@ -839,7 +728,6 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 				break;
 			}
 
-			// Switch opcode to the one that doesn't get special printing.
 			if (NewOpc != 0) {
 				MCInst_setOpcode(mcInst, NewOpc);
 			}
@@ -861,7 +749,6 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 				     X86_ZMM0 + ((uint32_t)immediate >> 4));
 		return;
 	default:
-		// operand is 64 bits wide.  Do nothing.
 		break;
 	}
 
@@ -873,28 +760,18 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
 	}
 }
 
-/// translateRMRegister - Translates a register stored in the R/M field of the
-///   ModR/M byte to its LLVM equivalent and appends it to an MCInst.
-/// @param mcInst       - The MCInst to append to.
-/// @param insn         - The internal instruction to extract the R/M field
-///                       from.
-/// @return             - 0 on success; -1 otherwise
 static bool translateRMRegister(MCInst *mcInst, InternalInstruction *insn)
 {
 	if (insn->eaBase == EA_BASE_sib || insn->eaBase == EA_BASE_sib64) {
-		//debug("A R/M register operand may not have a SIB byte");
 		return true;
 	}
 
 	switch (insn->eaBase) {
 	case EA_BASE_NONE:
-		//debug("EA_BASE_NONE for ModR/M base");
 		return true;
 #define ENTRY(x) case EA_BASE_##x:
 		ALL_EA_BASES
 #undef ENTRY
-		//debug("A R/M register operand may not have a base; "
-		//      "the operand must be a register.");
 		return true;
 #define ENTRY(x) \
 	case EA_REG_##x: \
@@ -903,34 +780,14 @@ static bool translateRMRegister(MCInst *mcInst, InternalInstruction *insn)
 		ALL_REGS
 #undef ENTRY
 	default:
-		//debug("Unexpected EA base register");
 		return true;
 	}
 
 	return false;
 }
 
-/// translateRMMemory - Translates a memory operand stored in the Mod and R/M
-///   fields of an internal instruction (and possibly its SIB byte) to a memory
-///   operand in LLVM's format, and appends it to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param insn         - The instruction to extract Mod, R/M, and SIB fields
-///                       from.
-/// @return             - 0 on success; nonzero otherwise
 static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 {
-	// Addresses in an MCInst are represented as five operands:
-	//   1. basereg       (register)  The R/M base, or (if there is a SIB) the
-	//                                SIB base
-	//   2. scaleamount   (immediate) 1, or (if there is a SIB) the specified
-	//                                scale amount
-	//   3. indexreg      (register)  x86_registerNONE, or (if there is a SIB)
-	//                                the index (which is multiplied by the
-	//                                scale amount)
-	//   4. displacement  (immediate) 0, or the displacement if there is one
-	//   5. segmentreg    (register)  x86_registerNONE for now, but could be set
-	//                                if we have segment overrides
 	int scaleAmount, indexReg;
 
 	if (insn->eaBase == EA_BASE_sib || insn->eaBase == EA_BASE_sib64) {
@@ -943,7 +800,6 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 				ALL_SIB_BASES
 #undef ENTRY
 			default:
-				//debug("Unexpected sibBase");
 				return true;
 			}
 		} else {
@@ -953,7 +809,6 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 		if (insn->sibIndex != SIB_INDEX_NONE) {
 			switch (insn->sibIndex) {
 			default:
-				//debug("Unexpected sibIndex");
 				return true;
 #define ENTRY(x) \
 	case SIB_INDEX_##x: \
@@ -967,13 +822,6 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 #undef ENTRY
 			}
 		} else {
-			// Use EIZ/RIZ for a few ambiguous cases where the SIB byte is present,
-			// but no index is used and modrm alone should have been enough.
-			// -No base register in 32-bit mode. In 64-bit mode this is used to
-			//  avoid rip-relative addressing.
-			// -Any base register used other than ESP/RSP/R12D/R12. Using these as a
-			//  base always requires a SIB byte.
-			// -A scale other than 1 is used.
 			if (insn->sibScale != 1 ||
 			    (insn->sibBase == SIB_BASE_NONE &&
 			     insn->mode != MODE_64BIT) ||
@@ -993,15 +841,13 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 		switch (insn->eaBase) {
 		case EA_BASE_NONE:
 			if (insn->eaDisplacement == EA_DISP_NONE) {
-				//debug("EA_BASE_NONE and EA_DISP_NONE for ModR/M base");
 				return true;
 			}
 			if (insn->mode == MODE_64BIT) {
 				if (insn->prefix3 ==
-				    0x67) // address-size prefix overrides RIP relative addressing
+				    0x67)       
 					MCOperand_CreateReg0(mcInst, X86_EIP);
 				else
-					// Section 2.2.1.6
 					MCOperand_CreateReg0(
 						mcInst, insn->addressSize == 4 ?
 								X86_EIP :
@@ -1032,12 +878,7 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 			indexReg = 0;
 			switch (insn->eaBase) {
 			default:
-				//debug("Unexpected eaBase");
 				return true;
-				// Here, we will use the fill-ins defined above.  However,
-				//   BX_SI, BX_DI, BP_SI, and BP_DI are all handled above and
-				//   sib and sib64 were handled in the top-level if, so they're only
-				//   placeholders to keep the compiler happy.
 #define ENTRY(x) \
 	case EA_BASE_##x: \
 		MCOperand_CreateReg0(mcInst, X86_##x); \
@@ -1047,8 +888,6 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 #define ENTRY(x) case EA_REG_##x:
 				ALL_REGS
 #undef ENTRY
-				//debug("A R/M memory operand may not be a register; "
-				//      "the base field must be a base.");
 				return true;
 			}
 		}
@@ -1065,20 +904,11 @@ static bool translateRMMemory(MCInst *mcInst, InternalInstruction *insn)
 	return false;
 }
 
-/// translateRM - Translates an operand stored in the R/M (and possibly SIB)
-///   byte of an instruction to LLVM form, and appends it to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param operand      - The operand, as stored in the descriptor table.
-/// @param insn         - The instruction to extract Mod, R/M, and SIB fields
-///                       from.
-/// @return             - 0 on success; nonzero otherwise
 static bool translateRM(MCInst *mcInst, const OperandSpecifier *operand,
 			InternalInstruction *insn)
 {
 	switch (operand->type) {
 	default:
-		//debug("Unexpected type for a R/M operand");
 		return true;
 	case TYPE_R8:
 	case TYPE_R16:
@@ -1102,26 +932,14 @@ static bool translateRM(MCInst *mcInst, const OperandSpecifier *operand,
 	}
 }
 
-/// translateFPRegister - Translates a stack position on the FPU stack to its
-///   LLVM form, and appends it to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param stackPos     - The stack position to translate.
 static void translateFPRegister(MCInst *mcInst, uint8_t stackPos)
 {
 	MCOperand_CreateReg0(mcInst, X86_ST0 + stackPos);
 }
 
-/// translateMaskRegister - Translates a 3-bit mask register number to
-///   LLVM form, and appends it to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param maskRegNum   - Number of mask register from 0 to 7.
-/// @return             - false on success; true otherwise.
 static bool translateMaskRegister(MCInst *mcInst, uint8_t maskRegNum)
 {
 	if (maskRegNum >= 8) {
-		// debug("Invalid mask register number");
 		return true;
 	}
 
@@ -1130,13 +948,6 @@ static bool translateMaskRegister(MCInst *mcInst, uint8_t maskRegNum)
 	return false;
 }
 
-/// translateOperand - Translates an operand stored in an internal instruction
-///   to LLVM's format and appends it to an MCInst.
-///
-/// @param mcInst       - The MCInst to append to.
-/// @param operand      - The operand, as stored in the descriptor table.
-/// @param insn         - The internal instruction.
-/// @return             - false on success; true otherwise.
 static bool translateOperand(MCInst *mcInst, const OperandSpecifier *operand,
 			     InternalInstruction *insn)
 {
@@ -1185,7 +996,6 @@ CASE_ENCODING_VSIB:
 			mcInst, &insn->operands[operand->type - TYPE_DUP0],
 			insn);
 	default:
-		//debug("Unhandled operand encoding during translation");
 		return true;
 	}
 }
@@ -1195,16 +1005,12 @@ static bool translateInstruction(MCInst *mcInst, InternalInstruction *insn)
 	int index;
 
 	if (!insn->spec) {
-		//debug("Instruction has no specification");
 		return true;
 	}
 
 	MCInst_clear(mcInst);
 	MCInst_setOpcode(mcInst, insn->instructionID);
 
-	// If when reading the prefix bytes we determined the overlapping 0xf2 or 0xf3
-	// prefix bytes should be disassembled as xrelease and xacquire then set the
-	// opcode to those instead of the rep and repne opcodes.
 #ifndef CAPSTONE_X86_REDUCE
 	if (insn->xAcquireRelease) {
 		if (MCInst_getOpcode(mcInst) == X86_REP_PREFIX)
@@ -1232,7 +1038,6 @@ static int reader(const struct reader_info *info, uint8_t *byte,
 		  uint64_t address)
 {
 	if (address - info->offset >= info->size)
-		// out of buffer range
 		return -1;
 
 	*byte = info->code[address - info->offset];
@@ -1240,7 +1045,6 @@ static int reader(const struct reader_info *info, uint8_t *byte,
 	return 0;
 }
 
-// copy x86 detail information from internal structure to public structure
 static void update_pub_insn(cs_insn *pub, InternalInstruction *inter)
 {
 	if (inter->vectorExtensionType != 0) {
@@ -1291,22 +1095,6 @@ static void update_pub_insn(cs_insn *pub, InternalInstruction *inter)
 
 void X86_init(MCRegisterInfo *MRI)
 {
-	// InitMCRegisterInfo(), X86GenRegisterInfo.inc
-	// RI->InitMCRegisterInfo(X86RegDesc, 277,
-	//                        RA, PC,
-	//                        X86MCRegisterClasses, 86,
-	//                        X86RegUnitRoots, 162, X86RegDiffLists, X86LaneMaskLists, X86RegStrings,
-	//                        X86RegClassStrings,
-	//                        X86SubRegIdxLists, 9,
-	//                        X86SubRegIdxRanges, X86RegEncodingTable);
-	/*
-	   InitMCRegisterInfo(X86RegDesc, 234,
-	   RA, PC,
-	   X86MCRegisterClasses, 79,
-	   X86RegUnitRoots, 119, X86RegDiffLists, X86RegStrings,
-	   X86SubRegIdxLists, 7,
-	   X86SubRegIdxRanges, X86RegEncodingTable);
-	*/
 
 	MCRegisterInfo_InitMCRegisterInfo(MRI, X86RegDesc, 277, 0, 0,
 					  X86MCRegisterClasses, 86, 0, 0,
@@ -1314,7 +1102,6 @@ void X86_init(MCRegisterInfo *MRI)
 					  9, 0);
 }
 
-// Public interface for the disassembler
 bool X86_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			MCInst *instr, uint16_t *size, uint64_t address,
 			void *_info)
@@ -1330,28 +1117,18 @@ bool X86_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 	info.offset = address;
 
 	if (instr->flat_insn->detail) {
-		// instr->flat_insn->detail initialization: 3 alternatives
 
-		// 1. The whole structure, this is how it's done in other arch disassemblers
-		// Probably overkill since cs_detail is huge because of the 36 operands of ARM
 
-		//memset(instr->flat_insn->detail, 0, sizeof(cs_detail));
 
-		// 2. Only the part relevant to x86
 		memset(instr->flat_insn->detail, 0,
 		       offsetof(cs_detail, x86) + sizeof(cs_x86));
 
-		// 3. The relevant part except for x86.operands
-		// sizeof(cs_x86) is 0x1c0, sizeof(x86.operands) is 0x180
-		// marginally faster, should be okay since x86.op_count is set to 0
 
-		//memset(instr->flat_insn->detail, 0, offsetof(cs_detail, x86)+offsetof(cs_x86, operands));
 	}
 
 	ret = decodeInstruction(&insn, reader, &info, address, handle->mode);
 
 	if (ret) {
-		// *size = (uint16_t)(insn.readerCursor - address);
 		return false;
 	} else {
 		*size = (uint16_t)insn.length;
@@ -1361,7 +1138,6 @@ bool X86_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			unsigned Flags = X86_IP_NO_PREFIX;
 			instr->imm_size = insn.immSize;
 
-			// copy all prefixes
 			instr->x86_prefix[0] = insn.prefix0;
 			instr->x86_prefix[1] = insn.prefix1;
 			instr->x86_prefix[2] = insn.prefix2;
@@ -1382,7 +1158,6 @@ bool X86_getInstruction(csh ud, const uint8_t *code, size_t code_len,
 			if (insn.repeatPrefix == 0xf2)
 				Flags |= X86_IP_HAS_REPEAT_NE;
 			else if (insn.repeatPrefix == 0xf3 &&
-				 // It should not be 'pause' f3 90
 				 insn.opcode != 0x90)
 				Flags |= X86_IP_HAS_REPEAT;
 			if (insn.hasLockPrefix)

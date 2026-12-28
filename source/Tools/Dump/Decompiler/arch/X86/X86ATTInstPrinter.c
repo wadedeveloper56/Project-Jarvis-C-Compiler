@@ -1,29 +1,11 @@
-//===-- X86ATTInstPrinter.cpp - AT&T assembly instruction printing --------===//
-//
-//                     The LLVM Compiler Infrastructure
-//
-// This file is distributed under the University of Illinois Open Source
-// License. See LICENSE.TXT for details.
-//
-//===----------------------------------------------------------------------===//
-//
-// This file includes code for rendering MCInst instances as AT&T-style
-// assembly.
-//
-//===----------------------------------------------------------------------===//
 
-/* Capstone Disassembly Engine */
-/* By Nguyen Anh Quynh <aquynh@gmail.com>, 2013-2019 */
 #include "pch.h"
 
-// this code is only relevant when DIET mode is disable
 #if defined(CAPSTONE_HAS_X86) && !defined(CAPSTONE_DIET) && \
 	!defined(CAPSTONE_X86_ATT_DISABLE)
 
 #ifdef _MSC_VER
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 4996)
-// disable MSVC's warning on strncpy()
 #pragma warning(disable : 28719)
 #endif
 
@@ -70,7 +52,6 @@ static void set_mem_access(MCInst *MI, bool status)
 
 	MI->csh->doing_mem = status;
 	if (!status)
-		// done, create the next operand slot
 		MI->flat_insn->detail->x86.op_count++;
 }
 
@@ -125,7 +106,7 @@ static void printopaquemem(MCInst *MI, unsigned OpNo, SStream *O)
 			break;
 		}
 		break;
-	default: // never reach
+	default:   
 		break;
 	}
 
@@ -185,9 +166,8 @@ static void printf32mem(MCInst *MI, unsigned OpNo, SStream *O)
 		break;
 	case X86_FSTENVm:
 	case X86_FLDENVm:
-		// TODO: fix this in tablegen instead
 		switch (x86_get_bit_mode(MI->csh->mode)) {
-		default: // never reach
+		default:   
 			break;
 		case CS_MODE_16:
 			MI->x86opsize = 14;
@@ -237,7 +217,6 @@ static void printf512mem(MCInst *MI, unsigned OpNo, SStream *O)
 
 static void printRegName(SStream *OS, unsigned RegNo);
 
-// local printOperand, without updating public operands
 static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	MCOperand *Op = MCInst_getOperand(MI, OpNo);
@@ -248,7 +227,6 @@ static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 		uint8_t opsize =
 			X86_immediate_size(MCInst_getOpcode(MI), &encsize);
 
-		// Print X86 immediates as signed values.
 		int64_t imm = MCOperand_getImm(Op);
 		if (imm < 0) {
 			if (MI->csh->imm_unsigned) {
@@ -284,27 +262,23 @@ static void _printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 	}
 }
 
-// convert Intel access info to AT&T access info
 static void get_op_access(cs_struct *h, unsigned int id, uint8_t *access,
 			  uint64_t *eflags)
 {
 	uint8_t count, i;
 	const uint8_t *arr = X86_get_op_access(h, id, eflags);
 
-	// initialize access
 	memset(access, 0, CS_X86_MAXIMUM_OPERAND_SIZE * sizeof(access[0]));
 	if (!arr) {
 		return;
 	}
 
-	// find the non-zero last entry
 	for (count = 0; arr[count]; count++)
 		;
 
 	if (count == 0)
 		return;
 
-	// copy in reverse order this access array from Intel syntax -> AT&T syntax
 	count--;
 	for (i = 0; i <= count && ((count - i) < CS_X86_MAXIMUM_OPERAND_SIZE) &&
 		    i < CS_X86_MAXIMUM_OPERAND_SIZE;
@@ -383,7 +357,6 @@ static void printSrcIdx(MCInst *MI, unsigned Op, SStream *O)
 
 	SegReg = MCInst_getOperand(MI, Op + 1);
 	reg = MCOperand_getReg(SegReg);
-	// If this has a segment register, print it.
 	if (reg) {
 		_printOperand(MI, Op + 1, O);
 		SStream_concat0(O, ":");
@@ -438,7 +411,6 @@ static void printDstIdx(MCInst *MI, unsigned Op, SStream *O)
 			.access = access[MI->flat_insn->detail->x86.op_count];
 	}
 
-	// DI accesses are always ES-based on non-64bit mode
 	if (!(x86_has_feature(MI->csh->mode, CS_MODE_64))) {
 		SStream_concat0(O, "%es:(");
 		if (MI->csh->detail_opt) {
@@ -543,7 +515,6 @@ static void printMemOffset(MCInst *MI, unsigned Op, SStream *O)
 			.access = access[MI->flat_insn->detail->x86.op_count];
 	}
 
-	// If this has a segment register, print it.
 	reg = MCOperand_getReg(SegReg);
 	if (reg) {
 		_printOperand(MI, Op + 1, O);
@@ -626,10 +597,6 @@ static void printMemOffs64(MCInst *MI, unsigned OpNo, SStream *O)
 	printMemOffset(MI, OpNo, O);
 }
 
-/// printPCRelImm - This is used to print an immediate value that ends up
-/// being encoded as a pc-relative value (e.g. for jumps and calls).  These
-/// print slightly differently than normal immediates.  For example, a $ is not
-/// emitted.
 static void printPCRelImm(MCInst *MI, unsigned OpNo, SStream *O)
 {
 	MCOperand *Op = MCInst_getOperand(MI, OpNo);
@@ -637,7 +604,6 @@ static void printPCRelImm(MCInst *MI, unsigned OpNo, SStream *O)
 		int64_t imm = MCOperand_getImm(Op) + MI->flat_insn->size +
 			      MI->address;
 
-		// truncate imm for non-64bit
 		if (!(x86_has_feature(MI->csh->mode, CS_MODE_64))) {
 			imm = imm & 0xffffffff;
 		} else if ((x86_has_feature(MI->csh->mode, CS_MODE_X86_AMD)) &&
@@ -710,13 +676,12 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 			}
 		}
 	} else if (MCOperand_isImm(Op)) {
-		// Print X86 immediates as signed values.
 		uint8_t encsize;
 		int64_t imm = MCOperand_getImm(Op);
 		uint8_t opsize =
 			X86_immediate_size(MCInst_getOpcode(MI), &encsize);
 
-		if (opsize == 1) { // print 1 byte immediate in positive form
+		if (opsize == 1) {        
 			imm = imm & 0xff;
 		}
 
@@ -729,16 +694,11 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					SStream_concat(O, "$%" PRIu64, imm);
 			} else {
 				if (MI->csh->imm_unsigned) {
-					// the mask is for display only: the value
-					// stored in detail must stay unmasked
 					int64_t p = imm;
 					if (opsize) {
 						switch (opsize) {
 						default:
 							break;
-						// case 1 cannot occur because above imm was ANDed with 0xff,
-						// making it effectively always positive.
-						// So this switch is never reached.
 						case 2:
 							p &= 0xffff;
 							break;
@@ -751,7 +711,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 					SStream_concat(O, "$0x%" PRIx64, p);
 				} else {
 					if (imm ==
-					    0x8000000000000000LL) // imm == -imm
+					    0x8000000000000000LL)    
 						SStream_concat0(
 							O,
 							"$0x8000000000000000");
@@ -768,8 +728,6 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 
 		case X86_INS_MOVABS:
 		case X86_INS_MOV:
-			// do not print number in negative form
-			// Use unsigned comparison to handle values >= 2^63 correctly
 			if ((uint64_t)imm > HEX_THRESHOLD)
 				SStream_concat(O, "$0x%" PRIx64, imm);
 			else
@@ -779,7 +737,6 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 		case X86_INS_IN:
 		case X86_INS_OUT:
 		case X86_INS_INT:
-			// do not print number in negative form
 			imm = imm & 0xff;
 			if (imm >= 0 && imm <= HEX_THRESHOLD)
 				SStream_concat(O, "$%" PRIu64, imm);
@@ -791,8 +748,7 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 		case X86_INS_LCALL:
 		case X86_INS_LJMP:
 		case X86_INS_JMP:
-			// always print address in positive form
-			if (OpNo == 1) { // selector is ptr16
+			if (OpNo == 1) {    
 				imm = imm & 0xffff;
 				opsize = 2;
 			} else
@@ -803,7 +759,6 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 		case X86_INS_AND:
 		case X86_INS_OR:
 		case X86_INS_XOR:
-			// do not print number in negative form
 			if (imm >= 0 && imm <= HEX_THRESHOLD)
 				SStream_concat(O, "$%" PRIu64, imm);
 			else {
@@ -815,7 +770,6 @@ static void printOperand(MCInst *MI, unsigned OpNo, SStream *O)
 
 		case X86_INS_RET:
 		case X86_INS_RETF:
-			// RET imm16
 			if (imm >= 0 && imm <= HEX_THRESHOLD)
 				SStream_concat(O, "$%" PRIu64, imm);
 			else {
@@ -915,7 +869,6 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 			.access = access[MI->flat_insn->detail->x86.op_count];
 	}
 
-	// If this has a segment register, print it.
 	segreg = MCOperand_getReg(SegReg);
 	if (segreg) {
 		_printOperand(MI, Op + X86_AddrSegmentReg, O);
@@ -939,7 +892,6 @@ static void printMemReference(MCInst *MI, unsigned Op, SStream *O)
 			    MCOperand_getReg(BaseReg)) {
 				printInt64(O, DispVal);
 			} else {
-				// only immediate as address of memory
 				if (DispVal < 0) {
 					SStream_concat(O, "0x%" PRIx64,
 						       x86_get_address_mask(
@@ -1023,7 +975,6 @@ static void printanymem(MCInst *MI, unsigned OpNo, SStream *O)
 
 #include "X86InstPrinter.h"
 
-// Include the auto-generated portion of the assembly writer.
 #ifdef CAPSTONE_X86_REDUCE
 #include "X86GenAsmWriter_reduce.inc"
 #else
@@ -1043,18 +994,11 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 	enum cs_ac_type access1, access2;
 	int i;
 
-	// perhaps this instruction does not need printer
 	if (MI->assembly[0]) {
 		strncpy(OS->buffer, MI->assembly, sizeof(OS->buffer));
 		return;
 	}
 
-	// Output CALLpcrel32 as "callq" in 64-bit mode.
-	// In Intel annotation it's always emitted as "call".
-	//
-	// TODO: Probably this hack should be redesigned via InstAlias in
-	// InstrInfo.td as soon as Requires clause is supported properly
-	// for InstAlias.
 	if ((x86_has_feature(MI->csh->mode, CS_MODE_64)) &&
 	    MCInst_getOpcode(MI) == X86_CALLpcrel32) {
 		SStream_concat0(OS, "callq\t");
@@ -1067,7 +1011,6 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 	printInstruction(MI, OS);
 
 	if (MI->has_imm) {
-		// if op_count > 1, then this operand's size is taken from the destination op
 		if (MI->flat_insn->detail->x86.op_count > 1) {
 			if (MI->flat_insn->id != X86_INS_LCALL &&
 			    MI->flat_insn->id != X86_INS_LJMP &&
@@ -1093,9 +1036,6 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 				}
 			}
 		} else if (!MI->flat_insn->detail->x86.operands[0].size) {
-			// AT&T sets has_imm without a size (printPCRelImm,
-			// op_addImm) and relies on this; printOperand does set
-			// one, so it must not be overwritten here
 			MI->flat_insn->detail->x86.operands[0].size =
 				MI->imm_size;
 		}
@@ -1104,7 +1044,6 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 	if (MI->csh->detail_opt) {
 		uint8_t access[CS_X86_MAXIMUM_OPERAND_SIZE] = { 0 };
 
-		// some instructions need to supply immediate 1 in the first op
 		switch (MCInst_getOpcode(MI)) {
 		default:
 			break;
@@ -1172,7 +1111,6 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 		case X86_ROR16m1:
 		case X86_ROR32m1:
 		case X86_ROR64m1:
-			// shift all the ops right to leave 1st slot for this new register op
 			memmove(&(MI->flat_insn->detail->x86.operands[1]),
 				&(MI->flat_insn->detail->x86.operands[0]),
 				sizeof(MI->flat_insn->detail->x86.operands[0]) *
@@ -1188,16 +1126,11 @@ void X86_ATT_printInst(MCInst *MI, SStream *OS, void *info)
 			MI->flat_insn->detail->x86.op_count++;
 		}
 
-		// special instruction needs to supply register op
-		// first op can be embedded in the asm by llvm.
-		// so we have to add the missing register as the first operand
 
-		//printf(">>> opcode = %u\n", MCInst_getOpcode(MI));
 
 		reg = X86_insn_reg_att_h(MI->csh, MCInst_getOpcode(MI),
 					 &access1);
 		if (reg) {
-			// shift all the ops right to leave 1st slot for this new register op
 			memmove(&(MI->flat_insn->detail->x86.operands[1]),
 				&(MI->flat_insn->detail->x86.operands[0]),
 				sizeof(MI->flat_insn->detail->x86.operands[0]) *
