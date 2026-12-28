@@ -56,7 +56,7 @@
 #else // No printing is available in diet mode
 #define SKIPDATA_MNEM NULL
 #endif
-
+/*
 #include "arch/AArch64/AArch64Module.h"
 #include "arch/ARC/ARCModule.h"
 #include "arch/ARM/ARMModule.h"
@@ -77,10 +77,12 @@
 #include "arch/TMS320C64x/TMS320C64xModule.h"
 #include "arch/TriCore/TriCoreModule.h"
 #include "arch/WASM/WASMModule.h"
+*/
 #include "arch/X86/X86Module.h"
+/*
 #include "arch/XCore/XCoreModule.h"
 #include "arch/Xtensa/XtensaModule.h"
-
+*/
 typedef struct cs_arch_config {
 	// constructor initialization
 	cs_err (*arch_init)(cs_struct *);

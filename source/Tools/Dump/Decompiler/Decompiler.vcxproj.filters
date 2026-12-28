@@ -16,17 +16,8 @@
     <Filter Include="Header Files\Alpha">
       <UniqueIdentifier>{605a1579-6894-4e09-b50f-a3b280bcbf6e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\Alpha">
-      <UniqueIdentifier>{cbafb921-08c7-43cf-8e13-817134c054af}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\AArch64">
       <UniqueIdentifier>{638e1d00-197c-4336-9a9b-ae9a02535ded}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\AArch64">
-      <UniqueIdentifier>{cf9db406-7156-4769-a46f-61ab10459a19}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\ARC">
-      <UniqueIdentifier>{31d118af-f3b4-422b-b8bf-5bc85330830f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\ARC">
       <UniqueIdentifier>{1c8cb155-e362-4740-94e5-e929f39f201f}</UniqueIdentifier>
@@ -34,26 +25,14 @@
     <Filter Include="Header Files\ARM">
       <UniqueIdentifier>{20d51ec7-9b86-4e15-86f2-f6e669e18796}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\ARM">
-      <UniqueIdentifier>{039419bf-97f8-42b1-bb0d-17238a1c7d5c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\BPF">
-      <UniqueIdentifier>{7ef132af-6efa-4673-bf85-f3f2c112ef11}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\BPF">
       <UniqueIdentifier>{85b3655a-4727-432d-9b34-ac0c3bb1f790}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\EVM">
-      <UniqueIdentifier>{96401a24-84ce-4a3a-a576-2b46e092eb6b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\EVM">
       <UniqueIdentifier>{27bb0f22-0b68-4491-9f79-eb8669383283}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\HPPA">
       <UniqueIdentifier>{be4dc775-132c-4597-a887-dcc7fc1a0baa}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\HPPA">
-      <UniqueIdentifier>{e37b0621-c9d1-47e5-a053-d99570b45690}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\Base">
       <UniqueIdentifier>{9b48f2ec-6bc1-4341-bc6c-47be08bcf5a3}</UniqueIdentifier>
@@ -109,53 +88,8 @@
     <Filter Include="Header Files\XTensa">
       <UniqueIdentifier>{2d59fc72-3fa7-4188-aae5-10cd517b26b5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\LoongArch">
-      <UniqueIdentifier>{29cd4697-3e68-484b-9f84-70c3bfc9a020}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\M68K">
-      <UniqueIdentifier>{bb7ecc31-aa58-49c0-b6f8-b93beada6709}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\M680K">
-      <UniqueIdentifier>{cc6b36fc-79c9-438a-b6d6-1b89be34c984}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Mips">
-      <UniqueIdentifier>{471130ae-3612-4fba-8851-be864dddd568}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\MOS65XX">
-      <UniqueIdentifier>{659472a5-9187-4e58-a607-eca018acbec1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\RISCV">
-      <UniqueIdentifier>{dac860ca-4843-49e9-8215-21bbe037d502}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\PowerPC">
-      <UniqueIdentifier>{5ad94791-0640-498d-a307-f6fc2088bc60}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\SH">
-      <UniqueIdentifier>{af20e80b-965b-4187-9889-df82979f0bc7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\Sparc">
-      <UniqueIdentifier>{76e8e544-2cdd-48aa-a79c-776a77fd890d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\SystemZ">
-      <UniqueIdentifier>{f7ab4463-5435-44f3-b654-7cf873cf96de}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\TMS320C64x">
-      <UniqueIdentifier>{27f0a94c-6bab-497c-ad78-526e68b9bdc9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\TriCore">
-      <UniqueIdentifier>{1a8b7b66-867c-4a0e-ad43-d0a4397985c9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\WASM">
-      <UniqueIdentifier>{2de2ade5-eae5-42d8-9efd-57bbbb4c2a11}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\X86">
       <UniqueIdentifier>{24c85b45-57b4-4fc3-89b6-8da3cab56c5d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\XCore">
-      <UniqueIdentifier>{bf05ceb5-352d-4d07-a948-e9a9da417a1d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\XTensa">
-      <UniqueIdentifier>{4f92ce63-2f44-4559-9609-b3d34a18fd1f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -557,102 +491,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="arch\AArch64\AArch64BaseInfo.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64Disassembler.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64DisassemblerExtension.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64InstPrinter.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64Mapping.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\AArch64\AArch64Module.c">
-      <Filter>Source Files\AArch64</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaDisassembler.c">
-      <Filter>Source Files\Alpha</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaInstPrinter.c">
-      <Filter>Source Files\Alpha</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaMapping.c">
-      <Filter>Source Files\Alpha</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Alpha\AlphaModule.c">
-      <Filter>Source Files\Alpha</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARC\ARCDisassembler.c">
-      <Filter>Source Files\ARC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARC\ARCInstPrinter.c">
-      <Filter>Source Files\ARC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARC\ARCMapping.c">
-      <Filter>Source Files\ARC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARC\ARCModule.c">
-      <Filter>Source Files\ARC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMBaseInfo.c">
-      <Filter>Source Files\ARC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMDisassemblerExtension.c">
-      <Filter>Source Files\ARM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMDisassembler.c">
-      <Filter>Source Files\ARM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMInstPrinter.c">
-      <Filter>Source Files\ARM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMMapping.c">
-      <Filter>Source Files\ARM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\ARM\ARMModule.c">
-      <Filter>Source Files\ARM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\BPF\BPFDisassembler.c">
-      <Filter>Source Files\BPF</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\BPF\BPFInstPrinter.c">
-      <Filter>Source Files\BPF</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\BPF\BPFMapping.c">
-      <Filter>Source Files\BPF</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\BPF\BPFModule.c">
-      <Filter>Source Files\BPF</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\EVM\EVMDisassembler.c">
-      <Filter>Source Files\EVM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\EVM\EVMMapping.c">
-      <Filter>Source Files\EVM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\EVM\EVMModule.c">
-      <Filter>Source Files\EVM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\EVM\EVMInstPrinter.c">
-      <Filter>Source Files\EVM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPADisassembler.c">
-      <Filter>Source Files\HPPA</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAInstPrinter.c">
-      <Filter>Source Files\HPPA</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAMapping.c">
-      <Filter>Source Files\HPPA</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\HPPA\HPPAModule.c">
-      <Filter>Source Files\HPPA</Filter>
-    </ClCompile>
     <ClCompile Include="cs.c">
       <Filter>Source Files\Base</Filter>
     </ClCompile>
@@ -683,81 +521,6 @@
     <ClCompile Include="utils.c">
       <Filter>Source Files\Base</Filter>
     </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchDisassembler.c">
-      <Filter>Source Files\LoongArch</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchDisassemblerExtension.c">
-      <Filter>Source Files\LoongArch</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchInstPrinter.c">
-      <Filter>Source Files\LoongArch</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchMapping.c">
-      <Filter>Source Files\LoongArch</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\LoongArch\LoongArchModule.c">
-      <Filter>Source Files\LoongArch</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M68K\M68KDisassembler.c">
-      <Filter>Source Files\M68K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M68K\M68KInstPrinter.c">
-      <Filter>Source Files\M68K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M68K\M68KModule.c">
-      <Filter>Source Files\M68K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M680X\M680XDisassembler.c">
-      <Filter>Source Files\M680K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M680X\M680XInstPrinter.c">
-      <Filter>Source Files\M680K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\M680X\M680XModule.c">
-      <Filter>Source Files\M680K</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Mips\MipsDisassembler.c">
-      <Filter>Source Files\Mips</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Mips\MipsInstPrinter.c">
-      <Filter>Source Files\Mips</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Mips\MipsMapping.c">
-      <Filter>Source Files\Mips</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Mips\MipsModule.c">
-      <Filter>Source Files\Mips</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\MOS65XX\MOS65XXDisassembler.c">
-      <Filter>Source Files\MOS65XX</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\MOS65XX\MOS65XXModule.c">
-      <Filter>Source Files\MOS65XX</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Xtensa\XtensaDisassembler.c">
-      <Filter>Source Files\XTensa</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Xtensa\XtensaInstPrinter.c">
-      <Filter>Source Files\XTensa</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Xtensa\XtensaMapping.c">
-      <Filter>Source Files\XTensa</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Xtensa\XtensaModule.c">
-      <Filter>Source Files\XTensa</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreDisassembler.c">
-      <Filter>Source Files\XCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreInstPrinter.c">
-      <Filter>Source Files\XCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreMapping.c">
-      <Filter>Source Files\XCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\XCore\XCoreModule.c">
-      <Filter>Source Files\XCore</Filter>
-    </ClCompile>
     <ClCompile Include="arch\X86\X86ATTInstPrinter.c">
       <Filter>Source Files\X86</Filter>
     </ClCompile>
@@ -778,114 +541,6 @@
     </ClCompile>
     <ClCompile Include="arch\X86\X86Module.c">
       <Filter>Source Files\X86</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCDisassembler.c">
-      <Filter>Source Files\PowerPC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCInstPrinter.c">
-      <Filter>Source Files\PowerPC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCMapping.c">
-      <Filter>Source Files\PowerPC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\PowerPC\PPCModule.c">
-      <Filter>Source Files\PowerPC</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVBaseInfo.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVDisassembler.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVDisassemblerExtension.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVInstPrinter.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVMapping.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\RISCV\RISCVModule.c">
-      <Filter>Source Files\RISCV</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SH\SHDisassembler.c">
-      <Filter>Source Files\SH</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SH\SHInstPrinter.c">
-      <Filter>Source Files\SH</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SH\SHModule.c">
-      <Filter>Source Files\SH</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcDisassembler.c">
-      <Filter>Source Files\Sparc</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcDisassemblerExtension.c">
-      <Filter>Source Files\Sparc</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcInstPrinter.c">
-      <Filter>Source Files\Sparc</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcMapping.c">
-      <Filter>Source Files\Sparc</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\Sparc\SparcModule.c">
-      <Filter>Source Files\Sparc</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZDisassembler.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZDisassemblerExtension.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZInstPrinter.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZMapping.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZMCTargetDesc.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\SystemZ\SystemZModule.c">
-      <Filter>Source Files\SystemZ</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xDisassembler.c">
-      <Filter>Source Files\TMS320C64x</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xInstPrinter.c">
-      <Filter>Source Files\TMS320C64x</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xMapping.c">
-      <Filter>Source Files\TMS320C64x</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TMS320C64x\TMS320C64xModule.c">
-      <Filter>Source Files\TMS320C64x</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreDisassembler.c">
-      <Filter>Source Files\TriCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreInstPrinter.c">
-      <Filter>Source Files\TriCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreMapping.c">
-      <Filter>Source Files\TriCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\TriCore\TriCoreModule.c">
-      <Filter>Source Files\TriCore</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\WASM\WASMDisassembler.c">
-      <Filter>Source Files\WASM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\WASM\WASMInstPrinter.c">
-      <Filter>Source Files\WASM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\WASM\WASMMapping.c">
-      <Filter>Source Files\WASM</Filter>
-    </ClCompile>
-    <ClCompile Include="arch\WASM\WASMModule.c">
-      <Filter>Source Files\WASM</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
