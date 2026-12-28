@@ -91,9 +91,9 @@
     <File Path="JWrc2/missing-pieces.md" />
     <File Path="JWrc2/plan mode prompt.md" />
     <File Path="JWrc2/README.md" />
-    <Project Path="rc/rc/rc.vcxproj" />
-    <Project Path="rc/rclib/rclib.vcxproj" />
-    <Project Path="rc/rctest/rctest.vcxproj" />
+    <Project Path="rc/rc/rc.vcxproj" Id="62a1ca47-5552-429f-91a4-0be859fdf8b7" />
+    <Project Path="rc/rclib/rclib.vcxproj" Id="7a9cbfef-2d03-44a4-81d4-8942f8b50e71" />
+    <Project Path="rc/rctest/rctest.vcxproj" Id="d3341284-7e7f-4955-b137-ee5c9341ba1d" />
   </Folder>
   <Folder Name="/setup/" />
   <Folder Name="/Solution Items/">
