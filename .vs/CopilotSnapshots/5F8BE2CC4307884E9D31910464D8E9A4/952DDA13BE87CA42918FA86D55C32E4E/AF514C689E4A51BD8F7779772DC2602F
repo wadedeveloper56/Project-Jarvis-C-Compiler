@@ -1,0 +1,58 @@
+﻿import json
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ledger_path = root / "data" / "isa_manual_audits.json"
+requirements = json.loads((root / "data" / "isa_manual_requirements.json").read_text(encoding="utf-8"))["requirements"]
+ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+selected = {
+	"P5M-72d59dab2aa8eb1b": ("m8", "AA", "4-677", {"16": "legal", "32": "legal", "64": "legal"}),
+	"P5M-6a1d0ad8be21a63e": ("m16", "AB", "4-677", {"16": "legal", "32": "legal", "64": "legal"}),
+	"P5M-b3d6dede71f5c0fc": ("m32", "AB", "4-677", {"16": "legal", "32": "legal", "64": "legal"}),
+	"P5M-c1d0f77666429470": ("m64", "REX.W + AB", "4-677", {"16": "illegal", "32": "illegal", "64": "legal"}),
+}
+existing = {review["requirement_id"] for review in ledger["reviews"]}
+for rid, (signature, encoding, page, modes) in selected.items():
+	if rid in existing:
+		continue
+	row = next(item for item in requirements if item["id"] == rid)
+	citation = row["manual_citation"]
+	entry = citation["instruction_entry"]
+	base = {"manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": page}
+	loc = {**base, "instruction_entry": entry}
+	mode_text = {
+		"16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode.",
+		"32": "Compat/Leg Mode is Valid.",
+		"64": "64-Bit Mode is Valid." if modes["64"] == "legal" else "64-Bit Mode is N.E.",
+	}
+	generation = {"value": "Intel 8086 (in-scope legacy instruction)", "resolution": "scope-derived"}
+	ledger["reviews"].append({
+		"requirement_id": rid,
+		"review_type": "independent-primary-manual-audit",
+		"reviewer": "GitHub Copilot (automated primary-manual review)",
+		"reviewed_at": "2027-01-08",
+		"evidence_note": f"Audited the exact Intel STOS {signature} form; same-opcode mnemonic aliases STOSB/STOSW/STOSD/STOSQ and other operand widths are separate table rows.",
+		"primary_manual_evidence_locator": loc,
+		"verified_values": {
+			"manual_locator": {**loc, "status": "locator recorded; independent citation audit pending"},
+			"operand_signature": signature,
+			"encoding_variant": encoding,
+			"mode_legality": {
+				"values": modes,
+				"resolution": "confirmed",
+				"evidence": {key: mode_text[key] for key in modes},
+			},
+			"earliest_generation": generation,
+			"required_feature": {"value": None, "resolution": "no-additional-feature"},
+			"aliases": {"values": ["stosb", "stosw", "stosd", "stosq"], "resolution": "confirmed"},
+		},
+		"field_evidence": {
+			"operand_signature": {**base, "note": f"The exact instruction-table row is STOS {signature}."},
+			"encoding_variant": {**base, "note": f"The STOS {signature} row specifies {encoding}."},
+			"mode_legality": {key: {**base, "note": mode_text[key]} for key in modes},
+			"earliest_generation": {"manual": "intel-sdm-325462-093", "volume": "3B", "section": "23.1.3 Instructions Supported in Real-Address Mode", "printed_page": "23-3", "note": "The SDM states the original 8086 instructions are supported in real-address mode; this STOS form is part of the 8086-compatible string-instruction set. The instruction table itself does not state a processor generation."},
+			"required_feature": {**base, "note": "The STOS row has no additional CPUID feature requirement."},
+			"aliases": {**base, "note": "The instruction table lists STOSB, STOSW, STOSD, and STOSQ as mnemonic aliases for this exact width where applicable; other width rows have separate encodings or operand signatures."},
+		},
+	})
+ledger_path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

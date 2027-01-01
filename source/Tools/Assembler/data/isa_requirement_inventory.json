@@ -90359,7 +90359,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-2f0a677b00f9c971"
     },
@@ -90421,7 +90421,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-a82ac8bc7effb4fb"
     },
@@ -90483,7 +90483,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-531acbee611f03d4"
     },
@@ -90725,7 +90725,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-7e1886cc10f06bf8"
     },
@@ -90787,7 +90787,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-894625ba2662f3eb"
     },
@@ -90849,7 +90849,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-879df35067ad0620"
     },
@@ -91435,7 +91435,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-46bb152dd89c34e9"
     },
@@ -91497,7 +91497,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-e84b55e76372300f"
     },
@@ -91559,7 +91559,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-7bf868087f648f30"
     },
@@ -91813,7 +91813,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-cb8e3917f81e400f"
     },
@@ -91875,7 +91875,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-326e756d66293f50"
     },
@@ -91937,7 +91937,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-098e75b0941aa1a0"
     },
@@ -96513,7 +96513,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-2fe54a8924630e9b"
     },
@@ -96575,7 +96575,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-8bab70f91b8edeaf"
     },
@@ -96637,7 +96637,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-9afb5195d4dc37ce"
     },
@@ -99151,7 +99151,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-9c47a96e9d357d0d"
     },
@@ -99213,7 +99213,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-4fec8b35e7c6e89c"
     },
@@ -99275,7 +99275,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+        "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
       ],
       "id": "P5-1102bae64c512db6"
     },
@@ -119591,8 +119591,8 @@
         "file": "data/x86_isa.def",
         "line": 589
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -119604,7 +119604,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-66a1cf8808f01764"
     },
     {
@@ -119660,7 +119662,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
       ],
       "id": "P5-4083e652e404e455"
     },
@@ -119717,7 +119719,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
       ],
       "id": "P5-bbb9a6f99192efc4"
     },
@@ -119760,8 +119762,8 @@
         "file": "data/x86_isa.def",
         "line": 590
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -119773,7 +119775,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-655b9680cedc4f6e"
     },
     {
@@ -119815,8 +119819,8 @@
         "file": "data/x86_isa.def",
         "line": 590
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -119828,7 +119832,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-589a477bbeeb870d"
     },
     {
@@ -119870,8 +119876,8 @@
         "file": "data/x86_isa.def",
         "line": 590
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -119883,7 +119889,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-5d386dbd9c167e4c"
     },
     {
@@ -119939,7 +119947,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
       ],
       "id": "P5-32bed25dd6065ee8"
     },
@@ -119982,8 +119990,8 @@
         "file": "data/x86_isa.def",
         "line": 591
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -119995,7 +120003,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-9e8d80ac55162b6c"
     },
     {
@@ -120092,8 +120102,8 @@
         "file": "data/x86_isa.def",
         "line": 592
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -120105,7 +120115,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+      ],
       "id": "P5-fabaaf6d138383e1"
     },
     {
@@ -139190,8 +139202,8 @@
     }
   ],
   "status_counts": {
-    "implemented": 2194,
-    "tested": 112
+    "implemented": 2188,
+    "tested": 118
   },
   "audit_status_counts": {
     "not audited": 2306

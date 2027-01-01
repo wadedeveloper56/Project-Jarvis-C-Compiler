@@ -16,6 +16,13 @@
     <Project Path="Assembler/AssemblerTest/AssemblerTest.vcxproj" Id="31c3035c-e231-4015-9194-38e7a2a6573b" />
   </Folder>
   <Folder Name="/Assembler/Data/">
+    <File Path="Assembler/data/isa_coverage.json" />
+    <File Path="Assembler/data/isa_manual_audits.json" />
+    <File Path="Assembler/data/isa_manual_requirements.json" />
+    <File Path="Assembler/data/isa_manual_reviews.json" />
+    <File Path="Assembler/data/isa_phase5_references.md" />
+    <File Path="Assembler/data/isa_requirement_inventory.json" />
+    <File Path="Assembler/data/x86_isa.def" />
     <File Path="JWasm2/data/isa_coverage.json" />
     <File Path="JWasm2/data/isa_manual_audits.json" />
     <File Path="JWasm2/data/isa_manual_requirements.json" />
@@ -25,6 +32,15 @@
     <File Path="JWasm2/data/x86_isa.def" />
   </Folder>
   <Folder Name="/Assembler/Tools/">
+    <File Path="Assembler/tools/build_isa_inventory.py" />
+    <File Path="Assembler/tools/build_manual_simd_candidates.py" />
+    <File Path="Assembler/tools/coverage_check.py" />
+    <File Path="Assembler/tools/insert_sse2_test_temp.py" />
+    <File Path="Assembler/tools/manual_form_extract.py" />
+    <File Path="Assembler/tools/tablegen.py" />
+    <File Path="Assembler/tools/test_coverage_check.py" />
+    <File Path="Assembler/tools/test_isa_inventory.py" />
+    <File Path="Assembler/tools/test_manual_form_extract.py" />
     <File Path="JWasm2/tools/build_isa_inventory.py" />
     <File Path="JWasm2/tools/build_manual_simd_candidates.py" />
     <File Path="JWasm2/tools/coverage_check.py" />

@@ -1,0 +1,26 @@
+﻿import json
+from pathlib import Path
+
+path = Path(__file__).resolve().parents[1] / "data" / "isa_manual_audits.json"
+ledger = json.loads(path.read_text(encoding="utf-8"))
+ids = {
+	"P5M-72d59dab2aa8eb1b",
+	"P5M-6a1d0ad8be21a63e",
+	"P5M-b3d6dede71f5c0fc",
+	"P5M-c1d0f77666429470",
+}
+for review in ledger["reviews"]:
+	if review["requirement_id"] in ids:
+		review["verified_values"]["earliest_generation"] = {
+			"value": None,
+			"resolution": "not-specified-in-primary-manual",
+			"search_scope": [
+				"Intel SDM 325462-093 Vol. 2B STOS entry, printed p. 4-677",
+				"Intel SDM 325462-093 Vol. 1 real-address-mode and instruction-set references",
+			],
+		}
+		review["field_evidence"]["earliest_generation"]["note"] = (
+			"The STOS instruction entry does not state an earliest processor generation. "
+			"The cited manual search scope found no processor-generation attribution for this exact form."
+		)
+path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

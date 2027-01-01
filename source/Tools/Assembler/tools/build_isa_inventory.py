@@ -35,6 +35,12 @@ SSE2_PACKED_INTEGER_TEST_FORMS = {
 	for mnemonic in ("paddd", "paddw", "pcmpeqd", "pcmpgtd", "pmuludq", "psubd")
 	for mode in (16, 32, 64)
 }
+STOS_WIDTH_TEST_EVIDENCE = "JWasm2Test/StosWidthTests.cpp::EncoderEmitsStosWidthFormsByExecutionMode"
+STOS_WIDTH_TEST_FORMS = {
+	("stos", (("mem", width),), mode)
+	for width, modes in ((8, (16, 32, 64)), (16, (16, 32, 64)), (32, (16, 32, 64)), (64, (64,)))
+	for mode in modes
+}
 
 VMX_TEST_FORMS = {
 	("vmcall", (), 64), ("vmxoff", (), 64), ("vmlaunch", (), 64), ("vmresume", (), 64),
@@ -209,6 +215,8 @@ def build_inventory(root: pathlib.Path) -> dict:
 				evidence = [SSSE3_XMM_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in SSE2_PACKED_INTEGER_TEST_FORMS:
 				evidence = [SSE2_PACKED_INTEGER_TEST_EVIDENCE]
+			elif (row["mnemonic"], signature, mode) in STOS_WIDTH_TEST_FORMS:
+				evidence = [STOS_WIDTH_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in STRING_TEST_FORMS:
 				evidence = ["JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"]
 			elif (row["mnemonic"], signature, mode) in VMX_TEST_FORMS:

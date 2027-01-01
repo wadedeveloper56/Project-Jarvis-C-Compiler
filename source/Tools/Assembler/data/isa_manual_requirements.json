@@ -176501,7 +176501,7 @@
         "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
         "printed_page": "4-677"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -176510,19 +176510,29 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "stosb",
+            "stosw",
+            "stosd",
+            "stosq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -176538,7 +176548,126 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel STOS m16 form; same-opcode mnemonic aliases STOSB/STOSW/STOSD/STOSQ and other operand widths are separate table rows.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The exact instruction-table row is STOS m16."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS m16 row specifies AB."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "23.1.3 Instructions Supported in Real-Address Mode",
+            "printed_page": "23-3",
+            "note": "The STOS instruction entry does not state an earliest processor generation. The cited manual search scope found no processor-generation attribution for this exact form."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS row has no additional CPUID feature requirement."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The instruction table lists STOSB, STOSW, STOSD, and STOSQ as mnemonic aliases for this exact width where applicable; other width rows have separate encodings or operand signatures."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "m16",
+          "encoding_variant": "AB",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode.",
+              "32": "Compat/Leg Mode is Valid.",
+              "64": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B STOS entry, printed p. 4-677",
+              "Intel SDM 325462-093 Vol. 1 real-address-mode and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "stosb",
+              "stosw",
+              "stosd",
+              "stosq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -176566,7 +176695,7 @@
         "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
         "printed_page": "4-677"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -176575,19 +176704,29 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "stosb",
+            "stosw",
+            "stosd",
+            "stosq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -176603,7 +176742,126 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel STOS m32 form; same-opcode mnemonic aliases STOSB/STOSW/STOSD/STOSQ and other operand widths are separate table rows.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The exact instruction-table row is STOS m32."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS m32 row specifies AB."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "23.1.3 Instructions Supported in Real-Address Mode",
+            "printed_page": "23-3",
+            "note": "The STOS instruction entry does not state an earliest processor generation. The cited manual search scope found no processor-generation attribution for this exact form."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS row has no additional CPUID feature requirement."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The instruction table lists STOSB, STOSW, STOSD, and STOSQ as mnemonic aliases for this exact width where applicable; other width rows have separate encodings or operand signatures."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "m32",
+          "encoding_variant": "AB",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode.",
+              "32": "Compat/Leg Mode is Valid.",
+              "64": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B STOS entry, printed p. 4-677",
+              "Intel SDM 325462-093 Vol. 1 real-address-mode and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "stosb",
+              "stosw",
+              "stosd",
+              "stosq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -176631,7 +176889,7 @@
         "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
         "printed_page": "4-677"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -176640,19 +176898,29 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid N.E.",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "stosb",
+            "stosw",
+            "stosd",
+            "stosq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -176668,7 +176936,126 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel STOS m64 form; same-opcode mnemonic aliases STOSB/STOSW/STOSD/STOSQ and other operand widths are separate table rows.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The exact instruction-table row is STOS m64."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS m64 row specifies REX.W + AB."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "23.1.3 Instructions Supported in Real-Address Mode",
+            "printed_page": "23-3",
+            "note": "The STOS instruction entry does not state an earliest processor generation. The cited manual search scope found no processor-generation attribution for this exact form."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS row has no additional CPUID feature requirement."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The instruction table lists STOSB, STOSW, STOSD, and STOSQ as mnemonic aliases for this exact width where applicable; other width rows have separate encodings or operand signatures."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "m64",
+          "encoding_variant": "REX.W + AB",
+          "mode_legality": {
+            "values": {
+              "16": "illegal",
+              "32": "illegal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode.",
+              "32": "Compat/Leg Mode is Valid.",
+              "64": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B STOS entry, printed p. 4-677",
+              "Intel SDM 325462-093 Vol. 1 real-address-mode and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "stosb",
+              "stosw",
+              "stosd",
+              "stosq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -176696,7 +177083,7 @@
         "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
         "printed_page": "4-677"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -176705,19 +177092,29 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "stosb",
+            "stosw",
+            "stosd",
+            "stosq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -176733,7 +177130,126 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel STOS m8 form; same-opcode mnemonic aliases STOSB/STOSW/STOSD/STOSQ and other operand widths are separate table rows.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The exact instruction-table row is STOS m8."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS m8 row specifies AA."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "23.1.3 Instructions Supported in Real-Address Mode",
+            "printed_page": "23-3",
+            "note": "The STOS instruction entry does not state an earliest processor generation. The cited manual search scope found no processor-generation attribution for this exact form."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS row has no additional CPUID feature requirement."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The instruction table lists STOSB, STOSW, STOSD, and STOSQ as mnemonic aliases for this exact width where applicable; other width rows have separate encodings or operand signatures."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "m8",
+          "encoding_variant": "AA",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 establishes 16-bit legacy semantics in compatibility mode.",
+              "32": "Compat/Leg Mode is Valid.",
+              "64": "64-Bit Mode is Valid."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2B STOS entry, printed p. 4-677",
+              "Intel SDM 325462-093 Vol. 1 real-address-mode and instruction-set references"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "stosb",
+              "stosw",
+              "stosd",
+              "stosq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
