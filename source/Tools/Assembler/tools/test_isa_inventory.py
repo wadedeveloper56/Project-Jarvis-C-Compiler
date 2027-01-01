@@ -82,7 +82,7 @@ class IsaInventoryTests(unittest.TestCase):
 				self.assertEqual([build_isa_inventory.SSE2_PACKED_INTEGER_TEST_EVIDENCE], entry["test_evidence"])
 
 	def test_stos_width_forms_have_named_evidence_for_supported_modes(self) -> None:
-		expected_modes = {8: {16, 32, 64}, 16: {16, 32, 64}, 32: {16, 32}, 64: {64}}
+		expected_modes = {8: {16, 32, 64}, 16: {16, 32, 64}, 32: {16, 32, 64}, 64: {64}}
 		for width, modes in expected_modes.items():
 			entries = [entry for entry in self.inventory["entries"] if entry["mnemonic"] == "stos"
 				and entry["operands"] == [["mem", width]]]
@@ -90,6 +90,18 @@ class IsaInventoryTests(unittest.TestCase):
 			for entry in entries:
 				self.assertEqual("tested", entry["status"])
 				self.assertEqual([build_isa_inventory.STOS_WIDTH_TEST_EVIDENCE], entry["test_evidence"])
+
+	def test_movs_lods_scas_width_forms_have_named_evidence_for_supported_modes(self) -> None:
+		expected_modes = {8: {16, 32, 64}, 16: {16, 32, 64}, 32: {16, 32, 64}, 64: {64}}
+		for mnemonic in ("movs", "lods", "scas"):
+			for width, modes in expected_modes.items():
+				operands = [["mem", width], ["mem", width]] if mnemonic == "movs" else [["mem", width]]
+				entries = [entry for entry in self.inventory["entries"]
+					if entry["mnemonic"] == mnemonic and entry["operands"] == operands]
+				self.assertEqual(modes, {entry["mode"] for entry in entries}, (mnemonic, width))
+				for entry in entries:
+					self.assertEqual("tested", entry["status"])
+					self.assertEqual([build_isa_inventory.STRING_WIDTH_TEST_EVIDENCE], entry["test_evidence"])
 
 	def test_aliases_link_to_same_mode_peer_entries(self) -> None:
 		entries = self.inventory["entries"]

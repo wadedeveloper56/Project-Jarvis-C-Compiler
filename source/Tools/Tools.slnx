@@ -23,15 +23,9 @@
     <File Path="Assembler/data/isa_phase5_references.md" />
     <File Path="Assembler/data/isa_requirement_inventory.json" />
     <File Path="Assembler/data/x86_isa.def" />
-    <File Path="JWasm2/data/isa_coverage.json" />
-    <File Path="JWasm2/data/isa_manual_audits.json" />
-    <File Path="JWasm2/data/isa_manual_requirements.json" />
-    <File Path="JWasm2/data/isa_manual_reviews.json" />
-    <File Path="JWasm2/data/isa_phase5_references.md" />
-    <File Path="JWasm2/data/isa_requirement_inventory.json" />
-    <File Path="JWasm2/data/x86_isa.def" />
   </Folder>
   <Folder Name="/Assembler/Tools/">
+    <File Path="Assembler/tools/add_string_width_audits_temp.py" />
     <File Path="Assembler/tools/build_isa_inventory.py" />
     <File Path="Assembler/tools/build_manual_simd_candidates.py" />
     <File Path="Assembler/tools/coverage_check.py" />
@@ -41,14 +35,6 @@
     <File Path="Assembler/tools/test_coverage_check.py" />
     <File Path="Assembler/tools/test_isa_inventory.py" />
     <File Path="Assembler/tools/test_manual_form_extract.py" />
-    <File Path="JWasm2/tools/build_isa_inventory.py" />
-    <File Path="JWasm2/tools/build_manual_simd_candidates.py" />
-    <File Path="JWasm2/tools/coverage_check.py" />
-    <File Path="JWasm2/tools/manual_form_extract.py" />
-    <File Path="JWasm2/tools/tablegen.py" />
-    <File Path="JWasm2/tools/test_coverage_check.py" />
-    <File Path="JWasm2/tools/test_isa_inventory.py" />
-    <File Path="JWasm2/tools/test_manual_form_extract.py" />
   </Folder>
   <Folder Name="/C Compiler/">
     <File Path="../../.copilot/plans/compiler-architecture.md" />

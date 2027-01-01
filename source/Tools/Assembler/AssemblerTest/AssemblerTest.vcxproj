@@ -211,6 +211,7 @@
     <ClCompile Include="Phase3Tests.cpp" />
     <ClCompile Include="Sse2PackedIntegerTests.cpp" />
     <ClCompile Include="StosWidthTests.cpp" />
+    <ClCompile Include="StringWidthTests.cpp" />
     <ClCompile Include="DifferentialTests.cpp" />
   </ItemGroup>
   <ItemGroup>

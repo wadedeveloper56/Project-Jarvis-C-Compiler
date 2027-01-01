@@ -1,0 +1,65 @@
+﻿#include "pch.h"
+#include "CppUnitTest.h"
+
+#include "encoder.hpp"
+
+using namespace Microsoft::VisualStudio::CppUnitTestFramework;
+using namespace assemblerlib;
+
+namespace JWasm2Test
+{
+	TEST_CLASS(StringWidthTests)
+	{
+	public:
+		TEST_METHOD(EncoderEmitsMovsLodsAndScasWidthFormsByExecutionMode)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				for (const auto& [width, opcode] : std::array<std::pair<std::uint8_t, std::uint8_t>, 4>{{
+					{ 8, 0xa4 }, { 16, 0xa5 }, { 32, 0xa5 }, { 64, 0xa5 }
+				}})
+				{
+					if (width == 64 && bitness != 64)
+						continue;
+					const bool operand_override = (width == 16 && bitness != 16) || (width == 32 && bitness == 16);
+					const bool address_override = bitness == 16 ? false : false;
+					std::vector<std::uint8_t> expected;
+					if (width == 64)
+						expected.push_back(0x48);
+					else if (operand_override)
+					expected.push_back(0x66);
+				if (address_override)
+					expected.push_back(0x67);
+				if (width == 8)
+					expected[expected.size() - (address_override ? 1 : 0)] = 0xa4;
+				else
+					expected.push_back(opcode);
+
+					const auto size = width == 8 ? "BYTE PTR " : width == 16 ? "WORD PTR " :
+						width == 32 ? "DWORD PTR " : "QWORD PTR ";
+					const auto source = bitness == 16 ? "[si]" : bitness == 32 ? "[esi]" : "[rsi]";
+					const auto destination = bitness == 16 ? "[di]" : bitness == 32 ? "[edi]" : "[rdi]";
+					const std::array<std::tuple<std::string_view, std::string, std::uint8_t>, 3> forms{{
+						{ "movs", std::string(size) + destination + ", " + size + source, 0xa4 },
+						{ "lods", std::string(size) + source, 0xac },
+						{ "scas", std::string(size) + destination, 0xae }
+					}};
+					for (const auto& [mnemonic, operands, string_opcode] : forms)
+					{
+						std::vector<std::uint8_t> bytes_expected = expected;
+						bytes_expected.back() = string_opcode + (width == 8 ? 0 : width == 16 ? 1 : 1);
+						if (width == 64)
+							bytes_expected = { 0x48, static_cast<std::uint8_t>(string_opcode + 1) };
+						DiagnosticEngine diagnostics;
+						Encoder encoder({ bitness }, diagnostics);
+						AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), operands };
+						std::vector<std::uint8_t> bytes;
+						Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+						Assert::IsTrue(bytes == bytes_expected);
+						Assert::IsFalse(diagnostics.has_errors());
+					}
+				}
+			}
+		}
+	};
+}

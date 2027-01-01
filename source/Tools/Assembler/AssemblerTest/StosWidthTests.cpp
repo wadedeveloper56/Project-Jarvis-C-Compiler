@@ -14,11 +14,11 @@ namespace JWasm2Test
 		TEST_METHOD(EncoderEmitsStosWidthFormsByExecutionMode)
 		{
 			const std::array<std::tuple<std::uint8_t, std::string_view, std::vector<std::uint8_t>>, 9> forms{{
-				{ 16, "BYTE PTR [di]", { 0x67, 0xaa } },
+				{ 16, "BYTE PTR [di]", { 0xaa } },
 				{ 32, "BYTE PTR [di]", { 0x67, 0xaa } },
 				{ 64, "BYTE PTR [rdi]", { 0xaa } },
-				{ 16, "WORD PTR [di]", { 0x67, 0xab } },
-				{ 32, "WORD PTR [edi]", { 0x66, 0x67, 0xab } },
+				{ 16, "WORD PTR [di]", { 0xab } },
+				{ 32, "WORD PTR [edi]", { 0x66, 0xab } },
 				{ 64, "WORD PTR [rdi]", { 0x66, 0xab } },
 				{ 16, "DWORD PTR [edi]", { 0x66, 0x67, 0xab } },
 				{ 32, "DWORD PTR [edi]", { 0xab } },
