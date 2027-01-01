@@ -26,3 +26,6 @@
 - Define a bounded core acceptance scope: support labels/constants, data, alignment/reservations, named sections/groups, public/external symbols.
 - Explicitly defer PROC/PROTO/INVOKE and STRUCT/UNION/RECORD/TYPEDEF layout.
 - Ensure MASM tests use the exact identifier syntax being evaluated (plain `add` versus angle-bracket `<add>`); do not infer syntax behavior from malformed fixture ordering.
+
+## Assembler References
+- Verify paths with the absolute workspace location rather than assuming the terminal's current directory. The Assembler primary manuals are located in `C:\projects\OSDev\Project-Jarvis-C-Compiler\source\Tools\Assembler\references`.

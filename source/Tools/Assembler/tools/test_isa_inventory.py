@@ -51,6 +51,26 @@ class IsaInventoryTests(unittest.TestCase):
 				self.assertTrue(entry["test_evidence"])
 			self.assertIn(entry["audit_status"], ("not audited", "audited"))
 
+	def test_pshufb_exact_form_has_named_evidence_in_all_modes(self) -> None:
+		entries = [
+			entry for entry in self.inventory["entries"]
+			if entry["mnemonic"] == "pshufb" and entry["operands"] == [["xmm", 128], ["rm", 128]]
+		]
+		self.assertEqual({16, 32, 64}, {entry["mode"] for entry in entries})
+		for entry in entries:
+			self.assertEqual("tested", entry["status"])
+			self.assertEqual([build_isa_inventory.PSHUFB_TEST_EVIDENCE], entry["test_evidence"])
+
+	def test_ssse3_xmm_forms_have_named_evidence_in_all_modes(self) -> None:
+		forms = {"pabsb", "pabsd", "pabsw", "phaddd", "phaddw", "pmaddubsw", "psignb", "psignd", "psignw"}
+		for mnemonic in forms:
+			entries = [entry for entry in self.inventory["entries"] if entry["mnemonic"] == mnemonic
+				and entry["operands"] == [["xmm", 128], ["rm", 128]]]
+			self.assertEqual({16, 32, 64}, {entry["mode"] for entry in entries}, mnemonic)
+			for entry in entries:
+				self.assertEqual("tested", entry["status"])
+				self.assertEqual([build_isa_inventory.SSSE3_XMM_TEST_EVIDENCE], entry["test_evidence"])
+
 	def test_aliases_link_to_same_mode_peer_entries(self) -> None:
 		entries = self.inventory["entries"]
 		by_id = {entry["id"]: entry for entry in entries}

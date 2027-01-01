@@ -1,31 +1,31 @@
 ---
-applyTo: "jwasm2/**"
+applyTo: "assembler/**"
 ---
-# Project Specification: jwasm2 Multi-Target MASM Assembler (Greenfield C++20)
+# Project Specification: assembler Multi-Target MASM Assembler (Greenfield C++20)
 
 ## Solution Coexistence & Single-Root Isolation Rules
 - **Multi-project solution awareness:** This Visual Studio 2026 solution contains other pre-existing project directories outside `jwasm/`. **Do not read, modify, delete, or reference any files, headers, libraries, or build targets outside the `jwasm/` directory.**
-- **Strict `jwasm2/` directory scope:** Confine all file creation, edits, searches, and builds strictly inside `jwasm/`:
-  1. `jwasm2/jwasm2/` (Console Executable): Contains **only** `main.cpp` with `int main(int argc, char* argv[])`, forwarding immediately to `jwasm2lib::Driver::run(...)`. Zero assembler, parser, encoder, or file-emitting logic belongs here.
-  2. `jwasm2/jwasm2lib/` (Static Library): Contains 100% of the C++20 assembler implementation, ISA tables, emitters, and public headers directly under `jwasm/jwasm2lib/include/`, with source files under `jwasm/jwasm2lib/src/`.
-  3. `jwasm2/jwasm2test/` (Unit & Integration Test Project): Links **only** against `jwasm2lib` (plus the test framework), includes headers from `jwasm/jwasm2lib/include/`, and tests all assembler functionality.
-  4. `jwasm2/tools/` and `jwasm2/data/`: Dedicated subdirectories inside `jwasm/` for `tablegen.py` and ISA definition files so they never collide with sibling projects.
-- **Greenfield implementation:** Write all `jwasm2*` code completely from scratch in modern C++20 (`/std:c++20`, `/W4`, `/permissive-`). Do not copy or adapt code from sibling project folders outside `jwasm/`.
-- **Targeted builds:** When verifying builds via terminal or MSBuild, build only `jwasm2`, `jwasm2lib`, and `jwasm2test` rather than rebuilding unrelated solution projects.
+- **Strict `assembler/` directory scope:** Confine all file creation, edits, searches, and builds strictly inside `jwasm/`:
+  1. `assembler/assembler/` (Console Executable): Contains **only** `main.cpp` with `int main(int argc, char* argv[])`, forwarding immediately to `assemblerlib::Driver::run(...)`. Zero assembler, parser, encoder, or file-emitting logic belongs here.
+  2. `assembler/assemblerlib/` (Static Library): Contains 100% of the C++20 assembler implementation, ISA tables, emitters, and public headers directly under `jwasm/assemblerlib/include/`, with source files under `jwasm/assemblerlib/src/`.
+  3. `assembler/assemblertest/` (Unit & Integration Test Project): Links **only** against `assemblerlib` (plus the test framework), includes headers from `jwasm/assemblerlib/include/`, and tests all assembler functionality.
+  4. `assembler/tools/` and `assembler/data/`: Dedicated subdirectories inside `jwasm/` for `tablegen.py` and ISA definition files so they never collide with sibling projects.
+- **Greenfield implementation:** Write all `assembler*` code completely from scratch in modern C++20 (`/std:c++20`, `/W4`, `/permissive-`). Do not copy or adapt code from sibling project folders outside `jwasm/`.
+- **Targeted builds:** When verifying builds via terminal or MSBuild, build only `assembler`, `assemblerlib`, and `assemblertest` rather than rebuilding unrelated solution projects.
 
 ## Target Directory Layout
 ```
-jwasm2/
+assembler/
 ├── tools/
 │   └── tablegen.py          # Compiles ISA definitions into constexpr C++ tables
 ├── data/
 │   └── x86_isa.def          # 8086..x64, MMX, 3DNow!, SSE..SSE4.2, AVX, VMX
-├── jwasm2/                  # Console App project (only main.cpp)
+├── assembler/                  # Console App project (only main.cpp)
 │   └── main.cpp
-├── jwasm2lib/               # Static Library project (all core logic)
+├── assemblerlib/               # Static Library project (all core logic)
 │   ├── include/             # Public headers (driver.hpp, options.hpp, diagnostics.hpp, isa_table.hpp, etc.)
 │   └── src/                 # Implementation .cpp files and generated_isa.inc
-└── jwasm2test/              # Unit & Integration Test project (links only jwasm2lib)
+└── assemblertest/              # Unit & Integration Test project (links only assemblerlib)
     └── ...
 ```
 
@@ -41,7 +41,7 @@ jwasm2/
   - `A5000–A5999`: **Informational Notes** (macro expansion tracebacks, multi-pass branch relaxation adjustments).
 - **Diagnostic Controls & Testability:**
   - Support CLI flags `-W0`..`-W4` (warning levels), `-WX` (treat warnings as errors), and `-wd<num>` (disable specific warning code).
-  - Store structured `Diagnostic` objects in memory so `jwasm2test` can assert exact `DiagCode` numbers, line numbers, and error counts without parsing raw stdout strings.
+  - Store structured `Diagnostic` objects in memory so `assemblertest` can assert exact `DiagCode` numbers, line numbers, and error counts without parsing raw stdout strings.
 
 ## MASM Syntax & CPU Architecture Support
 - **Input syntax:** MASM v8+ Intel syntax:

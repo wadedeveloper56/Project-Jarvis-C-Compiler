@@ -3578,6 +3578,71 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsPshufbRegisterAndMemoryFormsInAllExecutionModes)
+		{
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const std::vector<std::uint8_t> memory_encoding = bitness == 16 ?
+					std::vector<std::uint8_t>{ 0x66, 0x0f, 0x38, 0x00, 0x07 } :
+					std::vector<std::uint8_t>{ 0x66, 0x0f, 0x38, 0x00, 0x00 };
+				for (const auto& [operands, expected] : std::array<std::pair<std::string_view, std::vector<std::uint8_t>>, 2>{{
+					{ "xmm0, xmm1", { 0x66, 0x0f, 0x38, 0x00, 0xc1 } },
+					{ memory_operand, memory_encoding }
+				}})
+				{
+					AstNode instruction{ AstKind::Instruction, {}, "pshufb", std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes == expected);
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+
+			EncoderOptions options{ 32 };
+			options.enabled_features &= ~feature_mask(CpuFeature::Ssse3);
+			DiagnosticEngine diagnostics;
+			Encoder encoder(options, diagnostics);
+			AstNode instruction{ AstKind::Instruction, {}, "pshufb", "xmm0, xmm1" };
+			std::vector<std::uint8_t> bytes;
+			Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+			Assert::IsTrue(bytes.empty());
+			Assert::IsTrue(diagnostics.has_errors());
+		}
+
+		TEST_METHOD(EncoderEmitsSsse3XmmLegacyFormsInAllExecutionModes)
+		{
+			const std::array<std::pair<std::string_view, std::uint8_t>, 9> forms{{
+				{ "pabsb", 0x1c }, { "pabsd", 0x1e }, { "pabsw", 0x1d },
+				{ "phaddd", 0x02 }, { "phaddw", 0x01 }, { "pmaddubsw", 0x04 },
+				{ "psignb", 0x08 }, { "psignd", 0x0a }, { "psignw", 0x09 }
+			}};
+			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				const auto memory_operand = bitness == 16 ? "xmm0, OWORD PTR [bx]" :
+					bitness == 32 ? "xmm0, OWORD PTR [eax]" : "xmm0, OWORD PTR [rax]";
+				const auto memory_modrm = bitness == 16 ? std::uint8_t{ 0x07 } : std::uint8_t{ 0x00 };
+				for (const auto& [mnemonic, opcode] : forms)
+				{
+					for (const auto& [operands, modrm] : std::array<std::pair<std::string_view, std::uint8_t>, 2>{{
+						{ "xmm0, xmm1", 0xc1 }, { memory_operand, memory_modrm }
+					}})
+					{
+						AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+						std::vector<std::uint8_t> bytes;
+						Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+						Assert::IsTrue((bytes == std::vector<std::uint8_t>{ 0x66, 0x0f, 0x38, opcode, modrm }));
+					}
+				}
+				Assert::IsFalse(diagnostics.has_errors());
+			}
+		}
+
 		TEST_METHOD(EncoderEmitsLahfAndSahfInAllExecutionModes)
 		{
 			for (const std::uint8_t bitness : { std::uint8_t{ 16 }, std::uint8_t{ 32 }, std::uint8_t{ 64 } })

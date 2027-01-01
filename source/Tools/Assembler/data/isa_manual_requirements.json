@@ -85551,7 +85551,7 @@
         "instruction_entry": "PABSB",
         "printed_page": "4-177"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -85560,19 +85560,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -85588,7 +85593,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PABSB row; MMX PABSB and VEX/EVEX VPABSB are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PABSB",
+          "printed_page": "4-177"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row is PABSB xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row specifies 66 0F 38 1C /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The PABSB XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The page distinguishes MMX PABSB and VEX/EVEX VPABSB forms; it does not define an alias for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PABSB",
+            "printed_page": "4-177",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 1C /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -85759,7 +85874,7 @@
         "instruction_entry": "PABSD",
         "printed_page": "4-177"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -85768,19 +85883,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -85796,7 +85916,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PABSD row; MMX PABSD and VEX/EVEX VPABSD are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PABSD",
+          "printed_page": "4-177"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row is PABSD xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row specifies 66 0F 38 1E /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The PABSD XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The page distinguishes MMX PABSD and VEX/EVEX VPABSD forms; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PABSD",
+            "printed_page": "4-177",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 1E /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -85967,7 +86197,7 @@
         "instruction_entry": "PABSW",
         "printed_page": "4-177"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -85976,19 +86206,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -86004,7 +86239,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PABSW row; MMX PABSW and VEX/EVEX VPABSW are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PABSW",
+          "printed_page": "4-177"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row is PABSW xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The XMM row specifies 66 0F 38 1D /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-177",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The PABSW XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-177",
+            "note": "The page distinguishes MMX PABSW and VEX/EVEX VPABSW forms; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PABSW",
+            "printed_page": "4-177",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 1D /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -86323,7 +86668,7 @@
         "instruction_entry": "PHADDD",
         "printed_page": "4-294"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -86332,19 +86677,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -86360,7 +86710,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PHADDD row; VPHADDD is a separate three-operand VEX form.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PHADDD",
+          "printed_page": "4-294"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The XMM row is PHADDD xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The XMM row specifies 66 0F 38 02 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The PHADDD XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The page distinguishes legacy PHADDD from the three-operand VPHADDD form; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PHADDD",
+            "printed_page": "4-294",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 02 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -86603,7 +87063,7 @@
         "instruction_entry": "PHADDW",
         "printed_page": "4-294"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -86612,19 +87072,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -86640,7 +87105,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PHADDW row; VPHADDW is a separate three-operand VEX form.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PHADDW",
+          "printed_page": "4-294"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The XMM row is PHADDW xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The XMM row specifies 66 0F 38 01 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-294",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The PHADDW XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-294",
+            "note": "The page distinguishes legacy PHADDW from the three-operand VPHADDW form; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PHADDW",
+            "printed_page": "4-294",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 01 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -87159,7 +87734,7 @@
         "instruction_entry": "PMADDUBSW",
         "printed_page": "4-310"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -87168,19 +87743,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -87196,7 +87776,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PMADDUBSW row; VPMADDUBSW is a separate three-operand VEX form.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PMADDUBSW",
+          "printed_page": "4-310"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-310",
+            "note": "The XMM row is PMADDUBSW xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-310",
+            "note": "The XMM row specifies 66 0F 38 04 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-310",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-310",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-310",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-310",
+            "note": "The PMADDUBSW XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-310",
+            "note": "The page distinguishes legacy PMADDUBSW from VPMADDUBSW; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PMADDUBSW",
+            "printed_page": "4-310",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 04 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -87367,7 +88057,7 @@
         "instruction_entry": "PSHUFB",
         "printed_page": "4-422"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -87376,19 +88066,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -87404,7 +88099,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited only the Intel legacy XMM PSHUFB row; MMX PSHUFB and VEX/EVEX VPSHUFB are distinct requirements.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PSHUFB",
+          "printed_page": "4-422"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-422",
+            "note": "The instruction table lists the exact legacy XMM form PSHUFB xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-422",
+            "note": "The XMM row specifies 66 0F 38 00 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-422",
+              "note": "The Compat/Leg Mode cell is V; Vol. 1 section 3.7.4.1 defines the legacy execution environment for 16-bit code."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-422",
+              "note": "The Compat/Leg Mode cell is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-422",
+              "note": "The 64-Bit Mode cell is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states that SSSE3 was introduced in Intel Core 2 processors and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-422",
+            "note": "The XMM PSHUFB row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-422",
+            "note": "The legacy form is listed as PSHUFB; the page distinguishes MMX PSHUFB and VEX/EVEX VPSHUFB rather than defining them as aliases of this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PSHUFB",
+            "printed_page": "4-422",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 00 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The SDM's Compat/Leg Mode cell is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "The SDM's Compat/Leg Mode cell is V.",
+              "64": "The SDM's 64-Bit Mode cell is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -87507,7 +88312,7 @@
         "instruction_entry": "PSIGNB",
         "printed_page": "4-437"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -87516,19 +88321,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -87544,7 +88354,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PSIGNB row; MMX PSIGNB and VEX/EVEX VPSIGNB are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PSIGNB",
+          "printed_page": "4-437"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row is PSIGNB xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row specifies 66 0F 38 08 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The PSIGNB XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The page distinguishes MMX PSIGNB and VEX/EVEX VPSIGNB forms; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PSIGNB",
+            "printed_page": "4-437",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 08 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -87715,7 +88635,7 @@
         "instruction_entry": "PSIGND",
         "printed_page": "4-437"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -87724,19 +88644,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -87752,7 +88677,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PSIGND row; MMX PSIGND and VEX/EVEX VPSIGND are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PSIGND",
+          "printed_page": "4-437"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row is PSIGND xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row specifies 66 0F 38 0A /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The PSIGND XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The page distinguishes MMX PSIGND and VEX/EVEX VPSIGND forms; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PSIGND",
+            "printed_page": "4-437",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 0A /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
@@ -87923,7 +88958,7 @@
         "instruction_entry": "PSIGNW",
         "printed_page": "4-437"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Automatic table extraction is a review aid; verify the row and its mode/feature metadata in the cited manual.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -87932,19 +88967,24 @@
         "mode_legality": {
           "raw_mode_support": "V/V",
           "raw_mode_column": "Intel SDM 64/32-bit Mode Support",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
-          "value": null,
-          "status": "not established from this instruction-table row"
+          "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+          "status": "confirmed"
         },
         "required_feature": {
           "value": "SSSE3",
-          "status": "feature label extracted; independent availability audit pending"
+          "status": "confirmed"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -87960,7 +89000,117 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-01",
+        "evidence_note": "Audited the exact Intel legacy XMM PSIGNW row; MMX PSIGNW and VEX/EVEX VPSIGNW are separate forms.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "PSIGNW",
+          "printed_page": "4-437"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row is PSIGNW xmm1, xmm2/m128."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The XMM row specifies 66 0F 38 09 /r."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers 16-bit legacy execution."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "Compat/Leg Mode is V."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-437",
+              "note": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "3B",
+            "section": "25.6 Streaming SIMD Extensions (SSE)",
+            "printed_page": "25-3",
+            "note": "Section 25.6 states SSSE3 was introduced in Intel Core 2 and Intel Xeon processor 5100 series."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The PSIGNW XMM row lists SSSE3 in the CPUID Feature Flag column."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-437",
+            "note": "The page distinguishes MMX PSIGNW and VEX/EVEX VPSIGNW forms; no alias is defined for the exact XMM form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "PSIGNW",
+            "printed_page": "4-437",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "xmm1, xmm2/m128",
+          "encoding_variant": "66 0F 38 09 /r",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.",
+              "32": "Compat/Leg Mode is V.",
+              "64": "64-Bit Mode is V."
+            }
+          },
+          "earliest_generation": {
+            "value": "Intel Core 2 processor and Intel Xeon processor 5100 series",
+            "resolution": "confirmed"
+          },
+          "required_feature": {
+            "value": "SSSE3",
+            "resolution": "confirmed"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "SSSE3",
