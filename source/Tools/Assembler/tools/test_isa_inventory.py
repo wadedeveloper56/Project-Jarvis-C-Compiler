@@ -71,6 +71,16 @@ class IsaInventoryTests(unittest.TestCase):
 				self.assertEqual("tested", entry["status"])
 				self.assertEqual([build_isa_inventory.SSSE3_XMM_TEST_EVIDENCE], entry["test_evidence"])
 
+	def test_sse2_packed_integer_xmm_forms_have_named_evidence_in_all_modes(self) -> None:
+		forms = {"paddd", "paddw", "pcmpeqd", "pcmpgtd", "pmuludq", "psubd"}
+		for mnemonic in forms:
+			entries = [entry for entry in self.inventory["entries"] if entry["mnemonic"] == mnemonic
+				and entry["operands"] == [["xmm", 128], ["rm", 128]]]
+			self.assertEqual({16, 32, 64}, {entry["mode"] for entry in entries}, mnemonic)
+			for entry in entries:
+				self.assertEqual("tested", entry["status"])
+				self.assertEqual([build_isa_inventory.SSE2_PACKED_INTEGER_TEST_EVIDENCE], entry["test_evidence"])
+
 	def test_aliases_link_to_same_mode_peer_entries(self) -> None:
 		entries = self.inventory["entries"]
 		by_id = {entry["id"]: entry for entry in entries}

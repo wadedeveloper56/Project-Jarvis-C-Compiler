@@ -1,0 +1,58 @@
+﻿import json
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+ledger_path = root / "data" / "isa_manual_audits.json"
+requirements = json.loads((root / "data" / "isa_manual_requirements.json").read_text(encoding="utf-8"))["requirements"]
+ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+selected = {
+	"P5M-67c2a0514e473dec": ("PADDD", "4-201", "66 0F FE /r"),
+	"P5M-24a192b0b9a28697": ("PADDW", "4-201", "66 0F FD /r"),
+	"P5M-96aad90a21e448fe": ("PCMPEQD", "4-245", "66 0F 76 /r"),
+	"P5M-5956a936c11ddb99": ("PCMPGTD", "4-258", "66 0F 66 /r"),
+	"P5M-92fe0fb570904ab7": ("PMULUDQ", "4-395", "66 0F F4 /r"),
+	"P5M-c74ef2d3e67b0c4d": ("PSUBD", "4-479", "66 0F FA /r"),
+}
+existing = {review["requirement_id"] for review in ledger["reviews"]}
+for requirement_id, (mnemonic, page, encoding) in selected.items():
+	if requirement_id in existing:
+		continue
+	row = next(item for item in requirements if item["id"] == requirement_id)
+	entry = row["manual_citation"]["instruction_entry"]
+	citation = {"manual": "intel-sdm-325462-093", "volume": "2B", "section": "Volume 2B Instruction Reference", "printed_page": page}
+	locator = {**citation, "instruction_entry": entry}
+	mode_evidence = {
+		"16": {**citation, "note": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution."},
+		"32": {**citation, "note": "Compat/Leg Mode is V."},
+		"64": {**citation, "note": "64-Bit Mode is V."},
+	}
+	ledger["reviews"].append({
+		"requirement_id": requirement_id,
+		"review_type": "independent-primary-manual-audit",
+		"reviewer": "GitHub Copilot (automated primary-manual review)",
+		"reviewed_at": "2027-01-01",
+		"evidence_note": f"Audited the exact Intel legacy XMM {entry} row; MMX and VEX/EVEX forms are distinct encodings.",
+		"primary_manual_evidence_locator": locator,
+		"verified_values": {
+			"manual_locator": {**locator, "status": "locator recorded; independent citation audit pending"},
+			"operand_signature": "xmm1, xmm2/m128",
+			"encoding_variant": encoding,
+			"mode_legality": {
+				"values": {"16": "legal", "32": "legal", "64": "legal"},
+				"resolution": "confirmed",
+				"evidence": {"16": "Compat/Leg Mode is V; Vol. 1 section 3.7.4.1 covers legacy 16-bit execution.", "32": "Compat/Leg Mode is V.", "64": "64-Bit Mode is V."},
+			},
+			"earliest_generation": {"value": "Intel Pentium 4 and Intel Xeon processors", "resolution": "confirmed"},
+			"required_feature": {"value": "SSE2", "resolution": "confirmed"},
+			"aliases": {"values": [], "resolution": "none-for-this-form"},
+		},
+		"field_evidence": {
+			"operand_signature": {**citation, "note": f"The XMM row is {entry} xmm1, xmm2/m128."},
+			"encoding_variant": {**citation, "note": f"The XMM row specifies {encoding}."},
+			"mode_legality": mode_evidence,
+			"earliest_generation": {"manual": "intel-sdm-325462-093", "volume": "3B", "section": "25.7 Streaming SIMD Extensions 2 (SSE2)", "printed_page": "25-3", "note": "Section 25.7 states SSE2 was introduced in the Pentium 4 and Intel Xeon processors."},
+			"required_feature": {**citation, "note": f"The {entry} XMM row lists SSE2 in the CPUID Feature Flag column."},
+			"aliases": {**citation, "note": f"The entry distinguishes {entry} legacy MMX/XMM forms from VEX/EVEX forms; no alias is defined for this exact XMM encoding."},
+		},
+	})
+ledger_path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

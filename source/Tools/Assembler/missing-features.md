@@ -60,16 +60,16 @@ Use this file as the maintained status index for Assembler. Check an item only w
 
 Artifacts: `data/isa_requirement_inventory.json` (source-derived); `data/isa_manual_requirements.json` (manual candidates); `data/isa_manual_audits.json` (independent audit ledger); `data/isa_phase5_references.md` (manual notes and batches).
 
-Current recorded state: 2,698 manual candidates; forty-four exact forms have field- and mode-specific primary-manual audits; 2,654 remain `not audited`. The latest batch adds Intel PABSB/PABSD/PABSW, PHADDD/PHADDW, PMADDUBSW, and PSIGNB/PSIGND/PSIGNW XMM forms. The 124 unparsed operand signatures remain, and earliest generation is unresolved for the remaining candidates. The source-derived inventory has 2,308 entries, with enumeration and implementation/test reconciliation still incomplete. Counts are diagnostic, not completion criteria.
+Current recorded state: 2,698 manual candidates; fifty exact forms have field- and mode-specific primary-manual audits; 2,648 remain `not audited`. The latest batch adds Intel PADDD, PADDW, PCMPEQD, PCMPGTD, PMULUDQ, and PSUBD XMM forms. The 124 unparsed operand signatures remain, and earliest generation is unresolved for the remaining candidates. The source-derived inventory has 2,308 entries, with enumeration and implementation/test reconciliation still incomplete. Counts are diagnostic, not completion criteria.
 
 - [x] Retain source-independent candidates even without a source definition; preserve distinct extracted encoding/mode variants.
 - [x] Record per-entry mode, generation, feature, aliases, and locator with explicit unresolved states instead of inferring facts.
 - [x] Keep `audit_status` separate from implementation status and test evidence.
-- [x] Revalidate the candidate catalog and audit ledger with `python tools/build_manual_simd_candidates.py --check`; it accepts forty-four exact-form audits and retains 2,654 unaudited candidates with `complete_manual_inventory: false`. The separate PAVGUSB partial review remains unaudited because earliest generation and exact 16/32/64 mode legality are unresolved.
+- [x] Revalidate the candidate catalog and audit ledger with `python tools/build_manual_simd_candidates.py --check`; it accepts fifty exact-form audits and retains 2,648 unaudited candidates with `complete_manual_inventory: false`. The separate PAVGUSB partial review remains unaudited because earliest generation and exact 16/32/64 mode legality are unresolved.
 - [x] Preserve Intel core section locators, the SDM mode-column heading, and exact NOP alias metadata in extracted candidates; test the extractor output. Add exact-byte coverage for one-byte NOP and explicit unsupported-form tests for the model-restricted multi-byte NOP forms across target modes.
 - [~] Require field-specific primary-manual citations for citation, operand/encoding, mode legality, generation, feature, and alias dispositions before promoting a row to `audited`.
 - [ ] Enumerate and reconcile all in-scope Intel SDM/AMD APM forms, including forms absent from `x86_isa.def`; resolve extraction gaps and unparsed signatures.
-- [~] Independently review citations and encoding/availability fields against primary manuals, retaining locator and field-level evidence (three NOP forms, seven flag-control forms, AAD, AAM, FLD1, FLDZ, FSQRT, MOVDQA load, both MOVUPS directions, both MOVAPS directions, ANDPS, XORPS, ORPS, MAXPS, MINPS, ADDPS, MULPS, ADDPD, PSHUFB XMM, and nine SSSE3 XMM forms audited; remaining candidates pending).
+- [~] Independently review citations and encoding/availability fields against primary manuals, retaining locator and field-level evidence (three NOP forms, seven flag-control forms, AAD, AAM, FLD1, FLDZ, FSQRT, MOVDQA load, both MOVUPS directions, both MOVAPS directions, ANDPS, XORPS, ORPS, MAXPS, MINPS, ADDPS, MULPS, ADDPD, PSHUFB XMM, nine SSSE3 XMM forms, and six SSE2 packed-integer XMM forms audited; remaining candidates pending).
 - [ ] Resolve aliases and mode legality per exact form; never infer from mnemonic counts, source defaults, or assembler behavior.
 - [ ] Reconcile each audited requirement with implementation; add named exact-form/mode tests or a specific unsupported rationale.
 - [ ] Set `complete_manual_inventory` true only after full enumeration, independent audit, and explicit implementation/test disposition.
@@ -80,7 +80,7 @@ Latest scoped validation: the full solution batch build succeeded; all 190 Assem
 
 MASM and `C:\projects\OSDev\temp\originals\JWasm_v221_win32\jwasm.exe` may corroborate compatibility/output, but are not primary-manual evidence and cannot independently qualify an entry as audited.
 
-Continuation validation: both Phase 5 catalog checks passed; all 68 Assembler Python tooling tests and all 192 AssemblerTest tests passed. The nine new SSSE3 XMM forms have exact register/memory byte tests across 16-, 32-, and 64-bit modes. Phase 5 remains incomplete: 2,654 candidates remain unaudited, 124 operand signatures remain unparsed, and full scope enumeration and implementation/test reconciliation are still open.
+Continuation validation: both Phase 5 catalog checks passed; all 68 Assembler Python tooling tests and all 192 AssemblerTest tests passed. The nine SSSE3 XMM forms and six new SSE2 packed-integer XMM forms have exact register/memory byte tests across 16-, 32-, and 64-bit modes, with named evidence in the source inventory. Current catalog state: 50 audited / 2,648 unaudited. Phase 5 remains incomplete: 124 operand signatures remain unparsed, and full scope enumeration and implementation/test reconciliation are still open.
 
 ## Phase 6 — bounded assembler semantics and layout
 

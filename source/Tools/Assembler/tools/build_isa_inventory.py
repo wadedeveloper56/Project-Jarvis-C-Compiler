@@ -29,6 +29,12 @@ SSSE3_XMM_TEST_FORMS = {
 	for mnemonic in ("pabsb", "pabsd", "pabsw", "phaddd", "phaddw", "pmaddubsw", "psignb", "psignd", "psignw")
 	for mode in (16, 32, 64)
 }
+SSE2_PACKED_INTEGER_TEST_EVIDENCE = "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+SSE2_PACKED_INTEGER_TEST_FORMS = {
+	(mnemonic, (("xmm", 128), ("rm", 128)), mode)
+	for mnemonic in ("paddd", "paddw", "pcmpeqd", "pcmpgtd", "pmuludq", "psubd")
+	for mode in (16, 32, 64)
+}
 
 VMX_TEST_FORMS = {
 	("vmcall", (), 64), ("vmxoff", (), 64), ("vmlaunch", (), 64), ("vmresume", (), 64),
@@ -201,6 +207,8 @@ def build_inventory(root: pathlib.Path) -> dict:
 				evidence = [PSHUFB_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in SSSE3_XMM_TEST_FORMS:
 				evidence = [SSSE3_XMM_TEST_EVIDENCE]
+			elif (row["mnemonic"], signature, mode) in SSE2_PACKED_INTEGER_TEST_FORMS:
+				evidence = [SSE2_PACKED_INTEGER_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in STRING_TEST_FORMS:
 				evidence = ["JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"]
 			elif (row["mnemonic"], signature, mode) in VMX_TEST_FORMS:
