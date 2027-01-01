@@ -80,7 +80,7 @@ Latest scoped validation: the full solution batch build succeeded; all 190 Assem
 
 MASM and `C:\projects\OSDev\temp\originals\JWasm_v221_win32\jwasm.exe` may corroborate compatibility/output, but are not primary-manual evidence and cannot independently qualify an entry as audited.
 
-Continuation validation: both Phase 5 catalog checks passed; all 68 Assembler Python tooling tests and all 192 AssemblerTest tests passed. The nine SSSE3 XMM forms and six new SSE2 packed-integer XMM forms have exact register/memory byte tests across 16-, 32-, and 64-bit modes, with named evidence in the source inventory. Current catalog state: 50 audited / 2,648 unaudited. Phase 5 remains incomplete: 124 operand signatures remain unparsed, and full scope enumeration and implementation/test reconciliation are still open.
+Continuation validation: manual requirements check passed at 50 audited / 2,648 unaudited; source inventory check and all 9 inventory tests passed; all 69 Assembler Python tooling tests passed. A forced AssemblerTest Release|x64 rebuild succeeded and all 193 native tests passed, including `JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes`. The six SSE2 forms have register/memory byte vectors across 16-, 32-, and 64-bit modes, with named inventory evidence. Phase 5 remains incomplete: 124 operand signatures remain unparsed, and full scope enumeration, remaining manual audits, and global implementation/test reconciliation are open.
 
 ## Phase 6 — bounded assembler semantics and layout
 

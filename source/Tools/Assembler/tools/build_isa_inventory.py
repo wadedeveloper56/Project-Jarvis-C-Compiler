@@ -29,7 +29,7 @@ SSSE3_XMM_TEST_FORMS = {
 	for mnemonic in ("pabsb", "pabsd", "pabsw", "phaddd", "phaddw", "pmaddubsw", "psignb", "psignd", "psignw")
 	for mode in (16, 32, 64)
 }
-SSE2_PACKED_INTEGER_TEST_EVIDENCE = "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSse2PackedIntegerXmmFormsInAllExecutionModes"
+SSE2_PACKED_INTEGER_TEST_EVIDENCE = "JWasm2Test/Sse2PackedIntegerTests.cpp::EncoderEmitsPackedIntegerXmmFormsInAllExecutionModes"
 SSE2_PACKED_INTEGER_TEST_FORMS = {
 	(mnemonic, (("xmm", 128), ("rm", 128)), mode)
 	for mnemonic in ("paddd", "paddw", "pcmpeqd", "pcmpgtd", "pmuludq", "psubd")
