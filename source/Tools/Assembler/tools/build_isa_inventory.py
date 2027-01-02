@@ -19,6 +19,34 @@ STATUS_VALUES = ["not audited", "audited", "implemented", "tested", "intentional
 TEST_EVIDENCE = {
 	("K3D", 32): ["JWasm2Test/Phase3Tests.cpp::EncoderCoversThreeDNowInstructionVectors"],
 }
+CMPS_INS_OUTS_WIDTH_TEST_EVIDENCE = "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+CMPS_INS_OUTS_WIDTH_TEST_FORMS = {
+	("cmps", (("mem", width), ("mem", width)), mode)
+	for width, modes in ((8, (16, 32, 64)), (16, (16, 32, 64)), (32, (16, 32, 64)), (64, (64,)))
+	for mode in modes
+} | {
+	("ins", (("mem", width), ("reg", 16)), mode)
+	for width in (8, 16, 32)
+	for mode in (16, 32, 64)
+} | {
+	("outs", (("reg", 16), ("mem", width)), mode)
+	for width in (8, 16, 32)
+	for mode in (16, 32, 64)
+}
+CMPS_INS_OUTS_WIDTH_TEST_EVIDENCE = "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+CMPS_INS_OUTS_WIDTH_TEST_FORMS = {
+	("cmps", (("mem", width), ("mem", width)), mode)
+	for width, modes in ((8, (16, 32, 64)), (16, (16, 32, 64)), (32, (16, 32, 64)), (64, (64,)))
+	for mode in modes
+} | {
+	("ins", (("mem", width), ("reg", 16)), mode)
+	for width in (8, 16, 32)
+	for mode in (16, 32, 64)
+} | {
+	("outs", (("reg", 16), ("mem", width)), mode)
+	for width in (8, 16, 32)
+	for mode in (16, 32, 64)
+}
 PSHUFB_TEST_EVIDENCE = "JWasm2Test/Phase3Tests.cpp::EncoderEmitsPshufbRegisterAndMemoryFormsInAllExecutionModes"
 PSHUFB_TEST_FORMS = {
 	("pshufb", (("xmm", 128), ("rm", 128)), mode) for mode in (16, 32, 64)
@@ -237,6 +265,8 @@ def build_inventory(root: pathlib.Path) -> dict:
 				evidence = [STOS_WIDTH_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in STRING_WIDTH_TEST_FORMS:
 				evidence = [STRING_WIDTH_TEST_EVIDENCE]
+			elif (row["mnemonic"], signature, mode) in CMPS_INS_OUTS_WIDTH_TEST_FORMS:
+				evidence = [CMPS_INS_OUTS_WIDTH_TEST_EVIDENCE]
 			elif (row["mnemonic"], signature, mode) in STRING_TEST_FORMS:
 				evidence = ["JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"]
 			elif (row["mnemonic"], signature, mode) in VMX_TEST_FORMS:

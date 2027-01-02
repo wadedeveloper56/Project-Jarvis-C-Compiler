@@ -34644,8 +34644,8 @@
         "file": "data/x86_isa.def",
         "line": 613
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -34657,7 +34657,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-b2efbf5876f21e48"
     },
     {
@@ -34717,7 +34719,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-3a0837f6e9dc0824"
     },
@@ -34778,7 +34780,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-5f1d93cbc9ecf429"
     },
@@ -34825,8 +34827,8 @@
         "file": "data/x86_isa.def",
         "line": 614
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -34838,7 +34840,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-3e2f67566baa923f"
     },
     {
@@ -34884,8 +34888,8 @@
         "file": "data/x86_isa.def",
         "line": 614
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -34897,7 +34901,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-1c79efd49d946f49"
     },
     {
@@ -34943,8 +34949,8 @@
         "file": "data/x86_isa.def",
         "line": 614
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -34956,7 +34962,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-2783a2c45eabd86c"
     },
     {
@@ -35016,7 +35024,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-d7e6f2644916535b"
     },
@@ -35063,8 +35071,8 @@
         "file": "data/x86_isa.def",
         "line": 615
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -35076,7 +35084,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-83e192aa75fc36c9"
     },
     {
@@ -35122,8 +35132,8 @@
         "file": "data/x86_isa.def",
         "line": 615
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -35135,7 +35145,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-5c906fb950b7c3e4"
     },
     {
@@ -35181,8 +35193,8 @@
         "file": "data/x86_isa.def",
         "line": 616
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -35194,7 +35206,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-f72dd6484ab41822"
     },
     {
@@ -51031,8 +51045,8 @@
         "file": "data/x86_isa.def",
         "line": 620
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51044,7 +51058,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-3dfb705efe861d46"
     },
     {
@@ -51104,7 +51120,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-52960d87fcb76367"
     },
@@ -51165,7 +51181,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-4e5d77860515052f"
     },
@@ -51212,8 +51228,8 @@
         "file": "data/x86_isa.def",
         "line": 621
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51225,7 +51241,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-04fce8d6d86fa4bb"
     },
     {
@@ -51271,8 +51289,8 @@
         "file": "data/x86_isa.def",
         "line": 621
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51284,7 +51302,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-af6d0b3e7aa453f3"
     },
     {
@@ -51330,8 +51350,8 @@
         "file": "data/x86_isa.def",
         "line": 621
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51343,7 +51363,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-7705f49d54dcb3bd"
     },
     {
@@ -51403,7 +51425,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-743d6d5d09e9d32f"
     },
@@ -51450,8 +51472,8 @@
         "file": "data/x86_isa.def",
         "line": 622
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51463,7 +51485,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-d88a371a43d6be34"
     },
     {
@@ -51509,8 +51533,8 @@
         "file": "data/x86_isa.def",
         "line": 622
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -51522,7 +51546,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-e988fb1e9c586e18"
     },
     {
@@ -88287,8 +88313,8 @@
         "file": "data/x86_isa.def",
         "line": 626
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88300,7 +88326,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-2d1b1869ed4811e8"
     },
     {
@@ -88360,7 +88388,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-c2cccbfd1b4534bd"
     },
@@ -88421,7 +88449,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-907ae069a1d166fa"
     },
@@ -88468,8 +88496,8 @@
         "file": "data/x86_isa.def",
         "line": 627
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88481,7 +88509,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-2886f12f617df363"
     },
     {
@@ -88527,8 +88557,8 @@
         "file": "data/x86_isa.def",
         "line": 627
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88540,7 +88570,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-8002fa14d317795f"
     },
     {
@@ -88586,8 +88618,8 @@
         "file": "data/x86_isa.def",
         "line": 627
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88599,7 +88631,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-a792975fbf2ed4a6"
     },
     {
@@ -88659,7 +88693,7 @@
         }
       },
       "test_evidence": [
-        "JWasm2Test/Phase3Tests.cpp::EncoderCoversStringAddressOverridesAndRepeatAliases"
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
       ],
       "id": "P5-d17d8e011408547c"
     },
@@ -88706,8 +88740,8 @@
         "file": "data/x86_isa.def",
         "line": 628
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88719,7 +88753,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-21cc85f0fe4b64d8"
     },
     {
@@ -88765,8 +88801,8 @@
         "file": "data/x86_isa.def",
         "line": 628
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -88778,7 +88814,9 @@
           "evidence_note": "data/isa_phase5_references.md#batch-p5-string-addr-rep-01"
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode"
+      ],
       "id": "P5-17a6bc4f17357189"
     },
     {
@@ -139246,8 +139284,8 @@
     }
   ],
   "status_counts": {
-    "implemented": 2166,
-    "tested": 140
+    "implemented": 2147,
+    "tested": 159
   },
   "audit_status_counts": {
     "not audited": 2306

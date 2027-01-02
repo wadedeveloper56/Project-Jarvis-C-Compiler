@@ -6,18 +6,16 @@ ledger_path = root / "data" / "isa_manual_audits.json"
 requirements = json.loads((root / "data" / "isa_manual_requirements.json").read_text(encoding="utf-8"))["requirements"]
 ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
 selected = {
-	"P5M-85ea3eaa4c5e6611": ("LODS", "m8", "AC", "3-567", "2A", "LODS/LODSB/LODSW/LODSD/LODSQ", {"16":"legal","32":"legal","64":"legal"}, ["lodsb"]),
-	"P5M-6f7740fef123d520": ("LODS", "m16", "AD", "3-567", "2A", "LODS/LODSB/LODSW/LODSD/LODSQ", {"16":"legal","32":"legal","64":"legal"}, ["lodsw"]),
-	"P5M-f4b7cf13d8db25d0": ("LODS", "m32", "AD", "3-567", "2A", "LODS/LODSB/LODSW/LODSD/LODSQ", {"16":"legal","32":"legal","64":"legal"}, ["lodsd"]),
-	"P5M-f483c69ad83c8045": ("LODS", "m64", "REX.W + AD", "3-567", "2A", "LODS/LODSB/LODSW/LODSD/LODSQ", {"16":"illegal","32":"illegal","64":"legal"}, ["lodsq"]),
-	"P5M-39a095f39dd4d097": ("MOVS", "m8, m8", "A4", "4-113", "2B", "MOVS/MOVSB/MOVSW/MOVSD/MOVSQ", {"16":"legal","32":"legal","64":"legal"}, ["movsb"]),
-	"P5M-962844b5a6f1efb0": ("MOVS", "m16, m16", "A5", "4-113", "2B", "MOVS/MOVSB/MOVSW/MOVSD/MOVSQ", {"16":"legal","32":"legal","64":"legal"}, ["movsw"]),
-	"P5M-9313eae502948972": ("MOVS", "m32, m32", "A5", "4-113", "2B", "MOVS/MOVSB/MOVSW/MOVSD/MOVSQ", {"16":"legal","32":"legal","64":"legal"}, ["movsd"]),
-	"P5M-380e2db4672461ad": ("MOVS", "m64, m64", "REX.W + A5", "4-113", "2B", "MOVS/MOVSB/MOVSW/MOVSD/MOVSQ", {"16":"illegal","32":"illegal","64":"legal"}, ["movsq"]),
-	"P5M-ec964a5e479eaf02": ("SCAS", "m8", "AE", "4-616", "2B", "SCAS/SCASB/SCASW/SCASD", {"16":"legal","32":"legal","64":"legal"}, ["scasb"]),
-	"P5M-12a8693729d1c6db": ("SCAS", "m16", "AF", "4-616", "2B", "SCAS/SCASB/SCASW/SCASD", {"16":"legal","32":"legal","64":"legal"}, ["scasw"]),
-	"P5M-a89370dded4ddfa0": ("SCAS", "m32", "AF", "4-616", "2B", "SCAS/SCASB/SCASD", {"16":"legal","32":"legal","64":"legal"}, ["scasd"]),
-	"P5M-6df2ad24eb369827": ("SCAS", "m64", "REX.W + AF", "4-616", "2B", "SCAS/SCASB/SCASD", {"16":"illegal","32":"illegal","64":"legal"}, ["scasq"]),
+	"P5M-e3b1a11ccc4f1fed": ("CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", "m8, m8", "A6", "3-181", "2A", "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", {"16":"legal","32":"legal","64":"legal"}, ["cmpsb"]),
+	"P5M-3ba12fff33afdd56": ("CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", "m16, m16", "A7", "3-181", "2A", "CMPS/CMPSB/CMPSD/CMPSQ", {"16":"legal","32":"legal","64":"legal"}, ["cmpsw"]),
+	"P5M-aa67954d6966c0e7": ("CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", "m32, m32", "A7", "3-181", "2A", "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", {"16":"legal","32":"legal","64":"legal"}, ["cmpsd"]),
+	"P5M-af5bf8fe409c66d9": ("CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", "m64, m64", "REX.W + A7", "3-181", "2A", "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ", {"16":"illegal","32":"illegal","64":"legal"}, ["cmpsq"]),
+	"P5M-52052754bc6b8467": ("INS/INSB/INSW/INSD", "m8, DX", "6C", "3-461", "2A", "INS/INSB/INSW/INSD", {"16":"legal","32":"legal","64":"legal"}, ["insb"]),
+	"P5M-16f44cd8a9be4732": ("INS/INSB/INSW/INSD", "m16, DX", "6D", "3-461", "2A", "INS/INSB/INSW/INSD", {"16":"legal","32":"legal","64":"legal"}, ["insw"]),
+	"P5M-165854dfc7c54895": ("INS/INSB/INSW/INSD", "m32, DX", "6D", "3-461", "2A", "INS/INSB/INSW/INSD", {"16":"legal","32":"legal","64":"legal"}, ["insd"]),
+	"P5M-5f85e8756403049d": ("OUTS/OUTSB/OUTSW/OUTSD", "DX, m8", "6E", "4-173", "2B", "OUTS/OUTSB/OUTSW/OUTSD", {"16":"legal","32":"legal","64":"legal"}, ["outsb"]),
+	"P5M-21500f189cf6289b": ("OUTS/OUTSB/OUTSW/OUTSD", "DX, m16", "6F", "4-173", "2B", "OUTS/OUTSB/OUTSW/OUTSD", {"16":"legal","32":"legal","64":"legal"}, ["outsw"]),
+	"P5M-76802777071bd630": ("OUTS/OUTSB/OUTSW/OUTSD", "DX, m32", "6F", "4-173", "2B", "OUTS/OUTSB/OUTSW/OUTSD", {"16":"legal","32":"legal","64":"legal"}, ["outsd"]),
 }
 ledger["reviews"] = [review for review in ledger["reviews"] if review["requirement_id"] not in selected]
 for rid, (entry, signature, encoding, page, volume, title, mode_values, aliases) in selected.items():

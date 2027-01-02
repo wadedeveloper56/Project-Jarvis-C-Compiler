@@ -1391,6 +1391,91 @@ namespace JWasm2Test
 			}
 		}
 
+		TEST_METHOD(EncoderEmitsCmpsInsAndOutsWidthFormsByExecutionMode)
+		{
+			const std::array<std::pair<std::uint8_t, std::string_view>, 3> modes{{
+				{ 16, "si" }, { 32, "esi" }, { 64, "rsi" }
+			}};
+			const std::array<std::pair<std::uint8_t, std::uint8_t>, 4> widths{{
+				{ 8, 0 }, { 16, 1 }, { 32, 1 }, { 64, 1 }
+			}};
+			const std::array<std::pair<std::string_view, std::uint8_t>, 3> instructions{{
+				{ "CMPS", 0xa6 }, { "INS", 0x6c }, { "OUTS", 0x6e }
+			}};
+
+			for (const auto& [bitness, source_index] : modes)
+			{
+				const auto destination_index = bitness == 16 ? "di" : bitness == 32 ? "edi" : "rdi";
+				for (const auto& [mnemonic, byte_opcode] : instructions)
+				{
+					for (const auto& [width, width_index] : widths)
+					{
+						if (width == 64 && (bitness != 64 || mnemonic != "CMPS"))
+							continue;
+						std::vector<std::uint8_t> expected;
+						if (width == 64)
+							expected.push_back(0x48);
+						else if ((width == 16 && bitness != 16) || (width == 32 && bitness == 16))
+							expected.push_back(0x66);
+						expected.push_back(static_cast<std::uint8_t>(byte_opcode + width_index));
+						const auto size = width == 8 ? "BYTE PTR " : width == 16 ? "WORD PTR " :
+							width == 32 ? "DWORD PTR " : "QWORD PTR ";
+						std::string operands;
+						if (mnemonic == "CMPS")
+						{
+							operands = size;
+							operands += "[";
+							operands += destination_index;
+							operands += "], ";
+							operands += size;
+							operands += "[";
+							operands += source_index;
+							operands += "]";
+						}
+						else if (mnemonic == "INS")
+						{
+							operands = size;
+							operands += "[";
+							operands += destination_index;
+							operands += "], DX";
+						}
+						else
+					{
+						operands = "DX, ";
+						operands += size;
+						operands += "[";
+						operands += source_index;
+						operands += "]";
+						}
+						DiagnosticEngine diagnostics;
+						Encoder encoder({ bitness }, diagnostics);
+						AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), operands };
+						std::vector<std::uint8_t> bytes;
+						Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+						Assert::IsTrue(bytes == expected);
+						Assert::IsFalse(diagnostics.has_errors());
+					}
+				}
+			}
+
+			for (const auto bitness : { 16, 32 })
+			{
+				for (const auto& [mnemonic, operands] : std::array<std::pair<std::string_view, std::string_view>, 3>{{
+					{ "CMPS", "QWORD PTR [di], QWORD PTR [si]" },
+					{ "INS", "QWORD PTR [di], DX" },
+					{ "OUTS", "DX, QWORD PTR [si]" }
+				}})
+				{
+					DiagnosticEngine diagnostics;
+					Encoder encoder({ static_cast<std::uint8_t>(bitness) }, diagnostics);
+					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), std::string(operands) };
+					std::vector<std::uint8_t> bytes;
+					Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+					Assert::IsTrue(bytes.empty());
+				}
+			}
+		}
+
 		TEST_METHOD(EncoderHandlesAllIntelRepeatPrefixClasses)
 		{
 			for (const auto& [mnemonic, prefix] : {

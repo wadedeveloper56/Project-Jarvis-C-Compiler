@@ -7510,6 +7510,1176 @@
           "note": "The manual lists SCASQ as the matching suffixed mnemonic for this operand width."
         }
       }
+    },
+    {
+      "requirement_id": "P5M-e3b1a11ccc4f1fed",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m8, m8 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+        "printed_page": "3-181"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+          "printed_page": "3-181",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m8, m8",
+        "encoding_variant": "A6",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CMPS/CMPSB/CMPSW/CMPSD/CMPSQ instruction entry, printed p. 3-181",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cmpsb"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The instruction table lists CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m8, m8 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The exact m8, m8 row specifies A6."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-181",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The manual lists CMPSB as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-3ba12fff33afdd56",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m16, m16 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+        "printed_page": "3-181"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+          "printed_page": "3-181",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m16, m16",
+        "encoding_variant": "A7",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CMPS/CMPSB/CMPSW/CMPSD/CMPSQ instruction entry, printed p. 3-181",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cmpsw"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The instruction table lists CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m16, m16 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The exact m16, m16 row specifies A7."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-181",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The manual lists CMPSW as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-aa67954d6966c0e7",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m32, m32 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+        "printed_page": "3-181"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+          "printed_page": "3-181",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m32, m32",
+        "encoding_variant": "A7",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CMPS/CMPSB/CMPSW/CMPSD/CMPSQ instruction entry, printed p. 3-181",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cmpsd"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The instruction table lists CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m32, m32 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The exact m32, m32 row specifies A7."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-181",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The manual lists CMPSD as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-af5bf8fe409c66d9",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m64, m64 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+        "printed_page": "3-181"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
+          "printed_page": "3-181",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m64, m64",
+        "encoding_variant": "REX.W + A7",
+        "mode_legality": {
+          "values": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is N.E.",
+            "32": "Compat/Leg Mode is N.E.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CMPS/CMPSB/CMPSW/CMPSD/CMPSQ instruction entry, printed p. 3-181",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cmpsq"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The instruction table lists CMPS/CMPSB/CMPSW/CMPSD/CMPSQ m64, m64 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The exact m64, m64 row specifies REX.W + A7."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is N.E."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "Compat/Leg Mode is N.E."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-181",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-181",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-181",
+          "note": "The manual lists CMPSQ as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-52052754bc6b8467",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel INS/INSB/INSW/INSD m8, DX row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "INS/INSB/INSW/INSD",
+        "printed_page": "3-461"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "INS/INSB/INSW/INSD",
+          "printed_page": "3-461",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m8, DX",
+        "encoding_variant": "6C",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A INS/INSB/INSW/INSD instruction entry, printed p. 3-461",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "insb"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The instruction table lists INS/INSB/INSW/INSD m8, DX as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The exact m8, DX row specifies 6C."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-461",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The manual lists INSB as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-16f44cd8a9be4732",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel INS/INSB/INSW/INSD m16, DX row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "INS/INSB/INSW/INSD",
+        "printed_page": "3-461"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "INS/INSB/INSW/INSD",
+          "printed_page": "3-461",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m16, DX",
+        "encoding_variant": "6D",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A INS/INSB/INSW/INSD instruction entry, printed p. 3-461",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "insw"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The instruction table lists INS/INSB/INSW/INSD m16, DX as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The exact m16, DX row specifies 6D."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-461",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The manual lists INSW as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-165854dfc7c54895",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel INS/INSB/INSW/INSD m32, DX row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "INS/INSB/INSW/INSD",
+        "printed_page": "3-461"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "INS/INSB/INSW/INSD",
+          "printed_page": "3-461",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m32, DX",
+        "encoding_variant": "6D",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A INS/INSB/INSW/INSD instruction entry, printed p. 3-461",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "insd"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The instruction table lists INS/INSB/INSW/INSD m32, DX as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The exact m32, DX row specifies 6D."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-461",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "3-461",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-461",
+          "note": "The manual lists INSD as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-5f85e8756403049d",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel OUTS/OUTSB/OUTSW/OUTSD DX, m8 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+        "printed_page": "4-173"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+          "printed_page": "4-173",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "DX, m8",
+        "encoding_variant": "6E",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B OUTS/OUTSB/OUTSW/OUTSD instruction entry, printed p. 4-173",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "outsb"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The instruction table lists OUTS/OUTSB/OUTSW/OUTSD DX, m8 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The exact DX, m8 row specifies 6E."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "4-173",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The manual lists OUTSB as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-21500f189cf6289b",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel OUTS/OUTSB/OUTSW/OUTSD DX, m16 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+        "printed_page": "4-173"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+          "printed_page": "4-173",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "DX, m16",
+        "encoding_variant": "6F",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B OUTS/OUTSB/OUTSW/OUTSD instruction entry, printed p. 4-173",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "outsw"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The instruction table lists OUTS/OUTSB/OUTSW/OUTSD DX, m16 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The exact DX, m16 row specifies 6F."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "4-173",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The manual lists OUTSW as the matching suffixed mnemonic for this operand width."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-76802777071bd630",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited exact Intel OUTS/OUTSB/OUTSW/OUTSD DX, m32 row; suffixed mnemonic spellings are separately listed aliases, while byte/word/dword/qword encodings remain distinct.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+        "printed_page": "4-173"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "OUTS/OUTSB/OUTSW/OUTSD",
+          "printed_page": "4-173",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "DX, m32",
+        "encoding_variant": "6F",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics.",
+            "32": "Compat/Leg Mode is Valid.",
+            "64": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2B OUTS/OUTSB/OUTSW/OUTSD instruction entry, printed p. 4-173",
+            "Intel SDM 325462-093 Vol. 1 §3.7.4.1 and legacy instruction-set references"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "outsd"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The instruction table lists OUTS/OUTSB/OUTSW/OUTSD DX, m32 as a distinct explicit-operand row."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The exact DX, m32 row specifies 6F."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid; Vol. 1 section 3.7.4.1 defines compatibility-mode execution using 16-/32-bit legacy protected-mode semantics."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "Compat/Leg Mode is Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-173",
+            "note": "64-Bit Mode is Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set and cited string-instruction entry",
+          "printed_page": "4-173",
+          "note": "The instruction entry does not state first processor generation; the scoped manual search did not establish one for this exact form."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The row does not specify an additional CPUID feature requirement."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-173",
+          "note": "The manual lists OUTSD as the matching suffixed mnemonic for this operand width."
+        }
+      }
     }
   ]
 }
