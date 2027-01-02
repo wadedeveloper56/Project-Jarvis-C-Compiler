@@ -1440,12 +1440,12 @@ namespace JWasm2Test
 							operands += "], DX";
 						}
 						else
-					{
-						operands = "DX, ";
-						operands += size;
-						operands += "[";
-						operands += source_index;
-						operands += "]";
+						{
+							operands = "DX, ";
+							operands += size;
+							operands += "[";
+							operands += source_index;
+							operands += "]";
 						}
 						DiagnosticEngine diagnostics;
 						Encoder encoder({ bitness }, diagnostics);
@@ -3384,7 +3384,8 @@ namespace JWasm2Test
 					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
 					std::vector<std::uint8_t> bytes;
 					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
-					Assert::IsTrue(bytes == expected);
+				const std::wstring context(mnemonic.begin(), mnemonic.end());
+				Assert::IsTrue(bytes == expected, context.c_str());
 				}
 				Assert::IsFalse(diagnostics.has_errors());
 			}
@@ -3415,7 +3416,9 @@ namespace JWasm2Test
 					AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
 					std::vector<std::uint8_t> bytes;
 					Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
-					Assert::IsTrue(bytes == expected);
+				const std::wstring context(std::get<0>(std::tie(mnemonic, bitness, expected)).begin(),
+					std::get<0>(std::tie(mnemonic, bitness, expected)).end());
+				Assert::IsTrue(bytes == expected, context.c_str());
 				}
 				Assert::IsFalse(diagnostics.has_errors());
 			}
@@ -3909,6 +3912,35 @@ namespace JWasm2Test
 
 				bytes.clear();
 				Assert::IsFalse(encoder32.encode_instruction(instruction, bytes));
+			}
+		}
+
+		TEST_METHOD(EncoderEmitsSignExtensionFormsInApplicableModes)
+		{
+			for (const auto& [mnemonic, bitness, expected] : std::array<std::tuple<std::string_view, std::uint8_t, std::vector<std::uint8_t>>, 4>{{
+				{ "cbw", 16, { 0x98 } }, { "cdqe", 64, { 0x48, 0x98 } },
+				{ "cwd", 16, { 0x99 } }, { "cqo", 64, { 0x48, 0x99 } }
+			}})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsTrue(encoder.encode_instruction(instruction, bytes));
+				const std::wstring context(mnemonic.begin(), mnemonic.end());
+				Assert::IsTrue(bytes == expected, context.c_str());
+			}
+
+			for (const auto& [mnemonic, bitness] : std::array<std::pair<std::string_view, std::uint8_t>, 3>{{
+				{ "cdqe", 32 }, { "cdqe", 16 }, { "cqo", 16 }
+			}})
+			{
+				DiagnosticEngine diagnostics;
+				Encoder encoder({ bitness }, diagnostics);
+				AstNode instruction{ AstKind::Instruction, {}, std::string(mnemonic), {} };
+				std::vector<std::uint8_t> bytes;
+				Assert::IsFalse(encoder.encode_instruction(instruction, bytes));
+				Assert::IsTrue(bytes.empty());
 			}
 		}
 

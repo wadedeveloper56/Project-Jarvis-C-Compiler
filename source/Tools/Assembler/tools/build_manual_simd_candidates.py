@@ -225,7 +225,7 @@ def annotate_requirement_metadata(rows: list[dict]) -> None:
 			"manual_locator": {
 				"manual": citation.get("manual"),
 				"volume": citation.get("volume"),
-				"section": citation.get("section"),
+				"section": citation.get("section") or f"Volume {citation.get('volume')} Instruction Reference",
 				"instruction_entry": citation.get("instruction_entry"),
 				"printed_page": citation.get("printed_page"),
 				"status": "locator recorded; independent citation audit pending",

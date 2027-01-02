@@ -15768,8 +15768,8 @@
         "file": "data/x86_isa.def",
         "line": 818
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -15782,7 +15782,9 @@
           "reason": "Entry-level primary-manual citation has not yet been recorded and checked."
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSignExtensionFormsInApplicableModes"
+      ],
       "id": "P5-4404a83ed79f07a0"
     },
     {
@@ -15921,8 +15923,8 @@
         "file": "data/x86_isa.def",
         "line": 336
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -15935,7 +15937,9 @@
           "reason": "Entry-level primary-manual citation has not yet been recorded and checked."
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSignExtensionFormsInApplicableModes"
+      ],
       "id": "P5-972e6fb423ce1b77"
     },
     {
@@ -36723,8 +36727,8 @@
         "file": "data/x86_isa.def",
         "line": 337
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -36737,7 +36741,9 @@
           "reason": "Entry-level primary-manual citation has not yet been recorded and checked."
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSignExtensionFormsInApplicableModes"
+      ],
       "id": "P5-191cabcbdead4ccc"
     },
     {
@@ -37134,8 +37140,8 @@
         "file": "data/x86_isa.def",
         "line": 819
       },
-      "status": "implemented",
-      "status_reason": "A matching source definition exists; named test evidence and independent manual audit are tracked separately.",
+      "status": "tested",
+      "status_reason": "The listed vector test exercises this source form and mode; manual audit remains separately pending.",
       "audit_status": "not audited",
       "audit_reason": "The citation and exact encoding/availability metadata have not been independently checked against the primary manual.",
       "manual_audit": {
@@ -37148,7 +37154,9 @@
           "reason": "Entry-level primary-manual citation has not yet been recorded and checked."
         }
       },
-      "test_evidence": [],
+      "test_evidence": [
+        "JWasm2Test/Phase3Tests.cpp::EncoderEmitsSignExtensionFormsInApplicableModes"
+      ],
       "id": "P5-c869da2936c6ff19"
     },
     {
@@ -139284,8 +139292,8 @@
     }
   ],
   "status_counts": {
-    "implemented": 2147,
-    "tested": 159
+    "implemented": 2143,
+    "tested": 163
   },
   "audit_status_counts": {
     "not audited": 2306

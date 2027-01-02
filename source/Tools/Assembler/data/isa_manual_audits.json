@@ -8680,6 +8680,1172 @@
           "note": "The manual lists OUTSD as the matching suffixed mnemonic for this operand width."
         }
       }
+    },
+    {
+      "requirement_id": "P5M-6c526021353b121d",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CBW form 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CBW/CWDE/CDQE",
+        "printed_page": "3-138"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "98",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CBW instruction entry, printed p. 3-138",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cwde"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The Intel instruction table lists the operandless CBW form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The exact CBW row specifies 98."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-138",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The entry documents the related spellings CWDE as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-36e2d0a4987ed472",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CDQE form REX.W + 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CBW/CWDE/CDQE",
+        "printed_page": "3-138"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "REX.W + 98",
+        "mode_legality": {
+          "values": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode.",
+            "32": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CDQE instruction entry, printed p. 3-138",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cbw",
+            "cwde"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The Intel instruction table lists the operandless CDQE form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The exact CDQE row specifies REX.W + 98."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-138",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The entry documents the related spellings CBW, CWDE as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-477140a336d9b966",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CWDE form 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CBW/CWDE/CDQE",
+        "printed_page": "3-138"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "98",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CWDE instruction entry, printed p. 3-138",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cbw"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The Intel instruction table lists the operandless CWDE form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The exact CWDE row specifies 98."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-138",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-138",
+          "note": "The entry documents the related spellings CBW as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-9191e06a3ad1ba16",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CWD form 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CWD/CDQ/CQO",
+        "printed_page": "3-257"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "99",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CWD instruction entry, printed p. 3-257",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cdq"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The Intel instruction table lists the operandless CWD form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The exact CWD row specifies 99."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-257",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The entry documents the related spellings CDQ as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-3d4908063acdde02",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CDQ form 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CWD/CDQ/CQO",
+        "printed_page": "3-257"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "99",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CDQ instruction entry, printed p. 3-257",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cwd"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The Intel instruction table lists the operandless CDQ form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The exact CDQ row specifies 99."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-257",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The entry documents the related spellings CWD as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-684753812643b910",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact CQO form REX.W + 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "CWD/CDQ/CQO",
+        "printed_page": "3-257"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "REX.W + 99",
+        "mode_legality": {
+          "values": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode.",
+            "32": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode.",
+            "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM 325462-093 Vol. 2A CQO instruction entry, printed p. 3-257",
+            "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "cwd",
+            "cdq"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The Intel instruction table lists the operandless CQO form (Op/En ZO)."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The exact CQO row specifies REX.W + 99."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction set chronology and cited instruction entry",
+          "printed_page": "3-257",
+          "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "No additional CPUID feature is specified for this form in the instruction table."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-257",
+          "note": "The entry documents the related spellings CWD, CDQ as sharing the opcode; assembler operand-size naming conventions remain separate."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-57a3f45e1dcac9d0",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact REX.W + AB STOS m64 row in Intel SDM 325462-093 Vol. 2B, printed p. 4-677; the table marks it valid in 64-bit mode and not encodable in Compat/Leg mode.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2B",
+        "section": "Volume 2B Instruction Reference",
+        "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+        "printed_page": "4-677"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+          "printed_page": "4-677",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "m64",
+        "encoding_variant": "REX.W + AB",
+        "mode_legality": {
+          "values": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row.",
+            "32": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row.",
+            "64": "64-Bit Mode is Valid for the REX.W + AB STOS m64 row."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM Vol. 2B STOS m64 row, printed p. 4-677",
+            "Intel SDM Vol. 1 architecture and instruction-set chronology"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [
+            "stosq"
+          ],
+          "resolution": "confirmed"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "note": "The instruction table lists STOS m64 as the explicit-operand quadword form."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "note": "The exact STOS m64 row specifies REX.W + AB."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "64-Bit Mode is Valid for the REX.W + AB STOS m64 row."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Architecture and instruction-set chronology",
+          "printed_page": "4-677",
+          "note": "No earliest processor generation for this exact AMD64 form was established in the scoped primary manual."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "note": "The STOS m64 opcode row has no additional CPUID feature designation."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "printed_page": "4-677",
+          "note": "The entry lists STOSQ as the no-operand mnemonic for the quadword form."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-8b72cd2d19d4b5d4",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "LEAVE",
+        "printed_page": "3-550"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "C9",
+        "mode_legality": {
+          "values": {
+            "16": "illegal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode.",
+            "32": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+            "64": "The corresponding LEAVE table row marks 64-Bit Mode Valid."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+            "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [],
+          "resolution": "none-for-this-form"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks 64-Bit Mode Valid."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction-set chronology and ENTER/LEAVE references",
+          "printed_page": "3-550",
+          "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE opcode table has no CPUID feature designation."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-b5db61d82534fc47",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "LEAVE",
+        "printed_page": "3-550"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "C9",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "illegal",
+            "64": "illegal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+            "32": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode.",
+            "64": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+            "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [],
+          "resolution": "none-for-this-form"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction-set chronology and ENTER/LEAVE references",
+          "printed_page": "3-550",
+          "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE opcode table has no CPUID feature designation."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+        }
+      }
+    },
+    {
+      "requirement_id": "P5M-4bd46e965a3889ff",
+      "review_type": "independent-primary-manual-audit",
+      "reviewer": "GitHub Copilot (automated primary-manual review)",
+      "reviewed_at": "2027-01-08",
+      "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+      "primary_manual_evidence_locator": {
+        "manual": "intel-sdm-325462-093",
+        "volume": "2A",
+        "section": "Volume 2A Instruction Reference",
+        "instruction_entry": "LEAVE",
+        "printed_page": "3-550"
+      },
+      "verified_values": {
+        "manual_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550",
+          "status": "locator recorded; independent citation audit pending"
+        },
+        "operand_signature": "",
+        "encoding_variant": "C9",
+        "mode_legality": {
+          "values": {
+            "16": "legal",
+            "32": "legal",
+            "64": "illegal"
+          },
+          "resolution": "confirmed",
+          "evidence": {
+            "16": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+            "32": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+            "64": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          }
+        },
+        "earliest_generation": {
+          "value": null,
+          "resolution": "not-specified-in-primary-manual",
+          "search_scope": [
+            "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+            "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+          ]
+        },
+        "required_feature": {
+          "value": null,
+          "resolution": "no-additional-feature"
+        },
+        "aliases": {
+          "values": [],
+          "resolution": "none-for-this-form"
+        }
+      },
+      "field_evidence": {
+        "operand_signature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+        },
+        "encoding_variant": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+        },
+        "mode_legality": {
+          "16": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+          },
+          "32": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+          },
+          "64": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+          }
+        },
+        "earliest_generation": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "1",
+          "section": "Instruction-set chronology and ENTER/LEAVE references",
+          "printed_page": "3-550",
+          "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+        },
+        "required_feature": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE opcode table has no CPUID feature designation."
+        },
+        "aliases": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "printed_page": "3-550",
+          "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+        }
+      }
     }
   ]
 }

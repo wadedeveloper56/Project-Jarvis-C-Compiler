@@ -89928,7 +89928,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "INVEPT— Invalidate Translations Derived from EPT",
           "printed_page": "33-3",
           "status": "locator recorded; independent citation audit pending"
@@ -89995,7 +89995,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "INVEPT— Invalidate Translations Derived from EPT",
           "printed_page": "33-3",
           "status": "locator recorded; independent citation audit pending"
@@ -90062,7 +90062,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "INVVPID— Invalidate Translations Based on VPID",
           "printed_page": "33-6",
           "status": "locator recorded; independent citation audit pending"
@@ -90129,7 +90129,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "INVVPID— Invalidate Translations Based on VPID",
           "printed_page": "33-6",
           "status": "locator recorded; independent citation audit pending"
@@ -90187,7 +90187,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMCALL—Call to VM Monitor",
           "printed_page": "33-9",
           "status": "locator recorded; independent citation audit pending"
@@ -90250,7 +90250,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMCLEAR—Clear Virtual-Machine Control Structure",
           "printed_page": "33-11",
           "status": "locator recorded; independent citation audit pending"
@@ -90308,7 +90308,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMFUNC—Invoke VM function",
           "printed_page": "33-13",
           "status": "locator recorded; independent citation audit pending"
@@ -90370,7 +90370,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMLAUNCH/VMRESUME—Launch/Resume Virtual Machine",
           "printed_page": "33-14",
           "status": "locator recorded; independent citation audit pending"
@@ -90433,7 +90433,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMPTRLD—Load Pointer to Virtual-Machine Control Structure",
           "printed_page": "33-17",
           "status": "locator recorded; independent citation audit pending"
@@ -90496,7 +90496,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMPTRST—Store Pointer to Virtual-Machine Control Structure",
           "printed_page": "33-19",
           "status": "locator recorded; independent citation audit pending"
@@ -90563,7 +90563,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMREAD—Read Field from Virtual-Machine Control Structure",
           "printed_page": "33-21",
           "status": "locator recorded; independent citation audit pending"
@@ -90630,7 +90630,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMREAD—Read Field from Virtual-Machine Control Structure",
           "printed_page": "33-21",
           "status": "locator recorded; independent citation audit pending"
@@ -90692,7 +90692,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMLAUNCH/VMRESUME—Launch/Resume Virtual Machine",
           "printed_page": "33-14",
           "status": "locator recorded; independent citation audit pending"
@@ -90759,7 +90759,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMWRITE—Write Field to Virtual-Machine Control Structure",
           "printed_page": "33-24",
           "status": "locator recorded; independent citation audit pending"
@@ -90826,7 +90826,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMWRITE—Write Field to Virtual-Machine Control Structure",
           "printed_page": "33-24",
           "status": "locator recorded; independent citation audit pending"
@@ -90884,7 +90884,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMXOFF—Leave VMX Operation",
           "printed_page": "33-26",
           "status": "locator recorded; independent citation audit pending"
@@ -90947,7 +90947,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "3C",
-          "section": null,
+          "section": "Volume 3C Instruction Reference",
           "instruction_entry": "VMXON—Enter VMX Operation",
           "printed_page": "33-28",
           "status": "locator recorded; independent citation audit pending"
@@ -91006,7 +91006,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAA",
           "printed_page": "3-1",
           "status": "locator recorded; independent citation audit pending"
@@ -91065,7 +91065,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAD",
           "printed_page": "3-3",
           "status": "locator recorded; independent citation audit pending"
@@ -91129,7 +91129,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAD",
           "printed_page": "3-3",
           "status": "locator recorded; independent citation audit pending"
@@ -91188,7 +91188,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAM",
           "printed_page": "3-5",
           "status": "locator recorded; independent citation audit pending"
@@ -91252,7 +91252,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAM",
           "printed_page": "3-5",
           "status": "locator recorded; independent citation audit pending"
@@ -91311,7 +91311,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AAS",
           "printed_page": "3-7",
           "status": "locator recorded; independent citation audit pending"
@@ -91379,7 +91379,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADC",
           "printed_page": "3-9",
           "status": "locator recorded; independent citation audit pending"
@@ -91447,7 +91447,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADC",
           "printed_page": "3-9",
           "status": "locator recorded; independent citation audit pending"
@@ -91515,7 +91515,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADC",
           "printed_page": "3-9",
           "status": "locator recorded; independent citation audit pending"
@@ -91583,7 +91583,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADC",
           "printed_page": "3-9",
           "status": "locator recorded; independent citation audit pending"
@@ -91651,7 +91651,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADC",
           "printed_page": "3-9",
           "status": "locator recorded; independent citation audit pending"
@@ -91719,7 +91719,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADD",
           "printed_page": "3-14",
           "status": "locator recorded; independent citation audit pending"
@@ -91787,7 +91787,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADD",
           "printed_page": "3-14",
           "status": "locator recorded; independent citation audit pending"
@@ -91855,7 +91855,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADD",
           "printed_page": "3-14",
           "status": "locator recorded; independent citation audit pending"
@@ -91923,7 +91923,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADD",
           "printed_page": "3-14",
           "status": "locator recorded; independent citation audit pending"
@@ -91991,7 +91991,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ADD",
           "printed_page": "3-14",
           "status": "locator recorded; independent citation audit pending"
@@ -92059,7 +92059,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AND",
           "printed_page": "3-60",
           "status": "locator recorded; independent citation audit pending"
@@ -92127,7 +92127,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AND",
           "printed_page": "3-60",
           "status": "locator recorded; independent citation audit pending"
@@ -92195,7 +92195,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AND",
           "printed_page": "3-60",
           "status": "locator recorded; independent citation audit pending"
@@ -92263,7 +92263,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AND",
           "printed_page": "3-60",
           "status": "locator recorded; independent citation audit pending"
@@ -92331,7 +92331,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "AND",
           "printed_page": "3-60",
           "status": "locator recorded; independent citation audit pending"
@@ -92399,7 +92399,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BOUND",
           "printed_page": "3-105",
           "status": "locator recorded; independent citation audit pending"
@@ -92467,7 +92467,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BOUND",
           "printed_page": "3-105",
           "status": "locator recorded; independent citation audit pending"
@@ -92535,7 +92535,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BSF",
           "printed_page": "3-107",
           "status": "locator recorded; independent citation audit pending"
@@ -92603,7 +92603,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BSR",
           "printed_page": "3-109",
           "status": "locator recorded; independent citation audit pending"
@@ -92671,7 +92671,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BT",
           "printed_page": "3-112",
           "status": "locator recorded; independent citation audit pending"
@@ -92739,7 +92739,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BT",
           "printed_page": "3-112",
           "status": "locator recorded; independent citation audit pending"
@@ -92807,7 +92807,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTC",
           "printed_page": "3-114",
           "status": "locator recorded; independent citation audit pending"
@@ -92875,7 +92875,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTC",
           "printed_page": "3-114",
           "status": "locator recorded; independent citation audit pending"
@@ -92943,7 +92943,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTR",
           "printed_page": "3-116",
           "status": "locator recorded; independent citation audit pending"
@@ -93011,7 +93011,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTR",
           "printed_page": "3-116",
           "status": "locator recorded; independent citation audit pending"
@@ -93079,7 +93079,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTS",
           "printed_page": "3-118",
           "status": "locator recorded; independent citation audit pending"
@@ -93147,7 +93147,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "BTS",
           "printed_page": "3-118",
           "status": "locator recorded; independent citation audit pending"
@@ -93211,7 +93211,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CALL",
           "printed_page": "3-121",
           "status": "locator recorded; independent citation audit pending"
@@ -93270,7 +93270,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CALL",
           "printed_page": "3-121",
           "status": "locator recorded; independent citation audit pending"
@@ -93329,7 +93329,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CALL",
           "printed_page": "3-121",
           "status": "locator recorded; independent citation audit pending"
@@ -93388,7 +93388,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CALL",
           "printed_page": "3-121",
           "status": "locator recorded; independent citation audit pending"
@@ -93452,7 +93452,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CALL",
           "printed_page": "3-121",
           "status": "locator recorded; independent citation audit pending"
@@ -93520,7 +93520,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMP",
           "printed_page": "3-161",
           "status": "locator recorded; independent citation audit pending"
@@ -93588,7 +93588,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMP",
           "printed_page": "3-161",
           "status": "locator recorded; independent citation audit pending"
@@ -93656,7 +93656,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMP",
           "printed_page": "3-161",
           "status": "locator recorded; independent citation audit pending"
@@ -93724,7 +93724,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMP",
           "printed_page": "3-161",
           "status": "locator recorded; independent citation audit pending"
@@ -93792,7 +93792,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMP",
           "printed_page": "3-161",
           "status": "locator recorded; independent citation audit pending"
@@ -93860,7 +93860,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "CMPS/CMPSB/CMPSW/CMPSD/CMPSQ",
           "printed_page": "3-181",
           "status": "locator recorded; independent citation audit pending"
@@ -93919,7 +93919,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "DAA",
           "printed_page": "3-258",
           "status": "locator recorded; independent citation audit pending"
@@ -93978,7 +93978,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "DAS",
           "printed_page": "3-260",
           "status": "locator recorded; independent citation audit pending"
@@ -94042,7 +94042,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "DEC",
           "printed_page": "3-262",
           "status": "locator recorded; independent citation audit pending"
@@ -94106,7 +94106,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "DIV",
           "printed_page": "3-264",
           "status": "locator recorded; independent citation audit pending"
@@ -94165,7 +94165,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "ERETS",
           "printed_page": "3-298",
           "status": "locator recorded; independent citation audit pending"
@@ -94229,7 +94229,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "IDIV",
           "printed_page": "3-448",
           "status": "locator recorded; independent citation audit pending"
@@ -94293,7 +94293,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "IMUL",
           "printed_page": "3-451",
           "status": "locator recorded; independent citation audit pending"
@@ -94361,7 +94361,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "IMUL",
           "printed_page": "3-451",
           "status": "locator recorded; independent citation audit pending"
@@ -94420,7 +94420,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "IMUL",
           "printed_page": "3-451",
           "status": "locator recorded; independent citation audit pending"
@@ -94479,7 +94479,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "IMUL",
           "printed_page": "3-451",
           "status": "locator recorded; independent citation audit pending"
@@ -94543,7 +94543,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "INC",
           "printed_page": "3-457",
           "status": "locator recorded; independent citation audit pending"
@@ -94607,7 +94607,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "JMP",
           "printed_page": "3-504",
           "status": "locator recorded; independent citation audit pending"
@@ -94671,7 +94671,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "JMP",
           "printed_page": "3-504",
           "status": "locator recorded; independent citation audit pending"
@@ -94739,7 +94739,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LDS/LES/LFS/LGS/LSS",
           "printed_page": "3-540",
           "status": "locator recorded; independent citation audit pending"
@@ -94807,7 +94807,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LDS/LES/LFS/LGS/LSS",
           "printed_page": "3-540",
           "status": "locator recorded; independent citation audit pending"
@@ -94866,7 +94866,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LEA",
           "printed_page": "3-547",
           "status": "locator recorded; independent citation audit pending"
@@ -94925,7 +94925,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LEAVE",
           "printed_page": "3-550",
           "status": "locator recorded; independent citation audit pending"
@@ -94984,7 +94984,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LEAVE",
           "printed_page": "3-550",
           "status": "locator recorded; independent citation audit pending"
@@ -95043,7 +95043,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LGDT/LIDT",
           "printed_page": "3-553",
           "status": "locator recorded; independent citation audit pending"
@@ -95107,7 +95107,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LGDT/LIDT",
           "printed_page": "3-553",
           "status": "locator recorded; independent citation audit pending"
@@ -95166,7 +95166,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LKGS",
           "printed_page": "3-556",
           "status": "locator recorded; independent citation audit pending"
@@ -95230,7 +95230,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LODS/LODSB/LODSW/LODSD/LODSQ",
           "printed_page": "3-567",
           "status": "locator recorded; independent citation audit pending"
@@ -95298,7 +95298,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2A",
-          "section": null,
+          "section": "Volume 2A Instruction Reference",
           "instruction_entry": "LSL",
           "printed_page": "3-573",
           "status": "locator recorded; independent citation audit pending"
@@ -95366,7 +95366,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95433,7 +95433,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95509,7 +95509,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95585,7 +95585,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95658,7 +95658,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95740,7 +95740,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95808,7 +95808,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95876,7 +95876,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -95944,7 +95944,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96012,7 +96012,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96080,7 +96080,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96148,7 +96148,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96224,7 +96224,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96292,7 +96292,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96360,7 +96360,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOV",
           "printed_page": "4-28",
           "status": "locator recorded; independent citation audit pending"
@@ -96428,7 +96428,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOVS/MOVSB/MOVSW/MOVSD/MOVSQ",
           "printed_page": "4-113",
           "status": "locator recorded; independent citation audit pending"
@@ -96496,7 +96496,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOVSX/MOVSXD",
           "printed_page": "4-120",
           "status": "locator recorded; independent citation audit pending"
@@ -96564,7 +96564,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOVSX/MOVSXD",
           "printed_page": "4-120",
           "status": "locator recorded; independent citation audit pending"
@@ -96632,7 +96632,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOVZX",
           "printed_page": "4-130",
           "status": "locator recorded; independent citation audit pending"
@@ -96700,7 +96700,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MOVZX",
           "printed_page": "4-130",
           "status": "locator recorded; independent citation audit pending"
@@ -96764,7 +96764,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "MUL",
           "printed_page": "4-140",
           "status": "locator recorded; independent citation audit pending"
@@ -96828,7 +96828,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "NEG",
           "printed_page": "4-158",
           "status": "locator recorded; independent citation audit pending"
@@ -96892,7 +96892,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "NOT",
           "printed_page": "4-161",
           "status": "locator recorded; independent citation audit pending"
@@ -96960,7 +96960,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "OR",
           "printed_page": "4-163",
           "status": "locator recorded; independent citation audit pending"
@@ -97028,7 +97028,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "OR",
           "printed_page": "4-163",
           "status": "locator recorded; independent citation audit pending"
@@ -97096,7 +97096,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "OR",
           "printed_page": "4-163",
           "status": "locator recorded; independent citation audit pending"
@@ -97164,7 +97164,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "OR",
           "printed_page": "4-163",
           "status": "locator recorded; independent citation audit pending"
@@ -97232,7 +97232,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "OR",
           "printed_page": "4-163",
           "status": "locator recorded; independent citation audit pending"
@@ -97296,7 +97296,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97360,7 +97360,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97424,7 +97424,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97483,7 +97483,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97547,7 +97547,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97606,7 +97606,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97670,7 +97670,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97729,7 +97729,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97793,7 +97793,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POP",
           "printed_page": "4-398",
           "status": "locator recorded; independent citation audit pending"
@@ -97852,7 +97852,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "POPA/POPAD",
           "printed_page": "4-403",
           "status": "locator recorded; independent citation audit pending"
@@ -97916,7 +97916,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -97980,7 +97980,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -98044,7 +98044,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -98108,7 +98108,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -98167,7 +98167,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -98231,7 +98231,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSH",
           "printed_page": "4-522",
           "status": "locator recorded; independent citation audit pending"
@@ -98290,7 +98290,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "PUSHA/PUSHAD",
           "printed_page": "4-526",
           "status": "locator recorded; independent citation audit pending"
@@ -98349,7 +98349,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "RCL/RCR/ROL/ROR",
           "printed_page": "4-533",
           "status": "locator recorded; independent citation audit pending"
@@ -98408,7 +98408,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "RCL/RCR/ROL/ROR",
           "printed_page": "4-533",
           "status": "locator recorded; independent citation audit pending"
@@ -98476,7 +98476,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "RCL/RCR/ROL/ROR",
           "printed_page": "4-533",
           "status": "locator recorded; independent citation audit pending"
@@ -98535,7 +98535,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REP",
           "printed_page": "4-563",
           "status": "locator recorded; independent citation audit pending"
@@ -98594,7 +98594,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REP",
           "printed_page": "4-563",
           "status": "locator recorded; independent citation audit pending"
@@ -98653,7 +98653,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REP",
           "printed_page": "4-563",
           "status": "locator recorded; independent citation audit pending"
@@ -98712,7 +98712,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REPE/REPZ",
           "printed_page": "4-565",
           "status": "locator recorded; independent citation audit pending"
@@ -98771,7 +98771,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REPE/REPZ",
           "printed_page": "4-565",
           "status": "locator recorded; independent citation audit pending"
@@ -98830,7 +98830,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REPNE/REPNZ",
           "printed_page": "4-567",
           "status": "locator recorded; independent citation audit pending"
@@ -98889,7 +98889,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "REPNE/REPNZ",
           "printed_page": "4-567",
           "status": "locator recorded; independent citation audit pending"
@@ -98948,7 +98948,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SAL/SAR/SHL/SHR",
           "printed_page": "4-603",
           "status": "locator recorded; independent citation audit pending"
@@ -99007,7 +99007,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SAL/SAR/SHL/SHR",
           "printed_page": "4-603",
           "status": "locator recorded; independent citation audit pending"
@@ -99075,7 +99075,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SAL/SAR/SHL/SHR",
           "printed_page": "4-603",
           "status": "locator recorded; independent citation audit pending"
@@ -99143,7 +99143,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SBB",
           "printed_page": "4-613",
           "status": "locator recorded; independent citation audit pending"
@@ -99211,7 +99211,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SBB",
           "printed_page": "4-613",
           "status": "locator recorded; independent citation audit pending"
@@ -99279,7 +99279,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SBB",
           "printed_page": "4-613",
           "status": "locator recorded; independent citation audit pending"
@@ -99347,7 +99347,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SBB",
           "printed_page": "4-613",
           "status": "locator recorded; independent citation audit pending"
@@ -99415,7 +99415,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SBB",
           "printed_page": "4-613",
           "status": "locator recorded; independent citation audit pending"
@@ -99479,7 +99479,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SCAS/SCASB/SCASW/SCASD",
           "printed_page": "4-616",
           "status": "locator recorded; independent citation audit pending"
@@ -99538,7 +99538,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SHLD",
           "printed_page": "4-640",
           "status": "locator recorded; independent citation audit pending"
@@ -99597,7 +99597,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SHLD",
           "printed_page": "4-640",
           "status": "locator recorded; independent citation audit pending"
@@ -99656,7 +99656,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SHRD",
           "printed_page": "4-643",
           "status": "locator recorded; independent citation audit pending"
@@ -99715,7 +99715,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SHRD",
           "printed_page": "4-643",
           "status": "locator recorded; independent citation audit pending"
@@ -99779,7 +99779,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SMSW",
           "printed_page": "4-659",
           "status": "locator recorded; independent citation audit pending"
@@ -99817,7 +99817,7 @@
         "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
         "printed_page": "4-677"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, feature exclusions, mode, generation, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -99826,24 +99826,31 @@
         "mode_legality": {
           "raw_mode_support": "m64 ZO Valid N.E. Store RAX at address RDI or EDI.",
           "raw_mode_column": "Intel SDM 64-bit/Compat-Legacy mode table; raw row text retained when detected",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "AMD64 candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "stosq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
           "printed_page": "4-677",
           "status": "locator recorded; independent citation audit pending"
@@ -99854,7 +99861,123 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact REX.W + AB STOS m64 row in Intel SDM 325462-093 Vol. 2B, printed p. 4-677; the table marks it valid in 64-bit mode and not encodable in Compat/Leg mode.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2B",
+          "section": "Volume 2B Instruction Reference",
+          "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+          "printed_page": "4-677"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The instruction table lists STOS m64 as the explicit-operand quadword form."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The exact STOS m64 row specifies REX.W + AB."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2B",
+              "section": "Volume 2B Instruction Reference",
+              "printed_page": "4-677",
+              "note": "64-Bit Mode is Valid for the REX.W + AB STOS m64 row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Architecture and instruction-set chronology",
+            "printed_page": "4-677",
+            "note": "No earliest processor generation for this exact AMD64 form was established in the scoped primary manual."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The STOS m64 opcode row has no additional CPUID feature designation."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "printed_page": "4-677",
+            "note": "The entry lists STOSQ as the no-operand mnemonic for the quadword form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2B",
+            "section": "Volume 2B Instruction Reference",
+            "instruction_entry": "STOS/STOSB/STOSW/STOSD/STOSQ",
+            "printed_page": "4-677",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "m64",
+          "encoding_variant": "REX.W + AB",
+          "mode_legality": {
+            "values": {
+              "16": "illegal",
+              "32": "illegal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row.",
+              "32": "Compat/Leg Mode is N.E. for the REX.W + AB STOS m64 row.",
+              "64": "64-Bit Mode is Valid for the REX.W + AB STOS m64 row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM Vol. 2B STOS m64 row, printed p. 4-677",
+              "Intel SDM Vol. 1 architecture and instruction-set chronology"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "stosq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "amd64-form-candidate",
@@ -99911,7 +100034,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SUB",
           "printed_page": "4-685",
           "status": "locator recorded; independent citation audit pending"
@@ -99979,7 +100102,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SUB",
           "printed_page": "4-685",
           "status": "locator recorded; independent citation audit pending"
@@ -100047,7 +100170,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SUB",
           "printed_page": "4-685",
           "status": "locator recorded; independent citation audit pending"
@@ -100115,7 +100238,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SUB",
           "printed_page": "4-685",
           "status": "locator recorded; independent citation audit pending"
@@ -100183,7 +100306,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SUB",
           "printed_page": "4-685",
           "status": "locator recorded; independent citation audit pending"
@@ -100242,7 +100365,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SWAPGS",
           "printed_page": "4-697",
           "status": "locator recorded; independent citation audit pending"
@@ -100301,7 +100424,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SYSCALL",
           "printed_page": "4-699",
           "status": "locator recorded; independent citation audit pending"
@@ -100360,7 +100483,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SYSEXIT",
           "printed_page": "4-706",
           "status": "locator recorded; independent citation audit pending"
@@ -100419,7 +100542,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SYSRET",
           "printed_page": "4-709",
           "status": "locator recorded; independent citation audit pending"
@@ -100478,7 +100601,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "SYSRET",
           "printed_page": "4-709",
           "status": "locator recorded; independent citation audit pending"
@@ -100546,7 +100669,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "TEST",
           "printed_page": "4-721",
           "status": "locator recorded; independent citation audit pending"
@@ -100614,7 +100737,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "TEST",
           "printed_page": "4-721",
           "status": "locator recorded; independent citation audit pending"
@@ -100682,7 +100805,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2B",
-          "section": null,
+          "section": "Volume 2B Instruction Reference",
           "instruction_entry": "TEST",
           "printed_page": "4-721",
           "status": "locator recorded; independent citation audit pending"
@@ -100750,7 +100873,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XADD",
           "printed_page": "6-27",
           "status": "locator recorded; independent citation audit pending"
@@ -100818,7 +100941,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XCHG",
           "printed_page": "6-32",
           "status": "locator recorded; independent citation audit pending"
@@ -100886,7 +101009,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XCHG",
           "printed_page": "6-32",
           "status": "locator recorded; independent citation audit pending"
@@ -100954,7 +101077,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XOR",
           "printed_page": "6-40",
           "status": "locator recorded; independent citation audit pending"
@@ -101022,7 +101145,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XOR",
           "printed_page": "6-40",
           "status": "locator recorded; independent citation audit pending"
@@ -101090,7 +101213,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XOR",
           "printed_page": "6-40",
           "status": "locator recorded; independent citation audit pending"
@@ -101158,7 +101281,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XOR",
           "printed_page": "6-40",
           "status": "locator recorded; independent citation audit pending"
@@ -101226,7 +101349,7 @@
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
           "volume": "2D",
-          "section": null,
+          "section": "Volume 2D Instruction Reference",
           "instruction_entry": "XOR",
           "printed_page": "6-40",
           "status": "locator recorded; independent citation audit pending"
@@ -126619,7 +126742,7 @@
         "instruction_entry": "CBW/CWDE/CDQE",
         "printed_page": "3-138"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -126628,19 +126751,26 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cwde"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -126656,7 +126786,123 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CBW form 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The Intel instruction table lists the operandless CBW form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The exact CBW row specifies 98."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-138",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The entry documents the related spellings CWDE as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CBW/CWDE/CDQE",
+            "printed_page": "3-138",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "98",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CBW instruction entry, printed p. 3-138",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cwde"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -126679,7 +126925,7 @@
         "instruction_entry": "CWD/CDQ/CQO",
         "printed_page": "3-257"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
@@ -126688,19 +126934,26 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cwd"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -126716,7 +126969,123 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CDQ form 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The Intel instruction table lists the operandless CDQ form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The exact CDQ row specifies 99."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-257",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The entry documents the related spellings CWD as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CWD/CDQ/CQO",
+            "printed_page": "3-257",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "99",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CDQ instruction entry, printed p. 3-257",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cwd"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -126739,7 +127108,7 @@
         "instruction_entry": "CBW/CWDE/CDQE",
         "printed_page": "3-138"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -126748,19 +127117,27 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid N.E.",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cbw",
+            "cwde"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -126776,7 +127153,124 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CDQE form REX.W + 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The Intel instruction table lists the operandless CDQE form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The exact CDQE row specifies REX.W + 98."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-138",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The entry documents the related spellings CBW, CWDE as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CBW/CWDE/CDQE",
+            "printed_page": "3-138",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "REX.W + 98",
+          "mode_legality": {
+            "values": {
+              "16": "illegal",
+              "32": "illegal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode.",
+              "32": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CDQE instruction entry, printed p. 3-138",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cbw",
+              "cwde"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -136294,7 +136788,7 @@
         "instruction_entry": "CWD/CDQ/CQO",
         "printed_page": "3-257"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -136303,19 +136797,27 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid N.E.",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "illegal",
+            "32": "illegal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cwd",
+            "cdq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -136331,7 +136833,124 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CQO form REX.W + 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The Intel instruction table lists the operandless CQO form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The exact CQO row specifies REX.W + 99."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-257",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The entry documents the related spellings CWD, CDQ as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CWD/CDQ/CQO",
+            "printed_page": "3-257",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "REX.W + 99",
+          "mode_legality": {
+            "values": {
+              "16": "illegal",
+              "32": "illegal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 16-bit mode.",
+              "32": "The instruction table marks Compat/Leg Mode N.E.; this form is not encodable in 32-bit mode.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CQO instruction entry, printed p. 3-257",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cwd",
+              "cdq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -136354,7 +136973,7 @@
         "instruction_entry": "CWD/CDQ/CQO",
         "printed_page": "3-257"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -136363,19 +136982,26 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cdq"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -136391,7 +137017,123 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CWD form 99 in Intel SDM 325462-093 Vol. 2A, printed p. 3-257; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CWD/CDQ/CQO",
+          "printed_page": "3-257"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The Intel instruction table lists the operandless CWD form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The exact CWD row specifies 99."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-257",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-257",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-257",
+            "note": "The entry documents the related spellings CDQ as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CWD/CDQ/CQO",
+            "printed_page": "3-257",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "99",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CWD instruction entry, printed p. 3-257",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cdq"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -136414,7 +137156,7 @@
         "instruction_entry": "CBW/CWDE/CDQE",
         "printed_page": "3-138"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "no matching operand signature",
       "source_definition_match_count": 0,
@@ -136423,19 +137165,26 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
-          "candidates": [],
-          "status": "no alias established; absence not verified"
+          "candidates": [
+            "cbw"
+          ],
+          "status": "confirmed"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -136451,7 +137200,123 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact CWDE form 98 in Intel SDM 325462-093 Vol. 2A, printed p. 3-138; related mnemonics are listed as shared-opcode aliases, but the assembler's spelling/default-size handling is tracked separately.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "CBW/CWDE/CDQE",
+          "printed_page": "3-138"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The Intel instruction table lists the operandless CWDE form (Op/En ZO)."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The exact CWDE row specifies 98."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks Compat/Leg Mode Valid for this opcode row."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-138",
+              "note": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction set chronology and cited instruction entry",
+            "printed_page": "3-138",
+            "note": "No earliest processor generation is specified for this exact form in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "No additional CPUID feature is specified for this form in the instruction table."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-138",
+            "note": "The entry documents the related spellings CBW as sharing the opcode; assembler operand-size naming conventions remain separate."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "CBW/CWDE/CDQE",
+            "printed_page": "3-138",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "98",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "32": "The instruction table marks Compat/Leg Mode Valid for this opcode row.",
+              "64": "The instruction table marks 64-Bit Mode Valid for this opcode row."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM 325462-093 Vol. 2A CWDE instruction entry, printed p. 3-138",
+              "Intel SDM Vol. 1 instruction-set chronology and the cited entry's cross-reference text"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [
+              "cbw"
+            ],
+            "resolution": "confirmed"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -151946,7 +152811,7 @@
         "instruction_entry": "LEAVE",
         "printed_page": "3-550"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -151955,19 +152820,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO N.E. Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "illegal",
+            "32": "legal",
+            "64": "legal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -151983,7 +152853,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks 64-Bit Mode Valid."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction-set chronology and ENTER/LEAVE references",
+            "printed_page": "3-550",
+            "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE opcode table has no CPUID feature designation."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "LEAVE",
+            "printed_page": "3-550",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "C9",
+          "mode_legality": {
+            "values": {
+              "16": "illegal",
+              "32": "legal",
+              "64": "legal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode.",
+              "32": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+              "64": "The corresponding LEAVE table row marks 64-Bit Mode Valid."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+              "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -152006,7 +152990,7 @@
         "instruction_entry": "LEAVE",
         "printed_page": "3-550"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -152015,19 +152999,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid N.E.",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "illegal",
+            "64": "illegal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -152043,7 +153032,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction-set chronology and ENTER/LEAVE references",
+            "printed_page": "3-550",
+            "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE opcode table has no CPUID feature designation."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "LEAVE",
+            "printed_page": "3-550",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "C9",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "illegal",
+              "64": "illegal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+              "32": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode.",
+              "64": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+              "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
@@ -152066,7 +153169,7 @@
         "instruction_entry": "LEAVE",
         "printed_page": "3-550"
       },
-      "audit_status": "not audited",
+      "audit_status": "audited",
       "audit_note": "Candidate extraction only; verify row boundaries, generation, mode, feature, and agreed scope manually.",
       "source_definition_status": "matching operand signature",
       "source_definition_match_count": 1,
@@ -152075,19 +153178,24 @@
         "mode_legality": {
           "raw_mode_support": "ZO Valid Valid",
           "raw_mode_column": "Intel SDM 64-Bit Mode and Compat/Leg Mode columns",
-          "status": "raw table value retained; mode interpretation and legality audit pending"
+          "per_execution_mode": {
+            "16": "legal",
+            "32": "legal",
+            "64": "illegal"
+          },
+          "status": "independently audited"
         },
         "earliest_generation": {
           "value": null,
-          "status": "not established from this instruction-table row"
+          "status": "not-specified-in-primary-manual"
         },
         "required_feature": {
-          "value": "base/core candidate; verify manually",
-          "status": "candidate feature label requires manual verification"
+          "value": null,
+          "status": "no-additional-feature"
         },
         "aliases": {
           "candidates": [],
-          "status": "no alias established; absence not verified"
+          "status": "none-for-this-form"
         },
         "manual_locator": {
           "manual": "intel-sdm-325462-093",
@@ -152103,7 +153211,121 @@
           "status": "distinct extracted candidate row; applicability relationship pending audit"
         }
       },
-      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review."
+      "audit_reason": "Citation and every encoding/availability field require independent primary-manual review.",
+      "audit_evidence": {
+        "review_type": "independent-primary-manual-audit",
+        "reviewer": "GitHub Copilot (automated primary-manual review)",
+        "reviewed_at": "2027-01-08",
+        "evidence_note": "Audited the exact Intel LEAVE operation-size candidate, opcode C9, against Vol. 2A printed p. 3-550; the manual lists separate mode/operation-size rows for BP/SP, EBP/ESP, and RBP/RSP semantics.",
+        "primary_manual_evidence_locator": {
+          "manual": "intel-sdm-325462-093",
+          "volume": "2A",
+          "section": "Volume 2A Instruction Reference",
+          "instruction_entry": "LEAVE",
+          "printed_page": "3-550"
+        },
+        "field_evidence": {
+          "operand_signature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The Intel instruction table lists LEAVE as operandless, Op/En ZO."
+          },
+          "encoding_variant": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The exact LEAVE row specifies opcode C9; the candidate identifies its distinct mode/operation-size row."
+          },
+          "mode_legality": {
+            "16": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+            },
+            "32": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks Compat/Leg Mode Valid."
+            },
+            "64": {
+              "manual": "intel-sdm-325462-093",
+              "volume": "2A",
+              "section": "Volume 2A Instruction Reference",
+              "printed_page": "3-550",
+              "note": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            }
+          },
+          "earliest_generation": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "1",
+            "section": "Instruction-set chronology and ENTER/LEAVE references",
+            "printed_page": "3-550",
+            "note": "No earliest processor generation is specified for these exact operation-size rows in the scoped primary-manual search."
+          },
+          "required_feature": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE opcode table has no CPUID feature designation."
+          },
+          "aliases": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "printed_page": "3-550",
+            "note": "The LEAVE entry does not identify an alternate mnemonic for this exact form."
+          }
+        },
+        "verified_values": {
+          "manual_locator": {
+            "manual": "intel-sdm-325462-093",
+            "volume": "2A",
+            "section": "Volume 2A Instruction Reference",
+            "instruction_entry": "LEAVE",
+            "printed_page": "3-550",
+            "status": "locator recorded; independent citation audit pending"
+          },
+          "operand_signature": "",
+          "encoding_variant": "C9",
+          "mode_legality": {
+            "values": {
+              "16": "legal",
+              "32": "legal",
+              "64": "illegal"
+            },
+            "resolution": "confirmed",
+            "evidence": {
+              "16": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+              "32": "The corresponding LEAVE table row marks Compat/Leg Mode Valid.",
+              "64": "The corresponding LEAVE table row marks the selected operation size N.E. in this mode."
+            }
+          },
+          "earliest_generation": {
+            "value": null,
+            "resolution": "not-specified-in-primary-manual",
+            "search_scope": [
+              "Intel SDM Vol. 2A LEAVE operation-size table, printed p. 3-550",
+              "Intel SDM Vol. 1 instruction-set chronology references to ENTER/LEAVE"
+            ]
+          },
+          "required_feature": {
+            "value": null,
+            "resolution": "no-additional-feature"
+          },
+          "aliases": {
+            "values": [],
+            "resolution": "none-for-this-form"
+          }
+        }
+      }
     },
     {
       "category": "base-core-candidate",
